@@ -43,3 +43,13 @@ func (c *checker) name(path, name string, reserved []string) {
 		c.add(path, CodeReadOnly, nil)
 	}
 }
+
+// tableName checks the name a table takes; former is its name in place, "" for a new table.
+func (c *checker) tableName(in Instance, name, former string) {
+	c.name("name", name, in.reserved())
+	for other := range in.Tables {
+		if other != former && strings.EqualFold(other, name) {
+			c.add("name", CodeUnique, nil)
+		}
+	}
+}

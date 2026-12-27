@@ -70,8 +70,7 @@ func syncLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, gone []str
 // that two lists may swap theirs.
 func renameLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, renames []schema.ListRename, gone []string) error {
 	declared := declaredLinks(s)
-	moved := make([]string, len(renames))
-	targets := make([]link, len(renames))
+	moves := make([]linkMovement, len(renames))
 	for i, r := range renames {
 		at := slices.IndexFunc(declared, func(l link) bool { return l.table == r.Table && l.field == r.Name })
 		if at < 0 {
@@ -81,15 +80,26 @@ func renameLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, renames 
 		if err != nil {
 			return err
 		}
-		targets[i], moved[i] = declared[at], fmt.Sprintf("%s%d", linkMove, i)
-		if err := execAll(ctx, conn, "DROP INDEX IF EXISTS "+quote(linkIndex(former)),
-			"ALTER TABLE "+quote(former)+" RENAME TO "+quote(moved[i])); err != nil {
+		moves[i] = linkMovement{from: former, to: declared[at].name}
+	}
+	return moveLinks(ctx, conn, moves)
+}
+
+// linkMovement is a link table taking another name.
+type linkMovement struct{ from, to string }
+
+// moveLinks renames link tables, all of them out of the way first. Their indexes are dropped, for
+// syncLists to make again.
+func moveLinks(ctx context.Context, conn *sql.Conn, moves []linkMovement) error {
+	for i, m := range moves {
+		if err := execAll(ctx, conn, "DROP INDEX IF EXISTS "+quote(linkIndex(m.from)),
+			"ALTER TABLE "+quote(m.from)+" RENAME TO "+quote(fmt.Sprintf("%s%d", linkMove, i))); err != nil {
 			return err
 		}
 	}
-	for i, l := range targets {
-		if err := execAll(ctx, conn, "DROP TABLE IF EXISTS "+quote(l.name),
-			"ALTER TABLE "+quote(moved[i])+" RENAME TO "+quote(l.name)); err != nil {
+	for i, m := range moves {
+		if err := execAll(ctx, conn, "DROP TABLE IF EXISTS "+quote(m.to),
+			"ALTER TABLE "+quote(fmt.Sprintf("%s%d", linkMove, i))+" RENAME TO "+quote(m.to)); err != nil {
 			return err
 		}
 	}

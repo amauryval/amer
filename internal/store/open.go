@@ -24,6 +24,7 @@ const (
 // writerSettings are those a component file may change; the driver applies them at the opening.
 var writerSettings = []string{
 	"synchronous(FULL)", "foreign_keys(1)", "recursive_triggers(1)", "ignore_check_constraints(0)",
+	"legacy_alter_table(0)",
 }
 
 func dsn(path string, params url.Values) (string, error) {

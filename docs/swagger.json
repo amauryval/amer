@@ -460,7 +460,7 @@
         },
         "/schema/tables/{table}": {
             "put": {
-                "description": "With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.",
+                "description": "A table renamed gives its former name in was, its new one being that of the path.\nWith dry_run=true nothing is written and the answer is the plan: changes, lost, problems.",
                 "consumes": [
                     "application/json"
                 ],
@@ -981,6 +981,10 @@
                 },
                 "version": {
                     "type": "integer"
+                },
+                "was": {
+                    "description": "the former name of a table renamed",
+                    "type": "string"
                 }
             }
         },
@@ -1161,6 +1165,10 @@
                 },
                 "records": {
                     "type": "integer"
+                },
+                "was": {
+                    "description": "the former name of a table renamed",
+                    "type": "string"
                 }
             }
         }

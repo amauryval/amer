@@ -10,6 +10,7 @@ import (
 
 // Definition is a table as the administration reads and writes it.
 type Definition struct {
+	Was     string            `json:"was,omitempty"` // the former name of a table renamed
 	Fields  []FieldDefinition `json:"fields"`
 	Indexes []IndexDefinition `json:"indexes"`
 	API     bool              `json:"api"`

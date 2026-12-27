@@ -36,13 +36,14 @@ func (e *SchemaConflictError) Error() string {
 	return fmt.Sprintf("version conflict: the schema is at version %d", e.Current)
 }
 
-// InUseError is a table a hook names, which cannot be dropped.
+// InUseError is a table a hook names, which can be neither dropped nor renamed, or one a
+// component's table references, which cannot be renamed.
 type InUseError struct {
 	Table string
 }
 
 func (e *InUseError) Error() string {
-	return fmt.Sprintf("table %q is named by a hook", e.Table)
+	return fmt.Sprintf("table %q is in use by a hook or a component", e.Table)
 }
 
 // Plan describes a change without making it.
@@ -89,7 +90,13 @@ func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, err
 func (s *Store) applyChange(ctx context.Context, effect *schema.Effect) (int, error) {
 	version := s.catalog.Load().version + 1
 	err := s.transaction(ctx, version, func(ctx context.Context) error {
-		return s.applyStep(ctx, step{statements: effect.Statements, block: effect.Block})
+		if err := s.applyStep(ctx, step{statements: effect.Statements, block: effect.Block}); err != nil {
+			return err
+		}
+		if effect.Rename == nil {
+			return nil
+		}
+		return s.renameTable(ctx, *effect.Rename)
 	})
 	err = errors.Join(err, s.guard.install(s.writer))
 	// An error may also follow the commit: the change is then in place.
@@ -133,6 +140,11 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 			return planned, nil, err
 		}
 	}
+	if effect.Rename != nil {
+		if err := s.renamable(current, effect.Rename.From); err != nil {
+			return planned, nil, err
+		}
+	}
 	planned.Changes = !effect.Empty()
 	return planned, effect, count(ctx, db, effect, &planned)
 }
@@ -150,19 +162,24 @@ func (s *Store) droppable(current *catalog, name string) error {
 		return &InUseError{Table: name}
 	}
 	for _, other := range slices.Sorted(maps.Keys(current.existing)) {
-		if other == name {
-			continue
-		}
-		for _, field := range current.existing[other].Table.Fields {
-			if strings.EqualFold(field.Target, name) {
-				return &ReferencedError{Table: other, Field: field.Name}
-			}
-		}
-		for _, column := range current.existing[other].Columns {
-			if strings.EqualFold(column.References, name) {
-				return &ReferencedError{Table: other, Field: column.Name}
-			}
+		if field := referringField(current.existing[other], name); other != name && field != "" {
+			return &ReferencedError{Table: other, Field: field}
 		}
 	}
 	return nil
+}
+
+// referringField names a field or a column of a table that references another, "" when none does.
+func referringField(from schema.Existing, name string) string {
+	for _, field := range from.Table.Fields {
+		if strings.EqualFold(field.Target, name) {
+			return field.Name
+		}
+	}
+	for _, column := range from.Columns {
+		if strings.EqualFold(column.References, name) {
+			return column.Name
+		}
+	}
+	return ""
 }

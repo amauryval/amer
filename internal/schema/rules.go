@@ -3,6 +3,7 @@ package schema
 import (
 	"maps"
 	"slices"
+	"strings"
 )
 
 // Rules is what blocks say, merged in their order.
@@ -20,6 +21,25 @@ func NewRules() *Rules {
 func (r *Rules) Drop(tables ...string) {
 	for _, name := range tables {
 		delete(r.tables, name)
+	}
+}
+
+// Rename gives a table renamed all that was said of it, and of the fields pointing at it.
+func (r *Rules) Rename(rename TableRename) {
+	for _, said := range r.tables {
+		if said.fields == nil {
+			continue
+		}
+		for name, field := range said.fields.fields {
+			if field.target != nil && strings.EqualFold(*field.target, rename.From) {
+				field.target = &rename.To
+				said.fields.fields[name] = field
+			}
+		}
+	}
+	if said, known := r.tables[rename.From]; known {
+		delete(r.tables, rename.From)
+		r.tables[rename.To] = said
 	}
 }
 

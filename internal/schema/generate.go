@@ -50,11 +50,12 @@ type Effect struct {
 	Block      *Block            // the rules the change says, nil when none
 	Lost       map[string]string // by field or table, the query counting the records losing a value
 	Checks     []Check
+	Rename     *TableRename // made once the rest is applied under the former name, nil when none
 }
 
 // Empty reports a change of nothing.
 func (e *Effect) Empty() bool {
-	return len(e.Statements) == 0 && e.Block == nil
+	return len(e.Statements) == 0 && e.Block == nil && e.Rename == nil
 }
 
 // Check looks for the records breaking a new constraint. With a Probe, Query lists the values it
@@ -96,16 +97,18 @@ func Generate(in Instance, change Change) (*Effect, []Problem, error) {
 			Lost: map[string]string{change.Table: "SELECT count(*) FROM " + Quote(change.Table)}}, nil, nil
 	case change.Put == nil || change.Put.Fields == nil:
 		return nil, []Problem{{Path: "fields", Code: CodeRequired}}, nil
+	case change.Put.Was != "" && change.Put.Was != change.Table:
+		return generateRename(in, change.Table, change.Put)
 	default:
-		return generatePut(in, change.Table, change.Put)
+		return generatePut(&checker{}, in, change.Table, change.Table, change.Put)
 	}
 }
 
-func generatePut(in Instance, name string, given *Definition) (*Effect, []Problem, error) {
+// generatePut creates the table name or brings it to the definition; as is the name it takes.
+func generatePut(c *checker, in Instance, name, as string, given *Definition) (*Effect, []Problem, error) {
 	_, exists := in.Tables[name]
 	owned := exists && in.Component(name) != ""
-	c := &checker{}
-	w, err := checkWanted(c, in, name, given)
+	w, err := checkWanted(c, in, name, as, given)
 	var unsupported *UnsupportedError
 	if owned && errors.As(err, &unsupported) {
 		return nil, nil, &ComponentTableError{Table: name}

@@ -41,6 +41,7 @@ type ChangeAnswer struct {
 // putTable creates a table, or brings it to the definition given.
 //
 //	@Summary		Create or change a table
+//	@Description	A table renamed gives its former name in was, its new one being that of the path.
 //	@Description	With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.
 //	@Tags			amer
 //	@Param			table	path	string			true	"Table name"

@@ -10,6 +10,7 @@ import (
 // wantedTable is a definition checked: the table it would be, and written one way.
 type wantedTable struct {
 	name       string
+	as         string // the name the table takes, name but for a rename
 	existing   *Existing
 	pairs      []*pair
 	dropped    []FieldDefinition
@@ -18,18 +19,13 @@ type wantedTable struct {
 }
 
 // checkWanted holds a definition against the instance; a change the engine cannot make is an error.
-func checkWanted(c *checker, in Instance, name string, given *Definition) (*wantedTable, error) {
-	w := &wantedTable{name: name, table: &Table{Name: name, byName: map[string]*Field{}}}
+func checkWanted(c *checker, in Instance, name, as string, given *Definition) (*wantedTable, error) {
+	w := &wantedTable{name: name, as: as, table: &Table{Name: name, byName: map[string]*Field{}}}
 	var current []FieldDefinition
 	if existing, ok := in.Tables[name]; ok {
 		w.existing, current = &existing, existing.Definition().Fields
 	} else {
-		c.name("name", name, in.reserved())
-		for other := range in.Tables {
-			if strings.EqualFold(other, name) {
-				c.add("name", CodeUnique, nil)
-			}
-		}
+		c.tableName(in, name, "")
 	}
 	w.pairs, w.dropped = match(c, current, given.Fields)
 	w.definition = Definition{Fields: []FieldDefinition{}, Indexes: []IndexDefinition{}, API: given.API}
@@ -78,7 +74,9 @@ func (w *wantedTable) claimLinks(c *checker, in Instance) {
 		}
 	}
 	for _, field := range w.table.Fields {
-		if field.Type == Relations && links[strings.ToLower(LinkTable(w.name, field.Name))] {
+		taken := func(table string) bool { return links[strings.ToLower(LinkTable(table, field.Name))] }
+		// A table renamed takes its new lists under its former name before moving them.
+		if field.Type == Relations && (taken(w.name) || taken(w.as)) {
 			c.add("fields."+field.Name, CodeUnique, nil)
 		}
 	}

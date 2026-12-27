@@ -121,17 +121,20 @@ func (p *plan) createIndexes(all bool) []string {
 		if name == "" {
 			name = freeName(taken, p.w.name, index)
 		}
-		kind, columns := "INDEX", make([]string, len(index.columns))
-		if index.unique {
-			kind = "UNIQUE INDEX"
-		}
-		for i, column := range index.columns {
-			columns[i] = Quote(column)
-		}
-		statements = append(statements, fmt.Sprintf("CREATE %s %s ON %s (%s)", kind, Quote(name),
-			Quote(p.w.name), strings.Join(columns, ", ")))
+		statements = append(statements, createIndex(name, p.w.name, index.unique, index.columns))
 	}
 	return statements
+}
+
+func createIndex(name, table string, unique bool, columns []string) string {
+	kind, quoted := "INDEX", make([]string, len(columns))
+	if unique {
+		kind = "UNIQUE INDEX"
+	}
+	for i, column := range columns {
+		quoted[i] = Quote(column)
+	}
+	return fmt.Sprintf("CREATE %s %s ON %s (%s)", kind, Quote(name), Quote(table), strings.Join(quoted, ", "))
 }
 
 func freeName(taken map[string]bool, table string, index *wantedIndex) string {
