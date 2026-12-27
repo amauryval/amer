@@ -11,15 +11,20 @@ flowchart TB
   n_amer["amer"]:::root
   n_cmd_amer["cmd/amer"]:::bin
   n_internal_api["internal/api"]:::module
+  n_internal_auth["internal/auth"]:::module
+  n_internal_auth_authtest["internal/auth/authtest"]:::module
   n_internal_schema["internal/schema"]:::module
   n_internal_store["internal/store"]:::module
   n_internal_version["internal/version"]:::module
   n_web["web"]:::bin
   n_amer --> n_internal_api
+  n_amer --> n_internal_auth
   n_amer --> n_internal_schema
   n_amer --> n_internal_store
   n_amer --> n_web
   n_cmd_amer --> n_amer
+  n_cmd_amer --> n_internal_auth
+  n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_store
   n_internal_api --> n_internal_version
   n_internal_store --> n_internal_schema

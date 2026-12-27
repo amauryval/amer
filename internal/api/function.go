@@ -13,7 +13,7 @@ import (
 // Function is a project's function; the error it returns is answered as a failure.
 type Function func(http.ResponseWriter, *http.Request) error
 
-// call serves a function of the project.
+// call serves a function of the project, to the administrator, and to anyone when it is public.
 //
 //	@Summary	Call a function the project adds in Go
 //	@Tags		amer
@@ -21,6 +21,7 @@ type Function func(http.ResponseWriter, *http.Request) error
 //	@Produce	json
 //	@Success	200	"what the function answers, streamed if need be"
 //	@Failure	400	{object}	Problem
+//	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem

@@ -12,11 +12,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/auth"
 )
 
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	for _, key := range []string{workDirEnv, migrationsEnv, hostEnv, portEnv, openAdminEnv, logLevelEnv} {
+	keys := []string{
+		workDirEnv, migrationsEnv, hostEnv, portEnv, logLevelEnv,
+		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
+		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
+	}
+	for _, key := range keys {
 		t.Setenv(key, env[key])
 	}
 }
@@ -41,35 +48,33 @@ func Test_parseOptions(t *testing.T) {
 	dataDir := setupDataDir(t)
 	migrations := setupMigrationsDir(t)
 	cases := []struct {
-		name          string
-		env           map[string]string
-		args          []string
-		wantWorkDir   string
-		wantHost      string
-		wantPort      int
-		wantOpenAdmin bool
-		wantErr       error
-		wantMsg       string
+		name        string
+		env         map[string]string
+		args        []string
+		wantWorkDir string
+		wantHost    string
+		wantPort    int
+		wantErr     error
+		wantMsg     string
 	}{
 		{name: "defaults", wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000},
 		{
 			name: "environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", migrationsEnv: migrations, hostEnv: "0.0.0.0", portEnv: "8080", openAdminEnv: "true",
+				workDirEnv: "/env/work", migrationsEnv: migrations, hostEnv: "0.0.0.0", portEnv: "8080",
 			},
-			wantWorkDir: "/env/work", wantHost: "0.0.0.0", wantPort: 8080, wantOpenAdmin: true,
+			wantWorkDir: "/env/work", wantHost: "0.0.0.0", wantPort: 8080,
 		},
 		{
 			name: "flags over environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", migrationsEnv: "/nonexistent", hostEnv: "0.0.0.0", portEnv: "8080", openAdminEnv: "true",
+				workDirEnv: "/env/work", migrationsEnv: "/nonexistent", hostEnv: "0.0.0.0", portEnv: "8080",
 			},
-			args:        []string{"-workdir", "/flag/work", "-migrations", migrations, "-host", "::1", "-port", "9000", "-open-admin=false"},
+			args:        []string{"-workdir", "/flag/work", "-migrations", migrations, "-host", "::1", "-port", "9000"},
 			wantWorkDir: "/flag/work", wantHost: "::1", wantPort: 9000,
 		},
 		{name: "port is not a number", env: map[string]string{portEnv: "abc"}, wantMsg: "PORT"},
 		{name: "port out of range", env: map[string]string{portEnv: "70000"}, wantMsg: "PORT"},
-		{name: "open admin is not a boolean", env: map[string]string{openAdminEnv: "maybe"}, wantMsg: "OPEN_ADMIN"},
 		{name: "unknown flag", args: []string{"-bogus"}, wantErr: errUsage},
 		{name: "extra argument", args: []string{"extra"}, wantErr: errUsage},
 		{name: "help", args: []string{"-h"}, wantErr: flag.ErrHelp},
@@ -91,7 +96,6 @@ func Test_parseOptions(t *testing.T) {
 				assert.Equal(t, c.wantWorkDir, options.WorkDir)
 				assert.Equal(t, c.wantHost, options.Host)
 				assert.Equal(t, c.wantPort, options.Port)
-				assert.Equal(t, c.wantOpenAdmin, options.OpenAdmin)
 			}
 		})
 	}
@@ -105,6 +109,8 @@ func Test_parseOptions_migrate(t *testing.T) {
 	}{
 		{name: "port is not a migrate flag", args: []string{"-port", "3000"}, wantErr: errUsage},
 		{name: "host is not a migrate flag", args: []string{"-host", "0.0.0.0"}, wantErr: errUsage},
+		{name: "auth provider is not a migrate flag", args: []string{"-auth-provider", "pocketid"}, wantErr: errUsage},
+		{name: "auth demo is not a migrate flag", args: []string{"-auth-demo"}, wantErr: errUsage},
 		{name: "workdir is a migrate flag", args: []string{"-workdir", t.TempDir()}},
 	}
 	for _, c := range cases {

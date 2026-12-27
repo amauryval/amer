@@ -12,15 +12,17 @@ import (
 
 const maxBodyBytes = 10 << 20
 
-// State reports the state of the storage.
+// State reports the state of the storage and what its schema opens.
 type State interface {
 	Status(ctx context.Context) (store.Status, error)
+	PublicFunctions() []string
 }
 
 // Config is what the handler is built from.
 type Config struct {
 	State     State
 	Functions map[string]Function
+	SignIn    SignIn
 	Admin     fs.FS
 	GuardHost bool
 	Logger    *slog.Logger
@@ -29,7 +31,9 @@ type Config struct {
 type server struct {
 	state     State
 	functions map[string]Function
+	signIn    SignIn
 	admin     fs.FS
+	policy    string
 	logger    *slog.Logger
 }
 
@@ -38,7 +42,9 @@ func New(config Config) http.Handler {
 	s := &server{
 		state:     config.State,
 		functions: config.Functions,
+		signIn:    config.SignIn,
 		admin:     config.Admin,
+		policy:    adminPolicy(config.SignIn),
 		logger:    config.Logger,
 	}
 	handler := s.originGuard(limitBody(s.mux()))

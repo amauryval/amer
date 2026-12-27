@@ -30,14 +30,19 @@ func setupSwagger(t *testing.T) swaggerDocument {
 func Test_Routes(t *testing.T) {
 	document := setupSwagger(t)
 	var documented, served []string
+	access := map[string]string{}
 	for path, operations := range document.Paths {
 		for method, operation := range operations {
-			documented = append(documented, fmt.Sprintf("%s /api%s", strings.ToUpper(method), path))
-			assert.Contains(t, []string{"public", "admin"}, operation.Access, "%s %s names no x-access", method, path)
+			key := fmt.Sprintf("%s /api%s", strings.ToUpper(method), path)
+			documented = append(documented, key)
+			access[key] = operation.Access
+			assert.Contains(t, []string{"public", "admin"}, operation.Access, "%s names no x-access", key)
 		}
 	}
 	for _, route := range Routes() {
-		served = append(served, route.Method+" "+route.Pattern)
+		key := route.Method + " " + route.Pattern
+		served = append(served, key)
+		assert.Equal(t, access[key], string(route.Access), "%s x-access differs from the route", key)
 	}
 
 	assert.ElementsMatch(t, served, documented)

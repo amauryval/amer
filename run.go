@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/web"
 )
 
@@ -21,13 +22,14 @@ const (
 	idleTimeout       = 2 * time.Minute
 )
 
-// Run opens the storage and serves until ctx is done, then stops: no new connection, up to 10 s for
-// the requests under way, then the storage closes.
+// Run asks the sign-in provider, opens the storage and serves until ctx is done, then stops: no new
+// connection, up to 10 s for the requests under way, then the storage closes.
 func (a *App) Run(ctx context.Context) (err error) {
 	if err := a.start(); err != nil {
 		return err
 	}
-	if err := a.checkAccess(); err != nil {
+	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.options.Logger)
+	if err != nil {
 		return err
 	}
 	admin, err := a.adminFiles()
@@ -45,8 +47,9 @@ func (a *App) Run(ctx context.Context) (err error) {
 	return a.serve(ctx, api.New(api.Config{
 		State:     storage,
 		Functions: a.functions,
+		SignIn:    signIn,
 		Admin:     admin,
-		GuardHost: api.IsLoopback(a.options.Host) && !a.options.OpenAdmin,
+		GuardHost: a.options.Auth.Demo,
 		Logger:    a.options.Logger,
 	}))
 }

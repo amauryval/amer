@@ -78,6 +78,7 @@ func (s *server) version(w http.ResponseWriter, r *http.Request) {
 //	@Tags		amer
 //	@Produce	json
 //	@Success	200	{object}	StatusInfo
+//	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	500	{object}	Problem

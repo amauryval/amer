@@ -20,9 +20,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer"
+	"github.com/amauryval/amer/internal/auth/authtest"
 )
 
-const createTable = `CREATE TABLE %s (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version INTEGER NOT NULL, title TEXT UNIQUE)`
+const (
+	createTable  = `CREATE TABLE %s (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version INTEGER NOT NULL, title TEXT UNIQUE)`
+	cookieSecret = "0123456789abcdef0123456789abcdef"
+)
 
 var listening = regexp.MustCompile(`msg=Listening address=(\S+)`)
 
@@ -54,7 +58,19 @@ func setupMigrations(name string) fstest.MapFS {
 
 func setupOptions(t *testing.T) amer.Options {
 	t.Helper()
-	return amer.Options{WorkDir: filepath.Join(t.TempDir(), "data"), Migrations: setupMigrations("items")}
+	provider := authtest.New(t, "admin")
+	return amer.Options{
+		WorkDir:    filepath.Join(t.TempDir(), "data"),
+		Migrations: setupMigrations("items"),
+		Auth: amer.Auth{
+			Provider:     "pocketid",
+			Issuer:       provider.URL(),
+			Audience:     authtest.ClientID,
+			ClientSecret: "secret",
+			RedirectURL:  "http://127.0.0.1",
+			CookieSecret: cookieSecret,
+		},
+	}
 }
 
 func setupApp(t *testing.T, options amer.Options) (*amer.App, *syncBuffer) {
@@ -125,20 +141,34 @@ func startApp(t *testing.T, app *amer.App, logs *syncBuffer) (string, func() err
 	return "http://" + listeningAddress(logs.String()), stop
 }
 
-func call(t *testing.T, method, url, host, body string) (int, string) {
+// asPage marks a request as a browser does those of the instance's own pages: a session refuses a
+// write that does not say where it comes from.
+func asPage(req *http.Request) {
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+}
+
+func roundTrip(t *testing.T, client *http.Client, req *http.Request) (*http.Response, string) {
+	t.Helper()
+	asPage(req)
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = resp.Body.Close() }()
+	content, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+
+	return resp, string(content)
+}
+
+func call(t *testing.T, client *http.Client, method, url, host, body string) (int, string) {
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), method, url, strings.NewReader(body))
 	require.NoError(t, err)
 	if host != "" {
 		req.Host = host
 	}
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	defer func() { _ = resp.Body.Close() }()
-	content, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
+	resp, content := roundTrip(t, client, req)
 
-	return resp.StatusCode, string(content)
+	return resp.StatusCode, content
 }
 
 func Test_App_Function(t *testing.T) {
@@ -162,7 +192,7 @@ func Test_App_Function(t *testing.T) {
 			var status int
 			var body string
 			for _, sent := range c.bodies {
-				status, body = call(t, http.MethodPost, base+"/api/rpc/"+c.path, "", sent)
+				status, body = call(t, setupAdmin(t, base), http.MethodPost, base+"/api/rpc/"+c.path, "", sent)
 			}
 
 			assert.Equal(t, c.wantStatus, status)
@@ -262,7 +292,7 @@ func Test_App_LateRegistration(t *testing.T) {
 			c.register(app)
 
 			assert.Contains(t, logs.String(), "registration ignored")
-			status, _ := call(t, http.MethodPost, base+"/api/rpc/late", "", "")
+			status, _ := call(t, setupAdmin(t, base), http.MethodPost, base+"/api/rpc/late", "", "")
 			assert.Equal(t, http.StatusNotFound, status)
 		})
 	}
@@ -314,7 +344,7 @@ func Test_App_Plug(t *testing.T) {
 				return
 			}
 			base, stop := startApp(t, app, logs)
-			status, body := call(t, http.MethodGet, base+"/api/status", "", "")
+			status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/status", "", "")
 			require.Equal(t, http.StatusOK, status)
 			assert.Less(t, strings.Index(body, `"component":""`), strings.Index(body, `"component":"notes"`), "the project's migration is listed first, the component's is applied before it")
 

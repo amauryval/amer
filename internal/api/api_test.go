@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -22,10 +23,35 @@ import (
 type fakeState struct {
 	status store.Status
 	err    error
+	public []string
 }
 
 func (s fakeState) Status(context.Context) (store.Status, error) {
 	return s.status, s.err
+}
+
+func (s fakeState) PublicFunctions() []string {
+	return s.public
+}
+
+type fakeSignIn struct {
+	caller   auth.Caller
+	handlers auth.Handlers
+	origin   string
+	asked    int
+}
+
+func (s *fakeSignIn) Caller(http.ResponseWriter, *http.Request) auth.Caller {
+	s.asked++
+	return s.caller
+}
+
+func (s *fakeSignIn) Handlers() auth.Handlers {
+	return s.handlers
+}
+
+func (s *fakeSignIn) ProviderOrigin() string {
+	return s.origin
 }
 
 func setupAPI(t *testing.T, config Config) (http.Handler, *bytes.Buffer) {
@@ -35,7 +61,21 @@ func setupAPI(t *testing.T, config Config) (http.Handler, *bytes.Buffer) {
 	if config.State == nil {
 		config.State = fakeState{}
 	}
+	if config.SignIn == nil {
+		config.SignIn = &fakeSignIn{caller: auth.Administrator}
+	}
 	return New(config), logs
+}
+
+func answerWith(status int, location string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: "1"})
+		if location != "" {
+			w.Header().Set("Location", location)
+		}
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, "body")
+	}
 }
 
 func setupAdmin() fstest.MapFS {

@@ -44,12 +44,31 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 | `-migrations` | `MIGRATIONS_DIR` | `migrations/` in the current directory, where the changes of the tables are written |
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
-| `-open-admin` | `OPEN_ADMIN`     | `false`                                 |
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
 
-There is no sign-in yet: the instance starts on a loopback host only, and answers only to a loopback
-name. `-open-admin` lifts both, and leaves the administration open to whoever reaches the port.
+## Sign-in
+
+The administration needs a sign-in; visitors get what the rules open. `serve` does not start without one.
+
+**In production**, an OIDC provider, Pocket ID or Zitadel:
+
+| Flag               | Environment                                       | Holds                                              |
+| ------------------ | ------------------------------------------------- | -------------------------------------------------- |
+| `-auth-provider`   | `AUTH_PROVIDER`                                   | `pocketid` or `zitadel`                            |
+| `-auth-issuer`     | `AUTH_ISSUER`                                     | the provider's address, `https` beyond loopback    |
+| `-auth-audience`   | `AUTH_AUDIENCE`                                   | the client id of this instance at the provider     |
+| `-auth-admin-role` | `AUTH_ADMIN_ROLE`                                 | the administrator's role there, `admin` by default |
+|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance                 |
+|                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                |
+|                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least           |
+
+Declare at the provider, `<origin>` being that of `AUTH_REDIRECT_URL`: the callback
+`<origin>/api/auth/callback` and the logout `<origin>/_/`. The provider must offer token introspection.
+
+**In development**, the sign-in is simulated: signing in, without a password, makes one the administrator. It
+takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
+loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
 
 ## A migration
 
@@ -73,7 +92,9 @@ A project imports `github.com/amauryval/amer` to add functions, hooks around the
 bringing their own tables:
 
 ```go
-app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000})
+app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000,
+	Auth: amer.Auth{Demo: true}, // development, built with -tags authdemo
+})
 
 app.Function("add-item", func(w http.ResponseWriter, r *http.Request) error {
 	return app.Write(r.Context(), func(tx *amer.Tx) error {
@@ -92,13 +113,12 @@ admin for now (ADR-0018).
 
 ```sh
 docker build -t amer .
-docker run -d -p 127.0.0.1:3000:3000 -v amer-data:/data -e OPEN_ADMIN=true amer
+docker run -d -p 3000:3000 -v amer-data:/data --env-file amer.env amer
 ```
 
-The image listens on every interface of its container, so it refuses to start without `OPEN_ADMIN=true`
-until sign-in exists: keep `127.0.0.1` in front of the published port. The container runs as uid 10001 and
-keeps its data in `/data`; mount the migrations and name them with `MIGRATIONS_DIR`. TLS
-and the proxy in front belong to each deployment, not to this repository.
+`amer.env` holds the settings of the [sign-in](#sign-in), without which the container does not start. The
+container runs as uid 10001 and keeps its data in `/data`; mount the migrations and name them with
+`MIGRATIONS_DIR`. TLS and the proxy in front belong to each deployment, not to this repository.
 
 ## Continuous integration
 

@@ -20,7 +20,6 @@ const (
 	migrationsEnv = "MIGRATIONS_DIR"
 	hostEnv       = "HOST"
 	portEnv       = "PORT"
-	openAdminEnv  = "OPEN_ADMIN"
 
 	defaultWorkDir    = "data"
 	defaultMigrations = "migrations"
@@ -63,14 +62,12 @@ func serveFlags(flags *flag.FlagSet, options *amer.Options) error {
 	if err != nil {
 		return err
 	}
-	openAdmin, err := envOpenAdmin()
-	if err != nil {
+	if err := authFlags(flags, &options.Auth); err != nil {
 		return err
 	}
 	host := cmp.Or(os.Getenv(hostEnv), defaultHost)
 	flags.StringVar(&options.Host, "host", host, "Host to listen on (HOST)")
 	flags.IntVar(&options.Port, "port", port, "Port to listen on (PORT)")
-	flags.BoolVar(&options.OpenAdmin, "open-admin", openAdmin, "Accept an administration open to anyone, without sign-in (OPEN_ADMIN)")
 	return nil
 }
 
@@ -84,18 +81,6 @@ func envPort() (int, error) {
 		return 0, fmt.Errorf("%s=%q: not a port", portEnv, value)
 	}
 	return int(port), nil
-}
-
-func envOpenAdmin() (bool, error) {
-	value := os.Getenv(openAdminEnv)
-	if value == "" {
-		return false, nil
-	}
-	accepted, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, fmt.Errorf("%s=%q: expected true or false", openAdminEnv, value)
-	}
-	return accepted, nil
 }
 
 func workDirectory(named string) (string, error) {

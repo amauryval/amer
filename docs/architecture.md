@@ -3,6 +3,10 @@
 Un seul programme, un seul port, une seule base. Une requête passe d'abord les gardes, puis atteint une
 route de l'API ou un fichier de l'administration.
 
+Chaque route de l'API est publique ou réservée à l'administrateur, et un seul endroit l'applique avant son
+traitement (`internal/api/access.go`). Une fonction du projet que le schéma ouvre au public répond à tous.
+Le visiteur est refusé avec `unauthenticated`, le compte connecté sans le rôle avec `forbidden`.
+
 ```mermaid
 flowchart TB
   classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
@@ -12,6 +16,8 @@ flowchart TB
   U(["Navigateur ou programme"])
   subgraph Instance["Binaire Go"]
     G{"Hôte et origine admis ?<br/>internal/api/guard.go"}:::module
+    AC{"Accès à la route ?<br/>internal/api/access.go"}:::module
+    SI["Connexion /api/auth<br/>internal/api/signin.go · internal/auth"]:::module
     AD["Administration /_/<br/>internal/api/admin.go · web"]:::module
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
@@ -22,8 +28,12 @@ flowchart TB
   U --> G
   G -- non --> E1["403"]
   G -- oui --> AD
-  G -- oui --> R --> Q
-  G -- oui --> F
+  G -- oui --> AC
+  AC -- non --> E2["401, 403 ou 503"]
+  AC -- oui --> R --> Q
+  AC -- oui --> F
+  AC -- oui --> SI
+  SI --> OP(["Fournisseur OIDC"])
   F --> W --> DB
   F --> Q --> DB
 ```
@@ -81,6 +91,7 @@ flowchart TB
   ST["internal/store<br/>migrations, écritures, lectures"]:::module
   SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
   WEB["web<br/>administration embarquée"]:::bin
+  AU["internal/auth<br/>qui demande, connexion"]:::module
   CMD --> A
   P --> A
   A --> API --> ST
@@ -88,9 +99,22 @@ flowchart TB
   ST --> SC
   A --> SC
   A --> WEB
+  A --> AU
+  API --> AU
 ```
 
 `internal/version` porte l'identité de la construction, fixée par `scripts/ldflags.sh`.
+
+# Connexion
+
+L'administrateur se connecte chez un fournisseur OIDC, avec `goauth` (`internal/auth/auth.go`). Le serveur
+mène tout l'échange : le navigateur ne garde qu'un cookie scellé. Le fournisseur est interrogé au démarrage,
+avant l'ouverture du stockage, puis sur chaque session, sa réponse gardée quinze secondes.
+
+En développement, la connexion est simulée (`internal/auth/demo.go`) : il faut un binaire construit avec le
+tag `authdemo`, `AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
+
+`internal/auth/authtest` est un faux fournisseur, pour les tests seuls.
 
 # Écriture
 

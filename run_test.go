@@ -19,34 +19,22 @@ func Test_App_Run(t *testing.T) {
 	cases := []struct {
 		name        string
 		host        string
-		openAdmin   bool
-		wantErr     bool
 		wantForeign int
 	}{
-		{name: "127.0.0.1 refuses a foreign host", host: "127.0.0.1", wantForeign: http.StatusForbidden},
-		{name: "::1 refuses a foreign host", host: "::1", wantForeign: http.StatusForbidden},
-		{name: "localhost refuses a foreign host", host: "localhost", wantForeign: http.StatusForbidden},
-		{name: "127.0.0.1 with open admin answers a foreign host", host: "127.0.0.1", openAdmin: true, wantForeign: http.StatusOK},
-		{name: "0.0.0.0 without open admin is refused", host: "0.0.0.0", wantErr: true},
-		{name: "a name without open admin is refused", host: "example.test", wantErr: true},
-		{name: "0.0.0.0 with open admin serves", host: "0.0.0.0", openAdmin: true},
+		{name: "127.0.0.1 answers a foreign host", host: "127.0.0.1", wantForeign: http.StatusOK},
+		{name: "::1 answers a foreign host", host: "::1", wantForeign: http.StatusOK},
+		{name: "localhost answers a foreign host", host: "localhost", wantForeign: http.StatusOK},
+		{name: "0.0.0.0 serves", host: "0.0.0.0"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			options := setupOptions(t)
 			options.Host = c.host
-			options.OpenAdmin = c.openAdmin
 			app, logs := setupApp(t, options)
 
-			if c.wantErr {
-				err := app.Run(t.Context())
-				assert.ErrorContains(t, err, "-open-admin")
-				assert.ErrorContains(t, err, "OPEN_ADMIN")
-				return
-			}
 			base, stop := startApp(t, app, logs)
 			if c.wantForeign != 0 {
-				status, _ := call(t, http.MethodGet, base+"/api/version", "example.test", "")
+				status, _ := call(t, setupBrowser(t), http.MethodGet, base+"/api/version", "example.test", "")
 				assert.Equal(t, c.wantForeign, status)
 			}
 			require.NoError(t, stop())
@@ -54,8 +42,34 @@ func Test_App_Run(t *testing.T) {
 	}
 }
 
+func Test_App_Run_Settings(t *testing.T) {
+	cases := []struct {
+		name    string
+		auth    amer.Auth
+		host    string
+		wantErr string
+	}{
+		{name: "without settings", wantErr: "sign-in: missing AUTH_PROVIDER, AUTH_ISSUER, AUTH_AUDIENCE, AUTH_REDIRECT_URL, AUTH_CLIENT_SECRET, AUTH_COOKIE_SECRET or AUTH_COOKIE_SECRET_FILE"},
+		{name: "simulated sign-in on a host that is not loopback", auth: amer.Auth{Demo: true}, host: "0.0.0.0", wantErr: "it runs on a loopback host only"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			options := setupOptions(t)
+			options.Auth = c.auth
+			options.Host = c.host
+			app, _ := setupApp(t, options)
+
+			err := app.Run(t.Context())
+
+			assert.ErrorContains(t, err, c.wantErr)
+			assert.NoDirExists(t, options.WorkDir)
+		})
+	}
+}
+
 func Test_App_Run_Stop(t *testing.T) {
-	app, logs := setupApp(t, setupOptions(t))
+	options := setupOptions(t)
+	app, logs := setupApp(t, options)
 	started := make(chan struct{})
 	release := make(chan struct{})
 	app.Function("slow", func(w http.ResponseWriter, r *http.Request) error {
@@ -72,6 +86,8 @@ func Test_App_Run_Stop(t *testing.T) {
 	})
 	base, stop := startApp(t, app, logs)
 
+	admin := setupAdmin(t, base)
+
 	type answer struct {
 		status int
 		body   string
@@ -79,7 +95,13 @@ func Test_App_Run_Stop(t *testing.T) {
 	}
 	answered := make(chan answer, 1)
 	go func() {
-		resp, err := http.Post(base+"/api/rpc/slow", "text/plain", nil)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/api/rpc/slow", nil)
+		if err != nil {
+			answered <- answer{err: err}
+			return
+		}
+		asPage(req)
+		resp, err := admin.Do(req)
 		if err != nil {
 			answered <- answer{err: err}
 			return
@@ -88,7 +110,11 @@ func Test_App_Run_Stop(t *testing.T) {
 		content, err := io.ReadAll(resp.Body)
 		answered <- answer{status: resp.StatusCode, body: string(content), err: err}
 	}()
-	<-started
+	select {
+	case <-started:
+	case early := <-answered:
+		require.FailNow(t, "the function was not called", "%+v", early)
+	}
 
 	stopped := make(chan error, 1)
 	go func() { stopped <- stop() }()
@@ -148,7 +174,7 @@ func Test_App_Migrate(t *testing.T) {
 
 	running, logs := setupApp(t, options)
 	base, stop := startApp(t, running, logs)
-	status, body := call(t, http.MethodGet, base+"/api/status", "", "")
+	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/status", "", "")
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"items"`)
 	require.NoError(t, stop())

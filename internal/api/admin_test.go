@@ -6,6 +6,8 @@ import (
 	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/amauryval/amer/internal/auth"
 )
 
 const adminIndexContent = "<html>admin</html>"
@@ -50,6 +52,27 @@ func Test_server_serveAdmin(t *testing.T) {
 			if c.wantLocation != "" {
 				assert.Equal(t, c.wantLocation, rec.Header().Get("Location"))
 			}
+		})
+	}
+}
+
+func Test_server_serveAdmin_formAction(t *testing.T) {
+	cases := []struct {
+		name       string
+		origin     string
+		wantAction string
+	}{
+		{name: "without a provider the form goes to the instance alone", wantAction: "form-action 'self';"},
+		{name: "with a provider the logout may go to it", origin: "https://id.example.test", wantAction: "form-action 'self' https://id.example.test;"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			handler, _ := setupAPI(t, Config{Admin: setupAdmin(), SignIn: &fakeSignIn{caller: auth.Visitor, origin: c.origin}})
+
+			rec := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+			assert.Contains(t, rec.Header().Get("Content-Security-Policy"), c.wantAction)
 		})
 	}
 }

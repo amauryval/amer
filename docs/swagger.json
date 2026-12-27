@@ -8,6 +8,168 @@
     },
     "basePath": "/api",
     "paths": {
+        "/auth/callback": {
+            "get": {
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Finish a login",
+                "responses": {
+                    "302": {
+                        "description": "to where the login was started from, or to the admin with sign_in, the reason of a failure: expired, refused or failed"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
+        "/auth/config": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "How to sign in",
+                "responses": {
+                    "200": {
+                        "description": "server_flow, login_path and logout_path, relative to /api",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
+        "/auth/login": {
+            "get": {
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Start a login",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Path of this instance to come back to",
+                        "name": "return_to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "to the provider, or back at once when the sign-in is simulated"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Sign out",
+                "responses": {
+                    "302": {
+                        "description": "to the provider, which returns to the admin, or there at once"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
+        "/auth/session": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Who is signed in",
+                "responses": {
+                    "200": {
+                        "description": "logged_in, authorized, then roles, user and profile when signed in",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
         "/rpc/{name}": {
             "post": {
                 "produces": [
@@ -32,6 +194,12 @@
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/api.Problem"
                         }
@@ -102,6 +270,12 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/api.StatusInfo"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
                         }
                     },
                     "403": {

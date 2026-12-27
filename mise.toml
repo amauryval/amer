@@ -49,8 +49,11 @@ description = "Fail on a spec too long to be read or holding code"
 
 [tasks.test-go]
 depends = ["check-api-doc-generated"]
-run = "go test ${GO_PKGS} -cover"
-description = "Run Go tests with coverage"
+run = """
+go test ${GO_PKGS} -cover &&
+go test -tags authdemo . ./internal/auth
+"""
+description = "Run Go tests with coverage, then those of the simulated sign-in, built apart"
 
 [tasks.test-front]
 run = "cd ${WEB_DIR} && npm run test:unit"
@@ -133,11 +136,13 @@ raw = true
 run = "sqlite3 -readonly data/amer.db"
 description = "Open the dev database, ./data/amer.db, read-only in the SQLite shell"
 
+# The simulated sign-in (ADR-0019) is compiled here alone: no build of the release has the tag.
 [tasks.dev-server]
+env = { AUTH_DEMO = "true" }
 run = """
-go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data
+go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data
 """
-description = "Run the instance on ./data (port 3000), with the admin last built"
+description = "Run the instance on ./data (port 3000), sign-in simulated, with the admin last built"
 
 [tasks.dev-front]
 run = "cd ${WEB_DIR} && npm run start-dev"

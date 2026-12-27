@@ -1,7 +1,9 @@
 // Package amer is a generic backend a project imports to add its own Go code:
 //
 //	func main() {
-//		app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000})
+//		app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000,
+//			Auth: amer.Auth{Demo: true}, // development, built with -tags authdemo
+//		})
 //		app.Function("hello", func(w http.ResponseWriter, _ *http.Request) error {
 //			_, err := io.WriteString(w, "hello")
 //			return err

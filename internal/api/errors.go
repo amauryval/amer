@@ -11,6 +11,8 @@ import (
 
 const (
 	codeInvalid          = "invalid"
+	codeUnauthenticated  = "unauthenticated"
+	codeForbidden        = "forbidden"
 	codeHostRefused      = "host_refused"
 	codeOriginRefused    = "origin_refused"
 	codeNotFound         = "not_found"
@@ -23,9 +25,12 @@ const (
 )
 
 var (
-	errHostRefused      = errors.New("host refused")
-	errOriginRefused    = errors.New("cross-origin request refused")
-	errMethodNotAllowed = errors.New("method not allowed")
+	errUnauthenticated   = errors.New("sign in first")
+	errForbidden         = errors.New("not the administrator")
+	errSignInUnavailable = errors.New("the sign-in provider cannot be asked")
+	errHostRefused       = errors.New("host refused")
+	errOriginRefused     = errors.New("cross-origin request refused")
+	errMethodNotAllowed  = errors.New("method not allowed")
 )
 
 // Problem is the body of a failure.
@@ -52,8 +57,12 @@ func problemOf(err error) (int, Problem) {
 			Params: map[string]any{"table": referenced.Table, "field": referenced.Field}}
 	case errors.As(err, &tooLarge):
 		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
-	case errors.Is(err, store.ErrClosed):
+	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
+	case errors.Is(err, errUnauthenticated):
+		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}
+	case errors.Is(err, errForbidden):
+		return http.StatusForbidden, Problem{Code: codeForbidden}
 	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint):
 		return http.StatusBadRequest, Problem{Code: codeInvalid}
 	case errors.Is(err, store.ErrNotFound):
