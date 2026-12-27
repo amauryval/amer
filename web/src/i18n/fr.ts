@@ -193,7 +193,7 @@ export const fr = {
         name: 'Nom de la table',
         fields: 'Champs',
         noFields: 'Aucun champ.',
-        primaryKey: 'Clé primaire, remplie par Amer',
+        primaryKey: 'Clé primaire',
         addField: 'Ajouter un champ',
         removeField: 'Supprimer le champ',
         details: 'Réglages du champ',
