@@ -3,16 +3,15 @@
 # Missing files are ignored, and .env.local wins over .env.
 _.file = [".env", ".env.local"]
 ENV = "production"
-GO_PKGS = "./cmd/... ./internal/... ./docs ./web"
-# The platform (github.com/MyAppLibs/go-pkg) and goauth are private modules: never asked of
-# proxy.golang.org nor checked against sum.golang.org.
-GOPRIVATE = "github.com/MyAppLibs/*,github.com/amauryval/*"
+GO_PKGS = ". ./cmd/... ./internal/... ./docs ./web"
+WEB_DIR = "web"
 # Every build is pure Go, the SQLite driver included.
 CGO_ENABLED = "0"
 
 [tools]
 go = "1.27.5"
 golangci-lint = "2.15.0"
+node = "26.3.1"
 pre-commit = "4.6.0"
 sqlite = "3.48.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
@@ -28,17 +27,22 @@ enter = ["mise install --quiet", { task = "setup" }]
 
 [tasks.setup]
 alias = "i"
-run = "pre-commit install"
-sources = [".pre-commit-config.yaml"]
-outputs = [".git/hooks/pre-commit"]
-description = "Install the git hooks"
+run = """
+cd ${WEB_DIR} && npm ci
+pre-commit install
+"""
+# Literal paths: mise does not expand env vars here. The marker npm writes last tells a complete install.
+sources = ["web/package.json", "web/package-lock.json"]
+outputs = ["web/node_modules/.package-lock.json"]
+description = "Install the front's dependencies and the git hooks"
 
 [tasks.lint]
 run = """
 mise run check-specs &&
-golangci-lint run ${GO_PKGS}
+golangci-lint run ${GO_PKGS} &&
+cd ${WEB_DIR} && npm run lint && npx prettier --check src/ && npm run type-check
 """
-description = "Lint Go and the specs' limits"
+description = "Lint Go, the front and the specs' limits"
 
 [tasks.check-specs]
 run = "./scripts/check-specs.sh"
@@ -49,22 +53,35 @@ depends = ["check-api-doc-generated"]
 run = "go test ${GO_PKGS} -cover"
 description = "Run Go tests with coverage"
 
+[tasks.test-front]
+run = "cd ${WEB_DIR} && npm run test:unit"
+description = "Run the front's tests"
+
 [tasks.test-all]
-depends = ["test-go"]
-description = "Run all tests"
+depends = ["test-go", "test-front"]
+description = "Run all tests (Go, front)"
+
+# In the data directory, on the disk that will hold a real database: /tmp may be in memory.
+[tasks.bench]
+run = """
+mkdir -p data/bench &&
+AMER_BENCH_DIR="$PWD/data/bench" go test ./internal/store -run '^$' -bench . -benchtime 3s
+"""
+description = "Measure the writes and the reads of the storage"
 
 [tasks.format]
-run = "go fmt ${GO_PKGS}"
-description = "Format Go code"
+run = """
+go fmt ${GO_PKGS}
+cd ${WEB_DIR} && npm run format
+"""
+description = "Format Go and the front"
 
 [tasks.generate-api-doc]
-# The platform's routes are described in its own packages, read where Go finds the module (its local
-# checkout through go.work). Its document package comes first: swag resolves a document's
-# embedded document.Meta[ID] only when it has parsed that package before the modules'.
+# swag ends the file without a newline, which the end-of-file hook would add: the check would then fail.
 run = """
-platform=$(go list -m -f '{% raw %}{{.Dir}}{% endraw %}' github.com/MyAppLibs/go-pkg) &&
-swag init --quiet --dir ./cmd/amer-api,$platform/document,$platform,./internal --generalInfo main.go --output docs \
-  --outputTypes json --parseInternal
+swag init --quiet --dir ./cmd/amer,./internal/api --generalInfo main.go --output docs \
+  --outputTypes json --parseInternal &&
+echo >> docs/swagger.json
 """
 description = "Generate docs/swagger.json from the swag comments of the routes (ADR-0006)"
 
@@ -84,11 +101,20 @@ diff -u "$before" docs/swagger.json
 """
 description = "Fail if docs/swagger.json is stale relative to the swag comments of the routes"
 
+[tasks.build-front]
+# Vite keeps what dist/ holds, .gitkeep being needed by the embed: the previous build goes first.
+run = """
+rm -rf ${WEB_DIR}/dist/assets ${WEB_DIR}/dist/index.html
+cd ${WEB_DIR} && npm run build-only
+"""
+description = "Build the admin into web/dist"
+
 [tasks.build-app]
+depends = ["build-front"]
 run = """
 go build -ldflags "$(./scripts/ldflags.sh)" -o bin/amer ./cmd/amer
 """
-description = "Build executable app"
+description = "Build the executable, admin included"
 
 [tasks.build-prod]
 run = "mise run lint && mise run audit-deps && mise run test-all && mise run build-app"
@@ -96,33 +122,32 @@ description = "Full production build with checks"
 
 # The gate of ADR-0005: a known vulnerability reachable from the binary fails the task.
 [tasks.audit-deps]
-run = "govulncheck ${GO_PKGS}"
-description = "Fail on a known vulnerability in the Go binary"
+run = """
+govulncheck ${GO_PKGS} &&
+cd ${WEB_DIR} && npm audit --omit=dev --audit-level=high
+"""
+description = "Fail on a known vulnerability in what ships, Go and front"
 
-# Read-only: the shell never writes to the dev data, and reads beside a running app.
+# Read-only: the shell never writes to the dev data, and reads beside a running instance.
 [tasks.db-shell]
 raw = true
-usage = 'arg "[module]" default="amer" help="The module whose database is opened"'
-run = "sqlite3 -readonly data/${usage_module}.db"
-description = "Open a module's database, ./data/<module>.db, read-only in the SQLite shell"
+run = "sqlite3 -readonly data/amer.db"
+description = "Open the dev database, ./data/amer.db, read-only in the SQLite shell"
 
 [tasks.dev-server]
 run = """
-go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer-api -workdir=./data
+go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data
 """
-description = "Run backend dev server"
+description = "Run the instance on ./data (port 3000), with the admin last built"
 
-[tasks.dev-app]
-run = """
-go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer -workdir=./data
-"""
-description = "Run the full app (cmd/amer)"
+[tasks.dev-front]
+run = "cd ${WEB_DIR} && npm run start-dev"
+description = "Run the admin's dev server, over dev-server"
 
-# Demo mode is only compiled in under the authdemo tag, and refuses to run beside a configured
-# provider, so those settings are cleared here rather than left to whatever .env carries.
-[tasks.dev-server-demo]
+[tasks.dev]
 run = """
-AUTH_PROVIDER= AUTH_ISSUER= AUTH_AUDIENCE= AUTH_REDIRECT_URL= AUTH_COOKIE_SECRET= \
-  go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer-api -workdir=./data -auth-demo
+trap 'kill 0' EXIT
+mise run dev-server &
+mise run dev-front
 """
-description = "Run the backend dev server with the simulated sign-in"
+description = "Run the instance and the admin's dev server together"

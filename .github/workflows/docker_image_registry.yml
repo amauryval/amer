@@ -50,15 +50,11 @@ jobs:
               env:
                   CR_PAT: ${{ secrets.CR_PAT }}
 
-            # PLATFORM_TOKEN reads the platform's private repository (MyAppLibs/go-pkg).
             - name: Build
-              env:
-                  PLATFORM_TOKEN: ${{ secrets.PLATFORM_TOKEN }}
               run: |
                   COMMIT=$(git rev-parse --short HEAD)
                   BUILD_DATE=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd)
                   docker build . \
-                    --secret id=github_token,env=PLATFORM_TOKEN \
                     --build-arg VERSION=${{ steps.tag.outputs.value }} \
                     --build-arg COMMIT=${COMMIT} \
                     --build-arg BUILD_DATE=${BUILD_DATE} \

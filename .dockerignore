@@ -1,5 +1,5 @@
 # Directories
-node_modules
+**/node_modules
 .git
 .idea
 .vscode
@@ -15,12 +15,13 @@ data
 .gitignore
 
 # Build outputs
-dist
+web/dist/*
+!web/dist/.gitkeep
 
 # IDE
 *.swp
 *.swo
 
-# The local workspace over the platform's checkout
+# A local Go workspace
 go.work
 go.work.sum

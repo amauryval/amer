@@ -1,33 +1,36 @@
 # syntax=docker/dockerfile:1
-# The platform's library (github.com/MyAppLibs/go-pkg) is a private repository: the
-# build reads it with a token given as the BuildKit secret `github_token`
-# (docker build --secret id=github_token,env=PLATFORM_TOKEN .), passed to git for one command through
-# GIT_CONFIG_* and never written to a layer.
 
 # ─────────────────────────────────────────────
-# Stage 1 — Build Go server binary, pure Go (the SQLite driver needs no cgo)
+# Stage 1 — Build the admin
+# ─────────────────────────────────────────────
+FROM node:26.3.1-bookworm-slim AS front-builder
+WORKDIR /build
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build-only
+
+# ─────────────────────────────────────────────
+# Stage 2 — Build the binary, pure Go (the SQLite driver needs no cgo)
 # ─────────────────────────────────────────────
 FROM golang:1.27.5-bookworm AS go-builder
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
-ENV GOPRIVATE=github.com/MyAppLibs/*,github.com/amauryval/*
 WORKDIR /build
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN \
-    GIT_CONFIG_COUNT=1 \
-    GIT_CONFIG_KEY_0="url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf" \
-    GIT_CONFIG_VALUE_0="https://github.com/" \
-    go mod download
+COPY --from=front-builder /build/dist ./web/dist
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags="-s -w \
-        -X github.com/MyAppLibs/go-pkg/version.Version=${VERSION} \
-        -X github.com/MyAppLibs/go-pkg/version.Commit=${COMMIT} \
-        -X github.com/MyAppLibs/go-pkg/version.BuildDate=${BUILD_DATE}" \
+        -X github.com/amauryval/amer/internal/version.Version=${VERSION} \
+        -X github.com/amauryval/amer/internal/version.Commit=${COMMIT} \
+        -X github.com/amauryval/amer/internal/version.BuildDate=${BUILD_DATE}" \
     -trimpath -o amer ./cmd/amer
 
 # ─────────────────────────────────────────────
-# Stage 2 — Final minimal image
+# Stage 3 — Final minimal image
 # ─────────────────────────────────────────────
 FROM debian:bookworm-slim
 RUN apt-get update \
@@ -43,6 +46,7 @@ EXPOSE 3000
 
 ENV HOST=0.0.0.0
 ENV PORT=3000
-ENV TRUSTED_PROXIES=1
+ENV WORK_DIR=/data
 
-ENTRYPOINT ["sh", "-c", "chown -R amer:amer /data && exec setpriv --reuid=10001 --regid=10001 --init-groups /amer"]
+ENTRYPOINT ["sh", "-c", "chown -R amer:amer /data && exec setpriv --reuid=10001 --regid=10001 --init-groups /amer \"$@\"", "amer"]
+CMD ["serve"]

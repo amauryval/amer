@@ -11,23 +11,15 @@ jobs:
     tests:
         runs-on: ubuntu-24.04
         steps:
-            # No persisted credentials: the checkout's GITHUB_TOKEN header, read by git run inside the
-            # workspace, would override PLATFORM_TOKEN for the platform's repository.
             - uses: actions/checkout@v4
-              with:
-                  persist-credentials: false
-
-            # The platform's library (MyAppLibs/go-pkg) is a private repository, read with PLATFORM_TOKEN.
-            - name: Give git access to the platform's repository
-              run: |
-                  git config --global url."https://x-access-token:${PLATFORM_TOKEN}@github.com/".insteadOf "https://github.com/"
-              env:
-                  PLATFORM_TOKEN: ${{ secrets.PLATFORM_TOKEN }}
 
             - name: Install tools
               uses: jdx/mise-action@v2
               with:
                   install: true
+
+            - name: Install the front's dependencies
+              run: cd web && npm ci
 
             - name: Lint
               run: mise run lint

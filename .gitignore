@@ -12,6 +12,6 @@ __debug_*
 !/web/dist/.gitkeep
 .vscode/settings.json
 
-# The local workspace over the platform's checkout (mise run use-local-platform)
+# A local Go workspace
 go.work
 go.work.sum

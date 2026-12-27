@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Prints the -ldflags value injecting the build identity into the platform's version package.
+# Prints the -ldflags value injecting the build identity into internal/version.
 set -euo pipefail
 
-PKG=github.com/MyAppLibs/go-pkg/version
+PKG=github.com/amauryval/amer/internal/version
 
 # BUILD_VERSION, when set (the version a build workflow is given), wins over git describe.
 version=${BUILD_VERSION:-$(git describe --tags --always --dirty)}
