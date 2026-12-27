@@ -11,6 +11,8 @@ const MARGIN = 48
 const LOOP = 40
 const LABEL_OFFSET = 10
 const GRID_COLUMNS = 4
+// How far from the middle of a gap the lines sharing it run, all inside ROW_GAP.
+const SPREAD = [0, 4, -4, 8, -8, 12, -12]
 
 export interface Card {
     name: string
@@ -82,6 +84,8 @@ const heightOf = ({ fields }: TableDescription) => HEADER_HEIGHT + (fields.lengt
 
 const columnX = (column: number) => MARGIN + column * (CARD_WIDTH + COLUMN_GAP)
 
+const columnOf = ({ x }: Card) => (x - MARGIN) / (CARD_WIDTH + COLUMN_GAP)
+
 const placeColumns = (entries: [string, TableDescription][], ranks: Map<string, number>) => {
     const bottoms: number[] = []
     return entries.map(([name, table]): Card => {
@@ -113,7 +117,8 @@ const placeGrid = (entries: [string, TableDescription][], columns: number, top: 
 const bottomOf = (cards: Card[]) =>
     cards.reduce((bottom, card) => Math.max(bottom, card.y + card.height), 0)
 
-const placeCards = (tables: Map<string, TableDescription>): Card[] => {
+// The linked cards in their columns, then the others below them.
+const placeCards = (tables: Map<string, TableDescription>) => {
     const links = linksOf(tables)
     const referenced = new Set([...links.values()].flat())
     const linked = (name: string) => referenced.has(name) || (links.get(name)?.length ?? 0) > 0
@@ -129,7 +134,7 @@ const placeCards = (tables: Map<string, TableDescription>): Card[] => {
         Math.max(columns, GRID_COLUMNS),
         joined.length > 0 ? bottomOf(joined) + ROW_GAP : MARGIN
     )
-    return [...joined, ...alone]
+    return { joined, alone }
 }
 
 const rowY = (card: Card, row: number) => card.y + HEADER_HEIGHT + row * ROW_HEIGHT + ROW_HEIGHT / 2
@@ -143,15 +148,71 @@ const sidesOf = (from: Card, to: Card): [number, number] => {
 
 const edgeX = (card: Card, side: number) => (side > 0 ? card.x + CARD_WIDTH : card.x)
 
-const lineOf = (from: Card, to: Card, row: number): Omit<Line, 'key'> => {
+// The middles of the gaps of each column: above its first card, then below each one.
+const gapsOf = (cards: Card[]): number[][] => {
+    const gaps: number[][] = []
+    for (const card of cards) {
+        const column = columnOf(card)
+        const above = gaps[column] ?? [MARGIN - ROW_GAP / 2]
+        gaps[column] = [...above, card.y + card.height + ROW_GAP / 2]
+    }
+    return gaps
+}
+
+// The gap on the shortest way from y to the end; then the nearest to y, then the upper one.
+const nearestGap = (gaps: number[], y: number, end: number) => {
+    const detour = (gap: number) => Math.abs(gap - y) + Math.abs(gap - end)
+    return gaps.reduce((best, gap) => {
+        const order =
+            detour(gap) - detour(best) || Math.abs(gap - y) - Math.abs(best - y) || gap - best
+        return order < 0 ? gap : best
+    })
+}
+
+// The height at which a line crosses a column it does not stop at.
+type Crossing = (column: number, y: number, end: number) => number
+
+const crossingsOf = (cards: Card[]): Crossing => {
+    const gaps = gapsOf(cards)
+    const taken = new Map<string, number>()
+    return (column, y, end) => {
+        const gap = nearestGap(gaps[column] ?? [MARGIN - ROW_GAP / 2], y, end)
+        const place = `${column}:${gap}`
+        const count = taken.get(place) ?? 0
+        taken.set(place, count + 1)
+        return gap + (SPREAD[count % SPREAD.length] ?? 0)
+    }
+}
+
+// A cubic leaving and arriving flat, by the sides given.
+const curve = (start: Point, end: Point, out: number, into: number, bend: number) =>
+    `C ${start.x + out * bend} ${start.y}, ${end.x + into * bend} ${end.y}, ${end.x} ${end.y}`
+
+// From a card to another: a curve in each gutter, a level run through a gap of each column between.
+const pathOf = (from: Card, to: Card, start: Point, end: Point, crossing: Crossing) => {
+    const [out, into] = sidesOf(from, to)
+    if (from === to) return `M ${start.x} ${start.y} ${curve(start, end, out, into, LOOP)}`
+    const steps = [`M ${start.x} ${start.y}`]
+    let at = start
+    for (let column = columnOf(from) + out; column !== columnOf(to); column += out) {
+        const y = crossing(column, at.y, end.y)
+        const near = { x: columnX(column) + (out > 0 ? 0 : CARD_WIDTH), y }
+        const far = { x: near.x + out * CARD_WIDTH, y }
+        steps.push(curve(at, near, out, into, COLUMN_GAP / 2), `L ${far.x} ${far.y}`)
+        at = far
+    }
+    steps.push(curve(at, end, out, into, COLUMN_GAP / 2))
+    return steps.join(' ')
+}
+
+const lineOf = (from: Card, to: Card, row: number, crossing: Crossing): Omit<Line, 'key'> => {
     const [out, into] = sidesOf(from, to)
     const start = { x: edgeX(from, out), y: rowY(from, row) }
     const end = { x: edgeX(to, into), y: rowY(to, 0) }
-    const bend = from.x === to.x ? LOOP : Math.max(Math.abs(end.x - start.x) / 2, LOOP)
     const field = from.table.fields[row - 1]
     const targetText = field?.type === 'relations' ? 'N' : '1'
     return {
-        path: `M ${start.x} ${start.y} C ${start.x + out * bend} ${start.y}, ${end.x + into * bend} ${end.y}, ${end.x} ${end.y}`,
+        path: pathOf(from, to, start, end, crossing),
         source: {
             x: start.x + out * LABEL_OFFSET,
             y: start.y - 5,
@@ -166,24 +227,27 @@ const lineOf = (from: Card, to: Card, row: number): Omit<Line, 'key'> => {
     }
 }
 
-const linesOf = (cards: Card[]): Line[] => {
-    const byName = new Map(cards.map((card) => [card.name, card]))
-    return cards.flatMap((card) =>
+// Every card a key leaves or reaches is in a column: those alone have no line.
+const linesOf = (joined: Card[]): Line[] => {
+    const byName = new Map(joined.map((card) => [card.name, card]))
+    const crossing = crossingsOf(joined)
+    return joined.flatMap((card) =>
         card.table.fields.flatMap((field, index) => {
             const to = byName.get(targetOf(field))
             const key = `${card.name}.${field.name}`
-            return to ? [{ key, ...lineOf(card, to, index + 1) }] : []
+            return to ? [{ key, ...lineOf(card, to, index + 1, crossing) }] : []
         })
     )
 }
 
 export const layoutDiagram = ({ tables }: Schema): Diagram => {
     const sorted = new Map(Object.entries(tables).sort(([a], [b]) => (a < b ? -1 : 1)))
-    const cards = placeCards(sorted)
+    const { joined, alone } = placeCards(sorted)
+    const cards = [...joined, ...alone]
     const right = cards.reduce((edge, card) => Math.max(edge, card.x + CARD_WIDTH), 0)
     return {
         cards,
-        lines: linesOf(cards),
+        lines: linesOf(joined),
         width: right + MARGIN,
         height: bottomOf(cards) + MARGIN
     }
