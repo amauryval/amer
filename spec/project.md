@@ -83,7 +83,7 @@ the environment only:
 | `-auth-audience`   | `AUTH_AUDIENCE`                                   | the client id of this instance at the provider          |
 | `-auth-admin-role` | `AUTH_ADMIN_ROLE`                                 | the role of the administrator there, `admin` by default |
 | `-auth-demo`       | `AUTH_DEMO`                                       | the simulated sign-in, development only                 |
-|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` |
+|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` after a sign-in and `/api/auth/signed-out` after a sign-out, both declared there |
 |                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
 

@@ -126,7 +126,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 
 Two pages, each an entry of the navigation, with a list at the left and what is chosen at the right, as in §A2:
 
-- **Comptes**: each account, searched by name or e-mail, its last sign-in, whether it is disabled, its scopes and roles.
+- **Comptes**: each account, searched by name or e-mail, its last visit, whether it is disabled, its scopes and roles.
   One disables it, enables it, attaches it again or deletes it (`engine.md` §7). A deletion says that its published
   records go offline, and is confirmed by writing the name of the account.
 - **Espaces**: the personal and the shared ones apart, those closed marked so, each with its members, their roles, its

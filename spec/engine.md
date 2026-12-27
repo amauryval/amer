@@ -317,12 +317,14 @@ Zitadel, named by the settings of `project.md` §5.
   token sent in a header is ignored.
   The provider is asked whether the session still holds, its answer kept 15 seconds, the roles 30: an account disabled
   there, or that lost the role, loses the administration within that time.
-- A sign-in that fails comes back to the administration with its reason, `sign_in`: `expired` (not started here, or too
+- A sign-in and a sign-out come back to the path of this instance given in `return_to`, the administration by default,
+  a cookie keeping it meanwhile; the provider returns from a sign-out to `/api/auth/signed-out`.
+- A sign-in that fails comes back there with its reason, `sign_in`: `expired` (not started here, or too
   long ago), `refused` by the provider, `failed`.
 - The administrator is who holds, at the provider, the role `AUTH_ADMIN_ROLE` names, `admin` by default. Someone
   signed in without it has an account (§7) and no access to the administration, which tells them so.
 - **In development**, the sign-in is simulated: signed out, one is a visitor; signing in shows a page
-  offering three accounts, without a password: the administrator, and two without the role, so that one is seen not to
+  offering three accounts by their names alone, without a password: the administrator, and two without the role, so that one is seen not to
   read the other's data. A front under development is thus seen as its visitors see it. It takes
   both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
   is not loopback, and answers only to a loopback name. The image is never built with that tag.
@@ -340,7 +342,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
 | `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator (ADR-0022) | 2 |
 | `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, and anyone when it is public | 1, 2 |
-| `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, to anyone        | 2    |
+| `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, `signed-out`, to anyone | 2    |
 | `/api/me`           | the account of the caller and its scopes (§7)                                     | 3    |
 | `/api/accounts`     | the accounts, for the administrator (§7)                                          | 3    |
 | `/api/scopes`       | the scopes, their members and invitations (§6.5)                                  | 3    |
@@ -548,7 +550,7 @@ replacing the former one, and is told that something changed, never what:
 - **Whoever the provider lets sign in has an account**, made at the first sign-in with its personal scope. Who may sign
   in is decided at the provider.
 - An account is bound to the provider (`issuer`) and to who it names there (`sub`), never by an e-mail. Amer keeps
-  beside them the name and the e-mail, read again at each sign-in. The e-mail is shown to the administrator and to the
+  beside them the name and the e-mail, brought up to date when the provider's change. The e-mail is shown to the administrator and to the
   person alone; the name, to the members of their shared scopes too.
 - Roles in the scopes stay in the engine; the provider only says who is the administrator.
 - **Disabled** by the administrator, an account is refused at once, its connections included; its records and roles are
@@ -558,17 +560,21 @@ replacing the former one, and is told that something changed, never what:
   there. The same person signing in later gets a new, empty account.
 - **Attached again**: after a change of provider, the administrator gives a former account the identity of the new one
   the person got by signing in; the new one disappears, and is refused if it holds a record or a role (`in_use`).
-- The administrator can neither disable nor delete their own account.
+- The administrator can neither disable nor delete their own account, nor attach it to another (409, `own_account`).
 - The `Origin` is checked on every write and on the WebSocket.
 - Another provider than those of `goauth` is added there, not here.
 
 | Request                            | Does                                                                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------- |
 | `GET /api/me`                      | the caller's `id`, `name`, `email`, and `scopes`: `id`, `name`, `role`, `personal`        |
-| `GET /api/accounts`                | the accounts, by page, searched by name or e-mail, with the date of their last sign-in    |
+| `GET /api/accounts`                | the accounts, the latest first, `q` searching the name and the e-mail, `limit` and `cursor` as in §6.2 |
 | `PATCH /api/accounts/{id}`         | `disabled`, true or false                                                                 |
 | `POST /api/accounts/{id}/attach`   | takes the identity of the account `from`                                                  |
 | `DELETE /api/accounts/{id}`        | deletes it                                                                                |
+
+An account is `id`, `name`, `email`, `issuer`, `disabled`, `created_at`, `seen_at`, the instant of its last request to
+the hour, and `scopes` as in `/api/me`; a personal scope has an empty name and the role `owner`. The list answers
+`{"items": […], "next": …}`, a change and an attachment `{"item": {…}}`, a deletion 204.
 
 ## §8 Files — step 4
 

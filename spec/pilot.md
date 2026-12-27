@@ -1,7 +1,7 @@
 # Pilot — Specification
 
-The first application on Amer: a notes application, some notes being published. It proves the engine
-in production at step 4 and decides what each step builds. It is an application like any other:
+The first application on Amer: a notes application, some notes being published. It is built once
+the steps of `ROADMAP.md` are done; the column Step says when the engine offers what a screen needs. It is an application like any other:
 nothing of it enters the engine.
 
 ## §N1 Screens
@@ -16,7 +16,7 @@ nothing of it enters the engine.
 | Attachments      | the owner     | the files of a note, visible to all once it is published                  | 4    |
 | Search           | the owner     | full-text search in the notes                                             | 5    |
 
-Before step 3, notes are written in Amer's admin and the pilot only displays them.
+Its published notes exist since step 2; the rest is not begun.
 
 ## §N2 Tables
 

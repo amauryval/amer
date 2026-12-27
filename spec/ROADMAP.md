@@ -1,7 +1,7 @@
 # Roadmap
 
-The order in which Amer is built. The notes application (`pilot.md`) runs in production from step 4,
-before the map and offline use. Where this order and another spec differ, this one wins.
+The order in which Amer is built. The notes application (`pilot.md`) comes once
+these steps are done. Where this order and another spec differ, this one wins.
 
 ## A step
 
@@ -14,7 +14,7 @@ One step is one branch, and it opens with questions: no code is written before t
    starting point, completed by what the previous steps taught and by `portfolio.md`.
 3. **Decision**: the answer goes to the journal below, or to a record when it is hard to undo, and the
    spec is corrected before the code.
-4. **Build**: the least that serves the pilot, back and front.
+4. **Build**: the least that serves the need, back and front.
 5. **Review**: the exit criterion is tested, no finding is left open (`findings.md`), then what follows is
    revised. A step may disappear.
 
@@ -31,16 +31,16 @@ One step is one branch, and it opens with questions: no code is written before t
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
-it, in the admin or in the pilot; neither is put off to a later step. The front named below for the
+it, in the admin; neither is put off to a later step. The front named below for the
 steps to come is a starting point, like their questions.
 
 | Step | Front                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
-| 3    | accounts and scopes in the admin; the pilot's own and shared notes, refreshed live             |
-| 4    | files, backups and tasks in the admin; the pilot's attachments                                 |
-| 5    | search, filters, import and export in the admin; the pilot's search                            |
+| 3    | accounts and scopes in the admin                                                                   |
+| 4    | files, backups and tasks in the admin                                                          |
+| 5    | search, filters, import and export in the admin                                                |
 | 6    | the map in the admin                                                                           |
 | 7    | the layers and their services in the admin, with a preview                                     |
 
@@ -73,17 +73,17 @@ forbidden action has its test, and the pilot shows its data from the API.
 
 - **Back:** the accounts, the scopes with their members, roles and invitations, the rules of the accounts, `/ws` with the
   signals and the messages of a project (`engine.md` §5.3, §6.5, §6.6, §7).
-- **Front:** in the admin, the accounts, the scopes, the rules and the real time of each table (`admin.md` §A3); in the
-  pilot, one's own notes and those of a shared space, refreshed live (`pilot.md` §N1).
+- **Front:** in the admin, the accounts, the scopes, the rules and the real time of each table (`admin.md` §A3); for
+  a project's front, the generated client (`engine.md` §6.4).
 
 Its questions are answered in the journal below.
 
-**Exit:** sign-in, immediate revocation and a provider out of reach tested; in the pilot, two accounts share a space,
-each sees the other's change without reloading, and neither reads the other's own notes.
+**Exit:** sign-in, immediate revocation and a provider out of reach tested; two accounts share a scope, each is
+told of the other's change, and neither reads the other's own records.
 
 ## Step 4 — files and production
 
-Files, scheduled tasks, backup, restore, deployment. The pilot goes online here.
+Files, scheduled tasks, backup, restore, deployment.
 
 The backup and restore are those of the owner's `go-pkg/backup` and of its admin page, adapted into Amer
 (ADR-0011): archives scheduled and on demand, pinned, renamed, downloaded, checked and restored. They take the
@@ -104,7 +104,7 @@ provider beside it.
 | How is a file chosen in a form of the admin?              | one file used by several records, or sent again each time   | a picker with a preview: an existing file, or a new one sent there        |
 | How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
 
-**Exit:** the pilot is online, and a complete restore on a blank machine has succeeded.
+**Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
 
 ## Step 5 — find and correct the data
 
@@ -117,7 +117,7 @@ changed in place for the simple fields only (text, number, boolean, date, choice
 | Must a change be undoable?                          | the audit would keep old values, so personal data           | a readable history, kept a limited time, no automatic undo                   |
 | What does an import do of a record already there?   | duplicates, or values overwritten                           | matched by `id`, updated; without one, created; a trial run counts both      |
 
-**Exit:** a week of running the pilot without touching SQL.
+**Exit:** data found, corrected, imported and exported from the admin, without touching SQL.
 
 ## Step 6 — geometries and map
 
@@ -182,10 +182,10 @@ hard to undo have a record.
 | A generic backend, no application provided (ADR-0012)                 | any front can plug in                               | —                         |
 | A ready binary and an importable Go package (ADR-0014)                | applications built from business components in Go   | —                         |
 | Able one day to replace MyPortfolio's backend (ADR-0012)              | a real and demanding case to measure against        | review of step 4          |
-| The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | review of step 4          |
+| The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | end of step 7             |
 | The admin in Vue 3 and DaisyUI, existing components reused (ADR-0013) | the table, forms and map already exist              | —                         |
 | One roadmap step, one branch, opened by its questions                 | asked by the user                                   | —                         |
-| No module before the pilot is online (default, not contested)          | the engine must not eat the applications' time      | review of step 4          |
+| No module before an instance is online (default, not contested)         | the engine must not eat the applications' time      | review of step 4          |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures isolated                                   | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
@@ -244,4 +244,4 @@ hard to undo have a record.
 | A WebSocket, with `coder/websocket` (ADR-0025), telling only that a table changed | asked by the user; the API alone applies the rights | offline use |
 | A project sends its own messages from Go, on channels it declares     | asked by the user                                   | —                         |
 | Access cut at once in Amer, within 15 seconds from the provider, 30 for a role | the provider is not asked at every request | — |
-| Step 3 may change `../amer-notes`, on a branch of its own              | asked by the user                                   | end of step 3             |
+| The notes application goes on once Amer is finished; until then its repository is not touched | asked by the user: Amer comes first | end of step 7 |

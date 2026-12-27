@@ -1,7 +1,7 @@
 # Modules — Specification
 
 The optional parts of Amer. `engine.md` is the main file and its rules hold here. No module is started
-before the pilot is online (`ROADMAP.md`, step 4).
+before an instance is online (`ROADMAP.md`, step 4).
 
 ## §M0 Rules
 
