@@ -1,5 +1,5 @@
-github.com/amauryval/goauth v0.5.4 h1:ktTe3gKYijqr5t3U3oaM/8aiJhv2GMkaRiWcDy5Ifi8=
-github.com/amauryval/goauth v0.5.4/go.mod h1:twCjgNMV/fBPDL5nUivQfNgWQx6NQzWn3WpFHmnufbU=
+github.com/amauryval/goauth v0.5.5 h1:A/usznuAB88NmhiURyFlwWf0u/rZ4QqRqDxPvUjX2mk=
+github.com/amauryval/goauth v0.5.5/go.mod h1:ndPeMyvlqnWfhHX5Qpfq+1xyOJwau5dwIL+AcSUeSpE=
 github.com/coreos/go-oidc/v3 v3.20.0 h1:EtE0WIBHk03N+DqGkY4+UONzzZHk7amKt6IyNd7OsZE=
 github.com/coreos/go-oidc/v3 v3.20.0/go.mod h1:DYCf24+ncYi+XkIH97GY1+dqoRlbaSI26KVTCI9SrY4=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=

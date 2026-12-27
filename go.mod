@@ -3,7 +3,7 @@ module github.com/amauryval/amer
 go 1.27.0
 
 require (
-	github.com/amauryval/goauth v0.5.4
+	github.com/amauryval/goauth v0.5.5
 	github.com/stretchr/testify v1.12.1
 	modernc.org/sqlite v1.64.0
 )
