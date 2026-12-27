@@ -1,0 +1,48 @@
+name: Publish Go package
+
+# Publishes what a Go project imports: the chosen commit and its built admin, tagged vX.Y.Z apart
+# from any branch (ADR-0018). Run it on a commit whose tests passed: a version never changes.
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Version to publish, e.g. v0.1.0
+                required: true
+                type: string
+
+permissions:
+    contents: write
+
+concurrency: publish-module
+
+jobs:
+    publish-module:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Install tools
+              uses: jdx/mise-action@v2
+              with:
+                  install: true
+
+            - name: Install the front's dependencies
+              run: cd web && npm ci
+
+            - name: Build the admin
+              run: mise run build-front
+
+            - name: Tag the version
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  ./scripts/publish-module.sh "$VERSION"
+
+            - name: Push the tag
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: git push origin "refs/tags/v${VERSION#v}"

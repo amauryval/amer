@@ -5,9 +5,10 @@ administration where one creates tables and rules and chooses what the API serve
 used as a ready binary or imported as a Go package. Amer provides no application; each project brings
 its own front.
 
-**Early days.** Today Amer stores: it applies a project's migrations, writes and reads records from Go, and
-its admin shows the state of the instance. Tables, rules and the REST API come next, in the order of
-[spec/ROADMAP.md](spec/ROADMAP.md); the specifications are in [spec/](spec/).
+**Early days.** Today one creates the tables in the admin, chooses what is served and to whom, and edits the records;
+the REST API, its OpenAPI description and a TypeScript client follow. Only the administrator signs in: accounts for the
+users of a project come next, in the order of [spec/ROADMAP.md](spec/ROADMAP.md); the specifications are in
+[spec/](spec/).
 
 ## Requirements
 
@@ -107,8 +108,8 @@ app.Function("add-item", func(w http.ResponseWriter, r *http.Request) error {
 err := app.Run(ctx)
 ```
 
-The function answers `POST /api/rpc/add-item`. A project importing the package has the API without the
-admin for now (ADR-0018).
+The function answers `POST /api/rpc/add-item`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
+it holds the built admin, which an ordinary commit does not (ADR-0018).
 
 ## Docker
 
@@ -128,6 +129,8 @@ container runs as uid 10001 and keeps its data in `/data`; mount the migrations 
 - [docker_image_registry.yml](.github/workflows/docker_image_registry.yml), on any tag, builds and
   pushes the image to `ghcr.io/my-ava-portfolio/amer`, tagged by the git tag. It needs the `CR_PAT`
   secret.
+- [publish_module.yml](.github/workflows/publish_module.yml), on demand and given a version, tags `vX.Y.Z` the
+  Go package with its built admin. Such a tag builds no image, and never changes once published.
 
 ## Documentation
 

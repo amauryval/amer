@@ -98,7 +98,7 @@ demand. `docker_image_registry.yml` builds and pushes the image of any tag (ADR-
 
 `publish_module.yml`, on demand and given a version, publishes the Go package: it builds the admin, commits it apart
 from any branch over the chosen commit, and tags that commit `vX.Y.Z`, the form Go asks for (ADR-0018). A tag of that
-form builds no image.
+form builds no image. A project importing that version shows it, its commit and its date as those of Amer.
 
 ## §7 Documentation
 

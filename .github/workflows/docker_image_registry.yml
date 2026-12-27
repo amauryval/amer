@@ -4,6 +4,8 @@ on:
     push:
         tags:
             - '*'
+            # A version of the Go package (publish_module.yml), not of the image.
+            - '!v*'
     # Points :latest, what the orchestrator runs, at a version already published, without
     # rebuilding it: first setup, or rollback.
     workflow_dispatch:
