@@ -11,7 +11,9 @@ here. It configures what an instance stores and serves, then shows and edits its
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
 3. The administrator's role is apart from the scope roles, and each of their changes is recorded.
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
-5. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
+5. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
+   style or address from elsewhere, and any page framing it.
+6. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
    of the navigation, which names a place, keeps its text beside its icon.
 
 ## §A1 Shell and state of the instance — step 1

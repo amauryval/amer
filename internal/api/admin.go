@@ -13,6 +13,10 @@ const (
 	adminPrefix = "/_/"
 	adminIndex  = "index.html"
 	adminAssets = "assets/"
+
+	// The admin loads its own files alone; its style sheet holds images as data.
+	adminPolicy = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; " +
+		"form-action 'self'; frame-ancestors 'none'"
 )
 
 // HasAdmin reports whether the files hold a built admin.
@@ -48,5 +52,6 @@ func (s *server) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		cache = "public, max-age=31536000, immutable"
 	}
 	w.Header().Set("Cache-Control", cache)
+	w.Header().Set("Content-Security-Policy", adminPolicy)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(content))
 }

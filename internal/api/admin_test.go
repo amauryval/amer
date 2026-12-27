@@ -11,6 +11,7 @@ import (
 const adminIndexContent = "<html>admin</html>"
 
 func Test_server_serveAdmin(t *testing.T) {
+	const policy = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	cases := []struct {
 		name         string
 		admin        fstest.MapFS
@@ -19,13 +20,14 @@ func Test_server_serveAdmin(t *testing.T) {
 		wantBody     string
 		wantCache    string
 		wantType     string
+		wantPolicy   string
 		wantLocation string
 	}{
-		{name: "root is the index", admin: setupAdmin(), target: "/_/", wantStatus: http.StatusOK, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
-		{name: "a page is the index", admin: setupAdmin(), target: "/_/some/page", wantStatus: http.StatusOK, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
-		{name: "an asset is served immutable", admin: setupAdmin(), target: "/_/assets/a.js", wantStatus: http.StatusOK, wantBody: "console.log('a')", wantCache: "public, max-age=31536000, immutable", wantType: "javascript"},
+		{name: "root is the index", admin: setupAdmin(), target: "/_/", wantStatus: http.StatusOK, wantPolicy: policy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "a page is the index", admin: setupAdmin(), target: "/_/some/page", wantStatus: http.StatusOK, wantPolicy: policy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "an asset is served immutable", admin: setupAdmin(), target: "/_/assets/a.js", wantStatus: http.StatusOK, wantPolicy: policy, wantBody: "console.log('a')", wantCache: "public, max-age=31536000, immutable", wantType: "javascript"},
 		{name: "a missing file is not found", admin: setupAdmin(), target: "/_/missing.js", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
-		{name: "a directory has no listing", admin: setupAdmin(), target: "/_/assets", wantStatus: http.StatusOK, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "a directory has no listing", admin: setupAdmin(), target: "/_/assets", wantStatus: http.StatusOK, wantPolicy: policy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
 		{name: "no trailing slash redirects", admin: setupAdmin(), target: "/_", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/_/"},
 		{name: "a path leaving the admin is not served", admin: setupAdmin(), target: "/_/../secret.txt", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/secret.txt"},
 		{name: "without index, root is not found", admin: fstest.MapFS{"assets/a.js": {Data: []byte("x")}}, target: "/_/", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
@@ -41,6 +43,9 @@ func Test_server_serveAdmin(t *testing.T) {
 				assert.Equal(t, c.wantBody, rec.Body.String())
 			}
 			assert.Equal(t, c.wantCache, rec.Header().Get("Cache-Control"))
+			if c.wantStatus == http.StatusOK || c.wantStatus == http.StatusNotFound {
+				assert.Equal(t, c.wantPolicy, rec.Header().Get("Content-Security-Policy"))
+			}
 			assert.Contains(t, rec.Header().Get("Content-Type"), c.wantType)
 			if c.wantLocation != "" {
 				assert.Equal(t, c.wantLocation, rec.Header().Get("Location"))
