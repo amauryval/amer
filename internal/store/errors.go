@@ -20,7 +20,7 @@ var (
 	ErrUnknownTable = errors.New("unknown table")
 )
 
-// ErrNoTable is a write asked of the API on a table that does not exist.
+// ErrNoTable is a write or a drop asked of the API on a table that does not exist.
 var ErrNoTable = fmt.Errorf("%w: no such table", ErrNotFound)
 
 var errTxDone = errors.New("transaction already ended")

@@ -6,22 +6,28 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
 
 const (
-	codeInvalid          = "invalid"
-	codeUnauthenticated  = "unauthenticated"
-	codeForbidden        = "forbidden"
-	codeHostRefused      = "host_refused"
-	codeOriginRefused    = "origin_refused"
-	codeNotFound         = "not_found"
-	codeMethodNotAllowed = "method_not_allowed"
-	codeConflict         = "conflict"
-	codeReferenced       = "referenced"
-	codeTooLarge         = "too_large"
-	codeInternal         = "internal"
-	codeUnavailable      = "unavailable"
+	codeInvalid           = "invalid"
+	codeUnauthenticated   = "unauthenticated"
+	codeForbidden         = "forbidden"
+	codeHostRefused       = "host_refused"
+	codeOriginRefused     = "origin_refused"
+	codeNotFound          = "not_found"
+	codeMethodNotAllowed  = "method_not_allowed"
+	codeConflict          = "conflict"
+	codeSchemaReadOnly    = "schema_read_only"
+	codeByHand            = "by_hand"
+	codeInUse             = "in_use"
+	codeComponentTable    = "component_table"
+	codeMigrationsChanged = "migrations_changed"
+	codeReferenced        = "referenced"
+	codeTooLarge          = "too_large"
+	codeInternal          = "internal"
+	codeUnavailable       = "unavailable"
 )
 
 var (
@@ -50,7 +56,35 @@ func problemOf(err error) (int, Problem) {
 	return status, problem
 }
 
+// conflictOfSchema is the answer to a change of the schema that cannot be made as asked, if err is one.
+func conflictOfSchema(err error) (Problem, bool) {
+	var stale *store.SchemaConflictError
+	var byHand *schema.ByHandError
+	var inUse *store.InUseError
+	var component *schema.ComponentTableError
+	var changed *store.MigrationsChangedError
+	switch {
+	case errors.As(err, &stale):
+		return Problem{Code: codeConflict, Params: map[string]any{"version": stale.Current}}, true
+	case errors.Is(err, store.ErrSchemaReadOnly):
+		return Problem{Code: codeSchemaReadOnly}, true
+	case errors.As(err, &byHand):
+		return Problem{Code: codeByHand, Params: map[string]any{keyTable: byHand.Table, "field": byHand.Field}}, true
+	case errors.As(err, &inUse):
+		return Problem{Code: codeInUse, Params: map[string]any{keyTable: inUse.Table}}, true
+	case errors.As(err, &component):
+		return Problem{Code: codeComponentTable, Params: map[string]any{keyTable: component.Table}}, true
+	case errors.As(err, &changed):
+		return Problem{Code: codeMigrationsChanged, Params: map[string]any{"file": changed.File}}, true
+	default:
+		return Problem{}, false
+	}
+}
+
 func answerOf(err error) (int, Problem) {
+	if problem, ok := conflictOfSchema(err); ok {
+		return http.StatusConflict, problem
+	}
 	var refusal *store.Refusal
 	var conflict *store.ConflictError
 	var invalid *store.InvalidError
@@ -65,7 +99,7 @@ func answerOf(err error) (int, Problem) {
 		return http.StatusBadRequest, Problem{Code: codeInvalid, Params: map[string]any{"problems": invalid.Problems}}
 	case errors.As(err, &referenced):
 		return http.StatusConflict, Problem{Code: codeReferenced,
-			Params: map[string]any{"table": referenced.Table, "field": referenced.Field}}
+			Params: map[string]any{keyTable: referenced.Table, "field": referenced.Field}}
 	case errors.As(err, &tooLarge):
 		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
 	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable):

@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 
@@ -13,7 +14,10 @@ import (
 	"github.com/amauryval/amer/internal/store"
 )
 
-const paramVersion = "_version"
+const (
+	paramVersion = "_version"
+	paramDryRun  = "dry_run"
+)
 
 // problems gathers all that is wrong with a write before it reaches the store.
 type problems struct {
@@ -31,8 +35,8 @@ func (p problems) err() error {
 	return &store.InvalidError{Problems: p.Problems}
 }
 
-// version reads the version a write was made from, 1 at least.
-func (p *problems) version(path string, given any, present bool) int64 {
+// version reads the version a change was made from, floor at least.
+func (p *problems) version(path string, given any, present bool, floor int64) int64 {
 	if !present {
 		p.Add(path, schema.CodeRequired, nil)
 		return 0
@@ -43,8 +47,8 @@ func (p *problems) version(path string, given any, present bool) int64 {
 	switch {
 	case !isNumber || err != nil && !errors.Is(err, strconv.ErrRange):
 		p.wrongType(path, string(schema.Integer))
-	case version < 1:
-		p.Add(path, schema.CodeMin, map[string]any{"min": 1})
+	case version < floor:
+		p.Add(path, schema.CodeMin, map[string]any{"min": floor})
 	}
 	return version
 }
@@ -58,14 +62,46 @@ func (p *problems) unknownParams(params map[string][]string, named ...string) {
 	}
 }
 
+// query reads the query of a route taking the parameters named, noting every other.
+func (p *problems) query(r *http.Request, named ...string) (url.Values, error) {
+	params, err := queryParams(r)
+	if err == nil {
+		p.unknownParams(params, named...)
+	}
+	return params, err
+}
+
+// single reads a parameter, given once at most.
+func (p *problems) single(params url.Values, name string) (string, bool) {
+	given, present := params[name]
+	if len(given) > 1 {
+		p.Add(name, schema.CodeDuplicate, nil)
+	}
+	if !present {
+		return "", false
+	}
+	return given[0], true
+}
+
+func (p *problems) versionParam(params url.Values, name string, floor int64) int64 {
+	text, present := p.single(params, name)
+	return p.version(name, json.Number(text), present, floor)
+}
+
+func (p *problems) dryRun(params url.Values) bool {
+	text, present := p.single(params, paramDryRun)
+	if present && text != "true" && text != "false" {
+		p.wrongType(paramDryRun, "boolean")
+	}
+	return text == "true"
+}
+
 // writtenBody reads the body of a write, a JSON object alone, on a route taking no parameter.
 func writtenBody(r *http.Request) (map[string]any, error) {
-	params, err := queryParams(r)
-	if err != nil {
+	var p problems
+	if _, err := p.query(r); err != nil {
 		return nil, err
 	}
-	var p problems
-	p.unknownParams(params)
 	if err := p.err(); err != nil {
 		return nil, err
 	}
@@ -74,21 +110,12 @@ func writtenBody(r *http.Request) (map[string]any, error) {
 
 // queryVersion reads the version of a delete, its only parameter.
 func queryVersion(r *http.Request) (int64, error) {
-	params, err := queryParams(r)
+	var p problems
+	params, err := p.query(r, paramVersion)
 	if err != nil {
 		return 0, err
 	}
-	var p problems
-	p.unknownParams(params, paramVersion)
-	given, present := params[paramVersion]
-	if len(given) > 1 {
-		p.Add(paramVersion, schema.CodeDuplicate, nil)
-	}
-	var text string
-	if present {
-		text = given[0]
-	}
-	version := p.version(paramVersion, json.Number(text), present)
+	version := p.versionParam(params, paramVersion, 1)
 	return version, p.err()
 }
 

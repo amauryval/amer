@@ -28,9 +28,10 @@ func Test_Store_Change_ReadOnly(t *testing.T) {
 	cases := []struct {
 		name   string
 		locked bool
+		want   string
 	}{
-		{name: "no migrations directory"},
-		{name: "a migrations directory that cannot be written", locked: true},
+		{name: "no migrations directory", want: "no_directory"},
+		{name: "a migrations directory that cannot be written", locked: true, want: "not_writable"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -49,7 +50,7 @@ func Test_Store_Change_ReadOnly(t *testing.T) {
 			_, err := s.Change(context.Background(), change)
 
 			assert.ErrorIs(t, err, ErrSchemaReadOnly)
-			assert.False(t, setupDescribed(t, s).Writable)
+			assert.Equal(t, c.want, setupDescribed(t, s).ReadOnly)
 			assert.NotEmpty(t, setupPlanned(t, s, change).SQL)
 		})
 	}
@@ -91,7 +92,7 @@ func Test_Store_Change_Drop(t *testing.T) {
 
 			switch {
 			case c.wantUnknown:
-				assert.ErrorIs(t, err, ErrUnknownTable)
+				assert.ErrorIs(t, err, ErrNoTable)
 			case c.wantTable != "":
 				var referenced *ReferencedError
 				require.ErrorAs(t, err, &referenced)

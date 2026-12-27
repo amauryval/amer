@@ -25,7 +25,7 @@ func Routes() []Route {
 
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
-	return append(s.recordRoutes(), []Route{
+	return append(append(s.recordRoutes(), s.schemaRoutes()...), []Route{
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
 		{Method: post, Pattern: "/api/rpc/{name}", Access: AccessAdmin, handle: s.call, opened: s.publicFunction},

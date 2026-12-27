@@ -23,6 +23,7 @@ type Config struct {
 	State     State
 	Records   Records
 	Writes    Writes
+	Schema    Schema
 	Functions map[string]Function
 	SignIn    SignIn
 	Admin     fs.FS
@@ -34,6 +35,7 @@ type server struct {
 	state     State
 	records   Records
 	writes    Writes
+	schema    Schema
 	functions map[string]Function
 	signIn    SignIn
 	admin     fs.FS
@@ -47,6 +49,7 @@ func New(config Config) http.Handler {
 		state:     config.State,
 		records:   config.Records,
 		writes:    config.Writes,
+		schema:    config.Schema,
 		functions: config.Functions,
 		signIn:    config.SignIn,
 		admin:     config.Admin,

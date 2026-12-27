@@ -256,6 +256,504 @@
                 "x-access": "admin"
             }
         },
+        "/schema": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "The schema version, the tables and the functions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.SchemaDescription"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/schema/functions/{name}": {
+            "put": {
+                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Open a function to the public, or close it",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Function name",
+                        "name": "name",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only describe the change",
+                        "name": "dry_run",
+                        "in": "query"
+                    },
+                    {
+                        "description": "Whether it is public",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.FunctionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the new version; with dry_run, a store.SchemaPlan",
+                        "schema": {
+                            "$ref": "#/definitions/api.ChangeAnswer"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/schema/migrations/{number}": {
+            "get": {
+                "produces": [
+                    "application/sql",
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Download a migration of the project",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Migration number",
+                        "name": "number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/schema/tables/{table}": {
+            "put": {
+                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Create or change a table",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Table name",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only describe the change",
+                        "name": "dry_run",
+                        "in": "query"
+                    },
+                    {
+                        "description": "The definition",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.TableRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the new version; with dry_run, a store.SchemaPlan",
+                        "schema": {
+                            "$ref": "#/definitions/api.ChangeAnswer"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            },
+            "delete": {
+                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Drop a table",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Table name",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Schema version the drop is made from",
+                        "name": "version",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only describe the change",
+                        "name": "dry_run",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "the new version; with dry_run, a store.SchemaPlan",
+                        "schema": {
+                            "$ref": "#/definitions/api.ChangeAnswer"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/schema/tables/{table}/visitor": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "The first page a visitor would receive under the public rules given",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Table name",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The rules to try",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.PreviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.Page"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
         "/status": {
             "get": {
                 "produces": [
@@ -340,6 +838,36 @@
         }
     },
     "definitions": {
+        "api.ChangeAnswer": {
+            "type": "object",
+            "properties": {
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "api.FunctionDescription": {
+            "type": "object",
+            "properties": {
+                "missing": {
+                    "type": "boolean"
+                },
+                "public": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "api.FunctionRequest": {
+            "type": "object",
+            "properties": {
+                "public": {
+                    "type": "boolean"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "api.MigrationInfo": {
             "type": "object",
             "properties": {
@@ -357,6 +885,14 @@
                 }
             }
         },
+        "api.PreviewRequest": {
+            "type": "object",
+            "properties": {
+                "public": {
+                    "$ref": "#/definitions/schema.PublicDefinition"
+                }
+            }
+        },
         "api.Problem": {
             "type": "object",
             "properties": {
@@ -369,6 +905,30 @@
                 },
                 "write": {
                     "description": "the rank of the write of a batch that failed",
+                    "type": "integer"
+                }
+            }
+        },
+        "api.SchemaDescription": {
+            "type": "object",
+            "properties": {
+                "functions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/api.FunctionDescription"
+                    }
+                },
+                "read_only": {
+                    "description": "\"\", no_directory or not_writable",
+                    "type": "string"
+                },
+                "tables": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/store.TableDescription"
+                    }
+                },
+                "version": {
                     "type": "integer"
                 }
             }
@@ -447,6 +1007,32 @@
                 }
             }
         },
+        "api.TableRequest": {
+            "type": "object",
+            "properties": {
+                "api": {
+                    "type": "boolean"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.FieldDefinition"
+                    }
+                },
+                "indexes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.IndexDefinition"
+                    }
+                },
+                "public": {
+                    "$ref": "#/definitions/schema.PublicDefinition"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "api.VersionInfo": {
             "type": "object",
             "properties": {
@@ -458,6 +1044,172 @@
                 },
                 "version": {
                     "type": "string"
+                }
+            }
+        },
+        "schema.FieldDefinition": {
+            "type": "object",
+            "properties": {
+                "default": {},
+                "max": {
+                    "type": "number"
+                },
+                "min": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "on_delete": {
+                    "$ref": "#/definitions/schema.OnDelete"
+                },
+                "pattern": {
+                    "type": "string"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "table": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/schema.Type"
+                },
+                "unique": {
+                    "type": "boolean"
+                },
+                "values": {
+                    "type": "array",
+                    "items": {}
+                },
+                "was": {
+                    "type": "string"
+                }
+            }
+        },
+        "schema.IndexDefinition": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "unique": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "schema.OnDelete": {
+            "type": "string",
+            "enum": [
+                "refuse",
+                "cascade",
+                "empty"
+            ],
+            "x-enum-varnames": [
+                "Refuse",
+                "Cascade",
+                "Empty"
+            ]
+        },
+        "schema.PublicDefinition": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "where": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            }
+        },
+        "schema.Type": {
+            "type": "string",
+            "enum": [
+                "text",
+                "integer",
+                "decimal",
+                "boolean",
+                "date",
+                "instant",
+                "json",
+                "relation",
+                "relations"
+            ],
+            "x-enum-varnames": [
+                "Text",
+                "Integer",
+                "Decimal",
+                "Boolean",
+                "Date",
+                "Instant",
+                "JSON",
+                "Relation",
+                "Relations"
+            ]
+        },
+        "store.Included": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                    "$ref": "#/definitions/store.Record"
+                }
+            }
+        },
+        "store.Page": {
+            "type": "object",
+            "properties": {
+                "included": {
+                    "$ref": "#/definitions/store.Included"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/store.Record"
+                    }
+                },
+                "next": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.Record": {
+            "type": "object",
+            "additionalProperties": {}
+        },
+        "store.TableDescription": {
+            "type": "object",
+            "properties": {
+                "api": {
+                    "type": "boolean"
+                },
+                "component": {
+                    "type": "string"
+                },
+                "fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.FieldDefinition"
+                    }
+                },
+                "indexes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/schema.IndexDefinition"
+                    }
+                },
+                "public": {
+                    "$ref": "#/definitions/schema.PublicDefinition"
+                },
+                "records": {
+                    "type": "integer"
                 }
             }
         }

@@ -40,25 +40,32 @@ type records struct {
 func (s *Store) List(ctx context.Context, table string, admin bool, params url.Values) (Page, error) {
 	var page Page
 	err := s.readRecords(ctx, table, admin, func(ctx context.Context, r records) error {
-		query, problems := r.view.List(params)
-		if problems != nil {
-			return &InvalidError{Problems: problems}
-		}
-		rows, err := r.rows(ctx, r.view, query.Statement)
-		if err != nil {
-			return err
-		}
-		rows, next, err := query.Page(rows)
-		if err != nil {
-			return fmt.Errorf("write the cursor: %w", err)
-		}
-		if next != "" {
-			page.Next = &next
-		}
-		page.Items = served(r.view, rows)
-		page.Included, err = r.included(ctx, query.Include, page.Items)
+		var err error
+		page, err = r.page(ctx, params)
 		return err
 	})
+	return page, err
+}
+
+func (r records) page(ctx context.Context, params url.Values) (Page, error) {
+	var page Page
+	query, problems := r.view.List(params)
+	if problems != nil {
+		return page, &InvalidError{Problems: problems}
+	}
+	rows, err := r.rows(ctx, r.view, query.Statement)
+	if err != nil {
+		return page, err
+	}
+	rows, next, err := query.Page(rows)
+	if err != nil {
+		return page, fmt.Errorf("write the cursor: %w", err)
+	}
+	if next != "" {
+		page.Next = &next
+	}
+	page.Items = served(r.view, rows)
+	page.Included, err = r.included(ctx, query.Include, page.Items)
 	return page, err
 }
 

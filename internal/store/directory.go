@@ -51,17 +51,22 @@ func (s *Store) MigrationFile(number int) (string, []byte, error) {
 	return "", nil, ErrNotFound
 }
 
-// writable reports whether a migration can be written in the directory, or the directory made.
-func (s *Store) writable() bool {
+// Why the schema cannot change here.
+const (
+	readOnlyNoDirectory = "no_directory"
+	readOnlyNotWritable = "not_writable"
+)
+
+// readOnly tells why no migration can be written, "" when one can, the directory made if need be.
+func (s *Store) readOnly() string {
 	if s.dir == "" {
-		return false
+		return readOnlyNoDirectory
 	}
-	dir := existingAncestor(s.dir)
-	probe, err := os.CreateTemp(dir, ".amer-*")
-	if err != nil {
-		return false
+	probe, err := os.CreateTemp(existingAncestor(s.dir), ".amer-*")
+	if err != nil || errors.Join(probe.Close(), os.Remove(probe.Name())) != nil {
+		return readOnlyNotWritable
 	}
-	return errors.Join(probe.Close(), os.Remove(probe.Name())) == nil
+	return ""
 }
 
 // existingAncestor is the directory itself, or the nearest one above it that exists.

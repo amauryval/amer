@@ -112,19 +112,5 @@ func (w *wantedTable) public(c *checker, given *PublicDefinition) {
 	if given == nil {
 		return
 	}
-	public := &PublicDefinition{Fields: append([]string{}, given.Fields...), Where: map[string]any{}}
-	for _, name := range public.Fields {
-		if err := listed(w.table, name); err != nil {
-			c.rule("public.fields."+name, err)
-		}
-	}
-	for _, name := range slices.Sorted(maps.Keys(given.Where)) {
-		stored, err := condition(w.table, name, given.Where[name])
-		if err != nil {
-			c.rule("public.where."+name, err)
-			continue
-		}
-		public.Where[name] = w.table.Field(name).Serve(stored)
-	}
-	w.definition.Public = public
+	w.definition.Public = describePublic(w.table, checkPublic(c, w.table, given))
 }

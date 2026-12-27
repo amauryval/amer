@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 )
 
@@ -24,10 +23,15 @@ func (in Instance) reserved() []string {
 	return reserved
 }
 
-// owns reports the table of a component.
-func (in Instance) owns(table string) bool {
+// Component names the component a table belongs to, "" for the project's.
+func (in Instance) Component(table string) string {
 	lower := strings.ToLower(table)
-	return slices.ContainsFunc(in.Components, func(c string) bool { return strings.HasPrefix(lower, c+"_") })
+	for _, component := range in.Components {
+		if strings.HasPrefix(lower, component+"_") {
+			return component
+		}
+	}
+	return ""
 }
 
 // Change puts or drops a table, or opens or closes a function to the public.
@@ -82,7 +86,7 @@ func Generate(in Instance, change Change) (*Migration, []Problem, error) {
 	switch {
 	case change.Function != "":
 		return generateFunction(in, change)
-	case change.Drop && in.owns(change.Table):
+	case change.Drop && in.Component(change.Table) != "":
 		return nil, nil, &ComponentTableError{Table: change.Table}
 	case change.Drop:
 		return &Migration{Title: title("drop", change.Table), Text: "DROP TABLE " + Quote(change.Table) + ";\n",
@@ -96,7 +100,7 @@ func Generate(in Instance, change Change) (*Migration, []Problem, error) {
 
 func generatePut(in Instance, name string, given *Definition) (*Migration, []Problem, error) {
 	_, exists := in.Tables[name]
-	owned := exists && in.owns(name)
+	owned := exists && in.Component(name) != ""
 	c := &checker{}
 	w, err := checkWanted(c, in, name, given)
 	var byHand *ByHandError

@@ -35,7 +35,7 @@ func Test_Store_Describe(t *testing.T) {
 
 	assert.Equal(t, want, setupDescribed(t, reopened))
 	assert.Equal(t, 1, want.Tables["items"].Records)
-	assert.True(t, want.Writable)
+	assert.Empty(t, want.ReadOnly)
 }
 
 func Test_Store_Describe_Replay(t *testing.T) {

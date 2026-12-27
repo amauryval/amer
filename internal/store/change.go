@@ -78,7 +78,7 @@ func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, err
 	if err != nil {
 		return 0, err
 	}
-	if !s.writable() {
+	if s.readOnly() != "" {
 		return 0, ErrSchemaReadOnly
 	}
 	directory, err := s.inStep(ctx)
@@ -101,7 +101,7 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	}
 	drop := change.Drop && change.Function == ""
 	if drop && current.tables[change.Table] == nil {
-		return planned, fmt.Errorf("%w: %q", ErrUnknownTable, change.Table)
+		return planned, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
 	instance := schema.Instance{Tables: current.existing, PublicFunctions: current.schema.PublicFunctions,
 		Components: s.components()}

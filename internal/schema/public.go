@@ -26,6 +26,36 @@ func resolvePublic(table *Table, said *publicBlock) (*Public, error) {
 	return public, nil
 }
 
+// Previewed returns the schema with the table of that name, which exists, switched on and served
+// under given, or all that is wrong with it. The schema itself is left as it is.
+func (s *Schema) Previewed(name string, given *PublicDefinition) (*Schema, []Problem) {
+	table := *s.Tables[name]
+	c := &checker{}
+	table.API, table.Public = true, checkPublic(c, &table, given)
+	tables := maps.Clone(s.Tables)
+	tables[name] = &table
+	return &Schema{Tables: tables, PublicFunctions: s.PublicFunctions}, c.problems
+}
+
+// checkPublic holds what a definition would serve of a table against its fields.
+func checkPublic(c *checker, table *Table, given *PublicDefinition) *Public {
+	public := &Public{Fields: append([]string{}, given.Fields...), Where: map[string]any{}}
+	for _, name := range public.Fields {
+		if err := listed(table, name); err != nil {
+			c.rule("public.fields."+name, err)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(given.Where)) {
+		stored, err := condition(table, name, given.Where[name])
+		if err != nil {
+			c.rule("public.where."+name, err)
+			continue
+		}
+		public.Where[name] = stored
+	}
+	return public
+}
+
 func listed(table *Table, name string) error {
 	if field := table.Field(name); !slices.Contains(listable, name) && (field == nil || !field.Served()) {
 		return refusal("", CodeUnknown, nil, "no such field")

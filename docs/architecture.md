@@ -24,6 +24,7 @@ flowchart TB
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
     RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
     RU["Règles en SQL<br/>internal/rules"]:::module
+    SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module
     W["Écrivain unique<br/>internal/store/writer.go"]:::module
     Q["Lectures<br/>internal/store/query.go"]:::module
   end
@@ -38,6 +39,9 @@ flowchart TB
   AC -- oui --> RE --> Q
   Q --> RU
   AC -- oui --> SI
+  AC -- oui --> SCH
+  SCH --> W
+  SCH --> Q
   SI --> OP(["Fournisseur OIDC"])
   F --> W --> DB
   F --> Q --> DB
@@ -201,6 +205,10 @@ valeur dans une table temporaire le temps du script (`internal/store/moves.go`).
 
 La description et l'essai à blanc ne passent pas par la goroutine d'écriture : ils lisent dans une transaction,
 avec le catalogue du schéma qu'elle voit (`internal/store/read.go`).
+
+L'administrateur décrit et change le schéma par HTTP (`internal/api/schema.go`, `internal/api/schemachange.go`).
+L'aperçu d'un visiteur lit une table avec des règles non enregistrées, sur une copie du schéma
+(`internal/store/preview.go`).
 
 ```mermaid
 flowchart TB

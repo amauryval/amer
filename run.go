@@ -48,6 +48,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 		State:     storage,
 		Records:   storage,
 		Writes:    storage,
+		Schema:    storage,
 		Functions: a.functions,
 		SignIn:    signIn,
 		Admin:     admin,
