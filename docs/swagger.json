@@ -366,6 +366,10 @@
                 "params": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "write": {
+                    "description": "the rank of the write of a batch that failed",
+                    "type": "integer"
                 }
             }
         },

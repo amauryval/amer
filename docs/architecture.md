@@ -162,12 +162,18 @@ Une suppression suit les relations qui visent l'enregistrement : refus, suppress
 Chaque demande a son point de reprise : celle qui échoue n'annule pas les autres. La réponse ne part
 qu'après la validation.
 
+L'administrateur écrit par HTTP, une écriture seule ou un lot, qui ne fait qu'une demande : tout passe ou
+rien (`internal/api/writes.go`, `internal/store/writes.go`). `internal/api` dit ce qui manque au corps ; le
+stockage n'y accepte et n'en rend que les champs servis, ce que les crochets et le code Go du projet ne
+subissent pas.
+
 ```mermaid
 flowchart TB
   classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
   classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  H["Écriture ou lot en HTTP<br/>internal/api/writes.go · batch.go"]:::module
   D["Demandes en attente<br/>internal/store/writer.go"]:::module
   B["Avant : crochets du projet<br/>internal/store/hooks.go"]:::module
   V["Contrôle par le schéma<br/>internal/schema · internal/store/checks.go"]:::module
@@ -175,7 +181,7 @@ flowchart TB
   C["Validation du groupe<br/>internal/store/guard.go"]:::module
   DB[("amer.db")]:::storage
   AP["Après : crochets, puis réponse"]:::module
-  D --> B --> V --> E --> C --> DB
+  H --> D --> B --> V --> E --> C --> DB
   C --> AP
 ```
 

@@ -48,6 +48,21 @@ func (v *View) add(field *schema.Field) {
 	v.byName[field.Name] = field
 }
 
+// Has reports whether the view shows the field.
+func (v *View) Has(name string) bool {
+	_, shown := v.byName[name]
+	return shown
+}
+
+// Only keeps of a record the fields the view shows.
+func (v *View) Only(record map[string]any) map[string]any {
+	kept := make(map[string]any, len(v.fields))
+	for _, field := range v.fields {
+		kept[field.Name] = record[field.Name]
+	}
+	return kept
+}
+
 func publicWhere(public *schema.Public) []clause {
 	var where []clause
 	for column, value := range public.Where {

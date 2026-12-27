@@ -22,6 +22,7 @@ type State interface {
 type Config struct {
 	State     State
 	Records   Records
+	Writes    Writes
 	Functions map[string]Function
 	SignIn    SignIn
 	Admin     fs.FS
@@ -32,6 +33,7 @@ type Config struct {
 type server struct {
 	state     State
 	records   Records
+	writes    Writes
 	functions map[string]Function
 	signIn    SignIn
 	admin     fs.FS
@@ -44,6 +46,7 @@ func New(config Config) http.Handler {
 	s := &server{
 		state:     config.State,
 		records:   config.Records,
+		writes:    config.Writes,
 		functions: config.Functions,
 		signIn:    config.SignIn,
 		admin:     config.Admin,

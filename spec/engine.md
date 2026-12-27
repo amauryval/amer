@@ -394,8 +394,8 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 - **A batch applies all or none**, in the order given: a composed document is never half written. A write may
   name a record created earlier in the batch, by the `id` the client made. `create` takes `table`, `id` if the
   client made one and `values`; `update` all of them; `delete` no `values`. What is missing or out of place in the
-  writes is told for all of them at once; after that, the first write refused stops the batch, and a failure other
-  than `invalid` adds its rank to the answer, `{"code": "…", "params": {…}, "write": 1}`.
+  writes is told for all of them at once; after that, the first write refused stops the batch, and a failure
+  without `params.problems` adds its rank to the answer, `{"code": "…", "params": {…}, "write": 1}`.
 - A write answers, and a conflict shows, the record as a read gives it to the administrator.
 - **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
   apply together, the same one repeated included. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in`

@@ -26,7 +26,7 @@ type Query struct {
 
 // List turns a request into the read of one page, or returns all that is wrong with it.
 func (v *View) List(params url.Values) (*Query, []schema.Problem) {
-	var p problems
+	var p schema.Problems
 	a := split(params, &p, true, ParamAs, paramCursor, paramInclude, paramLimit, paramSort)
 	found := len(p)
 	filters, keys := v.filters(a.filters, &p), v.order(a.single[paramSort], &p)
@@ -38,13 +38,13 @@ func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 		c, ok := decodeCursor(texts[0])
 		switch {
 		case !ok || sameList && (c.List != q.fingerprint || len(c.Values) != len(keys)):
-			p.unknown(paramCursor)
+			p.Unknown(paramCursor)
 		case sameList:
 			conditions = append(conditions, after(keys, c.Values))
 		}
 	}
 	if len(p) > 0 {
-		return nil, p.sorted()
+		return nil, sorted(p)
 	}
 	q.Statement = v.statement(conditions, orderBy(keys)+" LIMIT ?", q.limit+1)
 	return q, nil
@@ -52,11 +52,11 @@ func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 
 // One turns a request into the read of one record, or returns all that is wrong with it.
 func (v *View) One(id string, params url.Values) (*Query, []schema.Problem) {
-	var p problems
+	var p schema.Problems
 	a := split(params, &p, false, ParamAs, paramInclude)
 	q := &Query{view: v, Include: v.included(a.single[paramInclude], &p)}
 	if len(p) > 0 {
-		return nil, p.sorted()
+		return nil, sorted(p)
 	}
 	byID := clause{sql: schema.Quote(schema.ColumnID) + " = ?", args: []any{id}}
 	q.Statement = v.statement(append(slices.Clone(v.where), byID), "")

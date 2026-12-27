@@ -78,16 +78,16 @@ func holding(table string, field *schema.Field, values []any) []clause {
 }
 
 // filter turns one parameter into its conditions, none when something is wrong with it.
-func (v *View) filter(param string, texts []string, p *problems) []clause {
+func (v *View) filter(param string, texts []string, p *schema.Problems) []clause {
 	parts := filterParam.FindStringSubmatch(param)
 	if parts == nil {
-		p.unknown(param)
+		p.Unknown(param)
 		return nil
 	}
 	field := v.byName[parts[1]]
 	op, known := operators[cmp.Or(parts[2], "eq")]
 	if field == nil || !known || !field.Can(op.needs) {
-		p.unknown(param)
+		p.Unknown(param)
 		return nil
 	}
 	typed := cmp.Or(op.typed, field)
@@ -95,7 +95,7 @@ func (v *View) filter(param string, texts []string, p *problems) []clause {
 	for _, text := range texts {
 		value, problem := typed.Parse(text)
 		if problem != nil {
-			p.add(param, problem.Code, problem.Params)
+			p.Add(param, problem.Code, problem.Params)
 			return nil
 		}
 		values = append(values, value)

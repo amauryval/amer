@@ -1,12 +1,16 @@
 package amer_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer"
 )
 
 func Test_App_Records(t *testing.T) {
@@ -45,4 +49,37 @@ func Test_App_Records(t *testing.T) {
 			assert.Equal(t, c.wantHidden, strings.Contains(body, `"created_at"`))
 		})
 	}
+}
+
+func Test_App_Records_writes(t *testing.T) {
+	app, logs := setupApp(t, setupOptions(t))
+	base, _ := startApp(t, app, logs)
+	admin := setupAdmin(t, base)
+
+	status, body := call(t, admin, http.MethodPost, base+"/api/t/items", "", `{"title":"a"}`)
+	require.Equal(t, http.StatusCreated, status)
+	var created struct{ Item amer.Record }
+	require.NoError(t, json.Unmarshal([]byte(body), &created))
+	record := base + "/api/t/items/" + created.Item["id"].(string)
+
+	status, _ = call(t, setupBrowser(t), http.MethodPatch, record, "", `{"title":"x","_version":1}`)
+	assert.Equal(t, http.StatusUnauthorized, status)
+	status, body = call(t, admin, http.MethodPatch, record, "", `{"title":"b","_version":1}`)
+	assert.Equal(t, http.StatusOK, status)
+	assert.Contains(t, body, `"title":"b"`)
+	status, body = call(t, admin, http.MethodPatch, record, "", `{"title":"c","_version":1}`)
+	assert.Equal(t, http.StatusConflict, status)
+	assert.Contains(t, body, `"title":"b"`)
+
+	status, body = call(t, admin, http.MethodPost, base+"/api/batch", "",
+		`{"writes":[{"op":"create","table":"items","values":{"title":"d"}},{"op":"create","table":"items","values":{"title":"b"}}]}`)
+	assert.Equal(t, http.StatusBadRequest, status)
+	assert.Contains(t, body, `"writes[1].title"`)
+	_, body = send(t, admin, http.MethodGet, base+"/api/t/items")
+	assert.NotContains(t, body, `"title":"d"`)
+
+	status, _ = call(t, admin, http.MethodDelete, record+"?_version=2", "", "")
+	assert.Equal(t, http.StatusNoContent, status)
+	status, _ = call(t, admin, http.MethodGet, record, "", "")
+	assert.Equal(t, http.StatusNotFound, status)
 }

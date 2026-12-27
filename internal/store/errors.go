@@ -20,11 +20,15 @@ var (
 	ErrUnknownTable = errors.New("unknown table")
 )
 
+// ErrNoTable is a write asked of the API on a table that does not exist.
+var ErrNoTable = fmt.Errorf("%w: no such table", ErrNotFound)
+
 var errTxDone = errors.New("transaction already ended")
 
 // ConflictError is a write made from a version of a record that is no longer the current one.
 type ConflictError struct {
 	Current Record
+	table   string
 }
 
 func (e *ConflictError) Error() string {

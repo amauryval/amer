@@ -185,7 +185,8 @@ func (t *Tx) withdraw(e *emptied) error {
 			return t.deleting[recordKey{field.Target, id}]
 		})
 	}
-	_, err = t.change(e.table, e.id, 0, values)
+	record, w := e.table.input(values)
+	_, err = t.change(e.table, e.id, 0, record, w)
 	return err
 }
 

@@ -34,34 +34,34 @@ type asked struct {
 }
 
 // split reads the parameters: those named are given once, the others are filters or unknown.
-func split(params url.Values, p *problems, filtering bool, named ...string) asked {
+func split(params url.Values, p *schema.Problems, filtering bool, named ...string) asked {
 	a := asked{single: map[string][]string{}, filters: map[string][]string{}}
 	for _, name := range slices.Sorted(maps.Keys(params)) {
 		values := params[name]
 		switch {
 		case slices.Contains(named, name):
 			if len(values) > 1 {
-				p.add(name, schema.CodeDuplicate, nil)
+				p.Add(name, schema.CodeDuplicate, nil)
 			}
 			a.single[name] = values[:1]
 		case filtering:
 			a.filters[name] = values
 		default:
-			p.unknown(name)
+			p.Unknown(name)
 		}
 	}
 	if as := a.single[ParamAs]; len(as) > 0 && as[0] != AsAdmin && as[0] != AsVisitor {
-		p.unknown(ParamAs)
+		p.Unknown(ParamAs)
 	}
 	return a
 }
 
-func (v *View) filters(asked map[string][]string, p *problems) []clause {
+func (v *View) filters(asked map[string][]string, p *schema.Problems) []clause {
 	var clauses []clause
 	count := 0
 	for _, name := range slices.Sorted(maps.Keys(asked)) {
 		if count += len(asked[name]); count > maxFilterValues {
-			p.add(name, schema.CodeMax, map[string]any{"max": maxFilterValues})
+			p.Add(name, schema.CodeMax, map[string]any{"max": maxFilterValues})
 			break
 		}
 		clauses = append(clauses, v.filter(name, asked[name], p)...)
@@ -70,7 +70,7 @@ func (v *View) filters(asked map[string][]string, p *problems) []clause {
 	return clauses
 }
 
-func limit(texts []string, p *problems) int {
+func limit(texts []string, p *schema.Problems) int {
 	if len(texts) == 0 {
 		return defaultLimit
 	}
@@ -78,11 +78,11 @@ func limit(texts []string, p *problems) int {
 	n, err := strconv.ParseInt(texts[0], 10, 64)
 	switch {
 	case err != nil && !errors.Is(err, strconv.ErrRange):
-		p.add(paramLimit, schema.CodeType, map[string]any{"type": string(schema.Integer)})
+		p.Add(paramLimit, schema.CodeType, map[string]any{"type": string(schema.Integer)})
 	case n < 1:
-		p.add(paramLimit, schema.CodeMin, map[string]any{"min": 1})
+		p.Add(paramLimit, schema.CodeMin, map[string]any{"min": 1})
 	case n > maxLimit:
-		p.add(paramLimit, schema.CodeMax, map[string]any{"max": maxLimit})
+		p.Add(paramLimit, schema.CodeMax, map[string]any{"max": maxLimit})
 	}
 	return int(n)
 }

@@ -40,7 +40,8 @@ func (t *Tx) Create(name string, values Record) (Record, error) {
 	var created Record
 	err := t.write(name, func(tbl *table) error {
 		var err error
-		created, err = t.create(tbl, values)
+		record, w := tbl.input(values, columnID)
+		created, err = t.create(tbl, record, w)
 		return err
 	})
 	return created, err
@@ -51,14 +52,14 @@ func (t *Tx) Update(name, id string, base int64, values Record) (Record, error) 
 	var updated Record
 	err := t.write(name, func(tbl *table) error {
 		var err error
-		updated, err = t.change(tbl, id, base, values)
+		record, w := tbl.input(values)
+		updated, err = t.change(tbl, id, base, record, w)
 		return err
 	})
 	return updated, err
 }
 
-func (t *Tx) create(tbl *table, values Record) (Record, error) {
-	record, w := tbl.input(values, columnID)
+func (t *Tx) create(tbl *table, record Record, w *writing) (Record, error) {
 	id, given, valid := recordID(record)
 	if !valid {
 		w.add(columnID, schema.CodeType, map[string]any{"type": columnID})
@@ -100,8 +101,7 @@ func (t *Tx) create(tbl *table, values Record) (Record, error) {
 	return stored, nil
 }
 
-func (t *Tx) change(tbl *table, id string, base int64, values Record) (Record, error) {
-	record, w := tbl.input(values)
+func (t *Tx) change(tbl *table, id string, base int64, record Record, w *writing) (Record, error) {
 	current, err := t.current(tbl, id, base)
 	if err != nil {
 		return nil, err
@@ -165,7 +165,7 @@ func (t *Tx) current(tbl *table, id string, base int64) (Record, error) {
 		return nil, err
 	}
 	if base != 0 && current[columnVersion] != base {
-		return nil, &ConflictError{Current: current}
+		return nil, &ConflictError{Current: current, table: tbl.name}
 	}
 	return current, nil
 }

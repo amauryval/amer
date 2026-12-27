@@ -14,7 +14,7 @@ type key struct {
 }
 
 // order reads a sort, ending with the id, which settles what is equal.
-func (v *View) order(texts []string, p *problems) []key {
+func (v *View) order(texts []string, p *schema.Problems) []key {
 	byID := key{field: v.byName[schema.ColumnID], descending: true}
 	if len(texts) == 0 {
 		return []key{byID}
@@ -24,7 +24,7 @@ func (v *View) order(texts []string, p *problems) []key {
 		name, descending := strings.CutPrefix(part, "-")
 		field := v.byName[name]
 		if field == nil || !field.Can(schema.TakesEquality) {
-			p.unknown(paramSort)
+			p.Unknown(paramSort)
 			continue
 		}
 		if !slices.ContainsFunc(keys, func(k key) bool { return k.field == field }) {

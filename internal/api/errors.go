@@ -37,9 +37,20 @@ var (
 type Problem struct {
 	Code   string         `json:"code"`
 	Params map[string]any `json:"params,omitempty"`
+	Write  *int           `json:"write,omitempty"` // the rank of the write of a batch that failed
 }
 
+// problemOf is the answer to a failure; in a batch it names the write, unless its problems do.
 func problemOf(err error) (int, Problem) {
+	status, problem := answerOf(err)
+	var failed *store.WriteError
+	if errors.As(err, &failed) && problem.Params["problems"] == nil {
+		problem.Write = &failed.Index
+	}
+	return status, problem
+}
+
+func answerOf(err error) (int, Problem) {
 	var refusal *store.Refusal
 	var conflict *store.ConflictError
 	var invalid *store.InvalidError

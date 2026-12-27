@@ -8,7 +8,7 @@ import (
 )
 
 // included reads the relations asked for, each a visible field.
-func (v *View) included(texts []string, p *problems) []*schema.Field {
+func (v *View) included(texts []string, p *schema.Problems) []*schema.Field {
 	if len(texts) == 0 {
 		return nil
 	}
@@ -16,7 +16,7 @@ func (v *View) included(texts []string, p *problems) []*schema.Field {
 	for _, name := range strings.Split(texts[0], ",") {
 		field := v.byName[name]
 		if field == nil || field.Type != schema.Relation && field.Type != schema.Relations {
-			p.unknown(paramInclude)
+			p.Unknown(paramInclude)
 			continue
 		}
 		if !slices.Contains(fields, field) {
