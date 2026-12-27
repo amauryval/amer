@@ -26,9 +26,7 @@ What is deliberately not done — scope decisions, not defects.
 
 Identified debt: gaps between the specs and the code.
 
-| Id      | Scope   | Finding | Effect | Reference |
-| ------- | ------- | ------- | ------ | --------- |
-| TODO-P1 | project | `.env.example` and `.env.local.example` were written for the former skeleton. The variables read are those of `project.md` §5. | They name variables nothing reads, such as those of the former sign-in. | `project.md` §5 |
+_None identified to date._
 
 ## Improvements
 

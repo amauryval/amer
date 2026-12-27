@@ -2,7 +2,6 @@
 # Local, git-ignored overrides (see .env.example / .env.local.example).
 # Missing files are ignored, and .env.local wins over .env.
 _.file = [".env", ".env.local"]
-ENV = "production"
 GO_PKGS = ". ./cmd/... ./internal/... ./docs ./web"
 WEB_DIR = "web"
 # Every build is pure Go, the SQLite driver included.
