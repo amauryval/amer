@@ -95,7 +95,6 @@ on top.
 ## §S8 Rights, compaction, restore
 
 - **Access withdrawn**: `scope_revoked`; the client erases the scope and drops its pending mutations.
-  Making a public scope private sends the same.
 - **Record moved**: a deletion in the former scope, an addition in the new one.
 - **Compaction**: replaced entries go, then the deletions older than 90 days.
 - **`resync_required`** answers a cursor older than the compaction, or another epoch.

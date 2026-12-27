@@ -1,6 +1,6 @@
 # ADR-0019 — The administration needs a sign-in: a provider in production, simulated in development
 
-Status: Accepted
+Status: Accepted, amended by ADR-0026 on an instance without its provider
 
 ## Context
 

@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    |                          |
+| 3    | identity, real time               | B, first app online    | questions answered       |
 | 4    | files, production                 | B                      |                          |
 | 5    | find and correct the data         | C, data tools          |                          |
 | 6    | geometries, map                   | C                      |                          |
@@ -38,7 +38,7 @@ steps to come is a starting point, like their questions.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
-| 3    | accounts and scopes in the admin; the pilot's own notes, refreshed live                        |
+| 3    | accounts and scopes in the admin; the pilot's own and shared notes, refreshed live             |
 | 4    | files, backups and tasks in the admin; the pilot's attachments                                 |
 | 5    | search, filters, import and export in the admin; the pilot's search                            |
 | 6    | the map in the admin                                                                           |
@@ -71,25 +71,15 @@ forbidden action has its test, and the pilot shows its data from the API.
 
 ## Step 3 — identity and real time
 
-The accounts of a project's users, their roles, then a front subscribed to changes. The administrator's sign-in is
-that of step 2.
+- **Back:** the accounts, the scopes with their members, roles and invitations, the rules of the accounts, `/ws` with the
+  signals and the messages of a project (`engine.md` §5.3, §6.5, §6.6, §7).
+- **Front:** in the admin, the accounts, the scopes, the rules and the real time of each table (`admin.md` §A3); in the
+  pilot, one's own notes and those of a shared space, refreshed live (`pilot.md` §N1).
 
-To challenge: delegating identity adds a second service to host and back up, for a pilot that may have
-one account; if the provider falls, the administration is out of reach.
+Its questions are answered in the journal below.
 
-| Question                                               | At stake                                               | Proposal                                                       |
-| ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
-| One provider for all your apps, or one per app?        | single sign-on against isolation                       | one for your personal apps, declared in each                   |
-| How to get in when the provider is down?               | being locked out                                       | to be asked again: a one-time link was refused at step 2       |
-| Does every table have a scope?                         | optional, a change of the table before syncing; compulsory, heavier | compulsory internally, with an invisible `default`          |
-| Is a record public because another one reaches it?     | MyPortfolio's published profile (`portfolio.md` §P3)   | once a real application needs it                               |
-| Fixed roles, or defined by each app?                   | free roles complicate the rules and the editor         | three fixed roles: reader, editor, owner                       |
-| What becomes of a deleted account's content?           | privacy law, and broken relations                      | account made anonymous, content kept unless asked otherwise    |
-| What does a front subscribed to a table receive?       | sending the record means checking each subscriber      | a bare signal, the front reads again through the API           |
-| May a project send its own messages on `/ws`?           | progress of a task, a chat; more names to promise in Go | yes, from Go, on a channel it names and whose readers it declares |
-| Share links: in the engine, and in this step?          | MyPortfolio's two modules use them                     | in the engine, once a real application needs them              |
-
-**Exit:** sign-in, immediate revocation and emergency access tested.
+**Exit:** sign-in, immediate revocation and a provider out of reach tested; in the pilot, two accounts share a space,
+each sees the other's change without reloading, and neither reads the other's own notes.
 
 ## Step 4 — files and production
 
@@ -201,9 +191,9 @@ hard to undo have a record.
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
-| Read rights by scope                                                  | simpler synchronisation                             | step 3                    |
+| Read rights by scope                                                  | simpler synchronisation                             | —                         |
 | Reading without an account                                            | no forced registration                              | —                         |
-| Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | step 3                    |
+| Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | —                         |
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
 | Offline use on demand; steps 9 and 10 are withdrawn                   | no field application in view; it is the hardest part | a real need              |
@@ -219,11 +209,11 @@ hard to undo have a record.
 | The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
 | Tables changed in the running instance, production included, kept in the database alone: no file, no history (ADR-0023) | asked by the user; the way back is a backup | — |
 | The type of an existing field is changed in the admin too             | asked by the user: a common need                   | —                         |
-| The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | step 3, for the accounts  |
-| A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
+| The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | —                         |
+| A closed list of rules: `public` with a filter and its fields, `accounts` | a language is long to secure                    | —                         |
 | A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
 | Backups: `go-pkg/backup` adapted, not rewritten nor imported          | asked by the user; it exists and is tested          | step 4                    |
-| No scope and no reach from one record to another at step 2            | of no use without accounts, or without an application | step 3                  |
+| No visibility by reach, no share link                                | no application needs them yet                       | on a real need            |
 | A new table is served once switched on                                | no exposure by oversight                            | —                         |
 | No token for programs                                                 | refused by the user: nothing uses one               | —                         |
 | Constraints checked by Amer, every problem at once                    | a form shows them together                          | —                         |
@@ -241,3 +231,17 @@ hard to undo have a record.
 | A table is renamed with its address in the API, the former one not kept | one name per table; the admin says it before | on a real need |
 | Every screen is responsive, and the colour of a button says what it does | asked by the user | — |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |
+| Scopes, members, three fixed roles and invitations at step 3; one mechanism for one's own and the shared records (ADR-0024) | asked by the user | — |
+| An account may nothing, read all, or manage the records of its scopes, table by table | asked by the user | on a real need |
+| The administrator alone creates a shared scope; its owner invites by a link used once | asked by the user; no e-mail is sent | — |
+| A relation stays inside a scope; a record moves when one writes in both | nothing leaks from a scope to another | — |
+| Whoever the provider lets in has an account; its name and e-mail are kept | asked by the user | — |
+| The records of a deleted account are read by the administrator alone, the published ones included; those of a shared scope stay | asked by the user | — |
+| Records already there have no scope until the administrator gives them one | nothing is opened by oversight | — |
+| One provider per application                                          | asked by the user: applications isolated            | —                         |
+| No other way in when the provider is down; the instance still runs (ADR-0026) | asked by the user                           | —                         |
+| A read is a visitor's and a write the account's unless it says otherwise, the administrator's included | a front never shows everything by oversight | — |
+| A WebSocket, with `coder/websocket` (ADR-0025), telling only that a table changed | asked by the user; the API alone applies the rights | offline use |
+| A project sends its own messages from Go, on channels it declares     | asked by the user                                   | —                         |
+| Access cut at once in Amer, within 15 seconds from the provider, 30 for a role | the provider is not asked at every request | — |
+| Step 3 may change `../amer-notes`, on a branch of its own              | asked by the user                                   | end of step 3             |

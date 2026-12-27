@@ -23,7 +23,7 @@ It is drawn from MyPortfolio's own specifications, its modules `portfolio` and `
 | Data moved by a migration, and moved again after an old backup is restored                                   | a component's files, replayed from any version                                  | 1    |
 | An administrator alone, visitors without an account                                                          | identity, public reads                                                          | 3    |
 | A public page told of the changes that concern it, a private change telling no one                           | signals filtered by what the subscriber may read                                | 3    |
-| Private links: a token opening one record, published or not, until it expires, its openings counted          | share links                                                                     | 3    |
+| Private links: a token opening one record, published or not, until it expires, its openings counted          | share links                                                                     | —    |
 | Files public or private as their record, replaced in place, cached for good, read by ranges                  | files under the rules of their record                                           | 4    |
 | A private photo (`privateAvatarId`) a published profile points at, never served through it                   | a private file or record stays private whatever points at it (§P1.1)            | 2, 4 |
 | That field takes private images alone, and an image it holds cannot be made public                           | a hook in Go, on both tables                                                    | 2    |
@@ -51,9 +51,10 @@ thumbnail from a remote page, the demo profiles. The engine only offers them a f
 
 ## §P3 Not covered by the roadmap today
 
-Three needs above have no place yet in the source of the roadmap; the questions of their step decide:
+Three needs above have no place yet in the roadmap. The first two wait for a real application, decided at step 3; the
+questions of its step decide the third:
 
-- **visibility by reach** (step 2): a skill is public because a published profile reaches it, not by a
+- **visibility by reach**: a skill is public because a published profile reaches it, not by a
   column of its own. A filter on a column does not express it;
-- **share links** (step 3): both modules have them, which makes them generic;
+- **share links**: both modules have them, which makes them generic;
 - **the head of a page** (step 4): needed once Amer serves a public front.

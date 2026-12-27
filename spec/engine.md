@@ -74,6 +74,8 @@ module.
 - **Hook a write**, on one table. *Before*, inside the transaction: it sees the record before and after,
   may complete it, write others, or refuse with a code; it calls nothing slow. *After*, once committed: it
   can no longer refuse, and its failure is logged without undoing the write.
+- **Send a message** (step 3) on a channel the project names before the start, declaring who may follow it: `anyone`,
+  every account, or the members of a scope, each message then naming the scope (§6.6).
 - **Plug a component**: a name, its tables (§4.3), and the functions and hooks above. Two components
   of one name stop the start.
 
@@ -152,7 +154,9 @@ the fields, what is served and the functions open to the public. For example:
         "tags": { "type": "relations", "table": "tags", "on_delete": "empty" }
       },
       "api": true,
-      "public": { "fields": ["title", "body", "tags"], "where": { "status": "published" } }
+      "public": { "fields": ["title", "body", "tags"], "where": { "status": "published" } },
+      "accounts": { "access": "scope", "write": ["title", "body", "status", "tags"] },
+      "realtime": true
     }
   },
   "functions": { "contact": { "public": true } }
@@ -184,7 +188,7 @@ compared with those the last change left: a table changed by another tool stops 
   at once, and the former one answers as a table that does not exist;
 - a table a Go hook names can be neither dropped nor renamed, and one a component's table references cannot be renamed
   (`in_use`);
-- the table of a component is changed by the component alone: the admin sets what is served of it (`api`, `public`), and
+- the table of a component is changed by the component alone: the admin sets what is served of it (`api`, `public`, `accounts`, `realtime`), and
   nothing else (`component_table`).
 
 A mistake is corrected by another change, or by restoring a backup, which changes the epoch (`sync.md` §S8).
@@ -197,10 +201,10 @@ of the project taking the prefix of a component. The prefix `_` is the engine's,
 view.
 
 - **One file** is SQL, then, when it says more than SQL can, a last SQL comment opening with `/* amer` and holding the
-  JSON of §4.2, the only one of the file. Each key of a table (`fields`, `api`, `public`) replaces what an earlier file
+  JSON of §4.2, the only one of the file. Each key of a table (`fields`, `api`, `public`, `accounts`, `realtime`) replaces what an earlier file
   said under that key; one left out keeps it, `null` withdraws it. An unknown key, an unknown field or table, a type that
   does not fit its column stops the start, naming it.
-- **What the administrator set** of a component's table, `api` and `public`, or of a function wins over the component's
+- **What the administrator set** of a component's table, all but `fields`, or of a function wins over the component's
   files, the later ones included.
 - **A table** declares what every record has: `_rowid` (integer primary key), `id` (text, required, unique),
   `created_at`, `updated_at` and `_version`, all required. A table without them is refused.
@@ -221,25 +225,27 @@ What a change of the schema does to offline clients is `sync.md` §S7.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | `_meta`, `_migrations`        | the epoch, the schema version, the rules of the tables; the files applied of each component                                                 | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
-| `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
-| `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
+| `_accounts`                   | the accounts: the provider's `issuer` and `sub`, the name, the e-mail, whether disabled (§7)                                              | 3    |
+| `_scopes`, `_members`, `_invitations` | the scopes, the role of each account in them, the invitations pending (§5.3)                                                      | 3    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
 | `_audit`                      | the writes of the administrator                                                                                                            | 5    |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
-## §5 Rules — step 2
+## §5 Rules — steps 2 and 3
 
 ### §5.1 Who may do what
 
 | Caller            | Known by                              | May                                                                        |
 | ----------------- | ------------------------------------- | -------------------------------------------------------------------------- |
-| the administrator | the sign-in (§5.4)                    | everything, tables not switched on included                                |
+| the administrator | the sign-in (§5.4)                    | everything, tables not switched on included, when asking as such (§6.2)    |
+| an account        | the sign-in, without the role         | what `accounts` opens (§5.3)                                               |
 | a visitor         | nothing                               | what `public` opens, in reading (§5.2)                                     |
 
-- A table is served to the visitors once its `api` is true. A table not served answers as if it did
+- A table is served to the visitors and the accounts once its `api` is true. A table not served answers as if it did
   not exist.
-- The rules are a closed list, turned into parameterised SQL; anything else is written in Go. Step 2
-  knows `public`. Step 3 adds the members of a scope and the owner, with the accounts.
+- The rules are a closed list, turned into parameterised SQL: `public` and `accounts`. Anything else is written in Go.
+- The administrator has an account like anyone else: a front shows them what this account may read, and the
+  administration alone shows everything.
 
 ### §5.2 Public reads
 
@@ -255,23 +261,57 @@ A visitor reads public data without an account; an account serves only what a ru
 - An anonymous write (a contact form) goes through a function opened to the public in the block, which
   checks what it receives.
 
-### §5.3 The scope — step 3
+### §5.3 The accounts and the scopes — step 3
 
-A synchronised table puts each record in a scope: a personal space, a project, a team. The right to
-read is decided for the whole scope, so the server does not evaluate a rule per record and per
-subscriber, and a change of rights is one clear event.
+`accounts` says, table by table, what an account may do beyond the public reads:
 
-What this costs: the synchronised tables of a scope all have the same readers, a different right
-calls for another scope, and a relation between synchronised tables stays inside one scope. Tables
-served by REST alone keep a rule per record.
+| `access` | An account                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------- |
+| absent   | reads what a visitor reads, and writes nothing                                                                |
+| `read`   | reads every record, all its fields                                                                            |
+| `scope`  | reads and writes the records of its scopes, by its role in each; `write` lists the fields it may write        |
+
+**A scope** is a space holding records, and one mechanism serves one's own records and the shared ones (ADR-0024):
+
+- **The personal scope** is made with the account, its only member, for good. A record an account creates goes there
+  unless the write names another scope.
+- **A shared scope** has a name and is created by the administrator alone. Its members have one of three roles, the same
+  everywhere: `reader` reads; `editor` also creates, changes and deletes any record of the scope; `owner` also renames
+  the scope, invites, withdraws a member and changes a role. The administrator does all of it on every scope.
+- A member may leave. The last owner cannot leave, be withdrawn nor lose the role, but by the administrator.
+- A scope is deleted by the administrator alone, once it holds no record.
+
+**A record in a scope** carries it in `_scope`, a column the table gains when its access becomes `scope`:
+
+- The records already there have none: the administrator alone reads them, but for what `public` opens, until they put
+  them in a scope. Leaving the access `scope` keeps the column and its values.
+- A component's table declares `_scope` in its files; without it, the access `scope` is refused (`component_table`).
+- A record of a scope points only at records of the same scope, or of a table without scopes; any other, and one its
+  author cannot read, is an `unknown_record`, so that nothing hidden is guessed.
+- A unique field, or index, is unique within the scope, the records without one counting together. A change of access
+  that breaks a uniqueness is refused as a new constraint is (§4.2). What a component's SQL declares unique stays so
+  for the whole table.
+- A record moves to another scope, by its `_scope`, when the caller may write in both. It is refused while a relation
+  ties it to the former one, in either direction.
+- `public` applies on top: a published record is read by the visitors whatever its scope, unless this scope is closed
+  (§7).
+
+**An invitation** is a token for one scope and one role, made by an owner. It is used once, expires after 7 days, may
+be withdrawn before, and is shown when made and never again, only its digest being kept. Whoever opens it signs in, then
+accepts. One used, expired, withdrawn or unknown answers the same, `not_found`; accepted by a member, it changes nothing
+and is not used up. Its link is the root of the front with the token after `#`, `/#invitation=<token>`, which no server
+logs.
 
 ### §5.4 The sign-in
 
 The administrator signs in through an OIDC provider, with the owner's library `goauth` (ADR-0019): Pocket ID or
 Zitadel, named by the settings of `project.md` §5.
 
-- **In production**, the instance does not start without a provider, and names the setting that is missing. It does
-  not start either when the provider cannot be reached.
+- **In production**, the instance does not start without a provider's settings, and names the one that is missing.
+- **When the provider does not answer** (ADR-0026), at the start or later, the instance runs and serves the visitors;
+  what needs a session answers `unavailable`. It asks again by itself, a minute apart at most, and the sign-in comes
+  back without a restart. There is no other way in: a provider lost for good is replaced by another in the settings,
+  whose administrator's role opens the administration at once, and the accounts are attached to it again (§7).
 - The server drives the whole flow; the browser holds a sealed `HttpOnly` cookie and no token of the provider, but for
   the one that names the session to end, given back to the provider at the logout. The cookie is the only way in: a
   token sent in a header is ignored.
@@ -280,9 +320,10 @@ Zitadel, named by the settings of `project.md` §5.
 - A sign-in that fails comes back to the administration with its reason, `sign_in`: `expired` (not started here, or too
   long ago), `refused` by the provider, `failed`.
 - The administrator is who holds, at the provider, the role `AUTH_ADMIN_ROLE` names, `admin` by default. Someone
-  signed in without it is a visitor, and the administration tells them so.
-- **In development**, the sign-in is simulated: signed out, one is a visitor; signing in, without any page nor
-  password, makes one the administrator. A front under development is thus seen as its visitors see it. It takes
+  signed in without it has an account (§7) and no access to the administration, which tells them so.
+- **In development**, the sign-in is simulated: signed out, one is a visitor; signing in shows a page
+  offering three accounts, without a password: the administrator, and two without the role, so that one is seen not to
+  read the other's data. A front under development is thus seen as its visitors see it. It takes
   both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
   is not loopback, and answers only to a loopback name. The image is never built with that tag.
 
@@ -300,8 +341,11 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator (ADR-0022) | 2 |
 | `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, and anyone when it is public | 1, 2 |
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, to anyone        | 2    |
-| `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
-| `/ws`               | change signals, then sync and presence                                            | 3    |
+| `/api/me`           | the account of the caller and its scopes (§7)                                     | 3    |
+| `/api/accounts`     | the accounts, for the administrator (§7)                                          | 3    |
+| `/api/scopes`       | the scopes, their members and invitations (§6.5)                                  | 3    |
+| `/api/invitations/accept` | the entry in a scope, for an account (§6.5)                                 | 3    |
+| `/ws`               | the change signals and the messages of the project (§6.6)                         | 3    |
 | `/api/files`        | upload and download, under the same rules as the data                             | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
@@ -318,7 +362,8 @@ alone.
 | ------ | -------------------- | -------------------------------------------------------------------------- |
 | 400    | `invalid`            | the request or the write is wrong: an unknown field, a column the engine sets, a constraint broken; `params.problems` lists them |
 | 401    | `unauthenticated`    | the route or the action needs a session, absent or no longer valid         |
-| 403    | `forbidden`          | the account is not the administrator's                                     |
+| 403    | `forbidden`          | the account is not the administrator's, or its role does not allow the write |
+| 403    | `disabled`           | the account is disabled (§7)                                               |
 | 403    | `host_refused`       | under the simulated sign-in, the request names a host that is not loopback (§5.4) |
 | 403    | `origin_refused`     | a browser sends a write from another site                                  |
 | 404    | `not_found`          | no such route, function or record                                          |
@@ -372,15 +417,18 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | `DELETE /api/t/{table}/{id}?_version=` |                                              | 204                                  |
 | `POST /api/batch`                      | `{"writes": [{"op", "table", "id", "_version", "values"}, …]}`, 100 at most, `op` being `create`, `update` or `delete` | `{"items": […]}`, one per write, null for a delete |
 
-- **Only the administrator writes**, on any table, switched on or not; a table that does not exist answers 404, and in
-  a batch is a problem, `unknown`, at `writes[1].table`. A write takes no parameter but the `_version` of a delete.
+- **A write is made by the account** of the caller, within §5.3, or with `as=admin` by the administrator, on any table,
+  switched on or not. A table the caller has no access to answers 404, and in a batch is a problem, `unknown`, at
+  `writes[1].table`. A write takes no parameter but `as` and the `_version` of a delete.
+- **An account** gets 404 for a record it cannot read, 403 for one its role only reads, and the problem `read_only` for a
+  field it may not write. `_scope`, on a table that has it, is given on a creation, or on an update to move the record.
 - **The version is compulsory** on an update and a delete, 1 at least: a record changed since answers a conflict.
 - **A batch applies all or none**, in the order given: a composed document is never half written. A write may
   name a record created earlier in the batch, by the `id` the client made. `create` takes `table`, `id` if the
   client made one and `values`; `update` all of them; `delete` no `values`. What is missing or out of place in the
   writes is told for all of them at once; after that, the first write refused stops the batch, and a failure
   without `params.problems` adds its rank to the answer, `{"code": "…", "params": {…}, "write": 1}`.
-- A write answers, and a conflict shows, the record as a read gives it to the administrator.
+- A write answers, and a conflict shows, the record as a read gives it to its author.
 - **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
   apply together, the same one repeated included. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in`
   (repeated, one of them), `null` (`true` or `false`), `has` for a list of relations: who points at a record is read so.
@@ -395,8 +443,10 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 - **Include**: `include=tags,author` adds `"included": {"tags": {"<id>": {…}}}`, by table then `id`: the records
   the relations of the answer point at, one level deep, those alone the caller may read. A table with none has no
   entry. One record takes it too.
-- `as=visitor` gives the administrator the exact answer a visitor receives. `as=admin` is refused to anyone else (401, or
-  403), instead of the answer of a visitor: the administration reads so, and learns that its session ended.
+- **Who reads** is said by `as`, for each table read, the included ones too. `visitor`, the default: what anyone reads,
+  whoever is signed in. `account`: what `accounts` opens to the caller, every field and `_scope` included, or what a
+  visitor reads where it opens nothing. `admin`: everything. `account` is refused to who is signed out (401), `admin` to
+  anyone but the administrator (401, or 403), instead of the answer of a visitor: a front learns so that its session ended.
 - Any other parameter is refused, as an unknown field is, so that a filter misspelt never answers everything. Its problem
   has the parameter for path, `filter[status][gt]`. Of `sort`, `limit`, `cursor`, `include` and `as`, each is given once.
 
@@ -411,7 +461,7 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |
 
 Each change carries the schema `version` it was made from, 0 for an instance without any table yet: in the body beside
-`fields`, `indexes`, `api` and `public`, beside `public` for a function, as the parameter `version` for a drop. It answers
+`fields`, `indexes`, `api`, `public`, `accounts` and `realtime`, beside `public` for a function, as the parameter `version` for a drop. It answers
 `{"version": …}`, the new one, or the same when nothing changes.
 
 With `dry_run=true` it is only described: `changes`, false when there is nothing to change; `lost`, by field or table, the number of records holding a value that would go; `problems`, the constraints that
@@ -446,18 +496,79 @@ instance runs or not; without a database it fails and leaves the former file. A 
   public function. A table, a field, an operator or a relation that does not exist does not compile;
 - the failure it throws, with the status, the `code` and the `params` of §6.1. A network failure is left as it is.
 
-The client reads as a visitor (`as=visitor`), whoever is signed in: a public page shows its administrator what everyone
-sees. What an account reads and writes joins it with the accounts (step 3).
+The client reads as a visitor unless told to read as the account: a public page shows its administrator what everyone
+sees. For the accounts (step 3), the file also holds the types of the records an account reads, creates and updates, and
+the client their writes and batches, `/api/me`, the scopes, the invitations, and the subscription of §6.6, which connects
+again by itself. It never asks as the administrator.
 
-## §7 Identity — step 3
+### §6.5 The scopes — step 3
 
-The sign-in of §5.4 knows the administrator alone. This step adds the accounts of the project's own users.
+| Request                                        | Does                                                             | For              |
+| ---------------------------------------------- | ---------------------------------------------------------------- | ---------------- |
+| `GET /api/scopes`                              | every scope, with its kind, its state, its members and records counted | administrator |
+| `POST /api/scopes`                             | creates a shared one: `name`, and the account of its `owner` if chosen | administrator |
+| `PATCH /api/scopes/{id}`                       | renames it                                                       | owner            |
+| `DELETE /api/scopes/{id}`                      | deletes it; 409 `in_use` while it holds a record                 | administrator    |
+| `GET /api/scopes/{id}/members`                 | the members: `account`, `name`, `role`                           | member           |
+| `PATCH`, `DELETE /api/scopes/{id}/members/{account}` | changes the `role`; withdraws the member, or leaves       | owner, or oneself to leave |
+| `GET`, `POST /api/scopes/{id}/invitations`     | those pending; a new one for a `role`, answering its `token` and `expires_at` | owner |
+| `DELETE /api/scopes/{id}/invitations/{invitation}` | withdraws it                                                 | owner            |
+| `POST /api/invitations/accept`                 | enters the scope with a `token`, and answers it with the role    | account          |
 
-- An account is bound to the provider (`issuer`) and to who it names there (`sub`). Two identities are never merged on
-  the word of an e-mail: a second one is attached from an open session.
+A scope the caller is not a member of answers 404. The administrator does everything here. What would leave a shared
+scope without an owner answers 409, `last_owner`; a personal scope is neither renamed, shared nor deleted, 409,
+`personal_scope`.
+
+### §6.6 Real time — step 3
+
+One WebSocket, `/ws` (ADR-0025), its caller chosen by `as` as in §6.2. A connection says what it follows, each message
+replacing the former one, and is told that something changed, never what:
+
+| From   | Message                                                                | Says                                         |
+| ------ | ---------------------------------------------------------------------- | -------------------------------------------- |
+| client | `{"type": "subscribe", "tables": ["a"], "channels": ["b"]}`            | what it follows                              |
+| server | `{"type": "subscribed"}`                                               | from now on, no change is missed             |
+| server | `{"type": "refused", "code": "…", "params": {…}}`                      | nothing is followed: a table or channel is absent for this caller |
+| server | `{"type": "changed", "table": "a"}`                                    | the table is to be read again                |
+| server | `{"type": "message", "channel": "b", "data": …}`                       | a message of the project                     |
+
+- **Switched on by table**, `realtime` in the rules, off at first; a table that is off is refused as an absent one.
+- **A signal goes to who could read the record before the write or can after it**, and for a visitor only when what
+  they see changes: a draft, or a hidden field, tells no visitor anything. It leaves after the commit.
+- Signals of one table that wait for a connection are one, so that none is lost to a slow client. When what a connection
+  may read changes (its scopes, the rules), its tables are signalled too.
+- **A project's messages** are sent from Go (§2.1), in order, to those connected; they are not kept. A client with 64 of
+  them waiting is disconnected. It then connects again, subscribes, and reads its tables again.
+- **A connection is cut at once** when its account is disabled or deleted in Amer, and within 15 seconds when the
+  provider ends the session or no longer answers. One whose session has to be renewed is closed too, and connects again.
+- The `Origin` is checked at the opening. A message from a client is 64 KiB at most.
+
+## §7 Accounts — step 3
+
+- **Whoever the provider lets sign in has an account**, made at the first sign-in with its personal scope. Who may sign
+  in is decided at the provider.
+- An account is bound to the provider (`issuer`) and to who it names there (`sub`), never by an e-mail. Amer keeps
+  beside them the name and the e-mail, read again at each sign-in. The e-mail is shown to the administrator and to the
+  person alone; the name, to the members of their shared scopes too.
+- Roles in the scopes stay in the engine; the provider only says who is the administrator.
+- **Disabled** by the administrator, an account is refused at once, its connections included; its records and roles are
+  kept, what is published stays so, and it may be enabled again. The provider's own refusal takes the time of §5.4.
+- **Deleted** by the administrator, an account loses its identity, its name, its e-mail and its roles. Its personal scope
+  is closed: the administrator alone reads its records, those published included. What it wrote in a shared scope stays
+  there. The same person signing in later gets a new, empty account.
+- **Attached again**: after a change of provider, the administrator gives a former account the identity of the new one
+  the person got by signing in; the new one disappears, and is refused if it holds a record or a role (`in_use`).
+- The administrator can neither disable nor delete their own account.
 - The `Origin` is checked on every write and on the WebSocket.
-- Roles and scope members stay in the engine; the provider only says who is the administrator.
 - Another provider than those of `goauth` is added there, not here.
+
+| Request                            | Does                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /api/me`                      | the caller's `id`, `name`, `email`, and `scopes`: `id`, `name`, `role`, `personal`        |
+| `GET /api/accounts`                | the accounts, by page, searched by name or e-mail, with the date of their last sign-in    |
+| `PATCH /api/accounts/{id}`         | `disabled`, true or false                                                                 |
+| `POST /api/accounts/{id}/attach`   | takes the identity of the account `from`                                                  |
+| `DELETE /api/accounts/{id}`        | deletes it                                                                                |
 
 ## §8 Files — step 4
 
@@ -482,8 +593,6 @@ database first, then the files, and no file is removed meanwhile.
 ## §10 Running it
 
 - Rate limits per IP and per account; a maximum size of messages and files.
-- A bounded send queue per connection: a client too slow is disconnected, then catches up.
-- Open sessions are checked periodically and cut at once on revocation.
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
 - Backup and restore, files included, the restore tested automatically (step 4).
 
