@@ -226,7 +226,7 @@ What a change of the schema does to offline clients is `sync.md` §S7.
 | `_meta`, `_migrations`        | the epoch, the schema version, the rules of the tables; the files applied of each component                                                 | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
-| `_audit`                      | the writes of the administrator                                                                                                            | 5    |
+| `_audit`                      | the writes of the administrator                                                                                                            | on demand |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
 ## §5 Rules — steps 2 and 3

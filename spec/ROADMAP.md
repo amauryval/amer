@@ -25,7 +25,6 @@ One step is one branch, and it opens with questions: no code is written before t
 | 2    | minimal admin, rules, API         | A                      | done                     |
 | 3    | identity, real time               | B, first app online    | questions answered       |
 | 4    | files, production                 | B                      |                          |
-| 5    | find and correct the data         | C, data tools          |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
@@ -39,8 +38,7 @@ steps to come is a starting point, like their questions.
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
 | 3    | roles and real time in the admin                                                                   |
-| 4    | files, backups and tasks in the admin                                                          |
-| 5    | search, filters, import and export in the admin                                                |
+| 4    | files, backups, tasks and the filters of the records in the admin                                                          |
 | 6    | the map in the admin                                                                           |
 | 7    | the layers and their services in the admin, with a preview                                     |
 
@@ -83,7 +81,7 @@ of another's change, and one without a role neither reads nor hears of what is n
 
 ## Step 4 — files and production
 
-Files, scheduled tasks, backup, restore, deployment.
+Files, scheduled tasks, backup, restore, deployment; in the admin, the records filtered and sorted (`admin.md` §A4).
 
 The backup and restore are those of the owner's `go-pkg/backup` and of its admin page, adapted into Amer
 (ADR-0011): archives scheduled and on demand, pinned, renamed, downloaded, checked and restored. They take the
@@ -105,19 +103,6 @@ provider beside it.
 | How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
-
-## Step 5 — find and correct the data
-
-In the admin: search in full text (also in the API), filter, and import or export CSV, first. A cell of the list is then
-changed in place for the simple fields only (text, number, boolean, date, choice); the rest stays in the form of step 2.
-
-| Question                                            | At stake                                                    | Proposal                                                                     |
-| --------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Who uses it: you alone, or non-technical people?    | ergonomics, wording, safeguards                             | you alone at first                                                           |
-| Must a change be undoable?                          | the audit would keep old values, so personal data           | a readable history, kept a limited time, no automatic undo                   |
-| What does an import do of a record already there?   | duplicates, or values overwritten                           | matched by `id`, updated; without one, created; a trial run counts both      |
-
-**Exit:** data found, corrected, imported and exported from the admin, without touching SQL.
 
 ## Step 6 — geometries and map
 
@@ -162,6 +147,9 @@ or a limit has been measured.
 
 | Module                          | Triggered by                                            | Question to settle                                 |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| Full-text search                | an application with a search box, or a table too large to filter | which fields, and in the API for whom?      |
+| CSV import and export           | data to bring in or to hand over                        | what does an import do of a record already there?  |
+| A cell changed in place         | many small corrections in the admin                     | must a change be undoable?                         |
 | Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
 | MCP server (`modules.md` §M4)   | three real sentences one would say to an assistant      | how is an assistant let in, without a token?       |
 | Live presence                   | several people on one screen                            | is seeing who is there enough?                     |
@@ -193,7 +181,7 @@ hard to undo have a record.
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
 | Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | —                         |
-| Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
+| Editing on a map                                                      | manage data without SQL                             | step 6                    |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
 | Offline use on demand; steps 9 and 10 are withdrawn                   | no field application in view; it is the hardest part | a real need              |
 | An MCP server on demand, no embedded model; step 8 is withdrawn       | no use for it today; nothing depends on it          | a real need               |
@@ -221,9 +209,9 @@ hard to undo have a record.
 | The tables' API described from the schema (ADR-0022)                  | a table made at run time has no comment             | —                         |
 | `amer gen`: one TypeScript file, types and client                     | no package to publish                               | —                         |
 | Rate limits left to production                                        | they depend on the proxy                            | step 4                    |
-| `web-platform`'s fields, lists, dialogs and pager taken now, not its table | no dependency added                            | step 5                    |
+| `web-platform`'s fields, lists, dialogs and pager taken now, not its table | no dependency added                            | step 4                    |
 | The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |
-| Step 5 is finding and correcting, not a spreadsheet: search, filters and CSV first | relations and long texts do not edit in a cell      | step 5                    |
+| Step 5 is withdrawn: filter and sort in the admin join step 4; full-text search, CSV and a cell changed in place wait | asked by the user: optional, nothing depends on them | on a real need |
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
 | The admin confirms a change only when it takes something away          | asked by the user                                   | —                         |
 | The foreign keys are drawn between the cards of the tables, without a graph library | asked by the user; the cards place themselves | on a real need: places kept |

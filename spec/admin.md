@@ -87,7 +87,7 @@ When the server no longer answers, the last values stay, marked as old.
 - **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
   typed. When the schema changed meanwhile, the page says so and offers to read it again, which drops what was typed.
 - **The table of a component** is shown without any editing control, but for what is served of it.
-- **Records**: until step 5, the records of a table listed by page, the latest first, and one created, changed or
+- **Records**: the records of a table listed by page, the latest first, and one created, changed or
   deleted in a plain form whose inputs follow the types.
   - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
     changed alone. An integer is shown and saved whole, however large: a browser rounds those beyond 2⁵³.
@@ -120,16 +120,13 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 - A role is added by typing its name, those other tables already name being offered. Its right is a choice, and it is
   removed by a red button. The screen says that a role is given to a person at the provider.
 
-## §A4 Find and correct the data — step 5
+## §A4 Filter and sort the records — step 4
 
-- Columns and inputs made from the schema: text, number, boolean, date, relation, file.
-- Full-text search, filter, sort and pagination on the server.
-- CSV import with a preview and an error report, and export; GeoJSON at step 6.
-- A cell is changed in place for a short text, a number, a boolean, a date or a choice; the rest is edited in the form.
-- When the record changed meanwhile, both versions are shown.
+The list of the records of a table is sorted by a column, and filtered by one or several fields, with the operators of
+the API (`engine.md` §6.2) and an input following the type. What is chosen is in the address, so that it survives a
+reload.
 
-Until step 5, the admin only lists the records of a table and edits one in a plain form. The table
-and the form inputs are the owner's existing components.
+Full-text search, CSV and a cell changed in place come on demand (`ROADMAP.md`, Later).
 
 ## §A5 Data on a map — step 6
 
