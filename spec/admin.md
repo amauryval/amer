@@ -14,14 +14,15 @@ here. It configures what an instance stores and serves, then shows and edits its
 5. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it.
 6. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
-   of the navigation, which names a place, keeps its text beside its icon.
+   of the navigation, which names a place, keeps its text beside its icon, and so does the sign-in, alone on its screen.
 
 ## §A1 Shell and state of the instance — step 1
 
 **The shell**, around every page:
 
-- a **header**, at every width: the button of the panel, the title of the page, then at the right the choice
-  of the theme (light, dark, the system's), kept on the device;
+- a **header**, at every width: the button of the panel, the title of the page, then at the right the **account
+  menu**, a round button opening a panel: who is signed in, the sign-out, and the choice of the theme (light, dark,
+  the system's), kept on the device. It closes on Escape, on a click outside, and when the focus leaves it;
 - a **panel** at the left: the navigation, which gains an entry with each step, and at its foot the version,
   shown at all times. The header's button reduces it to its icons, each naming itself on hover, or widens it
   again; the choice is kept on the device, wide the first time. On a phone it is a drawer over the page, closed
@@ -42,8 +43,10 @@ marked as old. An instance without migration says so rather than showing an empt
 ## §A2 Tables and rules — step 2
 
 - **Entering**: signed out, every page shows a button to sign in (`engine.md` §5.4) and nothing else; it comes back
-  to the page asked for. An account that is not the administrator's is told so and may sign out. The header shows
-  who is signed in and signs out; under the simulated sign-in, it says so.
+  to the page asked for. An account that is not the administrator's is told so and may sign out. Under the
+  simulated sign-in, the account menu says so. A sign-in that failed says why and offers
+  to try again; so does a provider that cannot be reached. A session that ends while a page is open brings back the
+  button, over nothing else.
 - **Tables**: the list, with the number of records and whether each is served. A table's page creates, changes
   and deletes its fields, their type, their constraints and its indexes. In production too, on a table already served.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their

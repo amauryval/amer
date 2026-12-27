@@ -46,7 +46,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/schema`   | the tables, fields and rules, read from the migrations and written to them | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
-| `internal/access`   | who calls: the sign-in, real or simulated                               | 2     |
+| `internal/auth`     | who calls: the sign-in, real or simulated                               | 2     |
 | `internal/gen`      | the TypeScript types and client                                         | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
@@ -287,9 +287,13 @@ Zitadel, named by the settings of `project.md` §5.
 
 - **In production**, the instance does not start without a provider, and names the setting that is missing. It does
   not start either when the provider cannot be reached.
-- The server drives the whole flow; the browser holds a sealed `HttpOnly` cookie and never a token of the provider.
-  The provider is asked whether the session still holds, its answer kept 15 seconds: an account disabled there loses
-  the administration at once.
+- The server drives the whole flow; the browser holds a sealed `HttpOnly` cookie and no token of the provider, but for
+  the one that names the session to end, given back to the provider at the logout. The cookie is the only way in: a
+  token sent in a header is ignored.
+  The provider is asked whether the session still holds, its answer kept 15 seconds, the roles 30: an account disabled
+  there, or that lost the role, loses the administration within that time.
+- A sign-in that fails comes back to the administration with its reason, `sign_in`: `expired` (not started here, or too
+  long ago), `refused` by the provider, `failed`.
 - The administrator is who holds, at the provider, the role `AUTH_ADMIN_ROLE` names, `admin` by default. Someone
   signed in without it is a visitor, and the administration tells them so.
 - **In development**, the sign-in is simulated: signed out, one is a visitor; signing in, without any page nor
@@ -340,7 +344,7 @@ alone.
 | 409    | `schema_read_only`, `by_hand`, `in_use`, `component_table`, `migrations_changed` | a change of the schema that cannot be made there (§4.2); `params` name the `table`, the `field` or the `file` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
-| 503    | `unavailable`        | the instance is stopping                                                   |
+| 503    | `unavailable`        | the instance is stopping, or the sign-in provider does not answer          |
 
 A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch:
 
