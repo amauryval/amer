@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronLeft, ChevronRight, Plus, RotateCw } from '@lucide/vue'
+import { useRouter } from 'vue-router'
+import { ChevronLeft, ChevronRight, Pencil, Plus, RotateCw } from '@lucide/vue'
 import { idOf, type RecordData } from '@/api/records'
 import type { FieldDefinition, Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -37,6 +38,14 @@ const rows = computed(() => {
     }))
 })
 
+const router = useRouter()
+const recordRoute = (id: string) => ({ name: 'record', params: { table: props.table, id } })
+
+// A click made to select a text opens nothing.
+const openRow = (id: string) => {
+    if (!window.getSelection()?.toString()) void router.push(recordRoute(id))
+}
+
 const newRecord = computed(() => ({ name: 'record-new', params: { table: props.table } }))
 </script>
 
@@ -72,24 +81,31 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                 <table class="table table-sm">
                     <thead>
                         <tr>
+                            <th scope="col">
+                                <span class="sr-only">{{ t('records.edit') }}</span>
+                            </th>
                             <th v-for="column in columns" :key="column.field.name" scope="col">
                                 {{ column.title }}
                             </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="row in rows" :key="row.id">
+                        <tr
+                            v-for="row in rows"
+                            :key="row.id"
+                            class="cursor-pointer hover:bg-base-content/4"
+                            @click="openRow(row.id)"
+                        >
+                            <td>
+                                <IconLink
+                                    :icon="Pencil"
+                                    :label="t('records.open', { name: row.label })"
+                                    :to="recordRoute(row.id)"
+                                    @click.stop
+                                />
+                            </td>
                             <td v-for="(cell, position) in row.cells" :key="position">
-                                <RouterLink
-                                    v-if="position === 0"
-                                    class="link block max-w-60 truncate"
-                                    :to="{ name: 'record', params: { table, id: row.id } }"
-                                    :title="t('records.open', { name: row.label })"
-                                    :aria-label="t('records.open', { name: row.label })"
-                                >
-                                    {{ cell }}
-                                </RouterLink>
-                                <span v-else class="block max-w-60 truncate">{{ cell }}</span>
+                                <span class="block max-w-60 truncate">{{ cell }}</span>
                             </td>
                         </tr>
                     </tbody>

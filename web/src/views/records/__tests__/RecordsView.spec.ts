@@ -82,9 +82,20 @@ describe('RecordsView', () => {
             const cells = [...document.querySelectorAll('td')].map((cell) =>
                 cell.textContent.trim()
             )
-            expect(cells.slice(0, 3)).toEqual(['one', 'Oui', 'red'])
-            expect(byLabel('Ouvrir one').getAttribute('href')).toBe('/records/items/a')
+            expect(cells.slice(1, 4)).toEqual(['one', 'Oui', 'red'])
+            expect(byLabel('Modifier one').getAttribute('href')).toBe('/records/items/a')
             expect(screenText()).not.toContain('shape')
+        })
+
+        it('opens a record from anywhere on its row', async () => {
+            const { router } = await open('/records/items')
+            document
+                .querySelector('tbody td:last-child')
+                ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+            await flushPromises()
+
+            expect(router.currentRoute.value.fullPath).toBe('/records/items/a')
+            expect(byLabel('title (obligatoire)')).toHaveProperty('value', 'one')
         })
 
         it('goes to the next page and back, and keeps the page on return', async () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Share2 } from '@lucide/vue'
+import { Rows3, Share2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
@@ -56,6 +56,12 @@ const freshName = useFreshProblems(
                 <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
+                <IconLink
+                    v-if="!isNew"
+                    :icon="Rows3"
+                    :label="t('tables.data')"
+                    :to="{ name: 'records-table', params: { table: draft.name } }"
+                />
                 <IconLink
                     v-if="!isNew"
                     :icon="Share2"
