@@ -9,6 +9,22 @@ export class ApiError extends Error {
     }
 }
 
+export type AccessLoss = 'unauthenticated' | 'forbidden'
+
+let accessListener: ((loss: AccessLoss) => void) | null = null
+
+export const onAccessLost = (listener: (loss: AccessLoss) => void) => {
+    accessListener = listener
+    return () => {
+        if (accessListener === listener) accessListener = null
+    }
+}
+
+const reportAccessLoss = ({ status, code }: ApiError) => {
+    if (status === 401) accessListener?.('unauthenticated')
+    else if (status === 403 && code === 'forbidden') accessListener?.('forbidden')
+}
+
 const hasCode = (body: unknown): body is { code: string } =>
     typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
 
@@ -29,6 +45,8 @@ const request = async (url: string, signal?: AbortSignal): Promise<Response> => 
 
 export const getJson = async <T>(url: string, signal?: AbortSignal): Promise<T> => {
     const response = await request(url, signal)
-    if (!response.ok) throw new ApiError(response.status, await codeOf(response))
-    return response.json()
+    if (response.ok) return response.json()
+    const failure = new ApiError(response.status, await codeOf(response))
+    reportAccessLoss(failure)
+    throw failure
 }

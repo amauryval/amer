@@ -29,9 +29,9 @@ const { status, errorCode, readAt, read } = useStatus()
         </template>
 
         <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-            <IconButton :icon="RotateCw" :label="t('state.retry')" @click="read" />
+            <IconButton :icon="RotateCw" :label="t('common.retry')" @click="read" />
         </AlertMessage>
 
-        <LoadingSpinner v-else :message="t('state.loading')" />
+        <LoadingSpinner v-else :message="t('common.loading')" />
     </div>
 </template>

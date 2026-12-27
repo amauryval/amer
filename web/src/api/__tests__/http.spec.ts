@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, getJson } from '@/api/http'
+import { ApiError, getJson, onAccessLost } from '@/api/http'
 import { jsonResponse } from '@/test/fixtures'
 
 const serve = (response: Response) =>
@@ -48,5 +48,58 @@ describe('getJson', () => {
         )
 
         await expect(getJson('/api/x')).rejects.toEqual(new ApiError(0, 'unreachable'))
+    })
+})
+
+describe('onAccessLost', () => {
+    let release: (() => void) | undefined
+
+    const listen = () => {
+        const listener = vi.fn()
+        release = onAccessLost(listener)
+        return listener
+    }
+
+    afterEach(() => {
+        release?.()
+        release = undefined
+        vi.unstubAllGlobals()
+    })
+
+    it('tells a 401 as unauthenticated, getJson still rejecting with the failure', async () => {
+        const listener = listen()
+        serve(jsonResponse({ code: 'unauthenticated' }, 401))
+
+        await expect(getJson('/api/x')).rejects.toEqual(new ApiError(401, 'unauthenticated'))
+        expect(listener).toHaveBeenCalledWith('unauthenticated')
+    })
+
+    it('tells a 403 with the code forbidden as forbidden, getJson still rejecting', async () => {
+        const listener = listen()
+        serve(jsonResponse({ code: 'forbidden' }, 403))
+
+        await expect(getJson('/api/x')).rejects.toEqual(new ApiError(403, 'forbidden'))
+        expect(listener).toHaveBeenCalledWith('forbidden')
+    })
+
+    it.each([
+        [403, 'host_refused'],
+        [503, 'unavailable'],
+        [500, 'internal']
+    ])('tells nothing of a %i %s', async (status, code) => {
+        const listener = listen()
+        serve(jsonResponse({ code }, status))
+
+        await expect(getJson('/api/x')).rejects.toEqual(new ApiError(status, code))
+        expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('tells nothing once released', async () => {
+        const listener = listen()
+        release?.()
+        serve(jsonResponse({ code: 'unauthenticated' }, 401))
+
+        await expect(getJson('/api/x')).rejects.toEqual(new ApiError(401, 'unauthenticated'))
+        expect(listener).not.toHaveBeenCalled()
     })
 })

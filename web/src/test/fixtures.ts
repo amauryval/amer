@@ -1,5 +1,6 @@
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
+import type { Session } from '@/api/session'
 import type { Status } from '@/api/status'
 
 export const makeStatus = (): Status => ({
@@ -26,10 +27,26 @@ export const makeStatus = (): Status => ({
 export const jsonResponse = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
-// Serves /api/status and /api/version the way the server does.
-export const serveApi = (status: Status = makeStatus()) => {
+export const administratorSession: Session = {
+    logged_in: true,
+    authorized: true,
+    roles: ['admin'],
+    user: { provider: 'demo', id: '1' },
+    profile: { username: 'demo-admin' }
+}
+
+const answerOf = (url: string, status: Status, session: Session) => {
+    if (url === '/api/auth/session') return session
+    return url === '/api/version' ? status.version : status
+}
+
+// Serves /api/auth/session, /api/status and /api/version the way the server does.
+export const serveApi = (
+    status: Status = makeStatus(),
+    session: Session = administratorSession
+) => {
     const mock = vi.fn((url: string) =>
-        Promise.resolve(jsonResponse(url === '/api/version' ? status.version : status))
+        Promise.resolve(jsonResponse(answerOf(url, status, session)))
     )
     vi.stubGlobal('fetch', mock)
     return mock

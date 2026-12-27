@@ -3,16 +3,21 @@ import { Menu, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { useRoute } from 'vue-router'
 import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
-import ThemeSelector from './ThemeSelector.vue'
+import AccountMenu from './AccountMenu.vue'
 
-defineProps<{ isReduced: boolean; isDrawerOpen: boolean }>()
+defineProps<{
+    isReduced: boolean
+    isDrawerOpen: boolean
+    userName: string
+    isSimulated: boolean
+}>()
 const emit = defineEmits<{ togglePanel: []; openMenu: [event: Event] }>()
 
 const route = useRoute()
 </script>
 
 <template>
-    <header class="glass-panel flex h-14 shrink-0 items-center gap-3 border-b px-3">
+    <header class="glass-panel relative z-30 flex h-14 shrink-0 items-center gap-3 border-b px-3">
         <IconButton
             :icon="Menu"
             :label="t('shell.openMenu')"
@@ -35,6 +40,6 @@ const route = useRoute()
             {{ t(route.meta.titleKey) }}
         </h1>
         <div class="flex-1" />
-        <ThemeSelector />
+        <AccountMenu :user-name="userName" :is-simulated="isSimulated" />
     </header>
 </template>

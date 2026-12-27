@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { FlaskConical } from '@lucide/vue'
+import { useTemplateRef } from 'vue'
+import SignOutForm from '@/components/SignOutForm.vue'
+import { t } from '@/i18n/text'
+import ThemeSelector from './ThemeSelector.vue'
+import UserAvatarBadge from './UserAvatarBadge.vue'
+import { useDismiss } from './useDismiss'
+
+defineProps<{ userName: string; isSimulated: boolean }>()
+
+const root = useTemplateRef<HTMLElement>('root')
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const { isOpen, toggle, closeOnFocusOut } = useDismiss(root, trigger)
+</script>
+
+<template>
+    <div
+        ref="root"
+        class="relative shrink-0 outline-none"
+        tabindex="-1"
+        @focusout="closeOnFocusOut"
+    >
+        <button
+            ref="trigger"
+            type="button"
+            class="btn btn-ghost btn-circle"
+            :title="t('auth.accountMenu')"
+            :aria-label="t('auth.accountMenu')"
+            :aria-expanded="isOpen"
+            aria-controls="account-panel"
+            @click="toggle"
+        >
+            <UserAvatarBadge />
+        </button>
+
+        <div
+            v-if="isOpen"
+            id="account-panel"
+            class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-base-content/14 bg-base-100 shadow-xl"
+        >
+            <div
+                class="flex items-center justify-between gap-2 border-b border-base-content/10 px-4 py-3"
+            >
+                <div class="flex min-w-0 items-center gap-3">
+                    <UserAvatarBadge size="sm" />
+                    <div class="flex min-w-0 flex-col">
+                        <span
+                            class="truncate text-sm font-semibold"
+                            :title="t('auth.signedInAs', { name: userName })"
+                            >{{ userName }}</span
+                        >
+                        <span
+                            v-if="isSimulated"
+                            class="flex items-center gap-1 text-xs text-base-content/70"
+                        >
+                            <FlaskConical class="h-3 w-3 shrink-0" aria-hidden="true" />
+                            {{ t('auth.simulated') }}
+                        </span>
+                    </div>
+                </div>
+                <SignOutForm />
+            </div>
+            <p class="eyebrow px-3 pb-1 pt-3">{{ t('theme.title') }}</p>
+            <div class="px-2 pb-2">
+                <ThemeSelector class="w-full" />
+            </div>
+        </div>
+    </div>
+</template>

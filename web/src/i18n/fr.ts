@@ -13,6 +13,24 @@ export const fr = {
         versionDetails: 'Commit {commit} du {date}',
         versionWithDetails: '{version} · {details}'
     },
+    common: {
+        loading: 'Chargement…',
+        retry: 'Réessayer'
+    },
+    auth: {
+        accountMenu: 'Compte',
+        intro: 'Connectez-vous pour administrer cette instance.',
+        signIn: 'Se connecter',
+        signOut: 'Se déconnecter',
+        signedInAs: 'Vous êtes connecté en tant que {name}.',
+        notAdministrator: 'Ce compte n’est pas celui de l’administrateur.',
+        simulated: 'connexion simulée',
+        expired: 'La connexion a pris trop de temps. Recommencez.',
+        refused: 'La connexion a été refusée.',
+        failed: 'La connexion a échoué. Réessayez.',
+        unavailable:
+            'Connexion impossible pour le moment\u00a0: le service qui vérifie les comptes ne répond pas.'
+    },
     theme: {
         title: 'Thème',
         light: 'Clair',
@@ -21,7 +39,7 @@ export const fr = {
     },
     error: {
         unreachable: 'Le serveur ne répond pas.',
-        unavailable: 'Le serveur est en train de s’arrêter.',
+        unavailable: 'Le service ne répond pas pour le moment.',
         internal: 'Le serveur a rencontré une erreur.',
         host_refused: 'L’instance ne répond pas à cette adresse.',
         not_found: 'Le serveur ne connaît pas cette adresse.',
@@ -29,8 +47,6 @@ export const fr = {
     },
     state: {
         title: 'État',
-        loading: 'Chargement…',
-        retry: 'Réessayer',
         stale: 'Le serveur ne répond plus. Dernières valeurs\u00a0: {time}'
     },
     version: {
