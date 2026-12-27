@@ -16,8 +16,8 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 ## Repo map
 
 - the root — the Go package `amer`, what a project imports; `cmd/amer` — the ready binary over it
-- `internal/` — the core: `schema` (types, constraints, rules, generated migrations), `store`
-  (migrations, writer, reads), `api` (routes, errors, guards), `version`.
+- `internal/` — the core: `schema` (types, constraints, rules, the SQL of a change), `store`
+  (schema, writer, reads), `api` (routes, errors, guards), `version`.
   The target split is `spec/engine.md` §2
 - `web` — the admin, Vue 3: `src/` and `embed.go`; what is built into `web/dist` is not tracked (ADR-0018)
 - `docs` — `architecture.md`, `swagger.json` and the generated `packages.md` (the `app-docs` skill)

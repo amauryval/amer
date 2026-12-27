@@ -20,7 +20,7 @@ It is drawn from MyPortfolio's own specifications, its modules `portfolio` and `
 | Rules between fields (an end after its start, a private photo that is not the public one)                    | a hook in Go, or a constraint between fields                                    | 2    |
 | A published profile served whole with everything it reaches, private files left out                          | a read composed over relations, whose visibility follows from the root record   | 2    |
 | Fields never public (birth date, phone, label), and a value computed for the public (the age)                | `public_fields`; the computed value in Go                                       | 2    |
-| Data moved by a migration, and moved again after an old backup is restored                                   | migrations replayed from any version                                            | 1    |
+| Data moved by a migration, and moved again after an old backup is restored                                   | a component's files, replayed from any version                                  | 1    |
 | An administrator alone, visitors without an account                                                          | identity, public reads                                                          | 3    |
 | A public page told of the changes that concern it, a private change telling no one                           | signals filtered by what the subscriber may read                                | 3    |
 | Private links: a token opening one record, published or not, until it expires, its openings counted          | share links                                                                     | 3    |

@@ -1,6 +1,6 @@
 # ADR-0021 — The tables are changed in the running instance, production included
 
-Status: Accepted
+Status: Superseded by ADR-0023
 
 ## Context
 

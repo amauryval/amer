@@ -54,7 +54,7 @@ When the server no longer answers, the last values stay, marked as old.
 - **The keys** are said in the words of databases: the primary key `id` is shown, and the foreign keys are apart from the
   fields: the table referenced and the name of the key on one line, the rest (N → 1 or N → N, `ON DELETE`, `NOT NULL`,
   unique) folded under it. The name of a key follows the table chosen,
-  and the keys of other tables referencing this one are listed. A field is made a foreign key, or the reverse, by a migration.
+  and the keys of other tables referencing this one are listed. A field is not made a foreign key, nor the reverse.
 - **An error** goes once what caused it is typed again.
 - **Saving** makes the change at once when it takes nothing away. Otherwise the screen first says what goes and asks to
   confirm: the values lost with their number, the table dropped, and, on a table served, the fields the API would no
@@ -62,8 +62,7 @@ When the server no longer answers, the last values stay, marked as old.
   table. The records that break a new constraint refuse it.
 - **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
   typed. When the schema changed meanwhile, the page says so and offers to read it again, which drops what was typed.
-- **The migrations are not shown**: the engine writes and applies them by itself (`engine.md` §4.2). A schema that is read only says why, and shows no editing control. The table of a component is the same,
-  but for what is served of it.
+- **The table of a component** is shown without any editing control, but for what is served of it.
 - **Records**: until step 5, the records of a table listed by page, the latest first, and one created, changed or
   deleted in a plain form whose inputs follow the types.
   - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
@@ -91,7 +90,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
   administrator alone, which is said too.
 - A function shows whether it is public, and whether this binary lacks it.
 - The address of each channel is copied from this screen with an example of a call. These settings are
-  saved with the schema, in the same migrations.
+  saved with the schema.
 
 ## §A4 Find and correct the data — step 5
 

@@ -43,9 +43,10 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0017](adr/0017-a-migration-is-one-sql-file.md)            | superseded by 0020: the rules of a migration in TOML                        |
 | [0018](adr/0018-the-built-admin-is-not-committed.md)       | the built admin is made at publication, not committed                       |
 | [0019](adr/0019-the-administration-needs-a-sign-in.md)     | the administration needs a sign-in, by `goauth`; simulated in development   |
-| [0020](adr/0020-a-migration-carries-its-rules-in-json.md)  | a migration is one SQL file with its rules in JSON; a component brings its own |
-| [0021](adr/0021-the-schema-changes-in-the-running-instance.md) | the tables are changed in the running instance, production included     |
+| [0020](adr/0020-a-migration-carries-its-rules-in-json.md)  | superseded by 0023: the project's tables in SQL files |
+| [0021](adr/0021-the-schema-changes-in-the-running-instance.md) | superseded by 0023: each change written as a file |
 | [0022](adr/0022-the-tables-are-described-from-the-schema.md) | the tables' API is described from the schema, the fixed routes by swag    |
+| [0023](adr/0023-the-tables-live-in-the-database-alone.md)  | the tables live in the database alone, changed in the running instance      |
 
 ## Reading order
 

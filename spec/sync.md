@@ -89,7 +89,7 @@ on top.
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | A column added with a default       | compatible, older clients ignore it                                                                                                |
 | A rename or a removal               | in two releases: add and copy, a hook carrying the writes of older clients, then remove. A rename also renames the per-field state |
-| Data rewritten by the migration     | clients take a new snapshot                                                                                                        |
+| Data rewritten by the change        | clients take a new snapshot                                                                                                        |
 | A client older than the minimum     | `upgrade_required`; it keeps its queue, which its SDK converts before sending                                                      |
 
 ## §S8 Rights, compaction, restore

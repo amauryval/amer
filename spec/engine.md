@@ -18,8 +18,7 @@ nothing is built from it.
    it is switched on.
 4. **One write path.** Every write, whatever its origin (API, admin, file import, job, MCP, sync),
    goes through the same writer, rules, versions and hooks. Never SQL aside.
-5. **The schema lives in files.** Each change of a table, a rule or a channel writes a migration kept
-   with the project.
+5. **The schema lives in the database** (ADR-0023), and nowhere else: no file is written, no history kept.
 6. **Performance is measured.** A choice made for speed has its benchmark in the repository.
 7. **The server writes no text for the user** (ADR-0003): a refusal is a code with its parameters.
 8. **A small core.** Geography, DuckDB, MCP and CRDT are modules (`modules.md`); the core runs
@@ -41,9 +40,9 @@ The target split. A package appears with the step that needs it, never before.
 | Package             | Holds                                                                   | Step  |
 | ------------------- | ----------------------------------------------------------------------- | ----- |
 | `amer` (the root)   | what a project imports: start an instance, add functions and hooks      | 1     |
-| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `migrate`, `gen`, then `backup verify` | 1, 2  |
-| `internal/store`    | the single writer, the read pool, the migrations                        | 1     |
-| `internal/schema`   | the tables, fields and rules, read from the migrations and written to them | 2     |
+| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `gen`, then `backup verify` | 1, 2  |
+| `internal/store`    | the single writer, the read pool, the changes of the schema             | 1     |
+| `internal/schema`   | the tables, fields and rules, and the SQL that changes them            | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
 | `internal/auth`     | who calls: the sign-in, real or simulated                               | 2     |
@@ -68,14 +67,14 @@ module.
 - **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4). It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
-  It is open to the public only when the block of a migration says so (§5.2).
+  It is open to the public only when the schema says so (§5.2).
 - **Write**: create, update and delete records by table and `id`, several at once applying all or none.
-  No SQL writes from Go outside a migration (§0 rule 4).
+  No SQL writes from Go outside a component's files (§0 rule 4).
 - **Read**: any SQL query, on the read-only pool.
 - **Hook a write**, on one table. *Before*, inside the transaction: it sees the record before and after,
   may complete it, write others, or refuse with a code; it calls nothing slow. *After*, once committed: it
   can no longer refuse, and its failure is logged without undoing the write.
-- **Plug a component**: a name, its migrations (§4.2), and the functions and hooks above. Two components
+- **Plug a component**: a name, its tables (§4.3), and the functions and hooks above. Two components
   of one name stop the start.
 
 ## §3 Storage — step 1
@@ -104,8 +103,8 @@ module.
 
 ### §4.1 Tables
 
-A table is created in the admin or written by hand in a migration, never both required. A record
-always has an `id`, its instants of creation and update, and its `_version`. Its fields:
+A table is created in the admin, or by a component. A record always
+has an `id`, its instants of creation and update, and its `_version`. Its fields:
 
 | Type         | Holds                                                               | Column                        |
 | ------------ | ------------------------------------------------------------------- | ----------------------------- |
@@ -122,33 +121,25 @@ always has an `id`, its instants of creation and update, and its `_version`. Its
 | geometry     | step 6                                                              |                               |
 
 - **Required, unique, default** and the reference of a relation are in the SQL of the table. The rest
-  (pattern, bounds, allowed values, what a delete does) is in the block of the migration (§4.2). A pattern
-  matches the whole value.
-- **A column the block does not describe** takes its type from its declaration: `TEXT`, `INTEGER`, `REAL`,
+  (pattern, bounds, allowed values, what a delete does) is in the rules (§4.2). A pattern matches the whole value.
+- **A column the rules do not describe** takes its type from its declaration: `TEXT`, `INTEGER`, `REAL`,
   or a relation when it references an `id`. Of another kind, it is left out of the API.
 - **A list of relations** is kept in a table the engine makes, `_rel_<table>_<field>`, holding `record`,
   `position` and `target`; SQL reads of a project may join it. A list is always given whole, and may be empty: it is
-  never required. It follows its table when a migration rebuilds or renames it, the block naming it again; a list
-  that comes from another field, a list renamed or a relation, names it in `was`, in the block.
+  never required. It follows its table when a change rebuilds or renames it; a list that comes from another field, a
+  list renamed or a relation, names it in `was`.
 - **A write is refused with every problem found**, one per field, each a code with its parameters (§6.1).
-  The constraints hold for every write, after the hooks have completed it. What the SQL of a table written by hand
+  The constraints hold for every write, after the hooks have completed it. What the SQL of a component's table
   refuses beyond them (a check, a unique index on an expression) answers `invalid` alone.
 - **A record still pointed at** is not deleted: `on_delete` says `refuse` (the default), `cascade` (delete
   what points at it) or `empty` (withdraw the pointer; refused for a required field). The engine does it
   through the write path, hooks and versions included; a foreign key with an action of its own (`ON DELETE`)
-  is refused in a migration.
+  is refused in a component's files.
 
-### §4.2 Migrations
+### §4.2 The schema in the database
 
-A change made in the admin writes a numbered migration, which may also be written by hand. The
-project keeps these files beside its front, in the directory it names, `migrations` by default. At start
-the engine applies the missing ones and records them in `_migrations` with their fingerprint. The start
-stops, naming the file, when one already applied was modified or has disappeared, when two have the same
-number, or when a missing one comes before the last applied.
-
-**One file per migration** (ADR-0020), `0001_<title>.sql`: SQL, then, when it says more than SQL can, a last
-SQL comment opening with `/* amer` and holding JSON. The whole file stays valid for any SQLite tool. The
-comment is the last thing of the file, and only one is accepted. For example:
+The tables are SQLite's own; the rules, what SQL does not say of them, are JSON in `_meta`: the types and constraints of
+the fields, what is served and the functions open to the public. For example:
 
 ```json
 {
@@ -166,75 +157,62 @@ comment is the last thing of the file, and only one is accepted. For example:
 }
 ```
 
-- Each key of a table (`fields`, `api`, `public`) replaces what an earlier migration said under that key; one
-  left out keeps it, `null` withdraws it. A table dropped loses all of it. The project's blocks apply after those
-  of the components, and may name their tables.
-- An unknown key, an unknown field or table, a type that does not fit its column stops the migration, naming
-  it. A function named there and absent from the binary is a warning.
+A table dropped loses its rules. A function named there and absent from the binary is a warning. At start, the tables are
+compared with those the last change left: a table changed by another tool stops the start.
 
-**Each component has its own series**, numbered from 1 and recorded under its name, applied before the
-project's, in the order the components are plugged in. Its tables are named `<component>_…`; a component
-creating another name is refused, and so is a project's table taking a component's prefix. The prefix `_` is
-the engine's, for a table, an index, a trigger or a view. A setting of the connection changed by a migration
-is put back after it.
+**A change made in the running instance** (ADR-0023), in production as elsewhere and on a table already served:
 
-A table written by hand declares what every record has: `_rowid` (integer primary key), `id` (text,
-required, unique), `created_at`, `updated_at` and `_version`, all required. A table without them is
-refused.
-
-At start, before any connection is accepted:
-
-1. when a migration is missing and the database already exists, it is copied to `backups/` in the work
-   directory; the last five of these copies are kept, and a copy whose migrations failed is removed;
-2. in one transaction, the generated triggers are dropped, the migrations applied, the triggers
-   generated again;
-3. the foreign keys are checked, and the tables compared with those the last migration left: a table
-   changed by another tool stops the start;
-4. the schema version is recorded. On any error everything is undone and the server does not start.
-
-`amer migrate` does the same and exits, without serving.
-
-A change of type or constraint rebuilds the table, foreign keys switched off before the transaction.
-The internal integer key is kept, since the spatial and full-text indexes use it.
-
-**A change made in the running instance** (ADR-0021), in production as elsewhere and on a table already served:
-
-- it is written as the project's next migration, in the directory of the migrations, then applied by the
-  writer between two groups of writes, in one transaction. The new tables and rules serve the next request, without
-  a restart. On any error the table stays as it was, no file is left, and the error is answered; a stop of the
-  machine between the file and the table leaves the file, which the next start applies;
+- the writer applies it between two groups of writes, tables and rules in one transaction, the foreign keys checked
+  before the commit. The new tables and rules serve the next request, without a restart. On any error, or a stop of the
+  machine, the schema stays as it was;
 - it never copies the database, even when it loses values: the archives of step 4 are the way back;
 - it names the schema version it was made from: another one in place is a conflict;
-- without a directory, or in one that cannot be written, the schema is read only: the change is refused
-  (`schema_read_only`). A project that embeds its migrations is in that case;
 - everything of a table may be changed: its fields, their type, whether they are required or unique, their default, their
   constraints, its indexes and its rules. What SQLite does in one statement is done so; a type, a requirement or a
-  default changed on an existing field rebuilds the table, its records, keys, versions and dates kept;
+  default changed on an existing field rebuilds the table, its records, keys, versions and dates kept. The internal
+  integer key is kept too, since the spatial and full-text indexes use it;
 - a type changed converts each value that converts without loss, any other becoming empty and counted as lost: a number
   or a boolean to text (`true`, `false`), a text that is exactly one to it, `0` and `1` to a boolean, a day to its first
   instant, an instant to its day at midnight only, a text to a structured value and back, an `id` to a relation when its
   record exists. A relation made a list keeps its record as the only one of the list; a list made a relation keeps its
-  first, the others being lost. No other type becomes a list, nor a list another type (`by_hand`);
-- a table whose SQL holds what the engine would not write back (a check, a trigger, a generated column) is not rebuilt and
-  loses no field: such a change takes a migration written by hand (`by_hand`). A table a Go hook names cannot be dropped
-  (`in_use`);
-- the table of a component changes by the component's migrations alone: the admin sets what is served of it (`api`,
-  `public`), and nothing else (`component_table`);
-- a directory that no longer holds the migrations applied, or holds one never applied, refuses every change, naming the
-  file (`migrations_changed`);
-- a deployment that brings back older files stops at the start, naming the missing one: the files made in
-  production are brought back into the project, from the server's directory or by its route (§6.3).
+  first, the others being lost. No other type becomes a list, nor a list another type (`unsupported`);
+- a table a Go hook names cannot be dropped (`in_use`);
+- the table of a component is changed by the component alone: the admin sets what is served of it (`api`, `public`), and
+  nothing else (`component_table`).
 
-There is no backward migration: a mistake is corrected by a new one. Restoring the backup is the last
-resort, and changes the epoch (`sync.md` §S8).
+A mistake is corrected by another change, or by restoring a backup, which changes the epoch (`sync.md` §S8).
 
-What a migration does to offline clients is `sync.md` §S7.
+### §4.3 The tables of a component
+
+A component holds its tables in the program, as numbered SQL files, `0001_<title>.sql`, applied at the start and never
+shown to the user. Its tables are named `<component>_…`: a component creating another name is refused, and so is a table
+of the project taking the prefix of a component. The prefix `_` is the engine's, for a table, an index, a trigger or a
+view.
+
+- **One file** is SQL, then, when it says more than SQL can, a last SQL comment opening with `/* amer` and holding the
+  JSON of §4.2, the only one of the file. Each key of a table (`fields`, `api`, `public`) replaces what an earlier file
+  said under that key; one left out keeps it, `null` withdraws it. An unknown key, an unknown field or table, a type that
+  does not fit its column stops the start, naming it.
+- **What the administrator set** of a component's table, `api` and `public`, or of a function wins over the component's
+  files, the later ones included.
+- **A table** declares what every record has: `_rowid` (integer primary key), `id` (text, required, unique),
+  `created_at`, `updated_at` and `_version`, all required. A table without them is refused.
+- **Applied files** are recorded in `_migrations` with their fingerprint. The start stops, naming the file, when one
+  already applied was modified or has disappeared, when two have the same number, or when a missing one comes before
+  the last applied. A published file is never changed, only followed by another.
+
+At start, before any connection is accepted, the missing files are applied in the order the components are plugged in, in
+one transaction, the foreign keys off then checked. A setting of the connection changed by a file is put back after it.
+On any error everything is undone and the server does not start. A database that already exists is first copied to
+`backups/` in the work directory; the last five of these copies are kept, and a copy whose files failed is removed.
+
+What a change of the schema does to offline clients is `sync.md` §S7.
 
 ### §4.3 System tables
 
 | Table                         | Holds                                                                                                                                      | Step |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| `_meta`, `_migrations`        | the epoch, the schema version, the migrations applied and the tables each dropped                                                          | 1    |
+| `_meta`, `_migrations`        | the epoch, the schema version, the rules of the tables; the files applied of each component                                                 | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
 | `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
@@ -308,7 +286,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | Route               | Serves                                                                            | Step |
 | ------------------- | --------------------------------------------------------------------------------- | ---- |
 | `/api/version`      | the version, the commit and its date, to anyone                                   | 1    |
-| `/api/status`       | the state of the storage and the migrations (`admin.md` §A1), for the administrator | 1    |
+| `/api/status`       | the state of the storage (`admin.md` §A1), for the administrator | 1    |
 | `/api/t/{table}`    | the records (§6.2)                                                                | 2    |
 | `/api/batch`        | several writes, all or none (§6.2)                                                | 2    |
 | `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
@@ -340,7 +318,7 @@ alone.
 | 405    | `method_not_allowed` |                                                                            |
 | 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
 | 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
-| 409    | `schema_read_only`, `by_hand`, `in_use`, `component_table`, `migrations_changed` | a change of the schema that cannot be made there (§4.2); `params` name the `table`, the `field` or the `file` |
+| 409    | `unsupported`, `in_use`, `component_table` | a change of the schema that cannot be made (§4.2); `params` name the `table` and the `field` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
 | 503    | `unavailable`        | the instance is stopping, or the sign-in provider does not answer          |
@@ -371,7 +349,7 @@ A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers 
 | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `version`   | `version`, `commit`, `build_date`, `sqlite`                                                                                |
 | `storage`   | `database_bytes`, `wal_bytes`, `writes`, `groups`, `mean_group_size`, `commit_median_ms`, `commit_p99_ms`                  |
-| `schema`    | `version`, `epoch`, `migrations`: a list, the latest first, of `component` (empty for the project), `number`, `title`, `applied_at` |
+| `schema`    | `version`, `epoch` |
 
 ### §6.2 The records — step 2
 
@@ -419,29 +397,26 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 
 | Request                                   | Does                                                                          |
 | ----------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /api/schema`                         | the schema version, whether it can be changed here, the tables with their number of records, fields, indexes and rules, the functions |
+| `GET /api/schema`                         | the schema version, the tables with their number of records, fields, indexes and rules, the functions |
 | `PUT /api/schema/tables/{table}`          | creates the table, or brings it to the definition given; a field renamed names its former name in `was` |
 | `DELETE /api/schema/tables/{table}`       | drops it; refused while another table points at it                            |
 | `PUT /api/schema/functions/{name}`        | opens a function to the public, or closes it                                  |
-| `GET /api/schema/migrations/{number}`     | the file of a migration of the project, to download                           |
 | `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |
 
-Each change carries the schema `version` it was made from, 0 for an instance without migration: in the body beside
+Each change carries the schema `version` it was made from, 0 for an instance without any table yet: in the body beside
 `fields`, `indexes`, `api` and `public`, beside `public` for a function, as the parameter `version` for a drop. It answers
 `{"version": …}`, the new one, or the same when nothing changes.
 
-With `dry_run=true` it is only described, where the schema is read only too: `sql`, the migration that would be
-written; `lost`, by field or table, the number of records holding a value that would go; `problems`, the constraints that
+With `dry_run=true` it is only described: `changes`, false when there is nothing to change; `lost`, by field or table, the number of records holding a value that would go; `problems`, the constraints that
 records in place break (§6.1). A definition gives all its fields: one left out is dropped, and a body without `fields` is
 refused. A change with problems is refused, the same list in `params.problems`.
 
-- **`GET /api/schema`** answers `version`; `read_only`, empty when the schema can be changed, else why, `no_directory` or
-  `not_writable`; `tables`, by name, each as it is put, with its `records` and its `component`, empty for the project's;
+- **`GET /api/schema`** answers `version`; `tables`, by name, each as it is put, with its `records` and its `component`, empty for the project's;
   `functions`, by name, each with `public`, and `missing` when the schema opens one this binary does not have.
 - A table that does not exist answers 404 to a drop. So does a function this binary does not have, unless it is public
   and is being closed.
 - A refusal names what it is about: `params.table` for `component_table` and `in_use`, and `params.field` too for
-  `by_hand`; `params.file` for `migrations_changed`; `params.version`, the one in place, for `conflict`.
+  `unsupported`; `params.version`, the one in place, for `conflict`.
 - **The preview** takes `{"public": {…}}` and answers as `GET /api/t/{table}?as=visitor` would once these rules are saved
   and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
 
@@ -455,8 +430,8 @@ opens it, what a create and an update take, and each filter its fields accept. E
 the type, what is required, the allowed values, the pattern, the bounds. Who may call an operation is in `x-access`:
 `admin`, or `rules` when the rules of the table decide.
 
-**`amer gen`** writes one TypeScript file from the project's migrations, without a running instance nor touching its
-database; a project with its own binary calls the same from Go. The file depends on nothing and holds:
+**`amer gen`** writes one TypeScript file from the database of the work directory, which it only reads, whether the
+instance runs or not; without a database it fails and leaves the former file. A project with its own binary calls the same from Go. The file depends on nothing and holds:
 
 - the types of the records a visitor reads, by table: the public fields of the tables switched on, an empty value being
   `null` unless the field is required, the allowed values as a union. A table no visitor reads is not in it;

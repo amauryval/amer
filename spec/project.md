@@ -63,13 +63,12 @@ to visitors is what its rules open.
 ## §5 Image and deployment
 
 The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
-`HOST=0.0.0.0`, its migrations in `/data/migrations`. Secrets are passed as environment variables, never as
-flags. The commands `serve`, `migrate` and `gen` take, each what concerns it:
+`HOST=0.0.0.0`. Secrets are passed as environment variables, never as
+flags. The commands `serve` and `gen` take, each what concerns it:
 
 | Flag          | Environment      | Default                                                                  |
 | ------------- | ---------------- | ------------------------------------------------------------------------ |
 | `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
-| `-migrations` | `MIGRATIONS_DIR` | `migrations` in the current directory                                    |
 | `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
 | `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
 | `-out`        |                  | the standard output (`gen` only)                                         |
@@ -88,8 +87,7 @@ the environment only:
 |                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
 
-`LOG_LEVEL` sets the log's level. An absent directory of migrations is a project without any yet: the first
-change made in the admin creates it, and one named by hand is a warning in the log.
+`LOG_LEVEL` sets the log's level.
 
 ## §6 Continuous integration
 

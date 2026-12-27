@@ -48,7 +48,7 @@ Phase C may change order.
 
 ## Step 1 — storage
 
-- **Back:** open SQLite, write, read, migrate; the commands `serve` and `migrate`; the Go package's first
+- **Back:** open SQLite, write, read; the command `serve`; the Go package's first
   shape (`engine.md` §2 to §4.3). The code built on the platform's library is replaced.
 - **Front:** the toolchain of `web/`, the admin's shell at `/_/` and one page, the state of the instance
   (`admin.md` §A1).
@@ -81,7 +81,7 @@ one account; if the provider falls, the administration is out of reach.
 | ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
 | One provider for all your apps, or one per app?        | single sign-on against isolation                       | one for your personal apps, declared in each                   |
 | How to get in when the provider is down?               | being locked out                                       | to be asked again: a one-time link was refused at step 2       |
-| Does every table have a scope?                         | optional, a migration before syncing; compulsory, heavier | compulsory internally, with an invisible `default`          |
+| Does every table have a scope?                         | optional, a change of the table before syncing; compulsory, heavier | compulsory internally, with an invisible `default`          |
 | Is a record public because another one reaches it?     | MyPortfolio's published profile (`portfolio.md` §P3)   | once a real application needs it                               |
 | Fixed roles, or defined by each app?                   | free roles complicate the rules and the editor         | three fixed roles: reader, editor, owner                       |
 | What becomes of a deleted account's content?           | privacy law, and broken relations                      | account made anonymous, content kept unless asked otherwise    |
@@ -97,7 +97,7 @@ Files, scheduled tasks, backup, restore, deployment. The pilot goes online here.
 
 The backup and restore are those of the owner's `go-pkg/backup` and of its admin page, adapted into Amer
 (ADR-0011): archives scheduled and on demand, pinned, renamed, downloaded, checked and restored. They take the
-place of the copy made before the migrations of a start.
+place of the copy made before a component's files are applied at a start.
 
 To challenge: a replication tool for SQLite copies the database alone, the files need their own
 backup, consistent with it; "one binary" no longer quite holds with a replication process and an OIDC
@@ -197,7 +197,7 @@ hard to undo have a record.
 | One roadmap step, one branch, opened by its questions                 | asked by the user                                   | —                         |
 | No module before the pilot is online (default, not contested)          | the engine must not eat the applications' time      | review of step 4          |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
-| One instance and one database per project                             | failures and migrations isolated                    | step 4                    |
+| One instance and one database per project                             | failures isolated                                   | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
@@ -210,15 +210,14 @@ hard to undo have a record.
 | An MCP server on demand, no embedded model; step 8 is withdrawn       | no use for it today; nothing depends on it          | a real need               |
 | Every step delivers a back and a front                                | asked by the user                                   | —                         |
 | The Go package: start an instance, function routes, write hooks, components (ADR-0014) | each exported name is a promise    | on a real need            |
-| A component brings its own tables and migrations (ADR-0020)           | plugged in, it works                                | —                         |
+| A component brings its own tables, in SQL files of the program (ADR-0023) | plugged in, it works                                | —                         |
 | SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
 | One process, one port, one binary (ADR-0015)                          | simple to start and to develop                      | —                         |
-| A migration is one SQL file, its rules in a JSON block (ADR-0020)     | together, and read without a library                | —                         |
 | The write target: 2 000 a second with 16 clients (`engine.md` §10)     | a third of what was measured, for a small server    | on the reference machine  |
 | TLS and the proxy belong to each deployment, no `Caddyfile` here      | asked by the user                                   | —                         |
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
 | The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
-| Tables changed in the running instance, production included (ADR-0021) | asked by the user                                   | —                         |
+| Tables changed in the running instance, production included, kept in the database alone: no file, no history (ADR-0023) | asked by the user; the way back is a backup | — |
 | The type of an existing field is changed in the admin too             | asked by the user: a common need                   | —                         |
 | The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | step 3, for the accounts  |
 | A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
@@ -237,5 +236,5 @@ hard to undo have a record.
 | The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |
 | Step 5 is finding and correcting, not a spreadsheet: search, filters and CSV first | relations and long texts do not edit in a cell      | step 5                    |
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
-| The admin does not show the migrations; it confirms only what takes something away | asked by the user: the engine deals with them | — |
+| The admin confirms a change only when it takes something away          | asked by the user                                   | —                         |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |

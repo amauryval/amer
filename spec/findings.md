@@ -19,7 +19,7 @@ What is deliberately not done — scope decisions, not defects.
 
 | Id    | Scope  | Finding | Effect | Reference |
 | ----- | ------ | ------- | ------ | --------- |
-| LIM-1 | engine | A component whose migrations were applied cannot be unplugged: its files disappear, which stops the start. | Removing a component needs a way to say so, to be asked when one is really removed. | `engine.md` §4.2 |
+| LIM-1 | engine | A component whose files were applied cannot be unplugged: its files disappear, which stops the start. | Removing a component needs a way to say so, to be asked when one is really removed. | `engine.md` §4.3 |
 
 ## Todo
 
