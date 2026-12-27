@@ -346,7 +346,8 @@ alone.
 | 500    | `internal`           | anything else, a panic included                                            |
 | 503    | `unavailable`        | the instance is stopping, or the sign-in provider does not answer          |
 
-A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch:
+A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch, and
+empty when the whole body is not what was expected, its `type` then being `object`:
 
 | Code                  | Params                | When                                                      |
 | --------------------- | --------------------- | --------------------------------------------------------- |
@@ -387,9 +388,15 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | `DELETE /api/t/{table}/{id}?_version=` |                                              | 204                                  |
 | `POST /api/batch`                      | `{"writes": [{"op", "table", "id", "_version", "values"}, …]}`, 100 at most, `op` being `create`, `update` or `delete` | `{"items": […]}`, one per write, null for a delete |
 
-- **The version is compulsory** on an update and a delete: a record changed since answers a conflict.
+- **Only the administrator writes**, on any table, switched on or not; a table that does not exist answers 404, and in
+  a batch is a problem, `unknown`, at `writes[1].table`. A write takes no parameter but the `_version` of a delete.
+- **The version is compulsory** on an update and a delete, 1 at least: a record changed since answers a conflict.
 - **A batch applies all or none**, in the order given: a composed document is never half written. A write may
-  name a record created earlier in the batch, by the `id` the client made.
+  name a record created earlier in the batch, by the `id` the client made. `create` takes `table`, `id` if the
+  client made one and `values`; `update` all of them; `delete` no `values`. What is missing or out of place in the
+  writes is told for all of them at once; after that, the first write refused stops the batch, and a failure other
+  than `invalid` adds its rank to the answer, `{"code": "…", "params": {…}, "write": 1}`.
+- A write answers, and a conflict shows, the record as a read gives it to the administrator.
 - **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
   apply together, the same one repeated included. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in`
   (repeated, one of them), `null` (`true` or `false`), `has` for a list of relations: who points at a record is read so.
