@@ -11,7 +11,7 @@ import (
 type Instance struct {
 	Tables          map[string]Existing
 	PublicFunctions map[string]bool
-	Components      []string // their tables are changed by their own migrations
+	Components      []string // their tables are changed by their own files
 }
 
 // reserved are the prefixes no new table may take.
@@ -43,13 +43,18 @@ type Change struct {
 	Public   bool
 }
 
-// Migration is the migration a change writes, and what to count in the database before applying it.
-// An empty Text is a change of nothing.
-type Migration struct {
-	Title  string
-	Text   string
-	Lost   map[string]string // by field or table, the query counting the records losing a value
-	Checks []Check
+// Effect is what a change does: the statements and the rules to apply, and what to count in the
+// database before applying them.
+type Effect struct {
+	Statements []string
+	Block      *Block            // the rules the change says, nil when none
+	Lost       map[string]string // by field or table, the query counting the records losing a value
+	Checks     []Check
+}
+
+// Empty reports a change of nothing.
+func (e *Effect) Empty() bool {
+	return len(e.Statements) == 0 && e.Block == nil
 }
 
 // Check looks for the records breaking a new constraint. With a Probe, Query lists the values it
@@ -61,16 +66,14 @@ type Check struct {
 	Probe *Field
 }
 
-// ByHandError is a change only a migration written by hand can make.
-type ByHandError struct {
+// UnsupportedError is a change the engine does not make.
+type UnsupportedError struct {
 	Table, Field string
 }
 
-func (e *ByHandError) Error() string {
-	return fmt.Sprintf("%s.%s: this change takes a migration written by hand", e.Table, e.Field)
+func (e *UnsupportedError) Error() string {
+	return fmt.Sprintf("%s.%s: this change is not supported", e.Table, e.Field)
 }
-
-var titleSigns = regexp.MustCompile(`[^a-z0-9_-]`)
 
 // ComponentTableError is a change of the table of a component beyond what is served of it.
 type ComponentTableError struct {
@@ -81,15 +84,15 @@ func (e *ComponentTableError) Error() string {
 	return fmt.Sprintf("table %q: its component alone changes it, but for api and public", e.Table)
 }
 
-// Generate writes the migration of a change, or tells what is wrong with it.
-func Generate(in Instance, change Change) (*Migration, []Problem, error) {
+// Generate tells what a change does, or what is wrong with it.
+func Generate(in Instance, change Change) (*Effect, []Problem, error) {
 	switch {
 	case change.Function != "":
 		return generateFunction(in, change)
 	case change.Drop && in.Component(change.Table) != "":
 		return nil, nil, &ComponentTableError{Table: change.Table}
 	case change.Drop:
-		return &Migration{Title: title("drop", change.Table), Text: "DROP TABLE " + Quote(change.Table) + ";\n",
+		return &Effect{Statements: []string{"DROP TABLE " + Quote(change.Table)},
 			Lost: map[string]string{change.Table: "SELECT count(*) FROM " + Quote(change.Table)}}, nil, nil
 	case change.Put == nil || change.Put.Fields == nil:
 		return nil, []Problem{{Path: "fields", Code: CodeRequired}}, nil
@@ -98,13 +101,13 @@ func Generate(in Instance, change Change) (*Migration, []Problem, error) {
 	}
 }
 
-func generatePut(in Instance, name string, given *Definition) (*Migration, []Problem, error) {
+func generatePut(in Instance, name string, given *Definition) (*Effect, []Problem, error) {
 	_, exists := in.Tables[name]
 	owned := exists && in.Component(name) != ""
 	c := &checker{}
 	w, err := checkWanted(c, in, name, given)
-	var byHand *ByHandError
-	if owned && errors.As(err, &byHand) {
+	var unsupported *UnsupportedError
+	if owned && errors.As(err, &unsupported) {
 		return nil, nil, &ComponentTableError{Table: name}
 	}
 	if err != nil || len(c.problems) > 0 {
@@ -115,12 +118,12 @@ func generatePut(in Instance, name string, given *Definition) (*Migration, []Pro
 	if _, fields := said["fields"]; owned && (fields || p.touches()) {
 		return nil, nil, &ComponentTableError{Table: name}
 	}
-	m, err := writtenBy(p, said)
-	return m, nil, err
+	effect, err := effectOf(p, said)
+	return effect, nil, err
 }
 
-// writtenBy is the migration of a plan, with what to count before applying it.
-func writtenBy(p *plan, said map[string]any) (*Migration, error) {
+// effectOf is the effect of a plan, with what to count before applying it.
+func effectOf(p *plan, said map[string]any) (*Effect, error) {
 	statements, err := p.statements()
 	if err != nil {
 		return nil, err
@@ -129,48 +132,24 @@ func writtenBy(p *plan, said map[string]any) (*Migration, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &Migration{Title: title("change", p.w.name), Text: script(statements, block)}
-	if p.w.existing == nil {
-		m.Title = title("create", p.w.name)
-		return m, nil
+	effect := &Effect{Statements: statements, Block: block}
+	if p.w.existing != nil {
+		effect.Lost, effect.Checks = p.lost(), p.checks()
 	}
-	m.Lost, m.Checks = p.lost(), p.checks()
-	return m, nil
+	return effect, nil
 }
 
-func script(statements []string, block string) string {
-	var text strings.Builder
-	for _, statement := range statements {
-		text.WriteString(statement + ";\n")
-	}
-	if block != "" && len(statements) > 0 {
-		text.WriteString("\n")
-	}
-	text.WriteString(block)
-	return text.String()
-}
-
-func title(verb, name string) string {
-	return verb + "_" + titleSigns.ReplaceAllString(strings.ToLower(name), "_")
-}
-
-func generateFunction(in Instance, change Change) (*Migration, []Problem, error) {
+func generateFunction(in Instance, change Change) (*Effect, []Problem, error) {
 	if !functionName.MatchString(change.Function) {
 		return nil, []Problem{{Path: "name", Code: CodePattern,
 			Params: map[string]any{"pattern": functionName.String()}}}, nil
 	}
-	verb := "close"
-	if change.Public {
-		verb = "open"
-	}
-	m := &Migration{Title: title(verb, change.Function)}
 	if in.PublicFunctions[change.Function] == change.Public {
-		return m, nil, nil
+		return &Effect{}, nil, nil
 	}
-	text, err := blockText(map[string]any{"functions": map[string]any{
+	block, err := blockOf(map[string]any{"functions": map[string]any{
 		change.Function: map[string]any{"public": change.Public}}})
-	m.Text = text
-	return m, nil, err
+	return &Effect{Block: block}, nil, err
 }
 
 var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)

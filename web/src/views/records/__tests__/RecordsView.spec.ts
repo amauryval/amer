@@ -147,11 +147,8 @@ describe('RecordsView', () => {
 
     describe('the form', () => {
         it('creates with what was typed alone, then shows the record', async () => {
-            const { changes, router } = await open(
-                '/new-record/items',
-                ({ method }) =>
-                    method === 'POST' ? jsonResponse({ item: item() }, 201) : undefined,
-                schemaOf({ read_only: 'no_directory' })
+            const { changes, router } = await open('/new-record/items', ({ method }) =>
+                method === 'POST' ? jsonResponse({ item: item() }, 201) : undefined
             )
             await type('title (obligatoire)', 'one\ntwo')
             await press('Enregistrer')

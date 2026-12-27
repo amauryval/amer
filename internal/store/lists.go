@@ -66,7 +66,7 @@ func syncLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, gone []str
 	return nil
 }
 
-// renameLists moves the link table of each list a migration renames, through a name of its own so
+// renameLists moves the link table of each list a step renames, through a name of its own so
 // that two lists may swap theirs.
 func renameLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, renames []schema.ListRename, gone []string) error {
 	declared := declaredLinks(s)

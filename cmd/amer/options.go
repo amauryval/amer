@@ -6,8 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -16,58 +14,44 @@ import (
 )
 
 const (
-	workDirEnv    = "WORK_DIR"
-	migrationsEnv = "MIGRATIONS_DIR"
-	hostEnv       = "HOST"
-	portEnv       = "PORT"
+	workDirEnv = "WORK_DIR"
+	hostEnv    = "HOST"
+	portEnv    = "PORT"
 
-	defaultWorkDir    = "data"
-	defaultMigrations = "migrations"
-	defaultHost       = "127.0.0.1"
-	defaultPort       = 3000
+	defaultWorkDir = "data"
+	defaultHost    = "127.0.0.1"
+	defaultPort    = 3000
 )
 
-func parseOptions(command string, args []string, output io.Writer) (amer.Options, error) {
+// parseOptions reads the flags of serve.
+func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	var options amer.Options
-	flags := newFlags(command, output)
-	workDir := flags.String("workdir", os.Getenv(workDirEnv), "Data directory (WORK_DIR; default \"data\" beside the executable)")
-	migrations := migrationsFlag(flags)
-	if command == commandServe {
-		if err := serveFlags(flags, &options); err != nil {
-			return options, err
-		}
+	flags := newFlags(commandServe, output)
+	workDir := workDirFlag(flags)
+	if err := serveFlags(flags, &options); err != nil {
+		return options, err
 	}
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, err
 	}
-
 	var err error
-	if options.WorkDir, err = workDirectory(*workDir); err != nil {
-		return options, err
-	}
-	options.MigrationsDir, err = migrationsDirectory(*migrations)
+	options.WorkDir, err = workDirectory(*workDir)
 	return options, err
 }
 
-// parseGenOptions reads the flags of gen: the migrations, and where to write, "" for the standard
-// output.
+// parseGenOptions reads the flags of gen: the data directory, and where to write, "" for the
+// standard output.
 func parseGenOptions(args []string, output io.Writer) (amer.Options, string, error) {
 	var options amer.Options
 	flags := newFlags(commandGen, output)
-	migrations := migrationsFlag(flags)
+	workDir := workDirFlag(flags)
 	out := flags.String("out", "", "File to write (default the standard output)")
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, "", err
 	}
 	var err error
-	if options.MigrationsDir, err = migrationsDirectory(*migrations); err != nil {
-		return options, "", err
-	}
-	// Without migrations the client would be empty, and written over the former one.
-	if _, err := os.Stat(options.MigrationsDir); err != nil {
-		return options, "", fmt.Errorf("migrations directory: %w", err)
-	}
-	return options, *out, nil
+	options.WorkDir, err = workDirectory(*workDir)
+	return options, *out, err
 }
 
 func newFlags(command string, output io.Writer) *flag.FlagSet {
@@ -76,8 +60,8 @@ func newFlags(command string, output io.Writer) *flag.FlagSet {
 	return flags
 }
 
-func migrationsFlag(flags *flag.FlagSet) *string {
-	return flags.String("migrations", os.Getenv(migrationsEnv), "Migrations directory (MIGRATIONS_DIR; default \"migrations\")")
+func workDirFlag(flags *flag.FlagSet) *string {
+	return flags.String("workdir", os.Getenv(workDirEnv), "Data directory (WORK_DIR; default \"data\" beside the executable)")
 }
 
 // parseFlags takes flags alone, a mistake being of usage.
@@ -130,21 +114,4 @@ func workDirectory(named string) (string, error) {
 		return "", fmt.Errorf("locate the executable: %w", err)
 	}
 	return filepath.Join(filepath.Dir(executable), defaultWorkDir), nil
-}
-
-// migrationsDirectory returns the directory of the project's migrations, which may not exist yet.
-func migrationsDirectory(named string) (string, error) {
-	dir := cmp.Or(named, defaultMigrations)
-	info, err := os.Stat(dir)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		if named != "" {
-			slog.Warn("No migrations directory yet", "directory", dir)
-		}
-	case err != nil:
-		return "", fmt.Errorf("migrations directory: %w", err)
-	case !info.IsDir():
-		return "", fmt.Errorf("migrations directory %q: not a directory", dir)
-	}
-	return dir, nil
 }

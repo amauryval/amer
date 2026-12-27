@@ -18,7 +18,7 @@ func (c *checker) add(path, code string, params map[string]any) {
 	c.problems = append(c.problems, Problem{Path: path, Code: code, Params: params})
 }
 
-// rule reports what a rule of the migrations refuses.
+// rule reports what a rule refuses.
 func (c *checker) rule(path string, err error) {
 	var refused *ruleError
 	if !errors.As(err, &refused) {

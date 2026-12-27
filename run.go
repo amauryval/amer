@@ -60,7 +60,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 func (a *App) warnMissingFunctions(public []string) {
 	for _, name := range public {
 		if a.functions[name] == nil {
-			a.options.Logger.Warn("A migration opens a function this binary does not have", "function", name)
+			a.options.Logger.Warn("The schema opens a function this binary does not have", "function", name)
 		}
 	}
 }

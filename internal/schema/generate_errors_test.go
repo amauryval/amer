@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_Generate_ByHand(t *testing.T) {
+func Test_Generate_Unsupported(t *testing.T) {
 	const listsBlock = `{"tables":{"items":{"fields":{"tags":{"type":"relations","table":"parents"}}}}}`
 	cases := []struct {
 		name      string
@@ -36,10 +36,10 @@ func Test_Generate_ByHand(t *testing.T) {
 			}
 			in := setupInstance(t, columns, block)
 			m, problems, err := Generate(in, Change{Table: "items", Put: setupEdited(in, "items", c.edits...)})
-			var byHand *ByHandError
-			require.ErrorAs(t, err, &byHand)
-			assert.Equal(t, "items", byHand.Table)
-			assert.Equal(t, c.wantField, byHand.Field)
+			var unsupported *UnsupportedError
+			require.ErrorAs(t, err, &unsupported)
+			assert.Equal(t, "items", unsupported.Table)
+			assert.Equal(t, c.wantField, unsupported.Field)
 			assert.Nil(t, m)
 			assert.Empty(t, problems)
 		})
@@ -82,16 +82,16 @@ func Test_Generate_Opaque(t *testing.T) {
 			in := setupEdit(setupInstance(t, setupItemsColumns(), block), "items", func(e *Existing) { e.Opaque = true })
 			m, problems, err := Generate(in, Change{Table: "items", Put: setupEdited(in, "items", c.edits...)})
 			if c.wantField != "" {
-				var byHand *ByHandError
-				require.ErrorAs(t, err, &byHand)
-				assert.Equal(t, c.wantField, byHand.Field)
+				var unsupported *UnsupportedError
+				require.ErrorAs(t, err, &unsupported)
+				assert.Equal(t, c.wantField, unsupported.Field)
 				assert.Nil(t, m)
 				return
 			}
 			require.NoError(t, err)
 			require.Empty(t, problems)
 			require.NotNil(t, m)
-			assert.Equal(t, c.wantText, m.Text)
+			assert.Equal(t, c.wantText, textOf(t, m))
 		})
 	}
 }
@@ -108,13 +108,13 @@ func Test_Generate_ComponentTable(t *testing.T) {
 		{name: "a field added to a component table is refused", edits: []func(*Definition){
 			addField(FieldDefinition{Name: "note", Type: Text})}, wantErr: true},
 		{name: "a field dropped from a component table is refused", edits: []func(*Definition){dropField("total")}, wantErr: true},
-		{name: "a retype refused even where a by hand change would be", opaque: true,
+		{name: "a retype refused even where an unsupported change would be", opaque: true,
 			edits: []func(*Definition){editField("total", func(f *FieldDefinition) { f.Type = Text })}, wantErr: true},
 		{name: "api alone is accepted as a block", edits: []func(*Definition){func(d *Definition) { d.API = true }},
-			wantText: "/* amer\n{\n  \"tables\": {\n    \"shop_orders\": {\n      \"api\": true\n    }\n  }\n}\n*/\n"},
+			wantText: `{"functions":{},"tables":{"shop_orders":{"api":true}}}`},
 		{name: "public alone is accepted as a block", edits: []func(*Definition){func(d *Definition) {
 			d.Public = &PublicDefinition{Fields: []string{"total"}, Where: map[string]any{}}
-		}}, wantText: "/* amer\n{\n  \"tables\": {\n    \"shop_orders\": {\n      \"public\": {\n        \"fields\": [\n          \"total\"\n        ],\n        \"where\": {}\n      }\n    }\n  }\n}\n*/\n"},
+		}}, wantText: `{"functions":{},"tables":{"shop_orders":{"public":{"fields":["total"],"where":{}}}}}`},
 		{name: "an invalid definition gives its problems first", edits: []func(*Definition){
 			addField(FieldDefinition{Name: "Bad", Type: Text})},
 			wantProblems: []Problem{{Path: "fields.Bad", Code: CodePattern, Params: namePattern}}},
@@ -142,8 +142,8 @@ func Test_Generate_ComponentTable(t *testing.T) {
 			default:
 				require.NoError(t, err)
 				require.NotNil(t, m)
-				assert.Empty(t, statementsOf(m.Text))
-				assert.Equal(t, c.wantText, m.Text)
+				assert.Empty(t, m.Statements)
+				assert.Equal(t, c.wantText, textOf(t, m))
 			}
 		})
 	}

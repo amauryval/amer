@@ -8,41 +8,22 @@ import (
 )
 
 func Test_Generate_Function(t *testing.T) {
-	const openText = `/* amer
-{
-  "functions": {
-    "contact": {
-      "public": true
-    }
-  }
-}
-*/
-`
-	const closeText = `/* amer
-{
-  "functions": {
-    "contact": {
-      "public": false
-    }
-  }
-}
-*/
-`
+	const openText = `{"functions":{"contact":{"public":true}},"tables":{}}`
+	const closeText = `{"functions":{"contact":{"public":false}},"tables":{}}`
 	cases := []struct {
 		name         string
 		publicFns    map[string]bool
 		function     string
 		public       bool
-		wantTitle    string
 		wantText     string
 		wantProblems []Problem
 	}{
-		{name: "a function is opened", function: "contact", public: true, wantTitle: "open_contact", wantText: openText},
+		{name: "a function is opened", function: "contact", public: true, wantText: openText},
 		{name: "a function is closed", publicFns: map[string]bool{"contact": true}, function: "contact",
-			wantTitle: "close_contact", wantText: closeText},
+			wantText: closeText},
 		{name: "an open function opened again writes nothing", publicFns: map[string]bool{"contact": true},
-			function: "contact", public: true, wantTitle: "open_contact"},
-		{name: "a closed function closed again writes nothing", function: "contact", wantTitle: "close_contact"},
+			function: "contact", public: true},
+		{name: "a closed function closed again writes nothing", function: "contact"},
 		{name: "a name that is not a function name is refused", function: "Contact", public: true,
 			wantProblems: []Problem{{Path: "name", Code: CodePattern,
 				Params: map[string]any{"pattern": `^[a-z][a-z0-9_-]*$`}}}},
@@ -60,8 +41,7 @@ func Test_Generate_Function(t *testing.T) {
 			}
 			require.NotNil(t, m)
 			assert.Empty(t, problems)
-			assert.Equal(t, c.wantTitle, m.Title)
-			assert.Equal(t, c.wantText, m.Text)
+			assert.Equal(t, c.wantText, textOf(t, m))
 		})
 	}
 }

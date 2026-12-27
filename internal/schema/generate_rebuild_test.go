@@ -47,9 +47,9 @@ func Test_Generate_Rebuild(t *testing.T) {
 			wantContains: []string{`"parent_id" TEXT REFERENCES "a"(id)`}},
 		{name: "two names swapped rebuild the table", wantPrefixes: rebuilt,
 			edits: []func(*Definition){swapNames("title", "note")}},
-		{name: "a hand-written unique withdrawn rebuilds the table", unique: true, wantPrefixes: rebuilt,
+		{name: "a component's unique withdrawn rebuilds the table", unique: true, wantPrefixes: rebuilt,
 			edits: []func(*Definition){editField("note", func(f *FieldDefinition) { f.Unique = false })}},
-		{name: "a kept hand-written unique comes back as a named unique index", unique: true,
+		{name: "a kept component's unique comes back as a named unique index", unique: true,
 			edits:        []func(*Definition){editField("amount", func(f *FieldDefinition) { f.Type = Text })},
 			wantPrefixes: rebuilt, wantContains: []string{`CREATE UNIQUE INDEX "items_note_key" ON "items" ("note")`}},
 		{name: "a taken temporary name gets a trailing underscore", temporary: true, wantPrefixes: []string{
@@ -87,13 +87,13 @@ func Test_Generate_Rebuild(t *testing.T) {
 			require.NoError(t, err)
 			require.Empty(t, problems)
 			require.NotNil(t, m)
-			statements := statementsOf(m.Text)
+			statements := m.Statements
 			require.GreaterOrEqual(t, len(statements), len(c.wantPrefixes))
 			for i, prefix := range c.wantPrefixes {
 				assert.True(t, strings.HasPrefix(statements[i], prefix), "statement %d: %q", i, statements[i])
 			}
 			for _, text := range c.wantContains {
-				assert.Contains(t, m.Text, text)
+				assert.Contains(t, textOf(t, m), text)
 			}
 		})
 	}

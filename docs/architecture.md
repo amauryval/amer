@@ -49,7 +49,7 @@ flowchart TB
 
 # Modèle de données
 
-Amer ne connaît aucune table d'application : chaque projet crée les siennes par ses migrations. Il ne
+Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
 possède que `_meta`, `_migrations` et une table de liaison par liste de relations.
 
 ```mermaid
@@ -58,7 +58,8 @@ classDiagram
     epoch
     schema_version
     schema_fingerprint
-    dropped_tables
+    component_rules
+    project_rules
   }
   class _migrations {
     component
@@ -75,11 +76,12 @@ classDiagram
 ```
 
 Une liste de relations d'un champ est gardée dans `_rel_<table>_<champ>`, que le moteur crée, renomme avec sa
-table et supprime pendant les migrations (`internal/store/lists.go`). `dropped_tables` retient les tables que
-chaque migration a supprimées, car leurs règles tombent avec elles.
+table et supprime quand le schéma change (`internal/store/lists.go`). `_migrations` ne connaît que les fichiers
+SQL des composants.
 
-Les types des champs, leurs contraintes et ce qui est ouvert sont écrits dans le bloc JSON des migrations.
-`internal/schema` le lit et le confronte aux colonnes ; le stockage en garde une valeur immuable
+La base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
+en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
+`internal/schema` lit ces règles et les confronte aux colonnes ; le stockage en garde une valeur immuable
 (`internal/store/catalog.go`), remplacée d'un bloc quand le schéma change.
 
 # Couches
@@ -97,7 +99,7 @@ flowchart TB
   P["Projet en Go<br/>et ses composants"]:::bin
   A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
   API["internal/api<br/>routes, erreurs, gardes"]:::module
-  ST["internal/store<br/>migrations, écritures, lectures"]:::module
+  ST["internal/store<br/>schéma, écritures, lectures"]:::module
   RU["internal/rules<br/>ce que chacun lit, en SQL"]:::module
   SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
   WEB["web<br/>administration embarquée"]:::bin
@@ -163,8 +165,8 @@ flowchart TB
 
 `internal/gen` écrit, depuis le schéma seul, la description OpenAPI des tables servies, donnée par
 `/api/openapi.json` (`internal/api/openapi.go`), et le client TypeScript de ce qu'un visiteur lit, dont la
-partie fixe est `internal/gen/client.ts`. `amer gen` (`generate.go`) applique les migrations à une base
-temporaire, supprimée ensuite : ni le répertoire de travail ni le projet n'est écrit.
+partie fixe est `internal/gen/client.ts`. `amer gen` (`generate.go`) lit la base du répertoire de
+travail, sans rien y écrire, que l'instance tourne ou non.
 
 # Écriture
 
@@ -203,15 +205,13 @@ flowchart TB
 # Changement du schéma
 
 Une instance en marche change ses tables, leurs règles et les fonctions ouvertes aux visiteurs. Chaque changement
-est écrit comme la migration suivante du projet, dans son répertoire, puis appliqué par la goroutine d'écriture
-entre deux groupes, par le même code qu'au démarrage. Sans répertoire inscriptible, le schéma se lit seulement.
+est appliqué par la goroutine d'écriture entre deux groupes, tables et règles dans une même transaction. Aucun
+fichier n'est écrit et aucun historique n'est gardé.
 
 Ajouter, renommer ou retirer un champ et les index tient en une instruction chacun. Changer le type, l'obligation
-ou la valeur par défaut d'un champ reconstruit la table, la conversion étant écrite dans le SQL du fichier. Une
-table dont le SQL contient ce qui ne serait pas réécrit se change par une migration écrite à la main.
+ou la valeur par défaut d'un champ reconstruit la table, la conversion étant faite en SQL.
 
-La table d'un composant ne change que par ses migrations : d'ici, seul ce qui en est servi change. Un répertoire
-qui ne correspond plus aux migrations appliquées refuse tout changement. Une relation devenue liste garde sa
+La table d'un composant ne change que par lui : d'ici, seul ce qui en est servi change. Une relation devenue liste garde sa
 valeur dans une table temporaire le temps du script (`internal/store/moves.go`).
 
 La description et l'essai à blanc ne passent pas par la goroutine d'écriture : ils lisent dans une transaction,
@@ -228,23 +228,21 @@ flowchart TB
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
   P["Définition voulue<br/>internal/store/change.go"]:::module
-  G["Texte de la migration<br/>internal/schema/generate.go · statements.go"]:::module
+  G["SQL et règles du changement<br/>internal/schema/generate.go · statements.go"]:::module
   C["Valeurs perdues, contraintes rompues<br/>internal/store/counts.go"]:::module
-  F[("Fichier de migration<br/>internal/store/directory.go")]:::storage
   A["Application et nouveau catalogue<br/>internal/store/apply.go"]:::module
-  P --> G --> C --> F --> A
+  P --> G --> C --> A
 ```
 
 # Stockage
 
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
-interdit une seconde instance (`internal/store/lock.go`), et `backups`, où la base est copiée avant une
-migration du démarrage. Le répertoire des migrations est à part : c'est celui du projet, où l'instance écrit
-ses changements.
+interdit une seconde instance (`internal/store/lock.go`), et `backups`, où la base est copiée avant que
+les fichiers d'un composant soient appliqués.
 
 # Démarrage
 
-Les migrations manquantes s'appliquent toutes dans une transaction : la moindre erreur annule tout et
+Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
 l'instance ne démarre pas.
 
 ```mermaid
@@ -254,7 +252,7 @@ flowchart TB
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
   L["Verrou et ouverture<br/>internal/store/open.go"]:::module
-  PL["Migrations manquantes<br/>internal/store/plan.go"]:::module
+  PL["Fichiers manquants des composants<br/>internal/store/plan.go"]:::module
   S["Copie de la base<br/>internal/store/backup.go"]:::module
   M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
   R["Écoute du port<br/>run.go"]:::root

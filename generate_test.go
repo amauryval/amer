@@ -3,9 +3,7 @@ package amer_test
 import (
 	"bytes"
 	"errors"
-	"os"
 	"testing"
-	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,46 +15,32 @@ type brokenWriter struct{}
 
 func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("broken") }
 
+const itemsType = "    items: {\n        id: string\n        title: string | null\n    }"
+
 func Test_App_GenerateTypeScript(t *testing.T) {
-	cases := []struct {
-		name    string
-		script  string
-		broken  bool
-		wantErr string
-	}{
-		{name: "the tables of the migrations and of a component", script: `/* amer {"tables":{"items":{"api":true,"public":{"fields":["title"],"where":{}}},"lib_a":{"api":true,"public":{"fields":["title"],"where":{}}}}} */`},
-		{name: "a migration that fails", script: "nonsense", wantErr: "nonsense"},
-		{name: "a writer that fails", script: "/* amer {} */", broken: true, wantErr: "broken"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			temp := t.TempDir()
-			t.Setenv("TMPDIR", temp)
-			options := setupOptions(t)
-			options.Migrations.(fstest.MapFS)["0002_open.sql"] = &fstest.MapFile{Data: []byte(c.script)}
-			app, _ := setupApp(t, options)
-			app.Plug(amer.Component{Name: "lib", Migrations: setupMigrations("lib_a")})
-			var written bytes.Buffer
+	options := setupOptions(t)
+	setupChanges(t, options, setupPut(t, "items", `{`+itemsFields+`,"api":true,"public":{"fields":["title"],"where":{}}}`))
+	app, logs := setupApp(t, options)
+	_, stop := startApp(t, app, logs)
+	beside := amer.New(options)
+	var running, stopped bytes.Buffer
 
-			var err error
-			if c.broken {
-				err = app.GenerateTypeScript(t.Context(), brokenWriter{})
-			} else {
-				err = app.GenerateTypeScript(t.Context(), &written)
-			}
+	require.NoError(t, beside.GenerateTypeScript(t.Context(), &running), "while an instance runs")
+	require.NoError(t, stop())
+	require.NoError(t, beside.GenerateTypeScript(t.Context(), &stopped))
 
-			assert.NoDirExists(t, options.WorkDir)
-			left, readErr := os.ReadDir(temp)
-			require.NoError(t, readErr)
-			assert.Empty(t, left)
-			if c.wantErr != "" {
-				assert.ErrorContains(t, err, c.wantErr)
-				assert.Empty(t, written.String())
-				return
-			}
-			require.NoError(t, err)
-			assert.Contains(t, written.String(), "    items: {\n        id: string\n        title: string | null\n    }")
-			assert.Contains(t, written.String(), "    lib_a: {")
-		})
-	}
+	assert.Contains(t, running.String(), itemsType)
+	assert.Equal(t, running.String(), stopped.String())
+	assert.ErrorContains(t, beside.GenerateTypeScript(t.Context(), brokenWriter{}), "broken")
+}
+
+func Test_App_GenerateTypeScript_noDatabase(t *testing.T) {
+	options := setupNewOptions(t)
+	var written bytes.Buffer
+
+	err := amer.New(options).GenerateTypeScript(t.Context(), &written)
+
+	assert.ErrorContains(t, err, "no database to read")
+	assert.Empty(t, written.String())
+	assert.NoDirExists(t, options.WorkDir)
 }

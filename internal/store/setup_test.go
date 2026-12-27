@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,6 +25,8 @@ func setupTable(name string, columns ...string) string {
 	return "CREATE TABLE " + name + " (" + strings.Join(append(defs, columns...), ", ") + ")"
 }
 
+// setupSeries holds scripts applied one by one as changes of the administrator, the only way to put in
+// place a table or a rule the admin could not write. With a Component, they are its files.
 func setupSeries(scripts ...string) Series {
 	files := fstest.MapFS{}
 	for i, script := range scripts {
@@ -45,10 +49,64 @@ func setupOptions(dir string, series ...Series) Options {
 
 func setupStore(tb testing.TB, opts Options) *Store {
 	tb.Helper()
-	s, err := Open(context.Background(), opts)
+	s, err := openScripts(opts)
 	require.NoError(tb, err)
 	tb.Cleanup(func() { _ = s.Close() })
 	return s
+}
+
+// openScripts opens a store, then applies the scripts of its series without a component that are not
+// in place yet.
+func openScripts(opts Options) (*Store, error) {
+	var scripts []migration
+	var components []Series
+	files := 0
+	for _, series := range opts.Series {
+		read, err := readSeries(series)
+		if err != nil {
+			return nil, err
+		}
+		if series.Component == "" {
+			scripts = read
+			continue
+		}
+		components = append(components, series)
+		files += len(read)
+	}
+	hooks := opts.Hooks
+	opts.Series = components
+	if len(scripts) > 0 {
+		opts.Hooks = nil
+	}
+	s, err := Open(context.Background(), opts)
+	if err != nil || len(scripts) == 0 {
+		return s, err
+	}
+	for _, m := range scripts[min(s.catalog.Load().version-files, len(scripts)):] {
+		if err := applyScript(s, m.script); err != nil {
+			return nil, errors.Join(err, s.Close())
+		}
+	}
+	if len(hooks) == 0 {
+		return s, nil
+	}
+	if err := s.Close(); err != nil {
+		return nil, err
+	}
+	opts.Hooks = hooks
+	return Open(context.Background(), opts)
+}
+
+func applyScript(s *Store, script string) error {
+	block, err := readBlock(script)
+	if err != nil {
+		return err
+	}
+	var failure error
+	err = s.onWriter(context.Background(), func(ctx context.Context) {
+		_, failure = s.applyChange(ctx, &schema.Effect{Statements: []string{script}, Block: block})
+	})
+	return errors.Join(err, failure)
 }
 
 func setupMigrated(tb testing.TB, dir string, series ...Series) {

@@ -5,7 +5,6 @@ import (
 	"flag"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,7 +26,7 @@ func Test_parseCommand(t *testing.T) {
 		wantUsage   bool
 	}{
 		{name: "serve", args: []string{"serve"}, wantCommand: commandServe},
-		{name: "migrate", args: []string{"migrate"}, wantCommand: commandMigrate},
+		{name: "gen", args: []string{"gen"}, wantCommand: commandGen},
 		{name: "no command", wantErr: errUsage, wantUsage: true},
 		{name: "unknown command", args: []string{"bogus"}, wantErr: errUsage, wantUsage: true},
 		{name: "-h", args: []string{"-h"}, wantErr: flag.ErrHelp, wantUsage: true},
@@ -63,12 +62,12 @@ func Test_run(t *testing.T) {
 		{name: "unknown command", args: []string{"bogus"}, wantExit: exitUsage},
 		{name: "unknown flag", args: []string{"serve", "-bogus"}, wantExit: exitUsage},
 		{name: "extra argument", args: []string{"serve", "extra"}, wantExit: exitUsage},
-		{name: "migrate has no port", args: []string{"migrate", "-port", "3000"}, wantExit: exitUsage},
+		{name: "gen has no port", args: []string{"gen", "-port", "3000"}, wantExit: exitUsage},
 		{name: "serve help", args: []string{"serve", "-h"}, wantExit: 0},
 		{name: "top help", args: []string{"-h"}, wantExit: 0},
 		{name: "invalid log level", args: []string{"serve"}, env: map[string]string{logLevelEnv: "loud"}, wantExit: exitFailure, wantMsg: "LOG_LEVEL"},
 		{name: "invalid port", args: []string{"serve"}, env: map[string]string{portEnv: "abc"}, wantExit: exitFailure, wantMsg: "PORT"},
-		{name: "named migrations absent", args: []string{"migrate", "-migrations", "absent", "-workdir", "data"}, wantExit: 0},
+		{name: "gen without a database", args: []string{"gen", "-workdir", "data"}, wantExit: exitFailure, wantMsg: "no database"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -84,15 +83,4 @@ func Test_run(t *testing.T) {
 			}
 		})
 	}
-}
-
-func Test_run_migrate(t *testing.T) {
-	setupDefaultLogger(t)
-	t.Chdir(t.TempDir())
-	setupEnv(t, nil)
-	workDir := t.TempDir()
-
-	require.NoError(t, run([]string{"migrate", "-workdir", workDir}, io.Discard))
-
-	assert.FileExists(t, filepath.Join(workDir, "amer.db"))
 }

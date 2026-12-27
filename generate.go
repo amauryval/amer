@@ -2,34 +2,22 @@ package amer
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"io"
-	"os"
 
 	"github.com/amauryval/amer/internal/gen"
+	"github.com/amauryval/amer/internal/store"
 )
 
-// GenerateTypeScript writes to w the TypeScript client of the tables the migrations make, applied to
-// a database thrown away after: neither the work directory nor the project is written.
-func (a *App) GenerateTypeScript(ctx context.Context, w io.Writer) (err error) {
+// GenerateTypeScript writes to w the TypeScript client of the tables in the database of the work
+// directory, which is only read, whether or not an instance runs on it.
+func (a *App) GenerateTypeScript(ctx context.Context, w io.Writer) error {
 	if err := a.start(); err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp("", "amer-gen-*")
-	if err != nil {
-		return fmt.Errorf("create a temporary directory: %w", err)
-	}
-	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
-	storage, err := a.open(ctx, dir)
+	current, err := store.ReadSchema(ctx, a.options.WorkDir)
 	if err != nil {
 		return err
 	}
-	current, _ := storage.Current()
-	types := gen.TypeScript(current)
-	if err := storage.Close(); err != nil {
-		return err
-	}
-	_, err = w.Write(types)
+	_, err = w.Write(gen.TypeScript(current))
 	return err
 }

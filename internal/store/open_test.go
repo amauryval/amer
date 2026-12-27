@@ -17,7 +17,7 @@ func Test_Open_Locking(t *testing.T) {
 	dir := t.TempDir()
 	first := setupStore(t, setupOptions(dir, setupItemsSeries()))
 	start := time.Now()
-	_, err := Open(context.Background(), setupOptions(dir, setupItemsSeries()))
+	_, err := openScripts(setupOptions(dir, setupItemsSeries()))
 	assert.ErrorIs(t, err, ErrLocked)
 	assert.Less(t, time.Since(start), 2*time.Second)
 	require.NoError(t, first.Close())
@@ -102,7 +102,7 @@ func Test_Open_ChangedByAnotherTool(t *testing.T) {
 	_, err = db.Exec("ALTER TABLE items ADD COLUMN z TEXT")
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
-	_, err = Open(context.Background(), setupOptions(dir, setupItemsSeries()))
+	_, err = openScripts(setupOptions(dir, setupItemsSeries()))
 	assert.ErrorContains(t, err, "changed by another tool")
 }
 
@@ -130,7 +130,7 @@ func Test_Open_Tables(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Open(context.Background(), setupOptions(t.TempDir(), setupSeries(c.script)))
+			_, err := openScripts(setupOptions(t.TempDir(), setupSeries(c.script)))
 			assert.ErrorContains(t, err, c.want)
 		})
 	}

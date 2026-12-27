@@ -28,8 +28,6 @@ const emit = defineEmits<{ undo: []; readAgain: [] }>()
 const { draft, dirty, placed, failure } = props.state
 const { review, busy, save, confirm, cancel } = props.change
 
-const editable = computed(() => !props.schema.read_only)
-
 const call = computed(() => {
     if (!draft.value?.table.api) return null
     const { name, table } = draft.value
@@ -53,7 +51,7 @@ const sentences = computed(() => {
     <div v-if="draft" class="flex flex-col gap-4">
         <DetailHeader
             :title="draft.name"
-            :editable="editable"
+            editable
             :removable="false"
             :dirty="dirty"
             :saving="busy"
@@ -74,7 +72,7 @@ const sentences = computed(() => {
         <ChangeAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
         <ChannelAddress v-if="call" :call="call" />
         <p v-else class="text-sm">{{ t('channels.notServed') }}</p>
-        <fieldset class="contents" :disabled="busy || !editable">
+        <fieldset class="contents" :disabled="busy">
             <FormSwitch v-model="draft.api" :label="t('channels.api')" />
             <FormSwitch v-model="draft.publicRead" :label="t('channels.publicRead')" />
             <p v-for="sentence in sentences" :key="sentence" class="text-sm" role="status">

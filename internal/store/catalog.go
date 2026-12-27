@@ -41,8 +41,8 @@ type pointer struct {
 	query string // the ids of the records of from pointing at one record
 }
 
-func loadCatalog(ctx context.Context, db querier, all []migration) (*catalog, error) {
-	current, err := resolveSchema(ctx, db, all, nil)
+func loadCatalog(ctx context.Context, db querier) (*catalog, error) {
+	current, err := resolveSchema(ctx, db)
 	if err != nil {
 		return nil, err
 	}

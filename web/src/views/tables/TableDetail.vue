@@ -32,7 +32,7 @@ const { review, busy, save, remove, confirm, cancel } = props.change
 
 const table = computed(() => (isNew.value ? undefined : props.schema.tables[props.selected]))
 const component = computed(() => table.value?.component ?? '')
-const editable = computed(() => !props.schema.read_only && !component.value)
+const editable = computed(() => !component.value)
 
 const freshName = useFreshProblems(
     () => ({ name: placed.value.name }),

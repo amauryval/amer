@@ -1,0 +1,58 @@
+[
+    {
+        "table": "tags",
+        "definition": {
+            "fields": [{ "name": "label", "type": "text", "required": true }],
+            "api": true,
+            "public": { "fields": ["label"], "where": {} }
+        }
+    },
+    {
+        "table": "private",
+        "definition": { "fields": [{ "name": "x", "type": "text" }], "api": true }
+    },
+    {
+        "table": "notes",
+        "definition": {
+            "fields": [
+                {
+                    "name": "title",
+                    "type": "text",
+                    "required": true,
+                    "min": 1,
+                    "max": 80,
+                    "pattern": "[a-z ]+"
+                },
+                { "name": "status", "type": "text", "values": ["draft", "published"] },
+                { "name": "n", "type": "integer", "min": 0, "max": 10, "values": [1, 2, 3] },
+                { "name": "score", "type": "decimal" },
+                { "name": "done", "type": "boolean" },
+                { "name": "day", "type": "date" },
+                { "name": "at", "type": "instant" },
+                { "name": "data", "type": "json" },
+                { "name": "main", "type": "relation", "table": "tags" },
+                { "name": "owner", "type": "relation", "table": "private" },
+                { "name": "secret", "type": "text" },
+                { "name": "tags", "type": "relations", "table": "tags" }
+            ],
+            "api": true,
+            "public": {
+                "fields": [
+                    "title",
+                    "status",
+                    "n",
+                    "score",
+                    "done",
+                    "day",
+                    "at",
+                    "data",
+                    "main",
+                    "owner",
+                    "tags",
+                    "created_at"
+                ],
+                "where": { "done": true }
+            }
+        }
+    }
+]

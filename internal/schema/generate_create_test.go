@@ -25,17 +25,8 @@ func Test_Generate_CreateText(t *testing.T) {
 		wantText string
 	}{
 		{name: "a new table with a default and api writes its statement then its block",
-			put: `{"fields":[{"name":"title","type":"text"},{"name":"count","type":"integer","required":true,"default":5}],"api":true}`,
-			wantText: tagsCreateText + "\n" + `/* amer
-{
-  "tables": {
-    "tags": {
-      "api": true
-    }
-  }
-}
-*/
-`},
+			put:      `{"fields":[{"name":"title","type":"text"},{"name":"count","type":"integer","required":true,"default":5}],"api":true}`,
+			wantText: tagsCreateText + `{"functions":{},"tables":{"tags":{"api":true}}}`},
 		{name: "a new table of inferred types writes its statement alone",
 			put: `{"fields":[{"name":"title","type":"text"}]}`,
 			wantText: `CREATE TABLE "tags" (
@@ -55,8 +46,7 @@ func Test_Generate_CreateText(t *testing.T) {
 			require.NoError(t, err)
 			require.Empty(t, problems)
 			require.NotNil(t, m)
-			assert.Equal(t, "create_tags", m.Title)
-			assert.Equal(t, c.wantText, m.Text)
+			assert.Equal(t, c.wantText, textOf(t, m))
 			assert.Empty(t, m.Lost)
 			assert.Empty(t, m.Checks)
 		})
@@ -101,7 +91,7 @@ func Test_Generate_CreateIndexes(t *testing.T) {
 			require.NoError(t, err)
 			require.Empty(t, problems)
 			require.NotNil(t, m)
-			statements := statementsOf(m.Text)
+			statements := m.Statements
 			require.NotEmpty(t, statements)
 			assert.Equal(t, c.wantIndexes, statements[1:])
 		})

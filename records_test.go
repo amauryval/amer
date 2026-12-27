@@ -3,10 +3,8 @@ package amer_test
 import (
 	"encoding/json"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,9 +14,8 @@ import (
 
 func Test_App_Records(t *testing.T) {
 	options := setupOptions(t)
-	options.Migrations.(fstest.MapFS)["0002_open.sql"] = &fstest.MapFile{
-		Data: []byte(`/* amer {"tables":{"items":{"api":true,"public":{"fields":["title"],"where":{"title":"a"}}}}} */`),
-	}
+	setupChanges(t, options, setupPut(t, "items",
+		`{`+itemsFields+`,"api":true,"public":{"fields":["title"],"where":{"title":"a"}}}`))
 	app, logs := setupApp(t, options)
 	setupItemFunctions(app)
 	base, _ := startApp(t, app, logs)
@@ -86,10 +83,7 @@ func Test_App_Records_writes(t *testing.T) {
 }
 
 func Test_App_Schema(t *testing.T) {
-	options := setupOptions(t)
-	options.Migrations = nil
-	options.MigrationsDir = filepath.Join(t.TempDir(), "migrations")
-	app, logs := setupApp(t, options)
+	app, logs := setupApp(t, setupNewOptions(t))
 	base, _ := startApp(t, app, logs)
 	admin := setupAdmin(t, base)
 	table := base + "/api/schema/tables/notes"
@@ -97,7 +91,7 @@ func Test_App_Schema(t *testing.T) {
 
 	status, body := call(t, admin, http.MethodPut, table+"?dry_run=true", "", definition)
 	assert.Equal(t, http.StatusOK, status)
-	assert.Contains(t, body, "CREATE TABLE")
+	assert.JSONEq(t, `{"changes":true,"lost":{},"problems":[]}`, body)
 	status, _ = call(t, admin, http.MethodGet, base+"/api/t/notes", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
 
@@ -113,9 +107,6 @@ func Test_App_Schema(t *testing.T) {
 	status, body = call(t, admin, http.MethodPut, table, "", definition)
 	assert.Equal(t, http.StatusConflict, status)
 	assert.JSONEq(t, `{"code":"conflict","params":{"version":1}}`, body)
-	status, body = call(t, admin, http.MethodGet, base+"/api/schema/migrations/1", "", "")
-	assert.Equal(t, http.StatusOK, status)
-	assert.Contains(t, body, "CREATE TABLE")
 	status, _ = call(t, admin, http.MethodDelete, table+"?version=1", "", "")
 	assert.Equal(t, http.StatusOK, status)
 	status, _ = call(t, setupBrowser(t), http.MethodGet, base+"/api/t/notes", "", "")

@@ -148,55 +148,33 @@ func Test_Store_Change_ListWasUnknown(t *testing.T) {
 	assert.Equal(t, "unknown", invalid.Problems[0].Code)
 }
 
-func Test_Store_Change_ListReplay(t *testing.T) {
-	opts := setupChangeOptions(t)
-	s := setupStore(t, opts)
-	setupApply(t, s, "tags", fieldTitle)
-	t1 := setupCreatedID(t, s, "tags", Record{"title": "1"})
-	setupApply(t, s, "items", fieldTitle, setupRelationField("label", "tags"))
-	id := setupCreatedID(t, s, "items", Record{"label": t1})
-	require.NoError(t, s.Close())
-	earlier := setupCopyOptions(t, opts)
-	s = setupStore(t, opts)
-	setupApply(t, s, "items", fieldTitle, setupRenamedList("label", "label", "tags"))
-	want := setupDescribed(t, s).Tables["items"].Definition
-	require.NoError(t, s.Close())
-
-	replayed := setupStore(t, earlier)
-
-	assert.Equal(t, []string{t1}, setupGet(t, replayed, "items", id)["label"])
-	assert.Equal(t, want, setupDescribed(t, replayed).Tables["items"].Definition)
-}
-
-func Test_Store_Change_ListHandWritten(t *testing.T) {
+func Test_Store_Change_ListWasScript(t *testing.T) {
 	cases := []struct {
 		name    string
 		script  string
 		was     string
 		wantErr string
 	}{
-		{name: "a hand-written migration makes a relation a list", script: `ALTER TABLE "items" DROP COLUMN "label";`,
+		{name: "a script makes a relation a list", script: `ALTER TABLE "items" DROP COLUMN "label";`,
 			was: "label"},
-		{name: "a was naming no list stops the start", script: `SELECT 1;`, was: "zz", wantErr: `was: no list "zz"`},
+		{name: "a was naming no list is refused", script: `SELECT 1;`, was: "zz", wantErr: `was: no list "zz"`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			opts := setupChangeOptions(t)
-			first := setupStore(t, opts)
-			setupApply(t, first, "tags", fieldTitle)
-			t1 := setupCreatedID(t, first, "tags", Record{"title": "1"})
-			setupApply(t, first, "items", fieldTitle, setupRelationField("label", "tags"))
-			id := setupCreatedID(t, first, "items", Record{"label": t1})
-			require.NoError(t, first.Close())
+			s := setupStore(t, setupChangeOptions(t))
+			setupApply(t, s, "tags", fieldTitle)
+			t1 := setupCreatedID(t, s, "tags", Record{"title": "1"})
+			setupApply(t, s, "items", fieldTitle, setupRelationField("label", "tags"))
+			id := setupCreatedID(t, s, "items", Record{"label": t1})
 			block := fmt.Sprintf(`/* amer {"tables":{"items":{"fields":{"labels":{"type":"relations","table":"tags","was":"%s"}}}}} */`, c.was)
-			setupWriteFile(t, opts.MigrationsDir, "0003_lists.sql", c.script+"\n"+block)
+
+			err := applyScript(s, c.script+"\n"+block)
 
 			if c.wantErr != "" {
-				_, err := Open(context.Background(), opts)
 				assert.ErrorContains(t, err, c.wantErr)
 				return
 			}
-			s := setupStore(t, opts)
+			require.NoError(t, err)
 			assert.Equal(t, []string{t1}, setupGet(t, s, "items", id)["labels"])
 		})
 	}

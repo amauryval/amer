@@ -24,7 +24,7 @@ func Test_CrashWriter(t *testing.T) {
 	if dir == "" {
 		t.Skip("run by Test_Store_KillKeepsConfirmedWrites")
 	}
-	s, err := Open(context.Background(), setupOptions(dir, setupItemsSeries()))
+	s, err := openScripts(setupOptions(dir, setupItemsSeries()))
 	require.NoError(t, err)
 	var mu sync.Mutex
 	var wg sync.WaitGroup

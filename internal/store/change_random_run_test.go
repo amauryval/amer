@@ -99,9 +99,9 @@ func changeRandomly(t *testing.T, s *Store, version int, cur, want schema.Defini
 	next, err := s.Change(ctx, change)
 	if err != nil {
 		var invalid *InvalidError
-		var byHand *schema.ByHandError
-		if !errors.As(err, &invalid) && !errors.As(err, &byHand) {
-			t.Fatalf("unexpected error: %v\nsql %s", err, plan.SQL)
+		var unsupported *schema.UnsupportedError
+		if !errors.As(err, &invalid) && !errors.As(err, &unsupported) {
+			t.Fatalf("unexpected error: %v", err)
 		}
 		assert.Equal(t, before, rowsOf(t, s), "records changed by a refused change")
 		return cur, version, false
@@ -117,7 +117,7 @@ func changeRandomly(t *testing.T, s *Store, version int, cur, want schema.Defini
 	checkRecordsValid(t, s, want, after)
 	again, err := s.Plan(ctx, SchemaChange{Version: next, Change: schema.Change{Table: "items", Put: &got}})
 	require.NoError(t, err)
-	assert.Empty(t, again.SQL, "an identical definition writes")
+	assert.False(t, again.Changes, "an identical definition changes something")
 	return got, next, true
 }
 
@@ -213,16 +213,14 @@ func checkRecordsValid(t *testing.T, s *Store, want schema.Definition, after map
 	}
 }
 
-// checkReopen checks that a restart and a replay of the migrations give the tables as they are.
+// checkReopen checks that a restart gives the tables as they are.
 func checkReopen(t *testing.T, s *Store, opts Options) {
 	t.Helper()
 	last := setupDescribed(t, s)
 	require.NoError(t, s.Close())
 
-	for _, again := range []*Store{setupStore(t, opts), setupStore(t, setupReplayOptions(t, opts))} {
-		described := setupDescribed(t, again)
-		for name := range last.Tables {
-			assert.Equal(t, jsonOf(last.Tables[name].Definition), jsonOf(described.Tables[name].Definition), name)
-		}
+	described := setupDescribed(t, setupStore(t, opts))
+	for name := range last.Tables {
+		assert.Equal(t, jsonOf(last.Tables[name].Definition), jsonOf(described.Tables[name].Definition), name)
 	}
 }

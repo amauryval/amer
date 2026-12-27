@@ -2,8 +2,6 @@ package store
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,26 +16,7 @@ const (
 
 func setupChangeOptions(tb testing.TB) Options {
 	tb.Helper()
-	opts := setupOptions(tb.TempDir())
-	opts.MigrationsDir = filepath.Join(tb.TempDir(), "migrations")
-	return opts
-}
-
-func setupReplayOptions(tb testing.TB, opts Options) Options {
-	tb.Helper()
-	replay := setupOptions(tb.TempDir())
-	replay.MigrationsDir = opts.MigrationsDir
-	return replay
-}
-
-func setupCopyOptions(tb testing.TB, opts Options) Options {
-	tb.Helper()
-	data, err := os.ReadFile(filepath.Join(opts.Dir, databaseFile))
-	require.NoError(tb, err)
-	copied := setupOptions(tb.TempDir())
-	copied.MigrationsDir = opts.MigrationsDir
-	require.NoError(tb, os.WriteFile(filepath.Join(copied.Dir, databaseFile), data, 0o600))
-	return copied
+	return setupOptions(tb.TempDir())
 }
 
 func setupPut(tb testing.TB, version int, table string, fields ...string) SchemaChange {
@@ -80,23 +59,6 @@ func setupChanged(tb testing.TB, s *Store, change SchemaChange) int {
 func setupApply(tb testing.TB, s *Store, table string, fields ...string) int {
 	tb.Helper()
 	return setupChanged(tb, s, setupPut(tb, setupVersion(tb, s), table, fields...))
-}
-
-func setupFiles(tb testing.TB, dir string) []string {
-	tb.Helper()
-	entries, err := os.ReadDir(dir)
-	require.NoError(tb, err)
-	names := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		names = append(names, entry.Name())
-	}
-	return names
-}
-
-func setupWriteFile(tb testing.TB, dir, name, content string) {
-	tb.Helper()
-	require.NoError(tb, os.MkdirAll(dir, 0o755))
-	require.NoError(tb, os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644))
 }
 
 func setupRowID(tb testing.TB, s *Store, table, id string) int64 {

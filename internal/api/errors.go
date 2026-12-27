@@ -11,23 +11,21 @@ import (
 )
 
 const (
-	codeInvalid           = "invalid"
-	codeUnauthenticated   = "unauthenticated"
-	codeForbidden         = "forbidden"
-	codeHostRefused       = "host_refused"
-	codeOriginRefused     = "origin_refused"
-	codeNotFound          = "not_found"
-	codeMethodNotAllowed  = "method_not_allowed"
-	codeConflict          = "conflict"
-	codeSchemaReadOnly    = "schema_read_only"
-	codeByHand            = "by_hand"
-	codeInUse             = "in_use"
-	codeComponentTable    = "component_table"
-	codeMigrationsChanged = "migrations_changed"
-	codeReferenced        = "referenced"
-	codeTooLarge          = "too_large"
-	codeInternal          = "internal"
-	codeUnavailable       = "unavailable"
+	codeInvalid          = "invalid"
+	codeUnauthenticated  = "unauthenticated"
+	codeForbidden        = "forbidden"
+	codeHostRefused      = "host_refused"
+	codeOriginRefused    = "origin_refused"
+	codeNotFound         = "not_found"
+	codeMethodNotAllowed = "method_not_allowed"
+	codeConflict         = "conflict"
+	codeUnsupported      = "unsupported"
+	codeInUse            = "in_use"
+	codeComponentTable   = "component_table"
+	codeReferenced       = "referenced"
+	codeTooLarge         = "too_large"
+	codeInternal         = "internal"
+	codeUnavailable      = "unavailable"
 )
 
 var (
@@ -59,23 +57,19 @@ func problemOf(err error) (int, Problem) {
 // conflictOfSchema is the answer to a change of the schema that cannot be made as asked, if err is one.
 func conflictOfSchema(err error) (Problem, bool) {
 	var stale *store.SchemaConflictError
-	var byHand *schema.ByHandError
+	var unsupported *schema.UnsupportedError
 	var inUse *store.InUseError
 	var component *schema.ComponentTableError
-	var changed *store.MigrationsChangedError
 	switch {
 	case errors.As(err, &stale):
 		return Problem{Code: codeConflict, Params: map[string]any{"version": stale.Current}}, true
-	case errors.Is(err, store.ErrSchemaReadOnly):
-		return Problem{Code: codeSchemaReadOnly}, true
-	case errors.As(err, &byHand):
-		return Problem{Code: codeByHand, Params: map[string]any{keyTable: byHand.Table, "field": byHand.Field}}, true
+	case errors.As(err, &unsupported):
+		return Problem{Code: codeUnsupported,
+			Params: map[string]any{keyTable: unsupported.Table, "field": unsupported.Field}}, true
 	case errors.As(err, &inUse):
 		return Problem{Code: codeInUse, Params: map[string]any{keyTable: inUse.Table}}, true
 	case errors.As(err, &component):
 		return Problem{Code: codeComponentTable, Params: map[string]any{keyTable: component.Table}}, true
-	case errors.As(err, &changed):
-		return Problem{Code: codeMigrationsChanged, Params: map[string]any{"file": changed.File}}, true
 	default:
 		return Problem{}, false
 	}

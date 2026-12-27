@@ -13,7 +13,9 @@ const (
 	metaEpoch       = "epoch"
 	metaVersion     = "schema_version"
 	metaFingerprint = "schema_fingerprint"
-	metaDropped     = "dropped_tables"
+	// The rules of the tables: what the components say, and what the administrator set.
+	metaComponentRules = "component_rules"
+	metaProjectRules   = "project_rules"
 )
 
 type querier interface {
@@ -21,17 +23,16 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// Migration is one applied migration.
-type Migration struct {
-	Component string
-	Number    int
-	Title     string
-	AppliedAt time.Time
+// applied is one component file recorded as applied.
+type applied struct {
+	component   string
+	number      int
+	title       string
+	fingerprint string
 }
 
-type applied struct {
-	Migration
-	fingerprint string
+func (a applied) key() migrationKey {
+	return migrationKey{a.component, a.number}
 }
 
 func initMeta(ctx context.Context, conn *sql.Conn) error {
@@ -46,10 +47,11 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		}
 	}
 	defaults := map[string]string{
-		metaEpoch:       uuid.NewV7().String(),
-		metaVersion:     "0",
-		metaFingerprint: fingerprintOf(nil),
-		metaDropped:     "{}",
+		metaEpoch:          uuid.NewV7().String(),
+		metaVersion:        "0",
+		metaFingerprint:    fingerprintOf(nil),
+		metaComponentRules: "{}",
+		metaProjectRules:   "{}",
 	}
 	for key, value := range defaults {
 		_, err := conn.ExecContext(ctx, "INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)", key, value)
@@ -87,10 +89,10 @@ func readSchemaVersion(ctx context.Context, db querier) (int, error) {
 	return version, nil
 }
 
-// readApplied returns the applied migrations, the latest first.
+// readApplied returns the files applied.
 func readApplied(ctx context.Context, db querier) ([]applied, error) {
 	rows, err := db.QueryContext(ctx,
-		"SELECT component, number, title, fingerprint, applied_at FROM _migrations ORDER BY rowid DESC")
+		"SELECT component, number, title, fingerprint FROM _migrations ORDER BY component, number")
 	if err != nil {
 		return nil, fmt.Errorf("read the applied migrations: %w", err)
 	}
@@ -98,11 +100,7 @@ func readApplied(ctx context.Context, db querier) ([]applied, error) {
 	var all []applied
 	for rows.Next() {
 		var a applied
-		var at string
-		if err := rows.Scan(&a.Component, &a.Number, &a.Title, &a.fingerprint, &at); err != nil {
-			return nil, fmt.Errorf("read an applied migration: %w", err)
-		}
-		if a.AppliedAt, err = time.Parse(InstantLayout, at); err != nil {
+		if err := rows.Scan(&a.component, &a.number, &a.title, &a.fingerprint); err != nil {
 			return nil, fmt.Errorf("read an applied migration: %w", err)
 		}
 		all = append(all, a)

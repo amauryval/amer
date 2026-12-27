@@ -67,7 +67,7 @@ func Test_parseOptions_auth(t *testing.T) {
 			t.Chdir(t.TempDir())
 			setupEnv(t, c.env)
 
-			options, err := parseOptions(commandServe, c.args, io.Discard)
+			options, err := parseOptions(c.args, io.Discard)
 
 			require.NoError(t, err)
 			assert.Equal(t, c.wantAuth, options.Auth)
@@ -91,7 +91,7 @@ func Test_parseOptions_authRefused(t *testing.T) {
 			t.Chdir(t.TempDir())
 			setupEnv(t, nil)
 
-			_, err := parseOptions(commandServe, c.args, io.Discard)
+			_, err := parseOptions(c.args, io.Discard)
 
 			assert.ErrorIs(t, err, errUsage)
 		})
@@ -102,7 +102,7 @@ func Test_envDemo(t *testing.T) {
 	t.Chdir(t.TempDir())
 	setupEnv(t, map[string]string{auth.DemoEnv: "maybe"})
 
-	_, err := parseOptions(commandServe, nil, io.Discard)
+	_, err := parseOptions(nil, io.Discard)
 
 	assert.EqualError(t, err, `AUTH_DEMO="maybe": expected true or false`)
 }

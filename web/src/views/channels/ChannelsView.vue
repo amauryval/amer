@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AlertMessage from '@/components/AlertMessage.vue'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import SchemaFrame from '@/components/SchemaFrame.vue'
@@ -76,13 +75,6 @@ const selectFunction = (name: string) => router.push({ name: 'channel-function',
         @close="close"
         @retry="readAgain"
     >
-        <template #notices="{ data }">
-            <AlertMessage
-                v-if="data.read_only"
-                type="warning"
-                :message="t(`schema.${data.read_only}`)"
-            />
-        </template>
         <template #list="{ data }">
             <TableList
                 :schema="data"

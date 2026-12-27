@@ -92,7 +92,7 @@ func Test_Store_Plan_InsideWrite(t *testing.T) {
 		return err
 	})
 
-	assert.NotEmpty(t, planned.SQL)
+	assert.True(t, planned.Changes)
 	assert.Equal(t, 1, described.Version)
 }
 

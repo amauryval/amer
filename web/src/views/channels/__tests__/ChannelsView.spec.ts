@@ -19,13 +19,8 @@ import {
 const isPlan = ({ url }: Asked) => url.includes('dry_run=true')
 const accept = (asked: Asked) => {
     if (asked.method === 'GET') return undefined
-    return jsonResponse(
-        isPlan(asked) ? { sql: '/* amer */', lost: {}, problems: [] } : { version: 4 }
-    )
+    return jsonResponse(isPlan(asked) ? { changes: true, lost: {}, problems: [] } : { version: 4 })
 }
-const page = (given: object = {}) =>
-    jsonResponse({ items: [{ id: 'a', title: 'x' }], next: null, ...given })
-
 const served = (given: Partial<TableDescription> = {}) =>
     makeTable({ api: true, public: { fields: ['title'], where: { title: 'x' } }, ...given })
 
@@ -165,18 +160,6 @@ describe('ChannelsView', () => {
             expect(screenText()).toContain('D’autres enregistrements suivent.')
             await type('Valeur du champ title', 'z')
             expect(screenText()).not.toContain('9007199254740993')
-        })
-
-        it('stays offered where the schema is read only, and nothing else', async () => {
-            const schema = makeSchema({ items: served() }, { read_only: 'no_directory' })
-            await open('/channels/tables/items', schema, ({ method }) =>
-                method === 'POST' ? page() : undefined
-            )
-            await press('Voir la réponse au public')
-
-            expect(screenText()).toContain('"title": "x"')
-            expect(isShown('Enregistrer')).toBe(false)
-            expect(byLabel('API REST').matches(':disabled')).toBe(true)
         })
     })
 

@@ -17,14 +17,14 @@ var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 // function already began its answer.
 type Function func(http.ResponseWriter, *http.Request) error
 
-// Component is a business part of a project: its migrations, then its functions and hooks.
+// Component is a business part of a project: its numbered SQL files, then its functions and hooks.
 type Component struct {
 	Name       string
 	Migrations fs.FS
 	Register   func(*App)
 }
 
-// Function adds a function; a fault is returned by Run and Migrate.
+// Function adds a function; a fault is returned by Run and GenerateTypeScript.
 func (a *App) Function(name string, fn Function) {
 	a.register("function "+name, func() error {
 		switch {

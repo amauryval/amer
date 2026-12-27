@@ -1,7 +1,6 @@
 package amer
 
 import (
-	"io/fs"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -14,16 +13,13 @@ import (
 const defaultHost = "127.0.0.1"
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
-// nil Logger slog.Default(). The project's migrations are Migrations, read only, or MigrationsDir,
-// where the changes of the schema are written. Auth is needed by Run alone.
+// nil Logger slog.Default(). Auth is needed by Run alone.
 type Options struct {
-	WorkDir       string
-	Migrations    fs.FS
-	MigrationsDir string
-	Host          string
-	Port          int
-	Auth          Auth
-	Logger        *slog.Logger
+	WorkDir string
+	Host    string
+	Port    int
+	Auth    Auth
+	Logger  *slog.Logger
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary
@@ -43,7 +39,7 @@ type App struct {
 	series    []store.Series
 }
 
-// New creates an instance; nothing is opened before Run or Migrate.
+// New creates an instance; nothing is opened before Run.
 func New(options Options) *App {
 	if options.Host == "" {
 		options.Host = defaultHost

@@ -12,7 +12,6 @@ import (
 // Description is the schema as the administration shows it.
 type Description struct {
 	Version   int                         `json:"version"`
-	ReadOnly  string                      `json:"read_only"` // why it cannot change here, "" when it can
 	Tables    map[string]TableDescription `json:"tables"`
 	Functions []string                    `json:"functions"` // those open to the public
 }
@@ -36,7 +35,7 @@ func (s *Store) Describe(ctx context.Context) (Description, error) {
 }
 
 func (s *Store) describe(ctx context.Context, db querier, current *catalog) (Description, error) {
-	described := Description{Version: current.version, ReadOnly: s.readOnly(),
+	described := Description{Version: current.version,
 		Tables: map[string]TableDescription{}, Functions: []string{}}
 	described.Functions = append(described.Functions,
 		slices.Sorted(maps.Keys(current.schema.PublicFunctions))...)

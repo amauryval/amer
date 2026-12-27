@@ -98,7 +98,7 @@ func literal(typ Type, given any) (any, bool) {
 	return kinds[typ].store(value), true
 }
 
-// ruleError is what a rule refuses: its text for a migration, its code for a definition.
+// ruleError is what a rule refuses: its text for a component file, its code for a definition.
 type ruleError struct {
 	property, code, text string
 	params               map[string]any

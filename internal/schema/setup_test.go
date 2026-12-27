@@ -121,29 +121,23 @@ func columnNamed(columns []Column, name string) *Column {
 	return nil
 }
 
-func blockBody(text string) string {
-	_, body, _ := strings.Cut(text, "/* amer\n")
-	return strings.TrimSuffix(body, "*/\n")
-}
-
-func setupBlock(tb testing.TB, text string) *Block {
+// textOf writes the statements of an effect, then its rules as they are kept.
+func textOf(tb testing.TB, effect *Effect) string {
 	tb.Helper()
-	block, err := DecodeBlock([]byte(blockBody(text)))
-	require.NoError(tb, err)
-	return block
+	var text strings.Builder
+	for _, statement := range effect.Statements {
+		text.WriteString(statement + ";\n")
+	}
+	if effect.Block != nil {
+		rules := NewRules()
+		rules.Apply(effect.Block)
+		encoded, err := rules.Encode()
+		require.NoError(tb, err)
+		text.WriteString(encoded)
+	}
+	return text.String()
 }
 
 func keysOf(m map[string]string) []string {
 	return slices.Sorted(maps.Keys(m))
-}
-
-func statementsOf(text string) []string {
-	head, _, _ := strings.Cut(text, "/* amer")
-	var statements []string
-	for statement := range strings.SplitSeq(head, ";") {
-		if statement = strings.TrimSpace(statement); statement != "" {
-			statements = append(statements, statement)
-		}
-	}
-	return statements
 }

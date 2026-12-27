@@ -1,12 +1,10 @@
 package schema
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
-	"strings"
 )
 
 // said holds the keys of the table's rules the change replaces.
@@ -44,12 +42,21 @@ func (w *wantedTable) said() map[string]any {
 	return said
 }
 
-// block writes what the change says of the table, "" when nothing.
-func (w *wantedTable) block(said map[string]any) (string, error) {
+// block says what the change says of the table, nil when nothing.
+func (w *wantedTable) block(said map[string]any) (*Block, error) {
 	if len(said) == 0 {
-		return "", nil
+		return nil, nil
 	}
-	return blockText(map[string]any{"tables": map[string]any{w.name: said}})
+	return blockOf(map[string]any{"tables": map[string]any{w.name: said}})
+}
+
+// blockOf reads a block as a component file would say it.
+func blockOf(said map[string]any) (*Block, error) {
+	data, err := json.Marshal(said)
+	if err != nil {
+		return nil, fmt.Errorf("write the block: %w", err)
+	}
+	return DecodeBlock(data)
 }
 
 // blockFields holds what SQL does not say of the fields.
@@ -83,18 +90,6 @@ func blockFields(fields []FieldDefinition) map[string]map[string]any {
 		}
 	}
 	return said
-}
-
-// blockText writes the block of a migration; a text holding the end of a comment is escaped.
-func blockText(block map[string]any) (string, error) {
-	var out bytes.Buffer
-	encoder := json.NewEncoder(&out)
-	encoder.SetEscapeHTML(false)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(block); err != nil {
-		return "", fmt.Errorf("write the block: %w", err)
-	}
-	return "/* amer\n" + strings.ReplaceAll(out.String(), "*/", `*\/`) + "*/\n", nil
 }
 
 // sameJSON compares two values as the JSON they are written in.

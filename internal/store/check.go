@@ -28,7 +28,7 @@ func takeSnapshot(ctx context.Context, db querier) (snapshot, error) {
 	if err != nil {
 		return snapshot{}, fmt.Errorf("read the system tables: %w", err)
 	}
-	// Renaming a table rewrites the references of the link tables, which a migration may do.
+	// Renaming a table rewrites the references of the link tables, which a change may do.
 	for i, statement := range system {
 		if strings.HasPrefix(statement, "table _rel_") {
 			system[i] = linkReference.ReplaceAllString(statement, "REFERENCES ?")
@@ -80,7 +80,7 @@ func checkName(series []Series, component, name string) error {
 		return nil
 	}
 	for _, s := range series {
-		if s.Component != "" && strings.HasPrefix(lower, s.Component+"_") {
+		if strings.HasPrefix(lower, s.Component+"_") {
 			return fmt.Errorf("table %q: the prefix %s_ belongs to a component", name, s.Component)
 		}
 	}

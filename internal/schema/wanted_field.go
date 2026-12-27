@@ -9,7 +9,7 @@ import (
 func (w *wantedTable) field(c *checker, in Instance, p *pair) error {
 	given, path := p.wanted, "fields."+p.wanted.Name
 	if p.old != nil {
-		if err := w.byHand(p); err != nil {
+		if err := w.supported(p); err != nil {
 			return err
 		}
 		if p.old.Type == "" {
@@ -45,15 +45,15 @@ func (w *wantedTable) keep(p *pair) {
 	w.definition.Fields = append(w.definition.Fields, *p.old)
 }
 
-// byHand refuses what the engine does not carry over.
-func (w *wantedTable) byHand(p *pair) error {
+// supported refuses what the engine does not carry over.
+func (w *wantedTable) supported(p *pair) error {
 	old, given := p.old, p.wanted
 	unserved := old.Type == "" && (p.renamed() || given.Type != "" || given.Required != old.Required ||
 		given.Unique != old.Unique || !sameJSON(given.Default, old.Default))
 	list := given.Type != old.Type && !p.listed() && !p.listing() &&
 		(old.Type == Relations || given.Type == Relations)
 	if unserved || list {
-		return &ByHandError{Table: w.name, Field: old.Name}
+		return &UnsupportedError{Table: w.name, Field: old.Name}
 	}
 	return nil
 }

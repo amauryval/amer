@@ -12,9 +12,6 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-// ErrSchemaReadOnly is a change of the schema without a directory to write it in.
-var ErrSchemaReadOnly = errors.New("the schema is read only")
-
 // SchemaChange is a change of the tables or of the public functions, made from a version of the
 // schema.
 type SchemaChange struct {
@@ -22,14 +19,12 @@ type SchemaChange struct {
 	Version int
 }
 
-// SchemaPlan is what a change would do: the migration it writes, the values it loses and the
+// SchemaPlan is what a change would do: whether it changes anything, the values it loses and the
 // records that forbid it.
 type SchemaPlan struct {
-	SQL      string           `json:"sql"`
+	Changes  bool             `json:"changes"`
 	Lost     map[string]int   `json:"lost"`
 	Problems []schema.Problem `json:"problems"`
-
-	title string
 }
 
 // SchemaConflictError is a change made from a version of the schema that is no longer in place.
@@ -55,14 +50,14 @@ func (s *Store) Plan(ctx context.Context, change SchemaChange) (SchemaPlan, erro
 	var planned SchemaPlan
 	err := s.read(ctx, func(ctx context.Context, tx *sql.Tx, current *catalog) error {
 		var err error
-		planned, err = s.plan(ctx, tx, current, change)
+		planned, _, err = s.plan(ctx, tx, current, change)
 		return err
 	})
 	return planned, err
 }
 
-// Change writes a change as the project's next migration, applies it and returns the new version of
-// the schema. It must not be called from within a write.
+// Change applies a change to the database and returns the new version of the schema. It must not be
+// called from within a write.
 func (s *Store) Change(ctx context.Context, change SchemaChange) (int, error) {
 	var version int
 	var failure error
@@ -74,59 +69,78 @@ func (s *Store) Change(ctx context.Context, change SchemaChange) (int, error) {
 
 // changeSchema plans again on the writer, between two groups, where nothing moves under it.
 func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, error) {
-	planned, err := s.plan(ctx, s.writer, s.catalog.Load(), change)
-	if err != nil {
-		return 0, err
-	}
-	if s.readOnly() != "" {
-		return 0, ErrSchemaReadOnly
-	}
-	directory, err := s.inStep(ctx)
+	planned, effect, err := s.plan(ctx, s.writer, s.catalog.Load(), change)
 	if err != nil {
 		return 0, err
 	}
 	if len(planned.Problems) > 0 {
 		return 0, &InvalidError{Problems: planned.Problems}
 	}
-	if planned.SQL == "" {
+	if effect.Empty() {
 		return change.Version, nil
 	}
-	return s.applyChange(ctx, directory, planned)
+	if err := checkFingerprint(ctx, s.writer); err != nil {
+		return 0, err
+	}
+	return s.applyChange(ctx, effect)
 }
 
-func (s *Store) plan(ctx context.Context, db querier, current *catalog, change SchemaChange) (SchemaPlan, error) {
+// applyChange applies an effect in one transaction, then puts the catalog it leaves in place.
+func (s *Store) applyChange(ctx context.Context, effect *schema.Effect) (int, error) {
+	version := s.catalog.Load().version + 1
+	err := s.transaction(ctx, version, func(ctx context.Context) error {
+		return s.applyStep(ctx, step{statements: effect.Statements, block: effect.Block})
+	})
+	err = errors.Join(err, s.guard.install(s.writer))
+	// An error may also follow the commit: the change is then in place.
+	left, readErr := readSchemaVersion(ctx, s.writer)
+	if readErr == nil && left != version {
+		return 0, err
+	}
+	loaded, loadErr := loadCatalog(ctx, s.writer)
+	if loadErr != nil {
+		return 0, errors.Join(err, loadErr)
+	}
+	s.catalog.Store(loaded)
+	if err != nil {
+		s.logger.Error("after a change of the schema", "version", version, "error", err)
+	}
+	return loaded.version, nil
+}
+
+func (s *Store) plan(ctx context.Context, db querier, current *catalog, change SchemaChange) (
+	SchemaPlan, *schema.Effect, error,
+) {
 	planned := SchemaPlan{Lost: map[string]int{}, Problems: []schema.Problem{}}
 	if change.Version != current.version {
-		return planned, &SchemaConflictError{Current: current.version}
+		return planned, nil, &SchemaConflictError{Current: current.version}
 	}
 	drop := change.Drop && change.Function == ""
 	if drop && current.tables[change.Table] == nil {
-		return planned, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
+		return planned, nil, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
 	instance := schema.Instance{Tables: current.existing, PublicFunctions: current.schema.PublicFunctions,
 		Components: s.components()}
-	migration, problems, err := schema.Generate(instance, change.Change)
+	effect, problems, err := schema.Generate(instance, change.Change)
 	if err != nil {
-		return planned, err
+		return planned, nil, err
 	}
 	if len(problems) > 0 {
-		return planned, &InvalidError{Problems: problems}
+		return planned, nil, &InvalidError{Problems: problems}
 	}
 	if drop {
 		if err := s.droppable(current, change.Table); err != nil {
-			return planned, err
+			return planned, nil, err
 		}
 	}
-	planned.SQL, planned.title = migration.Text, migration.Title
-	return planned, count(ctx, db, migration, &planned)
+	planned.Changes = !effect.Empty()
+	return planned, effect, count(ctx, db, effect, &planned)
 }
 
 func (s *Store) components() []string {
 	var components []string
 	for _, series := range s.series {
-		if series.Component != "" {
-			components = append(components, series.Component)
-		}
+		components = append(components, series.Component)
 	}
 	return components
 }

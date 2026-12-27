@@ -32,7 +32,7 @@ describe('the links of a table', () => {
             ]
         })
         const server = serveSchema(makeSchema({ items, tags }), ({ method }) =>
-            method === 'PUT' ? jsonResponse({ sql: '/* amer */', lost: {}, problems }) : undefined
+            method === 'PUT' ? jsonResponse({ changes: true, lost: {}, problems }) : undefined
         )
         const page = await openPage(path)
         mounted = page.wrapper

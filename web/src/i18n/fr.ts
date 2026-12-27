@@ -74,11 +74,7 @@ export const fr = {
     },
     schema: {
         dirty: 'Modifiée',
-        unchanged: 'Rien à enregistrer.',
-        no_directory:
-            'Le schéma est en lecture seule : l’instance n’a pas de répertoire de migrations.',
-        not_writable:
-            'Le schéma est en lecture seule : le répertoire des migrations ne peut pas être modifié.'
+        unchanged: 'Rien à enregistrer.'
     },
     records: {
         title: 'Données',
@@ -185,8 +181,7 @@ export const fr = {
         missingTitle: 'Table introuvable',
         missingMessage: 'Aucune table ne porte ce nom.',
         channels: 'Voir la diffusion de cette table',
-        componentOwned:
-            'Cette table appartient au composant « {name} » : seules les migrations de ce composant la modifient.',
+        componentOwned: 'Cette table appartient au composant « {name} » : lui seul la modifie.',
         saved: 'Table enregistrée.',
         dropped: 'Table supprimée.',
         name: 'Nom de la table',

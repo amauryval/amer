@@ -1,10 +1,9 @@
-// Package store is the storage of Amer: the migrations, the single writer and the read pool.
+// Package store is the storage of Amer: the schema, the single writer and the read pool.
 package store
 
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -27,13 +26,11 @@ const (
 type Options struct {
 	Dir    string
 	Series []Series
-	// MigrationsDir is the writable directory of the project's series, given instead of its files.
-	MigrationsDir string
-	Hooks         []Hook
-	Logger        *slog.Logger
+	Hooks  []Hook
+	Logger *slog.Logger
 }
 
-// Series is the migrations of one component; the component "" is the project's own series.
+// Series is the numbered SQL files of one component.
 type Series struct {
 	Component string
 	Files     fs.FS
@@ -50,7 +47,6 @@ type Store struct {
 	catalog atomic.Pointer[catalog]
 	hooks   map[string][]Hook
 	series  []Series
-	dir     string // of the project's migrations, "" when they cannot change
 	jobs    chan func()
 	guard   guard
 	stats   stats
@@ -64,19 +60,12 @@ type Store struct {
 	closeErr  error
 }
 
-// Open locks the work directory, applies the missing migrations and starts the writer.
+// Open locks the work directory, applies the missing files of the components and starts the writer.
 func Open(ctx context.Context, opts Options) (*Store, error) {
-	series, err := orderSeries(opts.Series)
-	if err != nil {
+	if err := checkSeries(opts.Series); err != nil {
 		return nil, err
 	}
-	if opts.MigrationsDir != "" && slices.ContainsFunc(series, func(s Series) bool {
-		return s.Component == "" && s.Files != nil
-	}) {
-		return nil, errors.New("the project's migrations are given both as files and as a directory")
-	}
 	s := newStore(opts)
-	s.series = series
 	if err := s.open(ctx, opts); err != nil {
 		if releaseErr := s.release(); releaseErr != nil {
 			s.logger.Error("release the store", "error", releaseErr)
@@ -96,7 +85,7 @@ func newStore(opts Options) *Store {
 		path:    filepath.Join(opts.Dir, databaseFile),
 		logger:  logger,
 		queue:   make(chan *request, queueCapacity),
-		dir:     opts.MigrationsDir,
+		series:  opts.Series,
 		jobs:    make(chan func(), queueCapacity),
 		stopped: make(chan struct{}),
 		closing: make(chan struct{}),
@@ -114,17 +103,12 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 	if err := s.openWriter(ctx); err != nil {
 		return err
 	}
-	series, err := s.currentSeries()
-	if err != nil {
+	if err := s.migrate(ctx, opts.Dir); err != nil {
 		return err
 	}
-	all, err := s.migrate(ctx, opts.Dir, series)
+	loaded, err := loadCatalog(ctx, s.writer)
 	if err != nil {
-		return err
-	}
-	loaded, err := loadCatalog(ctx, s.writer, all)
-	if err != nil {
-		return fmt.Errorf("the rules of the applied migrations: %w", err)
+		return fmt.Errorf("the rules of the tables: %w", err)
 	}
 	s.catalog.Store(loaded)
 	if s.hooks, err = groupHooks(opts.Hooks, loaded.tables); err != nil {
@@ -142,7 +126,7 @@ func (s *Store) Current() (*schema.Schema, int) {
 	return current.schema, current.version
 }
 
-// PublicFunctions names the functions the migrations open to the public.
+// PublicFunctions names the functions open to the public.
 func (s *Store) PublicFunctions() []string {
 	return slices.Sorted(maps.Keys(s.catalog.Load().schema.PublicFunctions))
 }

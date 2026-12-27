@@ -10,7 +10,7 @@ import (
 	"slices"
 )
 
-// Block is what the JSON comment of one migration says.
+// Block is what one JSON of rules says: the comment of a component file, or a change.
 type Block struct {
 	tables    map[string]tableBlock
 	functions map[string]*functionBlock

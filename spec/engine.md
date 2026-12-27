@@ -128,6 +128,8 @@ has an `id`, its instants of creation and update, and its `_version`. Its fields
   `position` and `target`; SQL reads of a project may join it. A list is always given whole, and may be empty: it is
   never required. It follows its table when a change rebuilds or renames it; a list that comes from another field, a
   list renamed or a relation, names it in `was`.
+- **The order of the fields is not part of a definition.** A change may give them back in another one: an added field
+  comes after those in place, the lists of relations after all the others.
 - **A write is refused with every problem found**, one per field, each a code with its parameters (§6.1).
   The constraints hold for every write, after the hooks have completed it. What the SQL of a component's table
   refuses beyond them (a check, a unique index on an expression) answers `invalid` alone.
@@ -208,7 +210,7 @@ On any error everything is undone and the server does not start. A database that
 
 What a change of the schema does to offline clients is `sync.md` §S7.
 
-### §4.3 System tables
+### §4.4 System tables
 
 | Table                         | Holds                                                                                                                                      | Step |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |

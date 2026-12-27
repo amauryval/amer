@@ -358,7 +358,7 @@
         },
         "/schema/functions/{name}": {
             "put": {
-                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "description": "With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.",
                 "consumes": [
                     "application/json"
                 ],
@@ -458,81 +458,9 @@
                 "x-access": "admin"
             }
         },
-        "/schema/migrations/{number}": {
-            "get": {
-                "produces": [
-                    "application/sql",
-                    "application/json"
-                ],
-                "tags": [
-                    "amer"
-                ],
-                "summary": "Download a migration of the project",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Migration number",
-                        "name": "number",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "file"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "405": {
-                        "description": "Method Not Allowed",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    },
-                    "503": {
-                        "description": "Service Unavailable",
-                        "schema": {
-                            "$ref": "#/definitions/api.Problem"
-                        }
-                    }
-                },
-                "x-access": "admin"
-            }
-        },
         "/schema/tables/{table}": {
             "put": {
-                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "description": "With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.",
                 "consumes": [
                     "application/json"
                 ],
@@ -626,7 +554,7 @@
                 "x-access": "admin"
             },
             "delete": {
-                "description": "With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.",
+                "description": "With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.",
                 "produces": [
                     "application/json"
                 ],
@@ -812,7 +740,7 @@
                 "tags": [
                     "amer"
                 ],
-                "summary": "The state of the storage and the migrations",
+                "summary": "The state of the storage and the schema",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -918,23 +846,6 @@
                 }
             }
         },
-        "api.MigrationInfo": {
-            "type": "object",
-            "properties": {
-                "applied_at": {
-                    "type": "string"
-                },
-                "component": {
-                    "type": "string"
-                },
-                "number": {
-                    "type": "integer"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
         "api.PreviewRequest": {
             "type": "object",
             "properties": {
@@ -968,10 +879,6 @@
                         "$ref": "#/definitions/api.FunctionDescription"
                     }
                 },
-                "read_only": {
-                    "description": "\"\", no_directory or not_writable",
-                    "type": "string"
-                },
                 "tables": {
                     "type": "object",
                     "additionalProperties": {
@@ -988,12 +895,6 @@
             "properties": {
                 "epoch": {
                     "type": "string"
-                },
-                "migrations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/api.MigrationInfo"
-                    }
                 },
                 "version": {
                     "type": "integer"

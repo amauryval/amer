@@ -10,13 +10,13 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-// movedRelation is a relation a migration makes a list, its values kept aside while it runs.
+// movedRelation is a relation a step makes a list, its values kept aside while it runs.
 type movedRelation struct {
 	schema.ListRename
 	kept string
 }
 
-// keepRelations sets aside, before the script of a migration drops them, the values of the relations
+// keepRelations sets aside, before the statements of a step drop them, the values of the relations
 // its block makes lists; the other renames are those of lists.
 func keepRelations(ctx context.Context, conn *sql.Conn, renames []schema.ListRename) (
 	moved []movedRelation, lists []schema.ListRename, err error,

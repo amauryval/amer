@@ -19,7 +19,7 @@ func setupHooked(t *testing.T, hooks ...Hook) *Store {
 func Test_Hooks_UnknownTable(t *testing.T) {
 	opts := setupOptions(t.TempDir(), setupItemsSeries())
 	opts.Hooks = []Hook{{Table: "missing"}}
-	_, err := Open(context.Background(), opts)
+	_, err := openScripts(opts)
 	assert.ErrorIs(t, err, ErrUnknownTable)
 }
 

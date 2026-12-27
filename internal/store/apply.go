@@ -4,89 +4,140 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+	"strconv"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
-// directoryState is a directory of migrations holding exactly those applied.
-type directoryState struct {
-	all  []migration
-	done []applied
+// step is one set of statements and rules put in place: a component file, or a change.
+type step struct {
+	component  string // "" for a change of the administrator
+	statements []string
+	block      *schema.Block
 }
 
-// inStep reads the directory, refused when it no longer holds what was applied, or holds more.
-func (s *Store) inStep(ctx context.Context) (directoryState, error) {
-	done, err := readApplied(ctx, s.writer)
-	if err != nil {
-		return directoryState{}, err
+// transaction runs apply with the foreign keys off, checked before the commit of the version.
+func (s *Store) transaction(ctx context.Context, version int, apply func(context.Context) error) (err error) {
+	if _, err := s.writer.ExecContext(ctx, "PRAGMA foreign_keys = OFF"); err != nil {
+		return fmt.Errorf("switch the foreign keys off: %w", err)
 	}
-	series, err := s.currentSeries()
-	if err != nil {
-		return directoryState{}, err
-	}
-	all, pending, err := planMigrations(series, done)
-	if err != nil {
-		return directoryState{}, err
-	}
-	if len(pending) > 0 {
-		return directoryState{}, changedFile(fileName(pending[0].number, pending[0].title),
-			fmt.Errorf("%s: in the directory but never applied", pending[0]))
-	}
-	return directoryState{all: all, done: done}, nil
-}
-
-// applyChange writes the migration, then applies it as those of a start; undone, it leaves no file.
-func (s *Store) applyChange(ctx context.Context, directory directoryState, planned SchemaPlan) (
-	version int, err error,
-) {
-	if err := checkFingerprint(ctx, s.writer); err != nil {
-		return 0, err
-	}
-	done := directory.done
-	name := nextName(done, planned.title)
-	if err := writeMigration(s.dir, name, planned.SQL); err != nil {
-		return 0, err
-	}
-	committed := false
 	defer func() {
-		if !committed {
-			err = errors.Join(err, os.Remove(filepath.Join(s.dir, name)))
-		}
+		err = errors.Join(err, s.restoreSettings())
 	}()
-	next, err := readMigration(Series{Files: os.DirFS(s.dir)}, name)
-	if err != nil {
-		return 0, err
+	if _, err := s.writer.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		return fmt.Errorf("begin the change of the schema: %w", err)
 	}
-	series, err := s.currentSeries()
-	if err != nil {
-		return 0, err
+	if err := s.guard.install(s.writer); err != nil {
+		rollback(s.writer)
+		return err
 	}
-	run := &upgrade{series: series, all: append(directory.all, next), pending: []migration{next},
-		version: len(done) + 1}
-	err = errors.Join(s.applyUnchecked(ctx, run), s.guard.install(s.writer))
-	// An error may also follow the commit: the file then stays.
-	left, readErr := readSchemaVersion(ctx, s.writer)
-	committed = readErr != nil || left == run.version
-	if !committed {
-		return 0, err
+	defer func() { err = errors.Join(err, s.guard.remove(s.writer)) }()
+	if err := s.checkAndSeal(ctx, version, apply); err != nil {
+		rollback(s.writer)
+		return err
 	}
-	loaded, loadErr := loadCatalog(ctx, s.writer, run.all)
-	if loadErr != nil {
-		return 0, errors.Join(err, loadErr)
-	}
-	s.catalog.Store(loaded)
-	if err != nil {
-		s.logger.Error("after a change of the schema", "migration", name, "error", err)
-	}
-	return loaded.version, nil
+	return nil
 }
 
-func nextName(done []applied, title string) string {
-	last := 0
-	for _, a := range done {
-		if a.Component == "" {
-			last = max(last, a.Number)
+func (s *Store) checkAndSeal(ctx context.Context, version int, apply func(context.Context) error) error {
+	if err := apply(ctx); err != nil {
+		return err
+	}
+	if err := checkForeignKeys(ctx, s.writer); err != nil {
+		return err
+	}
+	if err := checkColumns(ctx, s.writer); err != nil {
+		return err
+	}
+	return s.seal(ctx, version)
+}
+
+func (s *Store) restoreSettings() error {
+	for _, setting := range writerSettings {
+		if _, err := s.writer.ExecContext(context.Background(), "PRAGMA "+setting); err != nil {
+			return fmt.Errorf("set %s again: %w", setting, err)
 		}
 	}
-	return fileName(last+1, title)
+	return nil
+}
+
+// applyStep runs one step, keeps its rules, then brings the lists to the tables it leaves.
+func (s *Store) applyStep(ctx context.Context, next step) error {
+	before, err := takeSnapshot(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	moved, renamed, err := keepRelations(ctx, s.writer, next.block.ListRenames())
+	if err != nil {
+		return err
+	}
+	for _, statement := range next.statements {
+		if err := s.runScript(ctx, statement); err != nil {
+			return err
+		}
+	}
+	after, err := takeSnapshot(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	if err := checkNames(s.series, next.component, before, after); err != nil {
+		return err
+	}
+	if err := checkActions(ctx, s.writer); err != nil {
+		return err
+	}
+	gone := disappeared(before.tables, after.tables)
+	current, err := s.keepRules(ctx, next, gone)
+	if err != nil {
+		return err
+	}
+	if err := renameLists(ctx, s.writer, current, renamed, gone); err != nil {
+		return err
+	}
+	if err := syncLists(ctx, s.writer, current, gone); err != nil {
+		return err
+	}
+	return fillLists(ctx, s.writer, current, moved)
+}
+
+// keepRules writes the rules the step leaves and returns the schema they make of the tables.
+func (s *Store) keepRules(ctx context.Context, next step, gone []string) (*schema.Schema, error) {
+	kept, err := readLayers(ctx, s.writer)
+	if err != nil {
+		return nil, err
+	}
+	kept.apply(next.component, gone, next.block)
+	if err := kept.write(ctx, s.writer); err != nil {
+		return nil, err
+	}
+	current, err := resolveSchema(ctx, s.writer)
+	if err != nil {
+		return nil, err
+	}
+	return current.schema, nil
+}
+
+func (s *Store) runScript(ctx context.Context, script string) error {
+	_, err := s.writer.ExecContext(ctx, script)
+	if s.guard.rolledBack {
+		return errors.Join(errors.New("a migration must not end its transaction"), err)
+	}
+	return err
+}
+
+func (s *Store) seal(ctx context.Context, version int) error {
+	fingerprint, err := schemaFingerprint(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	if err := writeMeta(ctx, s.writer, metaVersion, strconv.Itoa(version)); err != nil {
+		return err
+	}
+	if err := writeMeta(ctx, s.writer, metaFingerprint, fingerprint); err != nil {
+		return err
+	}
+	if err := s.guard.commit(ctx, s.writer); err != nil {
+		return fmt.Errorf("commit the schema: %w", err)
+	}
+	return nil
 }

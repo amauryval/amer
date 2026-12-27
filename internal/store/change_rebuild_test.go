@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"testing"
 
@@ -80,11 +79,7 @@ func Test_Store_Change_RebuildDefault(t *testing.T) {
 
 func setupOpaqueStore(tb testing.TB, scripts ...string) *Store {
 	tb.Helper()
-	opts := setupChangeOptions(tb)
-	for i, script := range scripts {
-		setupWriteFile(tb, opts.MigrationsDir, fmt.Sprintf("%04d_step.sql", i+1), script)
-	}
-	return setupStore(tb, opts)
+	return setupStore(tb, setupOptions(tb.TempDir(), setupSeries(scripts...)))
 }
 
 func setupMutated(tb testing.TB, s *Store, table string, mutate func(*schema.Definition)) SchemaChange {
@@ -139,11 +134,11 @@ func Test_Store_Change_Opaque(t *testing.T) {
 
 			_, err := s.Change(context.Background(), change)
 
-			var byHand *schema.ByHandError
-			require.ErrorAs(t, err, &byHand)
-			assert.Equal(t, "items", byHand.Table)
+			var unsupported *schema.UnsupportedError
+			require.ErrorAs(t, err, &unsupported)
+			assert.Equal(t, "items", unsupported.Table)
 			if !k.constraint {
-				assert.Equal(t, "n", byHand.Field)
+				assert.Equal(t, "n", unsupported.Field)
 			}
 		})
 		t.Run(k.name+", an added field is accepted", func(t *testing.T) {
@@ -206,10 +201,8 @@ func Test_Store_Change_Swap(t *testing.T) {
 	change := setupPut(t, setupVersion(t, s), "items", fieldTitle,
 		`{"name":"p","was":"q","type":"integer"}`, `{"name":"q","was":"p","type":"integer"}`)
 
-	planned := setupPlanned(t, s, change)
 	setupChanged(t, s, change)
 
-	assert.Contains(t, planned.SQL, "rebuild_of_items")
 	got := setupGet(t, s, "items", id)
 	assert.Equal(t, int64(2), got["p"])
 	assert.Equal(t, int64(1), got["q"])
@@ -217,9 +210,7 @@ func Test_Store_Change_Swap(t *testing.T) {
 }
 
 func Test_Store_Change_UniqueWithdrawn(t *testing.T) {
-	opts := setupChangeOptions(t)
-	setupWriteFile(t, opts.MigrationsDir, "0001_create_items.sql", setupTable("items", "code TEXT UNIQUE", "n INTEGER"))
-	s := setupStore(t, opts)
+	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("items", "code TEXT UNIQUE", "n INTEGER"))))
 	setupCreatedID(t, s, "items", Record{"code": "x"})
 	withdraw := setupMutated(t, s, "items", func(d *schema.Definition) {
 		for i := range d.Fields {
@@ -239,9 +230,7 @@ func Test_Store_Change_UniqueWithdrawn(t *testing.T) {
 }
 
 func Test_Store_Change_ExpressionDefault(t *testing.T) {
-	opts := setupChangeOptions(t)
-	setupWriteFile(t, opts.MigrationsDir, "0001_create_items.sql", setupTable("items", "x TEXT DEFAULT ('a' || 'b')", "n INTEGER"))
-	s := setupStore(t, opts)
+	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("items", "x TEXT DEFAULT ('a' || 'b')", "n INTEGER"))))
 	before := setupCreatedID(t, s, "items", Record{"n": 1})
 
 	setupChanged(t, s, setupMutated(t, s, "items", func(d *schema.Definition) { setupRetype(d, "n", schema.Decimal) }))

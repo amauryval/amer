@@ -14,14 +14,14 @@ func (p *plan) statements() ([]string, error) {
 		return append([]string{p.createTable(p.w.name)}, p.createIndexes(true)...), nil
 	}
 	if field := p.lostByOpaque(); field != "" {
-		return nil, &ByHandError{Table: p.w.name, Field: field}
+		return nil, &UnsupportedError{Table: p.w.name, Field: field}
 	}
 	field := p.rebuildFor()
 	switch {
 	case field == "":
 		return p.alterTable(), nil
 	case p.w.existing.Opaque:
-		return nil, &ByHandError{Table: p.w.name, Field: field}
+		return nil, &UnsupportedError{Table: p.w.name, Field: field}
 	default:
 		return p.rebuild(), nil
 	}

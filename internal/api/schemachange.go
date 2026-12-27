@@ -41,7 +41,7 @@ type ChangeAnswer struct {
 // putTable creates a table, or brings it to the definition given.
 //
 //	@Summary		Create or change a table
-//	@Description	With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.
+//	@Description	With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.
 //	@Tags			amer
 //	@Param			table	path	string			true	"Table name"
 //	@Param			dry_run	query	bool			false	"Only describe the change"
@@ -76,7 +76,7 @@ func (s *server) putTable(w http.ResponseWriter, r *http.Request) {
 // dropTable drops a table no other points at.
 //
 //	@Summary		Drop a table
-//	@Description	With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.
+//	@Description	With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.
 //	@Tags			amer
 //	@Param			table	path	string	true	"Table name"
 //	@Param			version	query	int		true	"Schema version the drop is made from"
@@ -113,7 +113,7 @@ func (s *server) dropTable(w http.ResponseWriter, r *http.Request) {
 // putFunction opens a function to the public, or closes it.
 //
 //	@Summary		Open a function to the public, or close it
-//	@Description	With dry_run=true nothing is written and the answer is the plan: sql, lost, problems.
+//	@Description	With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.
 //	@Tags			amer
 //	@Param			name	path	string			true	"Function name"
 //	@Param			dry_run	query	bool			false	"Only describe the change"

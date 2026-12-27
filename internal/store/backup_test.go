@@ -17,8 +17,8 @@ import (
 
 func Test_Migrate_Backups(t *testing.T) {
 	dir := t.TempDir()
-	first := setupSeries(setupTable("parents", "title TEXT"))
-	second := setupSeries(setupTable("parents", "title TEXT"), setupTable("links"))
+	first := setupComponent("a", setupTable("a_parents", "title TEXT"))
+	second := setupComponent("a", setupTable("a_parents", "title TEXT"), setupTable("a_links"))
 
 	setupMigrated(t, dir, first)
 	assert.Empty(t, listBackups(t, dir))
@@ -26,7 +26,7 @@ func Test_Migrate_Backups(t *testing.T) {
 	assert.Empty(t, listBackups(t, dir))
 
 	s := setupStore(t, setupOptions(dir, first))
-	setupCreate(t, s, "parents", Record{"title": "kept"})
+	setupCreate(t, s, "a_parents", Record{"title": "kept"})
 	require.NoError(t, s.Close())
 
 	setupMigrated(t, dir, second)
@@ -38,9 +38,9 @@ func Test_Migrate_Backups(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = backup.Close() }()
 	var parents, links int
-	require.NoError(t, backup.QueryRow("SELECT count(*) FROM parents").Scan(&parents))
+	require.NoError(t, backup.QueryRow("SELECT count(*) FROM a_parents").Scan(&parents))
 	assert.Equal(t, 1, parents)
-	require.NoError(t, backup.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'links'").Scan(&links))
+	require.NoError(t, backup.QueryRow("SELECT count(*) FROM sqlite_schema WHERE name = 'a_links'").Scan(&links))
 	assert.Zero(t, links)
 }
 
@@ -51,8 +51,8 @@ func Test_Migrate_BackupsKept(t *testing.T) {
 
 	var steps []string
 	for i := 1; i <= 7; i++ {
-		steps = append(steps, setupTable(fmt.Sprintf("t%d", i)))
-		setupMigrated(t, dir, setupSeries(steps...))
+		steps = append(steps, setupTable(fmt.Sprintf("a_t%d", i)))
+		setupMigrated(t, dir, setupComponent("a", steps...))
 	}
 
 	backups := listBackups(t, dir)
@@ -69,9 +69,9 @@ func Test_Migrate_BackupsKept(t *testing.T) {
 
 func Test_Migrate_FailedBackupRemoved(t *testing.T) {
 	dir := t.TempDir()
-	first := setupSeries(setupTable("parents", "title TEXT"))
-	second := setupSeries(setupTable("parents", "title TEXT"), setupTable("links"))
-	broken := setupSeries(setupTable("parents", "title TEXT"), setupTable("links"), "CREATE TABLE broken (")
+	first := setupComponent("a", setupTable("a_parents", "title TEXT"))
+	second := setupComponent("a", setupTable("a_parents", "title TEXT"), setupTable("a_links"))
+	broken := setupComponent("a", setupTable("a_parents", "title TEXT"), setupTable("a_links"), "CREATE TABLE broken (")
 
 	setupMigrated(t, dir, first)
 	setupMigrated(t, dir, second)

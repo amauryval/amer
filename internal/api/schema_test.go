@@ -36,21 +36,13 @@ func (f *fakeSchema) Describe(context.Context) (store.Description, error) {
 func (f *fakeSchema) Plan(_ context.Context, change store.SchemaChange) (store.SchemaPlan, error) {
 	f.calls++
 	f.planned = &change
-	return store.SchemaPlan{SQL: "x", Lost: map[string]int{"n": 2}, Problems: []schema.Problem{}}, f.err
+	return store.SchemaPlan{Changes: true, Lost: map[string]int{"n": 2}, Problems: []schema.Problem{}}, f.err
 }
 
 func (f *fakeSchema) Change(_ context.Context, change store.SchemaChange) (int, error) {
 	f.calls++
 	f.changed = &change
 	return change.Version + 1, f.err
-}
-
-func (f *fakeSchema) MigrationFile(number int) (string, []byte, error) {
-	f.calls++
-	if number != 1 {
-		return "", nil, store.ErrNotFound
-	}
-	return "0001_create_items.sql", []byte("CREATE"), f.err
 }
 
 func (f *fakeSchema) Preview(_ context.Context, table string, public *schema.PublicDefinition) (store.Page, error) {
@@ -60,7 +52,7 @@ func (f *fakeSchema) Preview(_ context.Context, table string, public *schema.Pub
 }
 
 func Test_server_describeSchema(t *testing.T) {
-	fake := &fakeSchema{described: store.Description{Version: 3, ReadOnly: "no_directory", Functions: []string{"gone", "open"},
+	fake := &fakeSchema{described: store.Description{Version: 3, Functions: []string{"gone", "open"},
 		Tables: map[string]store.TableDescription{"items": {Records: 2, Component: "geo",
 			Definition: schema.Definition{Fields: []schema.FieldDefinition{}, Indexes: []schema.IndexDefinition{}}}}}}
 	handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"open": answerNothing, "closed": answerNothing}})
@@ -68,7 +60,7 @@ func Test_server_describeSchema(t *testing.T) {
 	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/schema", "", nil))
 
 	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.JSONEq(t, `{"version":3,"read_only":"no_directory",
+	assert.JSONEq(t, `{"version":3,
 		"tables":{"items":{"fields":[],"indexes":[],"api":false,"public":null,"records":2,"component":"geo"}},
 		"functions":{"open":{"public":true},"closed":{"public":false},"gone":{"public":true,"missing":true}}}`, rec.Body.String())
 }
@@ -138,7 +130,7 @@ func Test_server_changeSchema(t *testing.T) {
 			fake.changed = nil
 			dry := serve(handler, setupRequest(t, c.method, c.target+separator+"dry_run=true", c.body, nil))
 			assert.Equal(t, http.StatusOK, dry.Code)
-			assert.JSONEq(t, `{"sql":"x","lost":{"n":2},"problems":[]}`, dry.Body.String())
+			assert.JSONEq(t, `{"changes":true,"lost":{"n":2},"problems":[]}`, dry.Body.String())
 			assert.Equal(t, &store.SchemaChange{Version: 3, Change: *c.want}, fake.planned)
 			assert.Nil(t, fake.changed)
 		})
@@ -153,11 +145,9 @@ func Test_server_changeSchema_failure(t *testing.T) {
 		wantBody   string
 	}{
 		{name: "another version in place", err: &store.SchemaConflictError{Current: 5}, wantBody: `{"code":"conflict","params":{"version":5}}`},
-		{name: "read only", err: store.ErrSchemaReadOnly, wantBody: `{"code":"schema_read_only"}`},
-		{name: "by hand", err: &schema.ByHandError{Table: "items", Field: "n"}, wantBody: `{"code":"by_hand","params":{"table":"items","field":"n"}}`},
+		{name: "not supported", err: &schema.UnsupportedError{Table: "items", Field: "n"}, wantBody: `{"code":"unsupported","params":{"table":"items","field":"n"}}`},
 		{name: "named by a hook", err: &store.InUseError{Table: "items"}, wantBody: `{"code":"in_use","params":{"table":"items"}}`},
 		{name: "the table of a component", err: &schema.ComponentTableError{Table: "items"}, wantBody: `{"code":"component_table","params":{"table":"items"}}`},
-		{name: "files changed", err: &store.MigrationsChangedError{File: "0001_a.sql"}, wantBody: `{"code":"migrations_changed","params":{"file":"0001_a.sql"}}`},
 		{name: "a table pointed at", err: &store.ReferencedError{Table: "b", Field: "a"}, wantBody: `{"code":"referenced","params":{"table":"b","field":"a"}}`},
 		{name: "an unknown table", err: store.ErrNoTable, wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
 	}
@@ -193,35 +183,6 @@ func Test_server_openAPI(t *testing.T) {
 	assert.Equal(t, "3.1.0", document.OpenAPI)
 	assert.Equal(t, "7", document.Info.Version)
 	assert.Contains(t, document.Paths, "/api/t/items")
-}
-
-func Test_server_downloadMigration(t *testing.T) {
-	cases := []struct {
-		name       string
-		number     string
-		wantStatus int
-	}{
-		{name: "a migration", number: "1", wantStatus: http.StatusOK},
-		{name: "an unknown one", number: "2", wantStatus: http.StatusNotFound},
-		{name: "not a number", number: "x", wantStatus: http.StatusNotFound},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{Schema: &fakeSchema{}})
-
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/api/schema/migrations/"+c.number, "", nil))
-
-			assert.Equal(t, c.wantStatus, rec.Code)
-			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
-			if c.wantStatus != http.StatusOK {
-				assert.JSONEq(t, `{"code":"not_found"}`, rec.Body.String())
-				return
-			}
-			assert.Equal(t, "CREATE", rec.Body.String())
-			assert.Equal(t, "application/sql; charset=utf-8", rec.Header().Get("Content-Type"))
-			assert.Equal(t, "attachment; filename=0001_create_items.sql", rec.Header().Get("Content-Disposition"))
-		})
-	}
 }
 
 func Test_server_previewVisitor(t *testing.T) {

@@ -37,7 +37,7 @@ func checkFingerprint(ctx context.Context, db querier) error {
 		return err
 	}
 	if actual != recorded {
-		return errors.New("the tables were changed by another tool since the last migration")
+		return errors.New("the tables were changed by another tool since the last change")
 	}
 	return nil
 }

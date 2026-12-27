@@ -1,5 +1,5 @@
 // Package schema describes the tables of an instance, their fields and channels, read from the
-// migrations, and checks the values written to them.
+// database, and checks the values written to them.
 package schema
 
 import "strings"

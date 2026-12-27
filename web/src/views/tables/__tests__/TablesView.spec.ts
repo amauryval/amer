@@ -18,7 +18,7 @@ import {
 
 const NBSP = '\u00a0'
 const plan = (given: object = {}) =>
-    jsonResponse({ sql: 'ALTER TABLE items;', lost: {}, problems: [], ...given })
+    jsonResponse({ changes: true, lost: {}, problems: [], ...given })
 const isPlan = ({ url }: Asked) => url.includes('dry_run=true')
 
 describe('TablesView', () => {
@@ -150,7 +150,9 @@ describe('TablesView', () => {
         })
 
         it('that changes nothing opens no dialog', async () => {
-            await saveRenamed(items(), (asked) => (isPlan(asked) ? plan({ sql: '' }) : undefined))
+            await saveRenamed(items(), (asked) =>
+                isPlan(asked) ? plan({ changes: false }) : undefined
+            )
 
             expect(dialog()).toBeNull()
             expect(screenText()).toContain('Rien à enregistrer.')
@@ -207,10 +209,11 @@ describe('TablesView', () => {
         })
 
         it.each([
-            [{ code: 'by_hand', params: { table: 'items', field: 'title' } }, 'du champ «'],
-            [{ code: 'by_hand', params: { table: 'items' } }, 'de la table «'],
-            [{ code: 'migrations_changed', params: { file: '0002_x.sql' } }, '0002_x.sql'],
-            [{ code: 'schema_read_only' }, 'lecture seule']
+            [
+                { code: 'unsupported', params: { table: 'items', field: 'title' } },
+                'ne peut pas changer ainsi'
+            ],
+            [{ code: 'component_table', params: { table: 'items' } }, 'lui seul la modifie']
         ])('that cannot be made here says why: %j', async (failure, text) => {
             await saveRenamed(items(), (asked) =>
                 isPlan(asked) ? jsonResponse(failure, 409) : undefined
@@ -284,25 +287,11 @@ describe('TablesView', () => {
         expect(router.currentRoute.value.fullPath).toBe('/')
     })
 
-    it.each([
-        ['no_directory', 'n’a pas de répertoire de migrations'],
-        ['not_writable', 'ne peut pas être modifié']
-    ] as const)('says why the schema is read only: %s', async (read_only, text) => {
-        serveSchema(makeSchema({ items: makeTable() }, { read_only }))
-        await open('/tables/items')
-
-        expect(screenText()).toContain(text)
-        expect(screenText()).toContain('title')
-        expect(['Créer une table', 'Enregistrer', 'Supprimer', 'Nom du champ'].some(isShown)).toBe(
-            false
-        )
-    })
-
     it('shows the table of a component without changing it', async () => {
         serveSchema(makeSchema({ mail_logs: makeTable({ component: 'mail' }) }))
         await open('/tables/mail_logs')
 
-        expect(screenText()).toContain('seules les migrations de ce composant')
+        expect(screenText()).toContain('lui seul la modifie')
         expect(['Enregistrer', 'Supprimer', 'Nom du champ'].some(isShown)).toBe(false)
     })
 })

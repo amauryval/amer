@@ -24,14 +24,6 @@ func Test_Store_Status(t *testing.T) {
 	assert.GreaterOrEqual(t, status.CommitP99, status.CommitMedian)
 	assert.Positive(t, status.DatabaseBytes)
 	assert.Equal(t, 3, status.SchemaVersion)
-
-	require.Len(t, status.Migrations, 3)
-	for i, m := range status.Migrations {
-		assert.Equal(t, 3-i, m.Number)
-		assert.Empty(t, m.Component)
-		assert.Equal(t, "step", m.Title)
-		assert.WithinDuration(t, time.Now(), m.AppliedAt, time.Minute)
-	}
 }
 
 func Test_percentile(t *testing.T) {

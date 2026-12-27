@@ -42,18 +42,4 @@ func Test_Store_Describe(t *testing.T) {
 
 	assert.Equal(t, want, setupDescribed(t, reopened))
 	assert.Equal(t, 1, want.Tables["items"].Records)
-	assert.Empty(t, want.ReadOnly)
-}
-
-func Test_Store_Describe_Replay(t *testing.T) {
-	opts, s := setupDescribeStore(t)
-	want := setupDescribed(t, s)
-
-	replayed := setupDescribed(t, setupStore(t, setupReplayOptions(t, opts)))
-
-	assert.Equal(t, want.Version, replayed.Version)
-	assert.Len(t, replayed.Tables, len(want.Tables))
-	for name, table := range want.Tables {
-		assert.Equal(t, table.Definition, replayed.Tables[name].Definition, "table %s", name)
-	}
 }

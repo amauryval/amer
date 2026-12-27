@@ -21,7 +21,7 @@ export const makeTable = (table: Partial<TableDescription> = {}): TableDescripti
 export const makeSchema = (
     tables: Record<string, TableDescription> = {},
     schema: Partial<Schema> = {}
-): Schema => ({ version: 3, read_only: '', tables, functions: {}, ...schema })
+): Schema => ({ version: 3, tables, functions: {}, ...schema })
 
 export interface Asked {
     method: string

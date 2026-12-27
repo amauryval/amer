@@ -36,8 +36,7 @@ func Test_Generate_Drop(t *testing.T) {
 			require.NoError(t, err)
 			assert.Empty(t, problems)
 			require.NotNil(t, m)
-			assert.Equal(t, "drop_"+c.table, m.Title)
-			assert.Equal(t, c.wantText, m.Text)
+			assert.Equal(t, c.wantText, textOf(t, m))
 			assert.Equal(t, []string{c.table}, keysOf(m.Lost))
 		})
 	}

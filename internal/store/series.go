@@ -42,57 +42,23 @@ func (m migration) String() string {
 	return migrationLabel(m.component, m.number, m.title)
 }
 
-func fileName(number int, title string) string {
-	return fmt.Sprintf("%04d_%s.sql", number, title)
-}
-
-// MigrationsChangedError is a directory that is no longer in step with the migrations applied.
-type MigrationsChangedError struct {
-	File  string
-	cause error
-}
-
-func (e *MigrationsChangedError) Error() string {
-	return e.cause.Error()
-}
-
-// Unwrap gives what is wrong with the file.
-func (e *MigrationsChangedError) Unwrap() error {
-	return e.cause
-}
-
-func changedFile(file string, cause error) error {
-	return &MigrationsChangedError{File: file, cause: cause}
-}
-
 func migrationLabel(component string, number int, title string) string {
-	owner := "project"
-	if component != "" {
-		owner = "component " + component
-	}
-	return fmt.Sprintf("%s, migration %04d_%s.sql", owner, number, title)
+	return fmt.Sprintf("component %s, migration %04d_%s.sql", component, number, title)
 }
 
-// orderSeries checks the component names and puts the project's series last.
-func orderSeries(series []Series) ([]Series, error) {
+// checkSeries refuses a series without a valid component name, or plugged twice.
+func checkSeries(series []Series) error {
 	seen := map[string]bool{}
-	ordered := make([]Series, 0, len(series))
-	var project []Series
 	for _, s := range series {
+		if !componentName.MatchString(s.Component) {
+			return fmt.Errorf("component %q: invalid name", s.Component)
+		}
 		if seen[s.Component] {
-			return nil, fmt.Errorf("component %q: plugged twice", s.Component)
+			return fmt.Errorf("component %q: plugged twice", s.Component)
 		}
 		seen[s.Component] = true
-		switch {
-		case s.Component == "":
-			project = append(project, s)
-		case componentName.MatchString(s.Component):
-			ordered = append(ordered, s)
-		default:
-			return nil, fmt.Errorf("component %q: invalid name", s.Component)
-		}
 	}
-	return append(ordered, project...), nil
+	return nil
 }
 
 // readSeries returns the migrations of one series, by number.
@@ -111,15 +77,14 @@ func readSeries(s Series) ([]migration, error) {
 		}
 		m, err := readMigration(s, entry.Name())
 		if err != nil {
-			return nil, changedFile(entry.Name(), fmt.Errorf("component %q, file %s: %w", s.Component, entry.Name(), err))
+			return nil, fmt.Errorf("component %q, file %s: %w", s.Component, entry.Name(), err)
 		}
 		all = append(all, m)
 	}
 	slices.SortFunc(all, func(a, b migration) int { return a.number - b.number })
 	for i := 1; i < len(all); i++ {
 		if all[i].number == all[i-1].number {
-			return nil, changedFile(fileName(all[i].number, all[i].title),
-				fmt.Errorf("%s: same number as %04d_%s.sql", all[i], all[i-1].number, all[i-1].title))
+			return nil, fmt.Errorf("%s: same number as %04d_%s.sql", all[i], all[i-1].number, all[i-1].title)
 		}
 	}
 	return all, nil

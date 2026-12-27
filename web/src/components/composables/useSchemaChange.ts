@@ -84,11 +84,11 @@ export function useSchemaChange(context: Context) {
         attempt(async (stillOpen) => {
             const proposal = build()
             if (!proposal) return
-            const { sql, lost, problems } = await proposal.plan()
+            const { changes, lost, problems } = await proposal.plan()
             if (!stillOpen()) return
             const proposed = { ...proposal, lost }
             if (problems.length > 0) refuse(problems)
-            else if (sql === '') pushToast(t('schema.unchanged'))
+            else if (!changes) pushToast(t('schema.unchanged'))
             else if (takesAway(proposed)) review.value = proposed
             else await make(proposal, stillOpen)
         })

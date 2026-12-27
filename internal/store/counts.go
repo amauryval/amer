@@ -10,15 +10,15 @@ import (
 )
 
 // count asks the database what a change loses and which records forbid it.
-func count(ctx context.Context, db querier, m *schema.Migration, planned *SchemaPlan) error {
-	for key, query := range m.Lost {
+func count(ctx context.Context, db querier, effect *schema.Effect, planned *SchemaPlan) error {
+	for key, query := range effect.Lost {
 		n, err := countOne(ctx, db, query)
 		if err != nil {
 			return err
 		}
 		planned.Lost[key] = n
 	}
-	for _, check := range m.Checks {
+	for _, check := range effect.Checks {
 		if check.Probe != nil {
 			if err := probe(ctx, db, check, planned); err != nil {
 				return err

@@ -27,11 +27,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-    <EmptyState
-        v-if="names.length === 0"
-        :title="t('tables.emptyTitle')"
-        :message="schema.read_only ? t(`schema.${schema.read_only}`) : emptyMessage"
-    />
+    <EmptyState v-if="names.length === 0" :title="t('tables.emptyTitle')" :message="emptyMessage" />
     <p v-else-if="rows.length === 0" class="text-sm">{{ t('tables.noMatch') }}</p>
     <ListRow
         v-for="row in rows"

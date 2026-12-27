@@ -59,13 +59,12 @@ export interface TableDescription extends TableDefinition {
 
 export interface Schema {
     version: number
-    read_only: '' | 'no_directory' | 'not_writable'
     tables: Record<string, TableDescription>
     functions: Record<string, { public: boolean; missing?: boolean }>
 }
 
 export interface SchemaPlan {
-    sql: string
+    changes: boolean
     lost: Record<string, number>
     problems: Problem[]
 }

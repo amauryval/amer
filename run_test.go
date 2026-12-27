@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer"
+	"github.com/amauryval/amer/internal/schema"
 )
 
 func Test_App_Run(t *testing.T) {
@@ -54,7 +54,7 @@ func Test_App_Run_Settings(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			options := setupOptions(t)
+			options := setupNewOptions(t)
 			options.Auth = c.auth
 			options.Host = c.host
 			app, _ := setupApp(t, options)
@@ -152,8 +152,7 @@ func Test_App_Run_PortTaken(t *testing.T) {
 
 	require.ErrorContains(t, app.Run(t.Context()), "listen")
 
-	reopened, _ := setupApp(t, options)
-	require.NoError(t, reopened.Migrate(t.Context()))
+	setupChanges(t, options) // the database is let go
 }
 
 func Test_App_Run_Locked(t *testing.T) {
@@ -162,63 +161,37 @@ func Test_App_Run_Locked(t *testing.T) {
 	_, stop := startApp(t, app, logs)
 
 	other, _ := setupApp(t, options)
-	assert.ErrorIs(t, other.Migrate(t.Context()), amer.ErrLocked)
-	require.NoError(t, stop())
-}
-
-func Test_App_Migrate(t *testing.T) {
-	options := setupOptions(t)
-	app, _ := setupApp(t, options)
-	require.NoError(t, app.Migrate(t.Context()))
-	require.NoError(t, app.Migrate(t.Context()))
-
-	running, logs := setupApp(t, options)
-	base, stop := startApp(t, running, logs)
-	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/status", "", "")
-	require.Equal(t, http.StatusOK, status)
-	assert.Contains(t, body, `"title":"items"`)
+	assert.ErrorIs(t, other.Run(t.Context()), amer.ErrLocked)
 	require.NoError(t, stop())
 }
 
 func Test_App_Run_MissingFunctions(t *testing.T) {
-	const (
-		publicContact          = `/* amer {"functions":{"contact":{"public":true}}} */`
-		publicContactAndSearch = `/* amer {"functions":{"contact":{"public":true},"search":{"public":true}}} */`
-		privateContact         = `/* amer {"functions":{"contact":{"public":false}}} */`
-	)
 	cases := []struct {
 		name      string
-		block     string
+		public    []string
 		register  bool
-		migrate   bool
 		wantCount int
 	}{
-		{name: "a public function the binary lacks is warned", block: publicContact, wantCount: 1},
-		{name: "each public function the binary lacks is warned", block: publicContactAndSearch, wantCount: 2},
-		{name: "a function the binary has is not warned", block: publicContact, register: true},
-		{name: "a private function is not warned", block: privateContact},
-		{name: "Migrate warns of nothing", block: publicContact, migrate: true},
+		{name: "a public function the binary lacks is warned", public: []string{"contact"}, wantCount: 1},
+		{name: "each public function the binary lacks is warned", public: []string{"contact", "search"}, wantCount: 2},
+		{name: "a function the binary has is not warned", public: []string{"contact"}, register: true},
+		{name: "a private function is not warned"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			options := setupOptions(t)
-			options.Host = "127.0.0.1"
-			migrations := setupMigrations("items")
-			migrations["0002_open.sql"] = &fstest.MapFile{Data: []byte(c.block)}
-			options.Migrations = migrations
+			for _, name := range c.public {
+				setupChanges(t, options, schema.Change{Function: name, Public: true})
+			}
 			app, logs := setupApp(t, options)
 			if c.register {
 				app.Function("contact", func(http.ResponseWriter, *http.Request) error { return nil })
 			}
 
-			if c.migrate {
-				require.NoError(t, app.Migrate(t.Context()))
-			} else {
-				_, stop := startApp(t, app, logs)
-				require.NoError(t, stop())
-			}
+			_, stop := startApp(t, app, logs)
+			require.NoError(t, stop())
 
-			assert.Equal(t, c.wantCount, strings.Count(logs.String(), "A migration opens a function this binary does not have"))
+			assert.Equal(t, c.wantCount, strings.Count(logs.String(), "The schema opens a function this binary does not have"))
 			if c.wantCount > 0 {
 				assert.Contains(t, logs.String(), "function=contact")
 			}

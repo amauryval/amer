@@ -31,8 +31,7 @@ const textParams = (params: Record<string, unknown>): Record<string, string> =>
 
 // The message of a code the server sends, or a general one when the catalog does not hold it.
 export const errorText = (code: string, params: Record<string, unknown> = {}): string => {
-    const named = code === 'by_hand' && params.field ? 'by_hand_field' : code
-    const key = `error.${named}`
+    const key = `error.${code}`
     return i18n.global.te(key) ? i18n.global.t(key, textParams(params)) : t('error.unknown')
 }
 

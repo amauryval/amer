@@ -15,14 +15,10 @@ export const error = {
     too_large: 'La demande est trop volumineuse.',
     conflict: 'La version en place a changé entre-temps.',
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
-    schema_read_only: 'Le schéma est en lecture seule ici.',
-    by_hand: 'Ce changement de la table « {table} » demande une migration écrite à la main.',
-    by_hand_field: 'Ce changement du champ « {field} » demande une migration écrite à la main.',
+    unsupported:
+        'Le champ « {field} » ne peut pas changer ainsi : créez-en un nouveau, puis supprimez celui-ci.',
     in_use: 'Le programme utilise la table « {table} » : elle ne peut pas être supprimée.',
-    component_table:
-        'La table « {table} » appartient à un composant : seules ses migrations la modifient.',
-    migrations_changed:
-        'Le répertoire des migrations ne correspond plus à la base : voir le fichier « {file} ».'
+    component_table: 'La table « {table} » appartient à un composant : lui seul la modifie.'
 }
 
 export const problem = {

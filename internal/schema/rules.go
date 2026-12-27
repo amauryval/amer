@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// Rules is what the blocks of the migrations say, merged in their order.
+// Rules is what blocks say, merged in their order.
 type Rules struct {
 	tables    map[string]tableBlock
 	functions map[string]*functionBlock
@@ -16,7 +16,7 @@ func NewRules() *Rules {
 	return &Rules{tables: map[string]tableBlock{}, functions: map[string]*functionBlock{}}
 }
 
-// Drop forgets all that was said of the tables a migration dropped.
+// Drop forgets all that was said of the tables a change or a file dropped.
 func (r *Rules) Drop(tables ...string) {
 	for _, name := range tables {
 		delete(r.tables, name)
@@ -44,6 +44,14 @@ func (r *Rules) Apply(block *Block) {
 	for name, said := range block.functions {
 		r.functions[name] = said
 	}
+}
+
+// Merged returns these rules with those of over applied on them; neither is changed.
+func (r *Rules) Merged(over *Rules) *Rules {
+	merged := NewRules()
+	merged.Apply(&Block{tables: r.tables, functions: r.functions})
+	merged.Apply(&Block{tables: over.tables, functions: over.functions})
+	return merged
 }
 
 func (t tableBlock) says() bool {

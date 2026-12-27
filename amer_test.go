@@ -56,12 +56,21 @@ func setupMigrations(name string) fstest.MapFS {
 	return fstest.MapFS{"0001_" + name + ".sql": {Data: fmt.Appendf(nil, createTable, name)}}
 }
 
+// setupOptions is an instance holding the table items.
 func setupOptions(t *testing.T) amer.Options {
+	t.Helper()
+	options := setupNewOptions(t)
+	setupChanges(t, options, setupPut(t, "items", "{"+itemsFields+"}"))
+	return options
+}
+
+// setupNewOptions is an instance never started.
+func setupNewOptions(t *testing.T) amer.Options {
 	t.Helper()
 	provider := authtest.New(t, "admin")
 	return amer.Options{
-		WorkDir:    filepath.Join(t.TempDir(), "data"),
-		Migrations: setupMigrations("items"),
+		WorkDir: filepath.Join(t.TempDir(), "data"),
+		Logger:  slog.New(slog.DiscardHandler),
 		Auth: amer.Auth{
 			Provider:     "pocketid",
 			Issuer:       provider.URL(),
@@ -246,24 +255,18 @@ func Test_App_Registration(t *testing.T) {
 			app.Function("nilfn", nil)
 		}, wantErrs: []string{`function "": invalid name`, `function "nilfn": nil`}},
 	}
-	operations := map[string]func(*amer.App, context.Context) error{
-		"Run":     (*amer.App).Run,
-		"Migrate": (*amer.App).Migrate,
-	}
 	for _, c := range cases {
-		for operation, do := range operations {
-			t.Run(c.name+" with "+operation, func(t *testing.T) {
-				options := setupOptions(t)
-				app, _ := setupApp(t, options)
-				c.register(app)
+		t.Run(c.name, func(t *testing.T) {
+			options := setupNewOptions(t)
+			app, _ := setupApp(t, options)
+			c.register(app)
 
-				err := do(app, t.Context())
-				for _, want := range c.wantErrs {
-					assert.ErrorContains(t, err, want)
-				}
-				assert.NoDirExists(t, options.WorkDir)
-			})
-		}
+			err := app.Run(t.Context())
+			for _, want := range c.wantErrs {
+				assert.ErrorContains(t, err, want)
+			}
+			assert.NoDirExists(t, options.WorkDir)
+		})
 	}
 }
 
@@ -344,9 +347,9 @@ func Test_App_Plug(t *testing.T) {
 				return
 			}
 			base, stop := startApp(t, app, logs)
-			status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/status", "", "")
+			status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/schema", "", "")
 			require.Equal(t, http.StatusOK, status)
-			assert.Less(t, strings.Index(body, `"component":""`), strings.Index(body, `"component":"notes"`), "the project's migration is listed first, the component's is applied before it")
+			assert.Contains(t, body, `"component":"notes"`)
 
 			require.NoError(t, app.Write(t.Context(), func(tx *amer.Tx) error {
 				_, err := tx.Create("items", amer.Record{"title": "a"})

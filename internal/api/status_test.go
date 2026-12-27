@@ -12,7 +12,7 @@ import (
 	"github.com/amauryval/amer/internal/version"
 )
 
-func setupStatus(migrations []store.Migration) store.Status {
+func setupStatus() store.Status {
 	return store.Status{
 		SQLiteVersion: "3.50.0",
 		DatabaseBytes: 4096,
@@ -24,16 +24,15 @@ func setupStatus(migrations []store.Migration) store.Status {
 		CommitP99:     9 * time.Millisecond,
 		SchemaVersion: 1,
 		Epoch:         "e1",
-		Migrations:    migrations,
 	}
 }
 
-func setupStatusDocument(migrations string) string {
+func setupStatusDocument() string {
 	return fmt.Sprintf(`{
 		"version": {"version": %q, "commit": %q, "build_date": %q, "sqlite": "3.50.0"},
 		"storage": {"database_bytes": 4096, "wal_bytes": 512, "writes": 7, "groups": 3, "mean_group_size": 2.5, "commit_median_ms": 1.5, "commit_p99_ms": 9},
-		"schema": {"version": 1, "epoch": "e1", "migrations": %s}
-	}`, version.Version, version.Commit, version.BuildDate, migrations)
+		"schema": {"version": 1, "epoch": "e1"}
+	}`, version.Version, version.Commit, version.BuildDate)
 }
 
 func Test_server_version(t *testing.T) {
@@ -47,31 +46,11 @@ func Test_server_version(t *testing.T) {
 }
 
 func Test_server_status(t *testing.T) {
-	appliedAt := time.Date(2026, 1, 2, 5, 4, 5, 6_000_000, time.FixedZone("UTC+2", 2*3600))
-	cases := []struct {
-		name           string
-		migrations     []store.Migration
-		wantMigrations string
-	}{
-		{
-			name:           "one applied migration, in UTC",
-			migrations:     []store.Migration{{Number: 1, Title: "items", AppliedAt: appliedAt}},
-			wantMigrations: `[{"component": "", "number": 1, "title": "items", "applied_at": "2026-01-02T03:04:05.006Z"}]`,
-		},
-		{
-			name:           "no migration is an empty list",
-			wantMigrations: `[]`,
-		},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{State: fakeState{status: setupStatus(c.migrations)}})
+	handler, _ := setupAPI(t, Config{State: fakeState{status: setupStatus()}})
 
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/api/status", "", nil))
+	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/status", "", nil))
 
-			assert.Equal(t, http.StatusOK, rec.Code)
-			assert.JSONEq(t, setupStatusDocument(c.wantMigrations), rec.Body.String())
-			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
-		})
-	}
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.JSONEq(t, setupStatusDocument(), rec.Body.String())
+	assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 }

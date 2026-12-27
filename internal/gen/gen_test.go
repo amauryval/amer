@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
-	"io"
 	"log/slog"
 	"net/url"
 	"os"
@@ -27,10 +26,26 @@ var update = flag.Bool("update", false, "write the client the front's tests read
 
 func setupSample(t *testing.T) *schema.Schema {
 	t.Helper()
-	s, err := store.Open(t.Context(), store.Options{Dir: t.TempDir(), Series: []store.Series{{Files: os.DirFS("testdata")}},
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	s, err := store.Open(t.Context(), store.Options{Dir: t.TempDir(), Logger: slog.New(slog.DiscardHandler)})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close() })
+	content, err := os.ReadFile("testdata/schema.json")
+	require.NoError(t, err)
+	var tables []struct {
+		Table      string
+		Definition json.RawMessage
+	}
+	require.NoError(t, json.Unmarshal(content, &tables))
+	changes := []schema.Change{{Function: "contact", Public: true}}
+	for _, table := range tables {
+		definition, err := schema.DecodeDefinition(table.Definition)
+		require.NoError(t, err)
+		changes = append(changes, schema.Change{Table: table.Table, Put: definition})
+	}
+	for version, change := range changes {
+		_, err := s.Change(t.Context(), store.SchemaChange{Change: change, Version: version})
+		require.NoError(t, err)
+	}
 	current, _ := s.Current()
 	return current
 }

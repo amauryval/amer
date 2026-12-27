@@ -14,7 +14,7 @@ import (
 
 const latencyWindow = 1000
 
-// Status is the state of the storage; Migrations holds the latest first.
+// Status is the state of the storage.
 type Status struct {
 	SQLiteVersion string
 	DatabaseBytes int64
@@ -26,7 +26,6 @@ type Status struct {
 	CommitP99     time.Duration
 	Epoch         string
 	SchemaVersion int
-	Migrations    []Migration
 }
 
 type stats struct {
@@ -93,17 +92,8 @@ func (s *Store) fillSchema(ctx context.Context, status *Status) error {
 	if status.Epoch, err = readMeta(ctx, s.readers, metaEpoch); err != nil {
 		return err
 	}
-	if status.SchemaVersion, err = readSchemaVersion(ctx, s.readers); err != nil {
-		return err
-	}
-	done, err := readApplied(ctx, s.readers)
-	if err != nil {
-		return err
-	}
-	for _, a := range done {
-		status.Migrations = append(status.Migrations, a.Migration)
-	}
-	return nil
+	status.SchemaVersion, err = readSchemaVersion(ctx, s.readers)
+	return err
 }
 
 func fileSize(path string) (int64, error) {

@@ -1,6 +1,4 @@
 /data/
-# The tables made in the admin of a dev instance
-/migrations/
 .env
 .env.local
 /bin/

@@ -3,25 +3,24 @@ package main
 import (
 	"io"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/store"
 )
 
 func Test_run_gen(t *testing.T) {
 	cases := []struct {
 		name    string
-		script  string
 		args    []string
 		absent  bool
 		wantErr bool
 	}{
-		{name: "the client is written", script: "/* amer {} */"},
-		{name: "a migration that fails leaves the former client", script: "nonsense", wantErr: true},
-		{name: "no migrations directory leaves the former client", absent: true, wantErr: true},
-		{name: "workdir is not a gen flag", script: "/* amer {} */", args: []string{"-workdir", "x"}, wantErr: true},
+		{name: "the client is written"},
+		{name: "no database leaves the former client", absent: true, wantErr: true},
+		{name: "a flag of serve is refused", args: []string{"-port", "3000"}, wantErr: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -29,12 +28,13 @@ func Test_run_gen(t *testing.T) {
 			setupEnv(t, nil)
 			t.Chdir(t.TempDir())
 			if !c.absent {
-				require.NoError(t, os.Mkdir("migrations", 0o755))
-				require.NoError(t, os.WriteFile(filepath.Join("migrations", "0001_a.sql"), []byte(c.script), 0o644))
+				s, err := store.Open(t.Context(), store.Options{Dir: "data"})
+				require.NoError(t, err)
+				require.NoError(t, s.Close())
 			}
 			require.NoError(t, os.WriteFile("client.ts", []byte("former"), 0o644))
 
-			err := run(append([]string{"gen", "-out", "client.ts"}, c.args...), io.Discard)
+			err := run(append([]string{"gen", "-workdir", "data", "-out", "client.ts"}, c.args...), io.Discard)
 
 			content, readErr := os.ReadFile("client.ts")
 			require.NoError(t, readErr)

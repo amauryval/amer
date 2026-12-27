@@ -17,8 +17,7 @@ defineProps<{
 const emit = defineEmits<{ close: []; retry: [] }>()
 
 defineSlots<{
-    notices?: (props: { data: T }) => unknown
-    create?: (props: { data: T }) => unknown
+    create?: () => unknown
     list?: (props: { data: T }) => unknown
     detail?: (props: { data: T }) => unknown
 }>()
@@ -29,7 +28,6 @@ const query = defineModel<string>('query', { required: true })
 <template>
     <div class="flex h-full min-h-0 flex-col gap-3 px-3 py-4 sm:px-6">
         <template v-if="data">
-            <slot name="notices" :data="data" />
             <AlertMessage v-if="errorCode" type="warning" :message="errorText(errorCode)">
                 <IconButton :icon="RotateCw" :label="t('common.retry')" @click="emit('retry')" />
             </AlertMessage>
@@ -41,7 +39,7 @@ const query = defineModel<string>('query', { required: true })
                 :empty-detail-message="emptyDetailMessage"
                 @close="emit('close')"
             >
-                <template #create><slot name="create" :data="data" /></template>
+                <template #create><slot name="create" /></template>
                 <template #list><slot name="list" :data="data" /></template>
                 <template #detail><slot name="detail" :data="data" /></template>
             </ListDetailLayout>

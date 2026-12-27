@@ -21,7 +21,7 @@ const (
 	sqliteRequired = "3.51.3"
 )
 
-// writerSettings are those a migration may change; the driver applies them at the opening.
+// writerSettings are those a component file may change; the driver applies them at the opening.
 var writerSettings = []string{
 	"synchronous(FULL)", "foreign_keys(1)", "recursive_triggers(1)", "ignore_check_constraints(0)",
 }

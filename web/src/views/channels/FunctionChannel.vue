@@ -22,8 +22,6 @@ const emit = defineEmits<{ undo: []; readAgain: [] }>()
 const { draft, dirty, placed, failure } = props.state
 const { busy, save } = props.change
 
-const editable = computed(() => !props.schema.read_only)
-
 const call = computed(() => {
     const saved = draft.value ? props.schema.functions[draft.value.name] : undefined
     if (!draft.value || !saved?.public || saved.missing) return null
@@ -31,16 +29,14 @@ const call = computed(() => {
 })
 
 // A function the program lacks is only closed.
-const locked = computed(
-    () => busy.value || !editable.value || (!!draft.value?.missing && !draft.value.public)
-)
+const locked = computed(() => busy.value || (!!draft.value?.missing && !draft.value.public))
 </script>
 
 <template>
     <div v-if="draft" class="flex flex-col gap-4">
         <DetailHeader
             :title="draft.name"
-            :editable="editable"
+            editable
             :removable="false"
             :dirty="dirty"
             :saving="busy"

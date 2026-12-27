@@ -35,15 +35,13 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 
 ```sh
 ./bin/amer serve                                        # data in bin/data/, http://127.0.0.1:3000/_/
-./bin/amer serve -workdir /srv/app -migrations ./migrations
-./bin/amer migrate -workdir /srv/app -migrations ./migrations
-./bin/amer gen -migrations ./migrations -out client.ts   # the TypeScript client of the tables
+./bin/amer serve -workdir /srv/app
+./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
 ```
 
 | Flag          | Environment      | Default                                 |
 | ------------- | ---------------- | --------------------------------------- |
 | `-workdir`    | `WORK_DIR`       | `data/` beside the executable           |
-| `-migrations` | `MIGRATIONS_DIR` | `migrations/` in the current directory, where the changes of the tables are written |
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
 
@@ -72,21 +70,10 @@ Declare at the provider, `<origin>` being that of `AUTH_REDIRECT_URL`: the callb
 takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
 loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
 
-## A migration
+## The tables
 
-A numbered SQL file, `0001_items.sql`, applied once at the start. A table declares five columns that Amer
-fills in:
-
-```sql
-CREATE TABLE items (
-  _rowid     INTEGER PRIMARY KEY,
-  id         TEXT NOT NULL UNIQUE,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  _version   INTEGER NOT NULL,
-  title      TEXT NOT NULL
-);
-```
+They are created and changed in the admin, in development as in production, and live in the database alone (ADR-0023):
+there is no file to write, deploy or keep in step. Each instance has its own.
 
 ## As a Go package
 
@@ -94,7 +81,7 @@ A project imports `github.com/amauryval/amer` to add functions, hooks around the
 bringing their own tables:
 
 ```go
-app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000,
+app := amer.New(amer.Options{WorkDir: "data", Port: 3000,
 	Auth: amer.Auth{Demo: true}, // development, built with -tags authdemo
 })
 
@@ -108,6 +95,20 @@ app.Function("add-item", func(w http.ResponseWriter, r *http.Request) error {
 err := app.Run(ctx)
 ```
 
+A component carries its tables as numbered SQL files embedded in the program, `0001_items.sql`, applied at the start. Its
+tables take its name for prefix, and declare the columns Amer fills in:
+
+```sql
+CREATE TABLE shop_items (
+  _rowid     INTEGER PRIMARY KEY,
+  id         TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  _version   INTEGER NOT NULL,
+  title      TEXT NOT NULL
+);
+```
+
 The function answers `POST /api/rpc/add-item`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
 
@@ -119,8 +120,7 @@ docker run -d -p 3000:3000 -v amer-data:/data --env-file amer.env amer
 ```
 
 `amer.env` holds the settings of the [sign-in](#sign-in), without which the container does not start. The
-container runs as uid 10001 and keeps its data in `/data`; mount the migrations and name them with
-`MIGRATIONS_DIR`. TLS and the proxy in front belong to each deployment, not to this repository.
+container runs as uid 10001 and keeps its data in `/data`. TLS and the proxy in front belong to each deployment, not to this repository.
 
 ## Continuous integration
 

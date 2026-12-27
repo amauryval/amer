@@ -25,9 +25,7 @@ const (
 )
 
 func setupKillOptions(base string) Options {
-	opts := setupOptions(filepath.Join(base, "data"))
-	opts.MigrationsDir = filepath.Join(base, "migrations")
-	return opts
+	return setupOptions(filepath.Join(base, "data"))
 }
 
 func setupKillChange(tb testing.TB, s *Store, op int) SchemaChange {

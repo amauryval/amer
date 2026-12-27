@@ -1,7 +1,6 @@
 package store
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,7 +85,7 @@ func Test_Store_ForeignKeyActions(t *testing.T) {
 				setupTable("items", "title TEXT"),
 				setupTable("groups", "item_id TEXT REFERENCES items(id) ON DELETE "+c.action),
 			)
-			_, err := Open(context.Background(), setupOptions(t.TempDir(), series))
+			_, err := openScripts(setupOptions(t.TempDir(), series))
 			assert.ErrorContains(t, err, `table "groups": a foreign key with ON DELETE CASCADE, SET NULL or SET DEFAULT is refused`)
 		})
 	}

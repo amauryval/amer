@@ -38,7 +38,7 @@ func Test_ReadBlock(t *testing.T) {
 }
 
 func Test_Store_BlockRefused(t *testing.T) {
-	series := setupSeries(setupTable("items", "title TEXT"), `/* amer {"nope":1} */`)
+	series := setupComponent("a", setupTable("a_items", "title TEXT"), `/* amer {"nope":1} */`)
 	_, err := Open(context.Background(), setupOptions(t.TempDir(), series))
 	assert.ErrorContains(t, err, "0002_step.sql")
 	assert.ErrorContains(t, err, `unknown key "nope"`)

@@ -39,19 +39,10 @@ type StorageInfo struct {
 	CommitP99MS    float64 `json:"commit_p99_ms"`
 }
 
-// SchemaInfo is the version of the schema and its migrations, the latest first.
+// SchemaInfo is the version of the schema and the epoch of the database.
 type SchemaInfo struct {
-	Version    int             `json:"version"`
-	Epoch      string          `json:"epoch"`
-	Migrations []MigrationInfo `json:"migrations"`
-}
-
-// MigrationInfo is one applied migration; the component "" is the project.
-type MigrationInfo struct {
-	Component string `json:"component"`
-	Number    int    `json:"number"`
-	Title     string `json:"title"`
-	AppliedAt string `json:"applied_at"`
+	Version int    `json:"version"`
+	Epoch   string `json:"epoch"`
 }
 
 func currentVersion() VersionInfo {
@@ -72,9 +63,9 @@ func (s *server) version(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, r, http.StatusOK, currentVersion())
 }
 
-// status serves the state of the storage and of the migrations.
+// status serves the state of the storage and of the schema.
 //
-//	@Summary	The state of the storage and the migrations
+//	@Summary	The state of the storage and the schema
 //	@Tags		amer
 //	@Produce	json
 //	@Success	200	{object}	StatusInfo
@@ -106,25 +97,8 @@ func statusInfo(status store.Status) StatusInfo {
 			CommitMedianMS: milliseconds(status.CommitMedian),
 			CommitP99MS:    milliseconds(status.CommitP99),
 		},
-		Schema: SchemaInfo{
-			Version:    status.SchemaVersion,
-			Epoch:      status.Epoch,
-			Migrations: migrationInfos(status.Migrations),
-		},
+		Schema: SchemaInfo{Version: status.SchemaVersion, Epoch: status.Epoch},
 	}
-}
-
-func migrationInfos(migrations []store.Migration) []MigrationInfo {
-	infos := make([]MigrationInfo, 0, len(migrations))
-	for _, m := range migrations {
-		infos = append(infos, MigrationInfo{
-			Component: m.Component,
-			Number:    m.Number,
-			Title:     m.Title,
-			AppliedAt: m.AppliedAt.UTC().Format(store.InstantLayout),
-		})
-	}
-	return infos
 }
 
 func milliseconds(d time.Duration) float64 {
