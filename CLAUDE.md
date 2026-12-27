@@ -39,9 +39,9 @@ still the former skeleton on `go-pkg`, which step 1 replaces (`spec/findings.md`
 - **MyPortfolio is read only.** Neither it nor any other repository of the owner is changed from here.
 - **The admin is Vue 3, TypeScript, Tailwind and DaisyUI** (ADR-0013), in `web/`. An existing component of
   `../MyAppLibs/web-platform` is reused before a new one is written: taken in and adapted, never
-  imported, only when a screen uses it. Step 1 brings the front's skill, agent, tasks and CI steps,
-  drawn from MyPortfolio's.
+  imported, only when a screen uses it.
 - The skills by layer: `essentials` for every implementation; `go-implementation`/`go-testing`,
+  `vue3-implementation` for `web/`,
   `specs`, `app-docs` (with every change of a route, package, module or table), `build-version`,
   `audit`, `dependencies`.
 - The dev servers are `go run` and `mise run dev*`; the release build is `mise run build-app`.
@@ -69,8 +69,8 @@ its build and its exit criterion cover both. In order:
 ### A change
 
 Every change, in this order: the session (`opus`) sorts it (`essentials`) and writes or validates its
-spec (`specs`); `go-developer` (`sonnet`) writes the production
-code; the session reviews it; `test-writer` (`haiku`) writes every test; the session runs
+spec (`specs`); `go-developer` or `vue3-developer`
+(`sonnet`) writes the production code; the session reviews it; `test-writer` (`haiku`) writes every test; the session runs
 `mise run lint` and `mise run test-all` once. **Done** means both pass, their output shown.
 
 - **Before a feature.** The session tells the user in five lines what they will see, where, what it
@@ -119,5 +119,5 @@ wins.
   agents. They may run on the session's model (`opus`), even on what the session wrote; only the
   models of the developer and `test-writer` agents are excluded. The Design lens reads
   `.claude/skills/essentials/SKILL.md` and the skill of each layer it judges (`go-implementation`,
-  `go-testing`); a generic opinion that conflicts with them is not a finding.
+  `go-testing`, `vue3-implementation`); a generic opinion that conflicts with them is not a finding.
   Findings left open after a council are recorded through the `audit` skill.
