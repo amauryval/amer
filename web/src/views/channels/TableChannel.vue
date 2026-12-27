@@ -14,6 +14,7 @@ import { publicChoices, sortableField } from './channelDraft'
 import { tableCall } from './examples'
 import PublicFields from './PublicFields.vue'
 import PublicFilter from './PublicFilter.vue'
+import RoleRights from './RoleRights.vue'
 import type { useTableChannelChange } from './useChannelChanges'
 import type { TableChannelState } from './useChannelDrafts'
 import VisitorPreview from './VisitorPreview.vue'
@@ -37,9 +38,12 @@ const call = computed(() => {
 // What the rules typed open, in words.
 const sentences = computed(() => {
     if (!draft.value) return []
-    const { api, publicRead, where, fields } = draft.value
+    const { api, publicRead, where, fields, roles } = draft.value
     if (!api) return [t('channels.apiOff')]
-    if (!publicRead) return [t('channels.adminOnly')]
+    if (!publicRead) {
+        const served = Object.keys(roles).length > 0 ? 'channels.rolesOnly' : 'channels.adminOnly'
+        return [t(served)]
+    }
     return [
         ...(where.length === 0 ? [t('channels.everyRecord')] : []),
         ...(fields.length === 0 ? [t('channels.onlyId')] : [])
@@ -89,11 +93,24 @@ const sentences = computed(() => {
             </template>
         </fieldset>
         <VisitorPreview v-if="draft.publicRead" :state="state" />
+        <fieldset class="contents" :disabled="busy">
+            <RoleRights
+                :key="draft.name"
+                v-model="draft.roles"
+                :schema="schema"
+                :problems="placed.roles"
+                :served="draft.api"
+            />
+            <FormSwitch v-model="draft.realtime" :label="t('channels.realtime')" />
+            <p class="text-sm text-base-content/65">{{ t('channels.realtimeHint') }}</p>
+            <p v-if="!draft.api" class="text-sm" role="status">{{ t('channels.noEffect') }}</p>
+        </fieldset>
         <ReviewDialog
             :is-open="review !== null"
             :drop="false"
             :lost="review?.lost ?? {}"
             :hidden="review?.hidden ?? []"
+            :revoked="review?.revoked ?? []"
             :name="review?.name ?? ''"
             :busy="busy"
             @confirm="confirm"

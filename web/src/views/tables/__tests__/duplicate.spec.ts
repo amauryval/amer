@@ -38,7 +38,12 @@ describe('copyOf', () => {
     })
 
     it('keeps the structure, not what is served, and links the copy to itself', () => {
-        expect(tableDefinition(copyOf('items', items, ['items', 'tags']))).toEqual({
+        const withRoles = {
+            ...items,
+            roles: { a: 'write' },
+            realtime: true
+        } satisfies TableDescription
+        expect(tableDefinition(copyOf('items', withRoles, ['items', 'tags']))).toEqual({
             problems: [],
             definition: {
                 fields: [
@@ -48,7 +53,9 @@ describe('copyOf', () => {
                 ],
                 indexes: items.indexes,
                 api: false,
-                public: null
+                public: null,
+                roles: {},
+                realtime: false
             }
         })
     })

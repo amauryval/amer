@@ -5,22 +5,16 @@ import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
     dialog,
+    isPlan,
     isShown,
     makeSchema,
     makeTable,
-    openPage,
+    openSchema,
     press,
     screenText,
-    serveSchema,
-    type,
-    type Asked
+    type
 } from '@/test/server'
 
-const isPlan = ({ url }: Asked) => url.includes('dry_run=true')
-const accept = (asked: Asked) => {
-    if (asked.method === 'GET') return undefined
-    return jsonResponse(isPlan(asked) ? { changes: true, lost: {}, problems: [] } : { version: 4 })
-}
 const served = (given: Partial<TableDescription> = {}) =>
     makeTable({ api: true, public: { fields: ['title'], where: { title: 'x' } }, ...given })
 
@@ -36,12 +30,11 @@ describe('ChannelsView', () => {
     const open = async (
         path: string,
         schema: Schema,
-        answer: Parameters<typeof serveSchema>[1] = accept
+        answer?: Parameters<typeof openSchema>[2]
     ) => {
-        const server = serveSchema(schema, answer)
-        const { router, wrapper } = await openPage(path)
+        const { wrapper, ...server } = await openSchema(path, schema, answer)
         mounted = wrapper
-        return { ...server, router }
+        return server
     }
 
     const openItems = (table: TableDescription, answer?: Parameters<typeof serveSchema>[1]) =>
@@ -93,7 +86,9 @@ describe('ChannelsView', () => {
                     fields: table.fields,
                     indexes: table.indexes,
                     api: true,
-                    public: { fields: ['title'], where: { title: 'x' } }
+                    public: { fields: ['title'], where: { title: 'x' } },
+                    roles: {},
+                    realtime: false
                 }
             }))
         )

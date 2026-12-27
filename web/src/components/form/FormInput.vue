@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue'
 import FieldErrors from './FieldErrors.vue'
 import FormLegend from './FormLegend.vue'
 
@@ -9,11 +10,14 @@ withDefaults(
         type?: string
         inputmode?: 'text' | 'numeric' | 'decimal'
         disabled?: boolean
+        suggestions?: string[]
     }>(),
-    { errors: () => [], type: 'text', inputmode: undefined }
+    { errors: () => [], type: 'text', inputmode: undefined, suggestions: () => [] }
 )
 
 const value = defineModel<string>({ required: true })
+
+const listId = useId()
 </script>
 
 <template>
@@ -29,7 +33,11 @@ const value = defineModel<string>({ required: true })
             autocomplete="off"
             :aria-label="label"
             :aria-invalid="errors.length > 0"
+            :list="suggestions.length > 0 ? listId : undefined"
         />
+        <datalist v-if="suggestions.length > 0" :id="listId">
+            <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion" />
+        </datalist>
         <FieldErrors :errors="errors" />
     </fieldset>
 </template>

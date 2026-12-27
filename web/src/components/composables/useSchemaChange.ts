@@ -3,6 +3,7 @@ import { shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import { ApiError } from '@/api/http'
 import { readProblems, type Problem } from '@/api/problems'
 import type { SchemaPlan } from '@/api/schema'
+import type { Revocation } from '@/components/hiddenFields'
 import { t } from '@/i18n/text'
 import { useAttempt } from './useAttempt'
 import type { Failure } from './useDraft'
@@ -14,6 +15,7 @@ export interface Proposal {
     drop: boolean
     // The fields the API would no longer give.
     hidden: string[]
+    revoked: Revocation[]
     // The API address a table served leaves.
     moved?: { from: string; to: string }
     savedMessage: string
@@ -50,8 +52,12 @@ export const tellFailure = (
     else state.failure.value = { code, params }
 }
 
-const takesAway = ({ drop, hidden, moved, lost }: Review): boolean =>
-    drop || hidden.length > 0 || !!moved || Object.values(lost).some((count) => count > 0)
+const takesAway = ({ drop, hidden, revoked, moved, lost }: Review): boolean =>
+    drop ||
+    hidden.length > 0 ||
+    revoked.length > 0 ||
+    !!moved ||
+    Object.values(lost).some((count) => count > 0)
 
 export function useSchemaChange(context: Context) {
     const { state, refuse, read, reopen } = context

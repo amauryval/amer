@@ -34,6 +34,7 @@ export const problem = {
     duplicate: 'En double.',
     unknown: 'N’existe pas, ou n’est pas permis ici.',
     read_only: 'Réservé à Amer.',
+    adminRole: 'C’est le rôle de l’administrateur\u00a0: il peut déjà tout faire.',
     target: 'Choisissez la table référencée, ou supprimez cette clé étrangère.',
     publicWhere: 'Le filtre de publication utilise ce champ : changez d’abord le filtre.',
     records:

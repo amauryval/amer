@@ -162,7 +162,23 @@ export const fr = {
         missingHint:
             'Ce programme n’a pas cette fonction\u00a0: vous pouvez seulement la fermer au public.',
         missingFunctionTitle: 'Fonction introuvable',
-        missingFunctionMessage: 'Aucune fonction ne porte ce nom.'
+        missingFunctionMessage: 'Aucune fonction ne porte ce nom.',
+        rolesOnly:
+            'Le public ne lit rien\u00a0: la table est servie à l’administrateur et aux rôles.',
+        roles: 'Rôles',
+        rolesHint:
+            'Un rôle se donne à une personne chez le fournisseur d’identité, et tous ceux qui l’ont voient les mêmes enregistrements.',
+        roleRight: 'Rôle «\u00a0{name}\u00a0»',
+        rightRead: 'Lire',
+        rightWrite: 'Lire et écrire',
+        removeRole: 'Retirer le rôle {name}',
+        roleName: 'Nom du rôle',
+        newRoleRight: 'Droit du nouveau rôle',
+        addRole: 'Ajouter le rôle',
+        roleTaken: 'Ce rôle est déjà dans la liste.',
+        realtime: 'Temps réel',
+        realtimeHint: 'Les fronts sont prévenus que la table a changé.',
+        noEffect: 'Sans effet tant que l’API est désactivée.'
     },
     tables: {
         title: 'Tables',
@@ -258,6 +274,9 @@ export const fr = {
         droppedLine:
             '« {name} » : aucun enregistrement supprimé | « {name} » : 1 enregistrement supprimé | « {name} » : {count} enregistrements supprimés',
         hidden: 'L’API ne donnera plus ces champs au public',
+        revoked: 'L’API ne donnera plus ces droits',
+        roleRemoved: '«\u00a0{name}\u00a0»\u00a0: plus aucun droit',
+        roleReadOnly: '«\u00a0{name}\u00a0»\u00a0: lecture seule, plus d’écriture',
         moved: 'Nouvelle adresse dans l’API',
         movedAddress: '{from} → {to}',
         movedWarning: 'Ce qui lit l’ancienne adresse cessera de fonctionner.',

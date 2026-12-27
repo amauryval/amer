@@ -4,6 +4,7 @@ import type {
     FieldDefinition,
     FieldType,
     PublicDefinition,
+    RoleRight,
     TableDefinition,
     TableDescription
 } from '@/api/schema'
@@ -24,6 +25,8 @@ export interface ChannelDraft {
     publicRead: boolean
     fields: string[]
     where: FilterRow[]
+    roles: Record<string, RoleRight>
+    realtime: boolean
 }
 
 // The types the engine filters and sorts on by equality.
@@ -69,7 +72,9 @@ export const channelDraft = (name: string, table: TableDescription): ChannelDraf
         ...filterRow(field),
         text: toText(typeOf(table, field), value),
         saved: { field, value }
-    }))
+    })),
+    roles: { ...table.roles },
+    realtime: table.realtime
 })
 
 export interface BuiltRules {
@@ -114,25 +119,31 @@ export const channelDefinition = (draft: ChannelDraft) => {
         fields,
         indexes,
         api: draft.api,
-        public: built?.rules ?? null
+        public: built?.rules ?? null,
+        roles: draft.roles,
+        realtime: draft.realtime
     }
     return { definition, problems: built?.problems ?? [] }
 }
 
 export const channelFingerprint = (draft: ChannelDraft): string => {
     const { definition, problems } = channelDefinition(draft)
-    return JSON.stringify([draft.name, definition.api, definition.public, problems.length])
+    const roles = Object.entries(definition.roles).sort(([a], [b]) => a.localeCompare(b))
+    const { api, public: rules, realtime } = definition
+    return JSON.stringify([draft.name, api, rules, roles, realtime, problems.length])
 }
 
 export interface ChannelPlaced {
     fields: Map<string, Problem[]>
     where: Map<string, Problem[]>
+    roles: Map<string, Problem[]>
     other: Problem[]
 }
 
 export const nothingPlaced = (): ChannelPlaced => ({
     fields: new Map(),
     where: new Map(),
+    roles: new Map(),
     other: []
 })
 
@@ -144,11 +155,14 @@ export const placeProblems = (problems: Problem[], draft: ChannelDraft): Channel
     const choices = publicChoices(draft.table)
     for (const problem of problems) {
         const [, part, name = ''] = /^public\.(fields|where)\.(.+)$/.exec(problem.path) ?? []
+        const [, role = ''] = /^roles\.(.+)$/s.exec(problem.path) ?? []
         // Shown beside its cause: its message is not the one telling to change the filter first.
         if (part === 'where' && draft.where.some((row) => row.field === name)) {
             add(placed.where, name, { ...problem, path: '' })
         } else if (part === 'fields' && choices.includes(name)) {
             add(placed.fields, name, problem)
+        } else if (Object.hasOwn(draft.roles, role)) {
+            add(placed.roles, role, problem)
         } else placed.other.push(problem)
     }
     return placed

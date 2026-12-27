@@ -107,6 +107,7 @@ const freshName = useFreshProblems(
             :drop="review?.drop ?? false"
             :lost="review?.lost ?? {}"
             :hidden="review?.hidden ?? []"
+            :revoked="review?.revoked ?? []"
             :name="review?.name ?? ''"
             :moved="review?.moved"
             :busy="busy"

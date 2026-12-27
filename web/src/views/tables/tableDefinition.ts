@@ -49,7 +49,9 @@ export const tableDefinition = (draft: TableDraft): BuiltTable => {
                 ...(unique && { unique })
             })),
             api: draft.api,
-            public: publicDefinition(draft, problems)
+            public: publicDefinition(draft, problems),
+            roles: draft.roles,
+            realtime: draft.realtime
         },
         problems
     }

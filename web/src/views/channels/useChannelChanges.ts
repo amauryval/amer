@@ -2,7 +2,7 @@
 import { planFunction, planTable, saveFunction, saveTable } from '@/api/schema'
 import type { Problem } from '@/api/problems'
 import { useSchemaChange } from '@/components/composables/useSchemaChange'
-import { hiddenFields } from '@/components/hiddenFields'
+import { hiddenFields, revokedRights } from '@/components/hiddenFields'
 import { t } from '@/i18n/text'
 import { channelDefinition, nothingPlaced, placeProblems } from './channelDraft'
 import type { FunctionChannelState, TableChannelState } from './useChannelDrafts'
@@ -39,6 +39,7 @@ export function useTableChannelChange({ state, read, reopen, show }: Context<Tab
                 name,
                 drop: false,
                 hidden: hiddenFields(table, definition),
+                revoked: revokedRights(table, definition),
                 savedMessage: t('channels.saved'),
                 plan: () => planTable(name, version, definition),
                 apply: () => saveTable(name, version, definition),
@@ -65,6 +66,7 @@ export function useFunctionChange({ state, read, reopen, show }: Context<Functio
                 name,
                 drop: false,
                 hidden: [],
+                revoked: [],
                 savedMessage: t('channels.saved'),
                 plan: () => planFunction(name, version, open),
                 apply: () => saveFunction(name, version, open),

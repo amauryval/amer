@@ -4,6 +4,7 @@ import type {
     FieldType,
     OnDelete,
     PublicDefinition,
+    RoleRight,
     TableDefinition,
     TableDescription
 } from '@/api/schema'
@@ -43,6 +44,8 @@ export interface TableDraft {
     indexes: IndexDraft[]
     api: boolean
     public: PublicDefinition | null
+    roles: Record<string, RoleRight>
+    realtime: boolean
     formerNames: string[]
 }
 
@@ -95,6 +98,8 @@ export const emptyDraft = (): TableDraft => ({
     indexes: [],
     api: false,
     public: null,
+    roles: {},
+    realtime: false,
     formerNames: []
 })
 
@@ -112,6 +117,8 @@ export const draftOf = (name: string, definition: TableDefinition): TableDraft =
         })),
         api: definition.api,
         public: definition.public,
+        roles: definition.roles,
+        realtime: definition.realtime,
         formerNames: definition.fields.map((field) => field.name)
     }
 }
@@ -135,6 +142,8 @@ export const copyOf = (name: string, table: TableDescription, taken: string[]): 
         was: '',
         api: false,
         public: null,
+        roles: {},
+        realtime: false,
         formerNames: []
     }
 }

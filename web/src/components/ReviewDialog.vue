@@ -2,19 +2,24 @@
 import { computed, ref, watch } from 'vue'
 import { Check, Undo2 } from '@lucide/vue'
 import { t } from '@/i18n/text'
+import type { Revocation } from './hiddenFields'
 import BaseModal from './BaseModal.vue'
 import FormInput from './form/FormInput.vue'
 import IconButton from './IconButton.vue'
 
-const props = defineProps<{
-    isOpen: boolean
-    drop: boolean
-    lost: Record<string, number>
-    hidden: string[]
-    name: string
-    moved?: { from: string; to: string }
-    busy: boolean
-}>()
+const props = withDefaults(
+    defineProps<{
+        isOpen: boolean
+        drop: boolean
+        lost: Record<string, number>
+        hidden: string[]
+        revoked?: Revocation[]
+        name: string
+        moved?: { from: string; to: string }
+        busy: boolean
+    }>(),
+    { revoked: () => [], moved: undefined }
+)
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
 const typed = ref('')
@@ -66,6 +71,18 @@ const blocked = computed(
                 <h3 class="eyebrow">{{ t('review.hidden') }}</h3>
                 <ul class="list-inside list-disc">
                     <li v-for="field in hidden" :key="field">{{ field }}</li>
+                </ul>
+            </section>
+            <section v-if="revoked.length > 0">
+                <h3 class="eyebrow">{{ t('review.revoked') }}</h3>
+                <ul class="list-inside list-disc">
+                    <li v-for="{ role, removed } in revoked" :key="role" class="break-words">
+                        {{
+                            t(removed ? 'review.roleRemoved' : 'review.roleReadOnly', {
+                                name: role
+                            })
+                        }}
+                    </li>
                 </ul>
             </section>
             <FormInput

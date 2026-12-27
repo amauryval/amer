@@ -13,6 +13,8 @@ export const makeTable = (table: Partial<TableDescription> = {}): TableDescripti
     indexes: [],
     api: false,
     public: null,
+    roles: {},
+    realtime: false,
     records: 0,
     component: '',
     ...table
@@ -99,3 +101,20 @@ export const type = async (label: string, text: string, within: ParentNode = doc
 export const dialog = () => document.querySelector('[role="dialog"]')
 
 export const screenText = () => document.body.textContent ?? ''
+
+export const isPlan = ({ url }: Asked) => url.includes('dry_run=true')
+
+export const plan = (given: object = {}) =>
+    jsonResponse({ changes: true, lost: {}, problems: [], ...given })
+
+// The plan of a change is accepted, the change itself made.
+export const accept = (asked: Asked) => {
+    if (asked.method === 'GET') return undefined
+    return isPlan(asked) ? plan() : jsonResponse({ version: 4 })
+}
+
+export const openSchema = async (path: string, schema: Schema, answer: Answer = accept) => {
+    const server = serveSchema(schema, answer)
+    const { router, wrapper } = await openPage(path)
+    return { ...server, router, wrapper }
+}

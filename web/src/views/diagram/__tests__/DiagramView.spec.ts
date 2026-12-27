@@ -1,6 +1,6 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FieldDefinition } from '@/api/schema'
+import type { FieldDefinition, TableDescription } from '@/api/schema'
 import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
@@ -41,9 +41,12 @@ describe('the diagram of the tables', () => {
 
     const title: FieldDefinition = { name: 'title', type: 'text' }
 
-    const open = async (answer: (url: string) => Response | undefined = () => undefined) => {
+    const open = async (
+        answer: (url: string) => Response | undefined = () => undefined,
+        given: Partial<TableDescription> = {}
+    ) => {
         const schema = makeSchema({
-            items: makeTable({ fields: [title] }),
+            items: makeTable({ fields: [title], ...given }),
             shop_orders: makeTable({
                 component: 'shop',
                 fields: [{ name: 'item', type: 'relation', table: 'items', on_delete: 'refuse' }]
@@ -118,6 +121,17 @@ describe('the diagram of the tables', () => {
         })
         expect(dialog()).toBeNull()
         expect(screenText()).toContain('Table enregistrée.')
+    })
+
+    it('keeps the roles and the realtime of the table changed', async () => {
+        const { server } = await open(undefined, { roles: { a: 'write' }, realtime: true })
+        await pull(card('tags'))
+        await press('Enregistrer')
+
+        expect(server.changes()[1]?.body).toMatchObject({
+            roles: { a: 'write' },
+            realtime: true
+        })
     })
 
     it('chooses no table when the handle is pressed, or released on its own card', async () => {

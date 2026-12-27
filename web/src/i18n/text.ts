@@ -49,6 +49,7 @@ const LINK_TARGET = /^fields\..+\.table$/
 const problemMessage = ({ path, code, params }: Problem): string => {
     // Whatever the filter refuses of a change, the filter is changed first.
     if (path.startsWith('public.where.')) return t('problem.publicWhere')
+    if (code === 'read_only' && path.startsWith('roles.')) return t('problem.adminRole')
     if (code === 'required' && LINK_TARGET.test(path)) return t('problem.target')
     if (code === 'pattern' && params.pattern === NAME_PATTERN) return t('problem.name')
     const key = `problem.${code}`

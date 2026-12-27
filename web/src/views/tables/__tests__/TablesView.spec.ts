@@ -3,12 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '@/api/schema'
 import { jsonResponse } from '@/test/fixtures'
 import {
+    accept,
     byLabel,
     dialog,
+    isPlan,
     isShown,
     makeSchema,
     makeTable,
     openPage,
+    plan,
     press,
     screenText,
     serveSchema,
@@ -17,9 +20,6 @@ import {
 } from '@/test/server'
 
 const NBSP = '\u00a0'
-const plan = (given: object = {}) =>
-    jsonResponse({ changes: true, lost: {}, problems: [], ...given })
-const isPlan = ({ url }: Asked) => url.includes('dry_run=true')
 
 describe('TablesView', () => {
     let mounted: VueWrapper | undefined
@@ -95,17 +95,16 @@ describe('TablesView', () => {
 
     describe('a change', () => {
         it('that takes nothing away is tried, then made at once', async () => {
-            const { changes } = await saveRenamed(items(), (asked) => {
-                if (asked.method === 'GET') return undefined
-                return isPlan(asked) ? plan() : jsonResponse({ version: 4 })
-            })
+            const { changes } = await saveRenamed(items(), accept)
 
             const body = {
                 version: 3,
                 fields: [{ name: 'label', was: 'title', type: 'text' }],
                 indexes: [],
                 api: false,
-                public: null
+                public: null,
+                roles: {},
+                realtime: false
             }
             expect(changes()).toEqual([
                 { method: 'PUT', url: '/api/schema/tables/items?dry_run=true', body },
@@ -147,6 +146,15 @@ describe('TablesView', () => {
 
             expect(dialog()?.textContent).toMatch(/ne donnera plus ces champs au public\s*title/)
             expect(changes()).toHaveLength(1)
+        })
+
+        it('keeps the roles and the realtime of the table', async () => {
+            const { changes } = await saveRenamed(
+                makeSchema({ items: makeTable({ roles: { a: 'write' }, realtime: true }) }),
+                (asked) => (isPlan(asked) ? plan() : undefined)
+            )
+
+            expect(changes()[0]?.body).toMatchObject({ roles: { a: 'write' }, realtime: true })
         })
 
         it('that changes nothing opens no dialog', async () => {
@@ -224,10 +232,7 @@ describe('TablesView', () => {
     })
 
     it('creates a table, then shows it at its address', async () => {
-        const { changes, served } = serveSchema(items(), (asked) => {
-            if (asked.method === 'GET') return undefined
-            return isPlan(asked) ? plan() : jsonResponse({ version: 4 })
-        })
+        const { changes, served } = serveSchema(items(), accept)
         const { router } = await open('/tables')
         await press('Créer une table')
         await press('Enregistrer')
@@ -245,17 +250,16 @@ describe('TablesView', () => {
             fields: [{ name: 'title', type: 'text' }],
             indexes: [],
             api: false,
-            public: null
+            public: null,
+            roles: {},
+            realtime: false
         })
         expect(router.currentRoute.value.fullPath).toBe('/tables/b')
         expect(dialog()).toBeNull()
     })
 
     it('drops a table, then shows the list', async () => {
-        const { changes, served } = serveSchema(items(), (asked) => {
-            if (asked.method === 'GET') return undefined
-            return isPlan(asked) ? plan() : jsonResponse({ version: 4 })
-        })
+        const { changes, served } = serveSchema(items(), accept)
         const { router } = await open('/tables/items')
         await press('Supprimer')
         expect(dialog()?.textContent).toContain('est vide.')

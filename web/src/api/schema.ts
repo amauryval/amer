@@ -45,11 +45,15 @@ export interface PublicDefinition {
     where: Record<string, unknown>
 }
 
+export type RoleRight = 'read' | 'write'
+
 export interface TableDefinition {
     fields: FieldDefinition[]
     indexes: IndexDefinition[]
     api: boolean
     public: PublicDefinition | null
+    roles: Record<string, RoleRight>
+    realtime: boolean
 }
 
 export interface TableDescription extends TableDefinition {
@@ -74,7 +78,7 @@ const tableUrl = (name: string) => `/api/schema/tables/${encodeURIComponent(name
 // `was` is the former name of a table renamed.
 const tableBody = (
     version: number,
-    { fields, indexes, api, public: rules }: TableDefinition,
+    { fields, indexes, api, public: rules, roles, realtime }: TableDefinition,
     was?: string
 ) => ({
     version,
@@ -82,7 +86,9 @@ const tableBody = (
     fields,
     indexes,
     api,
-    public: rules
+    public: rules,
+    roles,
+    realtime
 })
 
 const planned = (plan: SchemaPlan): SchemaPlan => ({

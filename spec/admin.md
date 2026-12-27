@@ -111,8 +111,8 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
 
 - A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
-  the public, without a filter, is said in words beside it. A table switched on without public reading serves the
-  administrator alone, which is said too.
+  the public, without a filter, is said in words beside it. A table switched on without public reading serves
+  the administrator and the roles it names alone, which is said too.
 - A function shows whether it is public, and whether this binary lacks it.
 - The address of each channel is copied from this screen with an example of a call. These settings are
   saved with the schema.
