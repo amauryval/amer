@@ -14,8 +14,7 @@ emergency way in. The settings of a provider remain compulsory in production.
 
 ## Consequences
 
-- During an outage nobody administers nor uses their account; public pages go on.
-- A provider lost for good is replaced in the settings: the administrator is known by a role, so gets in at once. The
-  accounts, bound to the former provider, are attached again one by one.
+- During an outage nobody signs in, the administrator included; public pages go on.
+- A provider lost for good is replaced in the settings: Amer keeps nothing of the former one.
 - A provider's address mistyped no longer stops the start: the log says it at each attempt.
-- `engine.md` §5.4 and §7 carry the rules.
+- `engine.md` §5.4 carries the rules.

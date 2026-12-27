@@ -38,7 +38,7 @@ steps to come is a starting point, like their questions.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
-| 3    | accounts and scopes in the admin                                                                   |
+| 3    | roles and real time in the admin                                                                   |
 | 4    | files, backups and tasks in the admin                                                          |
 | 5    | search, filters, import and export in the admin                                                |
 | 6    | the map in the admin                                                                           |
@@ -71,15 +71,15 @@ forbidden action has its test, and the pilot shows its data from the API.
 
 ## Step 3 — identity and real time
 
-- **Back:** the accounts, the scopes with their members, roles and invitations, the rules of the accounts, `/ws` with the
-  signals and the messages of a project (`engine.md` §5.3, §6.5, §6.6, §7).
-- **Front:** in the admin, the accounts, the scopes, the rules and the real time of each table (`admin.md` §A3); for
-  a project's front, the generated client (`engine.md` §6.4).
+- **Back:** the rights of the provider's roles on each table, an instance that runs without its provider, `/ws` with the
+  signals and the messages of a project (`engine.md` §5.3, §5.4, §6.5).
+- **Front:** in the admin, the roles and the real time of each table (`admin.md` §A3); for a project's front, the
+  generated client (`engine.md` §6.4).
 
 Its questions are answered in the journal below.
 
-**Exit:** sign-in, immediate revocation and a provider out of reach tested; two accounts share a scope, each is
-told of the other's change, and neither reads the other's own records.
+**Exit:** sign-in, revocation at the provider and a provider out of reach tested; a user whose role writes a table is told
+of another's change, and one without a role neither reads nor hears of what is not public.
 
 ## Step 4 — files and production
 
@@ -191,7 +191,6 @@ hard to undo have a record.
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
-| Read rights by scope                                                  | simpler synchronisation                             | —                         |
 | Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | —                         |
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
@@ -210,7 +209,7 @@ hard to undo have a record.
 | Tables changed in the running instance, production included, kept in the database alone: no file, no history (ADR-0023) | asked by the user; the way back is a backup | — |
 | The type of an existing field is changed in the admin too             | asked by the user: a common need                   | —                         |
 | The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | —                         |
-| A closed list of rules: `public` with a filter and its fields, `accounts` | a language is long to secure                    | —                         |
+| A closed list of rules: `public` with a filter and its fields, `roles` | a language is long to secure                    | —                         |
 | A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
 | Backups: `go-pkg/backup` adapted, not rewritten nor imported          | asked by the user; it exists and is tested          | step 4                    |
 | No visibility by reach, no share link                                | no application needs them yet                       | on a real need            |
@@ -231,17 +230,11 @@ hard to undo have a record.
 | A table is renamed with its address in the API, the former one not kept | one name per table; the admin says it before | on a real need |
 | Every screen is responsive, and the colour of a button says what it does | asked by the user | — |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |
-| Scopes, members, three fixed roles and invitations at step 3; one mechanism for one's own and the shared records (ADR-0024) | asked by the user | — |
-| An account may nothing, read all, or manage the records of its scopes, table by table | asked by the user | on a real need |
-| The administrator alone creates a shared scope; its owner invites by a link used once | asked by the user; no e-mail is sent | — |
-| A relation stays inside a scope; a record moves when one writes in both | nothing leaks from a scope to another | — |
-| Whoever the provider lets in has an account; its name and e-mail are kept | asked by the user | — |
-| The records of a deleted account are read by the administrator alone, the published ones included; those of a shared scope stay | asked by the user | — |
-| Records already there have no scope until the administrator gives them one | nothing is opened by oversight | — |
+| Rights by the provider's roles, table by table, `read` or `write` (ADR-0024) | asked by the user: people and roles are managed at the provider | on a real need |
+| No account, scope, member nor invitation in Amer                      | asked by the user, after a first plan with them     | on a real need            |
 | One provider per application                                          | asked by the user: applications isolated            | —                         |
 | No other way in when the provider is down; the instance still runs (ADR-0026) | asked by the user                           | —                         |
-| A read is a visitor's and a write the account's unless it says otherwise, the administrator's included | a front never shows everything by oversight | — |
 | A WebSocket, with `coder/websocket` (ADR-0025), telling only that a table changed | asked by the user; the API alone applies the rights | offline use |
 | A project sends its own messages from Go, on channels it declares     | asked by the user                                   | —                         |
-| Access cut at once in Amer, within 15 seconds from the provider, 30 for a role | the provider is not asked at every request | — |
+| Access withdrawn at the provider cut within 15 seconds, 30 for a role  | the provider is not asked at every request          | —                         |
 | The notes application goes on once Amer is finished; until then its repository is not touched | asked by the user: Amer comes first | end of step 7 |

@@ -18,4 +18,4 @@ dependency. A signal names the table that changed and nothing else; the front re
 - One connection serves the signals, the messages of a project, and the synchronisation if it comes.
 - The rights are applied in one place, the API, at the price of one more read.
 - The client connects again by itself, which the generated one does; the `Origin` is checked by the engine.
-- `engine.md` §6.6 carries the contract.
+- `engine.md` §6.5 carries the contract.

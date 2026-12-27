@@ -9,8 +9,7 @@ here. It configures what an instance stores and serves, then shows and edits its
    existing component of the owner's is reused before a new one is written, and only what a screen uses
    is brought in.
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
-3. The administrator's role is apart from the scope roles. The administration asks everything as the administrator
-   (`engine.md` §6.2).
+3. The people and their roles are managed at the provider: the administration only says what a role may do.
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
 5. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it.
@@ -47,8 +46,8 @@ When the server no longer answers, the last values stay, marked as old.
 ## §A2 Tables and rules — step 2
 
 - **Entering**: signed out, every page shows a button to sign in (`engine.md` §5.4) and nothing else; it comes back
-  to the page asked for. An account that is not the administrator's is told so and may sign out. Under the
-  simulated sign-in, a page offers its three accounts, and the account menu says so. A sign-in that failed says why and offers
+  to the page asked for. A user who is not the administrator is told so and may sign out. Under the
+  simulated sign-in, a page offers its users, and the account menu says so. A sign-in that failed says why and offers
   to try again; so does a provider that cannot be reached. A session that ends while a page is open brings back the
   button, over nothing else.
 - **Three pages**, each an entry of the navigation: Tables, Records, Channels. Each has at its left the list of the
@@ -107,7 +106,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 | Channel                              | Settings                                                    | Step |
 | ------------------------------------ | ----------------------------------------------------------- | ---- |
 | REST API                             | on or off, public fields, publication filter, public functions | 2 |
-| Accounts                             | nothing, read all, or manage one's own by scope, with the fields they may write | 3 |
+| Roles                                | by the role's name at the provider: read, or read and write | 3    |
 | Real time                            | on or off                                                   | 3    |
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
 
@@ -118,22 +117,8 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 - The address of each channel is copied from this screen with an example of a call. These settings are
   saved with the schema.
 
-- Giving a table to the scopes says before it is saved how many records have none, and that the administrator alone will
-  read them, but for the published ones. It also says when a required field without a default is not among those the
-  accounts may write.
-
-### §A3.1 Accounts and scopes — step 3
-
-Two pages, each an entry of the navigation, with a list at the left and what is chosen at the right, as in §A2:
-
-- **Comptes**: each account, searched by name or e-mail, its last visit, whether it is disabled, its scopes and roles.
-  One disables it, enables it, attaches it again or deletes it (`engine.md` §7). A deletion says that its published
-  records go offline, and is confirmed by writing the name of the account.
-- **Espaces**: the personal and the shared ones apart, those closed marked so, each with its members, their roles, its
-  records counted by table and its pending invitations. One creates a shared scope, renames it, deletes it once empty,
-  changes its members, and makes an invitation, whose link is copied when made and not shown again.
-- **Records**: on a table with scopes, the list shows the scope of each record, is filtered by scope or by the records
-  without one, and puts the records selected in a scope, all or none. The form chooses the scope of a record.
+- A role is added by typing its name, those other tables already name being offered. Its right is a choice, and it is
+  removed by a red button. The screen says that a role is given to a person at the provider.
 
 ## §A4 Find and correct the data — step 5
 

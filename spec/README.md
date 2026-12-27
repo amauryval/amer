@@ -47,7 +47,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0021](adr/0021-the-schema-changes-in-the-running-instance.md) | superseded by 0023: each change written as a file |
 | [0022](adr/0022-the-tables-are-described-from-the-schema.md) | the tables' API is described from the schema, the fixed routes by swag    |
 | [0023](adr/0023-the-tables-live-in-the-database-alone.md)  | the tables live in the database alone, changed in the running instance      |
-| [0024](adr/0024-rights-go-by-scope.md)                     | the rights of the accounts go by scope, one's own records included          |
+| [0024](adr/0024-rights-go-by-the-roles-of-the-provider.md) | rights go by the roles of the provider, and Amer keeps no account         |
 | [0025](adr/0025-real-time-by-websocket.md)                 | real time goes through one WebSocket, with `coder/websocket`                |
 | [0026](adr/0026-no-way-in-without-the-provider.md)         | without its provider an instance runs, and nobody signs in                  |
 
