@@ -54,9 +54,10 @@ marked as old. An instance without migration says so rather than showing an empt
   indexes. In production too, on a table already served. A field renamed is renamed in the indexes and the public rules; one
   deleted leaves the public fields, and takes with it the indexes naming it. It never leaves the publication filter by
   itself, which would open more records: the change is refused, and says to change the filter first.
-- **The links** to other tables are apart from the fields, and optional: to which table, one record or several, and what
-  becomes of the link when the record it points at is deleted. A sentence says what the link means, its name follows the
-  table chosen, and the tables pointing at this one are listed. A field is made a link, or a link a field, by a migration.
+- **The keys** are said in the words of databases: the primary key `id` is shown, and the foreign keys are apart from the
+  fields: the table referenced and the name of the key on one line, the rest (N → 1 or N → N, `ON DELETE`, `NOT NULL`,
+  unique) folded under it. The name of a key follows the table chosen,
+  and the keys of other tables referencing this one are listed. A field is made a foreign key, or the reverse, by a migration.
 - **An error** goes once what caused it is typed again.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
   number, the records that break a new constraint, and, on a table served, the fields the API would no longer

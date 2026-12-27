@@ -38,7 +38,7 @@ export const problem = {
     duplicate: 'En double.',
     unknown: 'N’existe pas, ou n’est pas permis ici.',
     read_only: 'Réservé à Amer.',
-    target: 'Choisissez la table à relier, ou supprimez ce lien.',
+    target: 'Choisissez la table référencée, ou supprimez cette clé étrangère.',
     publicWhere: 'Le filtre de publication utilise ce champ : changez d’abord le filtre.',
     records:
         'Aucun enregistrement concerné. | 1 enregistrement ne le respecte pas. | {count} enregistrements ne le respectent pas.',

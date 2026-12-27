@@ -4,6 +4,7 @@ import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
     dialog,
+    isShown,
     makeSchema,
     makeTable,
     openPage,
@@ -43,22 +44,23 @@ describe('the links of a table', () => {
         return typeof body === 'object' && body !== null && 'fields' in body ? body.fields : null
     }
 
-    it('are apart from the fields, and optional', async () => {
+    it('are foreign keys, apart from the fields, and optional', async () => {
         await open('/tables/tags')
 
-        expect(screenText()).toContain('Une table n’a pas besoin d’en avoir.')
+        expect(screenText()).toMatch(/id\s*Clé primaire/)
+        expect(screenText()).toContain('Aucune clé étrangère.')
         const types = [...byLabel('Type').querySelectorAll('option')].map(({ value }) => value)
         expect(types).not.toContain('relation')
         expect(types).not.toContain('relations')
     })
 
-    it('are named after their table, and said in a sentence', async () => {
+    it('are named after their table, their settings folded', async () => {
         const server = await open('/tables/tags')
-        await press('Ajouter un lien')
-        await type('Relier à la table', 'items')
-        expect(screenText()).toContain('pointe vers un seul enregistrement de')
-        await type('Combien d’enregistrements\u00a0?', 'relations')
-        expect(screenText()).toContain('pointe vers une liste d’enregistrements de')
+        await press('Ajouter une clé étrangère')
+        await type('Table référencée', 'items')
+        expect(isShown('Cardinalité')).toBe(false)
+        await press('Réglages de la clé')
+        await type('Cardinalité', 'relations')
         await press('Enregistrer')
 
         expect(sentFields(server)).toEqual([
@@ -69,7 +71,7 @@ describe('the links of a table', () => {
 
     it('keep the name of a link in place when its table changes', async () => {
         const server = await open('/tables/items')
-        await type('Relier à la table', 'items')
+        await type('Table référencée', 'items')
         await press('Enregistrer')
 
         expect(sentFields(server)).toMatchObject([{}, { name: 'tag', table: 'items' }])
@@ -79,8 +81,8 @@ describe('the links of a table', () => {
         const server = await open('/tables')
         await press('Créer une table')
         await type('Nom de la table', 'a')
-        await press('Ajouter un lien')
-        await type('Relier à la table', 'a')
+        await press('Ajouter une clé étrangère')
+        await type('Table référencée', 'a')
         await type('Nom de la table', 'ab')
         await press('Enregistrer')
 
@@ -90,21 +92,23 @@ describe('the links of a table', () => {
     it('are listed on the table they point at', async () => {
         await open('/tables/tags')
 
-        expect(screenText()).toMatch(
-            /Tables qui pointent vers celle-ci\s*items\s*par le champ «\u00a0tag\u00a0»/
-        )
+        expect(screenText()).toMatch(/Référencée par\s*items\.tag → tags\.id/)
     })
 
     it('tell what is missing until it is chosen', async () => {
         await open('/tables/tags', [{ path: 'fields.items.table', code: 'required' }])
-        await press('Ajouter un lien')
-        await type('Nom du champ', 'items', byLabel('Supprimer le lien').closest('li') ?? document)
+        await press('Ajouter une clé étrangère')
+        await type(
+            'Nom du champ',
+            'items',
+            byLabel('Supprimer la clé étrangère').closest('li') ?? document
+        )
         await press('Enregistrer')
-        expect(screenText()).toContain('Choisissez la table à relier')
+        expect(screenText()).toContain('Choisissez la table référencée')
         expect(dialog()).toBeNull()
 
-        await type('Relier à la table', 'items')
+        await type('Table référencée', 'items')
         await flushPromises()
-        expect(screenText()).not.toContain('Choisissez la table à relier')
+        expect(screenText()).not.toContain('Choisissez la table référencée')
     })
 })

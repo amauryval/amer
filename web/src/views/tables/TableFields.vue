@@ -8,6 +8,7 @@ import FieldRow from './FieldRow.vue'
 import IndexRow from './IndexRow.vue'
 import LinkRow from './LinkRow.vue'
 import type { Placed } from './placement'
+import PrimaryKey from './PrimaryKey.vue'
 
 const props = defineProps<{ placed: Placed; tables: string[] }>()
 const draft = defineModel<TableDraft>({ required: true })
@@ -38,6 +39,7 @@ const removeIndex = (key: number) => {
                 @click="draft.fields.push(newField())"
             />
         </div>
+        <PrimaryKey />
         <p v-if="plain.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
         <ul v-else class="space-y-2">
             <FieldRow

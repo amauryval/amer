@@ -21,10 +21,9 @@ const links = computed(() =>
         <h3 class="eyebrow">{{ t('links.from') }}</h3>
         <ul class="space-y-1 text-sm">
             <li v-for="link in links" :key="`${link.table}.${link.field}`">
-                <RouterLink class="link" :to="{ name: 'table', params: { table: link.table } }">{{
-                    link.table
-                }}</RouterLink>
-                {{ t('links.byField', { name: link.field }) }}
+                <RouterLink class="link" :to="{ name: 'table', params: { table: link.table } }">
+                    {{ t('links.reference', { from: link.table, field: link.field, to: name }) }}
+                </RouterLink>
             </li>
         </ul>
     </section>

@@ -2,6 +2,7 @@
 import type { FieldDefinition, TableDefinition } from '@/api/schema'
 import { toText } from '@/components/fieldValues'
 import { t } from '@/i18n/text'
+import PrimaryKey from './PrimaryKey.vue'
 
 defineProps<{ table: TableDefinition }>()
 
@@ -24,6 +25,7 @@ const properties = (field: FieldDefinition): [string, string][] => {
 <template>
     <section class="space-y-2">
         <h3 class="eyebrow">{{ t('tables.fields') }}</h3>
+        <PrimaryKey />
         <p v-if="table.fields.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
         <ul v-else class="space-y-2">
             <li

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Trash2 } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { ChevronDown, ChevronUp, Trash2 } from '@lucide/vue'
 import { ON_DELETE_CHOICES } from '@/api/schema'
 import FormCheckbox from '@/components/form/FormCheckbox.vue'
 import FormInput from '@/components/form/FormInput.vue'
@@ -38,63 +38,79 @@ const setCount = (count: string) =>
 
 const onDelete = ON_DELETE_CHOICES.map((choice) => ({ value: choice, label: t(`links.${choice}`) }))
 
-const sentence = computed(() => {
-    const { table, type } = field.value
-    if (!table) return ''
-    const key = type === 'relations' ? 'links.manySentence' : 'links.oneSentence'
-    return t(key, { from: props.tableName || t('links.thisTable'), to: table })
-})
+const isMany = computed(() => field.value.type === 'relations')
+
+const expanded = ref(false)
+watch(
+    () => props.problems,
+    (problems) => {
+        if (['on_delete', 'required', 'unique'].some((place) => place in problems)) {
+            expanded.value = true
+        }
+    },
+    { immediate: true }
+)
 </script>
 
 <template>
     <li class="rounded-md border border-base-content/10 p-3">
-        <div class="flex items-start gap-2">
-            <div class="grid min-w-0 flex-1 gap-x-3 sm:grid-cols-3">
-                <FormSelect
-                    :model-value="field.table"
-                    :label="t('links.target')"
-                    :options="targets"
-                    :errors="texts('table')"
-                    @update:model-value="linkTo(field, $event)"
+        <div class="flex flex-wrap items-start gap-2">
+            <FormSelect
+                class="flex-1 basis-40"
+                :model-value="field.table"
+                :label="t('links.target')"
+                :options="targets"
+                :errors="texts('table')"
+                @update:model-value="linkTo(field, $event)"
+            />
+            <FormInput
+                v-model="field.name"
+                class="flex-1 basis-40"
+                :label="t('fieldProp.name')"
+                :errors="texts('row')"
+            />
+            <div class="ml-auto flex items-center gap-1 sm:pt-7">
+                <span v-if="isMany" class="badge badge-sm">{{ t('links.manyShort') }}</span>
+                <IconButton
+                    :icon="expanded ? ChevronUp : ChevronDown"
+                    :label="t('links.details')"
+                    variant="ghost"
+                    :aria-expanded="expanded"
+                    @click="expanded = !expanded"
                 />
-                <FormSelect
-                    :model-value="field.type"
-                    :label="t('links.count')"
-                    :options="counts"
-                    @update:model-value="setCount"
-                />
-                <FormInput
-                    v-model="field.name"
-                    :label="t('fieldProp.name')"
-                    :errors="texts('row')"
+                <IconButton
+                    :icon="Trash2"
+                    :label="t('links.remove')"
+                    variant="ghost"
+                    @click="emit('remove')"
                 />
             </div>
-            <IconButton
-                class="mt-7"
-                :icon="Trash2"
-                :label="t('links.remove')"
-                variant="ghost"
-                @click="emit('remove')"
-            />
         </div>
-        <p v-if="sentence" class="py-1 text-sm text-base-content/65">{{ sentence }}</p>
-        <FormSelect
-            v-model="field.onDelete"
-            :label="t('links.onDelete', { name: field.table || t('links.linked') })"
-            :options="onDelete"
-            :errors="texts('on_delete')"
-        />
-        <div v-if="field.type === 'relation'" class="flex flex-wrap gap-x-6">
-            <FormCheckbox
-                v-model="field.required"
-                :label="t('links.required')"
-                :errors="texts('required')"
+        <div v-if="expanded" class="mt-2 grid gap-x-3 sm:grid-cols-2">
+            <FormSelect
+                :model-value="field.type"
+                :label="t('links.count')"
+                :options="counts"
+                @update:model-value="setCount"
             />
-            <FormCheckbox
-                v-model="field.unique"
-                :label="t('links.unique')"
-                :errors="texts('unique')"
+            <FormSelect
+                v-model="field.onDelete"
+                :label="t('links.onDelete')"
+                :options="onDelete"
+                :errors="texts('on_delete')"
             />
+            <template v-if="!isMany">
+                <FormCheckbox
+                    v-model="field.required"
+                    :label="t('links.required')"
+                    :errors="texts('required')"
+                />
+                <FormCheckbox
+                    v-model="field.unique"
+                    :label="t('links.unique')"
+                    :errors="texts('unique')"
+                />
+            </template>
         </div>
     </li>
 </template>

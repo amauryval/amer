@@ -63,8 +63,8 @@ export const fr = {
         date: 'Date',
         instant: 'Date et heure',
         json: 'Donnée structurée (JSON)',
-        relation: 'Lien vers une autre table',
-        relations: 'Plusieurs liens vers une autre table',
+        relation: 'Clé étrangère (N → 1)',
+        relations: 'Clés étrangères (N → N)',
         other: 'Type non géré'
     },
     value: {
@@ -192,6 +192,7 @@ export const fr = {
         name: 'Nom de la table',
         fields: 'Champs',
         noFields: 'Aucun champ.',
+        primaryKey: 'Clé primaire, remplie par Amer',
         addField: 'Ajouter un champ',
         removeField: 'Supprimer le champ',
         details: 'Réglages du champ',
@@ -204,30 +205,26 @@ export const fr = {
         uniqueIndex: 'Valeurs uniques'
     },
     links: {
-        title: 'Liens avec d’autres tables',
-        none: 'Aucun lien. Une table n’a pas besoin d’en avoir.',
-        add: 'Ajouter un lien',
-        remove: 'Supprimer le lien',
-        target: 'Relier à la table',
+        title: 'Clés étrangères',
+        none: 'Aucune clé étrangère.',
+        add: 'Ajouter une clé étrangère',
+        remove: 'Supprimer la clé étrangère',
+        target: 'Table référencée',
         choose: 'Choisir une table…',
         itself: '{name} (cette table)',
-        thisTable: 'cette table',
-        count: 'Combien d’enregistrements\u00a0?',
-        one: 'Un seul',
-        many: 'Plusieurs',
-        oneSentence:
-            'Chaque enregistrement de «\u00a0{from}\u00a0» pointe vers un seul enregistrement de «\u00a0{to}\u00a0».',
-        manySentence:
-            'Chaque enregistrement de «\u00a0{from}\u00a0» pointe vers une liste d’enregistrements de «\u00a0{to}\u00a0».',
-        linked: 'la table liée',
-        onDelete: 'Si on supprime l’enregistrement lié ({name})',
-        refuse: 'Empêcher cette suppression',
-        empty: 'Retirer seulement le lien',
-        cascade: 'Supprimer aussi l’enregistrement qui pointe vers lui',
-        required: 'Le lien est obligatoire',
-        unique: 'Un même enregistrement ne peut être lié qu’une fois',
-        from: 'Tables qui pointent vers celle-ci',
-        byField: 'par le champ «\u00a0{name}\u00a0»'
+        count: 'Cardinalité',
+        one: 'N → 1',
+        many: 'N → N (table de liaison)',
+        manyShort: 'N → N',
+        details: 'Réglages de la clé',
+        reference: '{from}.{field} → {to}.id',
+        onDelete: 'À la suppression (ON DELETE)',
+        refuse: 'Refuser (RESTRICT)',
+        empty: 'Vider la clé (SET NULL)',
+        cascade: 'Supprimer en cascade (CASCADE)',
+        required: 'Obligatoire (NOT NULL)',
+        unique: 'Unique (1 → 1)',
+        from: 'Référencée par'
     },
     fieldProp: {
         name: 'Nom du champ',
@@ -241,8 +238,8 @@ export const fr = {
         minLength: 'Longueur minimale',
         maxLength: 'Longueur maximale',
         values: 'Valeurs autorisées, une par ligne',
-        table: 'Vers quelle table\u00a0?',
-        onDelete: 'Si l’enregistrement lié est supprimé'
+        table: 'Table référencée',
+        onDelete: 'À la suppression (ON DELETE)'
     },
     review: {
         saveTitle: 'Vérifier les changements',
