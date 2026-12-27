@@ -66,7 +66,8 @@ its build and its exit criterion cover both. In order:
 5. **Build**, one commit per intent, each as below. A question met on the way is asked, not guessed.
    A finding met on the way is settled before the next commit's work starts.
 6. **Review.** The exit criterion is tested and its result shown; the roadmap's table and what follows
-   are revised with the user; then the branch is pushed and the user merges it.
+   are revised with the user; then the branch is pushed, and merged by the user or at
+   their request.
 
 **No finding is left open before going on**, at each stage above, and before a merge or the next step:
 `spec/findings.md` has no row under Blockers, Todo and Improvements. Each is fixed, or dropped or turned

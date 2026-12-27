@@ -2,7 +2,8 @@
 # PreToolUse hook for the Bash tool, enforcing the Git and Remote Boundaries of .claude/CLAUDE.md
 # and the server rules of CLAUDE.md:
 # - deny: dev servers and the release build, which are the user's alone;
-# - allow: creating the request's branch, staging, committing, a plain push, a version tag;
+# - allow: creating the request's branch, staging, committing, a plain push, a version tag, going back
+#   to `main` and fast-forwarding it to a branch;
 # - ask: every other git command that changes the index, the history, a branch or a remote, and
 #   every `gh` call, so that the user approves or refuses each one in the permission prompt.
 # A pattern matches only at a command start (line start, or after ; & | ( ` ), past any prefix
@@ -39,6 +40,13 @@ has "${start}(npx\s+)?vite\b" && deny "launching vite directly is not allowed."
 has "${start}mise\s+run\s+(dev\S*|build-app)\b" && deny "dev servers and the release build are the user's."
 
 has "${start}gh\b" && ask "a GitHub CLI call"
+
+# The merge of a finished branch (.claude/CLAUDE.md): only these two exact forms, taken out of the
+# command so that whatever goes with them is still checked below.
+end='(\s*(2>&1\s*)?($|[;&|]))'
+cmd="$(printf '%s' "$cmd" | sed -E \
+    -e "s/(^|[;&|])\s*git switch main${end}/\1 true\2/g" \
+    -e "s/(^|[;&|])\s*git merge --ff-only [A-Za-z0-9][A-Za-z0-9._\/-]*${end}/\1 true\2/g")"
 
 # What Claude runs on a request's branch (.claude/CLAUDE.md): creating the branch, staging,
 # committing, a plain push and a version tag (`X.Y.Z`, `X.Y.Z-beta`); a

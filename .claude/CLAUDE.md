@@ -25,9 +25,9 @@ These rules apply to every coding task. The project's own CLAUDE.md wins on any 
 
 ## Git and Remote Boundaries
 
-Claude creates the branch of each request, commits on it and pushes it; the user alone merges. The
-other Git operations that change the repository state, and the other interactions with remotes, are
-forbidden to Claude unless the user explicitly grants permission.
+Claude creates the branch of each request, commits on it and pushes it, and merges it into `main` when
+the user asks for it. The other Git operations that change the repository state, and the other
+interactions with remotes, are forbidden to Claude unless the user explicitly grants permission.
 
 **Allowed (local, read-only):** `git status`, `git diff`, `git log`, `git show`, `git blame`,
 `git branch --list`, `git remote -v`, `git stash list`, and any other inspection that does not
@@ -43,13 +43,16 @@ change the working tree, the index, or the history.
 - `git tag X.Y.Z-beta` (or `X.Y.Z`) on that branch, a lightweight tag following the existing
   numbering (no `v` prefix: the next patch after the highest tag), and `git push origin <tag>`.
 
+**Allowed (the merge, once the user asked for it in the conversation):** `git switch main`, then
+`git merge --ff-only <branch>`, with lint and tests passed on that branch. `main` is not pushed.
+
 **Forbidden by default:**
 
-- Index and history: `git restore --staged`, `git rm`, `git mv`, `git rebase`, `git merge`,
+- Index and history: `git restore --staged`, `git rm`, `git mv`, `git rebase`, any other `git merge`,
   `git cherry-pick`, `git reset`, `git revert`, `git stash` (push, pop, drop), `git worktree` (add,
   remove), renaming or deleting a branch, deleting or moving a tag
 - Remotes: a forced push, `git pull`, `git fetch`, `git clone`, `git remote add`
-- Merging a branch or a PR of the application, marking a PR ready, reviewer requests.
+- Merging a PR of the application, marking a PR ready, reviewer requests.
 
 A PR is opened only with a tool the user has made available; without one, Claude gives the link to
 open it from the pushed branch. Do not use `gh`, GitHub integrations or API calls otherwise.
@@ -96,7 +99,7 @@ At the end of each step, give this handoff:
 5. **Council review (on request):** When the user asks for one, a Model Council reviews the branch
    (`model-council` skill). For corrections, return to steps 3 and 4 for each corrective commit.
 6. **Push:** Claude pushes the branch and opens the PR, or gives its link (above).
-7. **Merge (manual):** The user checks the pipeline and the review feedback, then merges. Once a
+7. **Merge:** The user checks the pipeline and the review feedback, then merges or asks Claude to. Once a
    branch is merged, Claude switches to `main` at once and never commits on that branch again: the
    next change starts a new branch from `main` (step 1).
 
