@@ -67,8 +67,8 @@ the admin, opened from the binary, shows the version, the state of the storage a
 ## Step 2 — minimal admin, rules, API
 
 Create tables and rules in the admin, choose what is served, find it at once in the REST API, with
-generated TypeScript types. The administrator signs in through a provider, simulated in development; programs use a
-token.
+generated TypeScript types. The administrator signs in through a provider, simulated in
+development.
 
 Its questions are answered in the journal below.
 
@@ -268,13 +268,14 @@ hard to undo have a record.
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
 | The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
 | Tables changed in the running instance, production included (ADR-0021) | asked by the user                                  | —                         |
+| No rebuild of a table from the admin: a change of type is written by hand | the simple cases cover the daily use           | on a real need            |
 | The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | step 3, for the accounts  |
 | A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
 | A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
 | Backups: `go-pkg/backup` adapted, not rewritten nor imported          | asked by the user; it exists and is tested          | step 4                    |
 | No scope and no reach from one record to another at step 2            | of no use without accounts, or without an application | step 3                  |
 | A new table is served once switched on                                | no exposure by oversight                            | —                         |
-| Tokens read, or read and write, on every table served                 | enough for a program of one's own                   | step 8                    |
+| No token for programs                                                 | refused by the user: nothing uses one               | —                         |
 | Constraints checked by Amer, every problem at once                    | a form shows them together                          | —                         |
 | Lists of relations in a link table, deletes done by Amer              | integrity, hooks and versions kept                  | —                         |
 | Several writes in one request; relations included one level deep      | a note and its tags, written and read together      | on a real need            |

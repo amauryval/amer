@@ -12,7 +12,8 @@ change to be possible.
 
 The admin changes any table of a running instance, served or not, in production as elsewhere. Each change is written as
 the project's next migration in the directory of the instance, then applied by the single writer in one transaction. The
-only lock is a directory that cannot be written.
+only lock is a directory that cannot be written. It is kept simple, as the user asked: what SQLite does in one statement,
+and nothing that rebuilds a table.
 
 ## Consequences
 
@@ -20,5 +21,5 @@ only lock is a directory that cannot be written.
   shows the difference instead of hiding it.
 - The directory of the migrations is data to keep, in the image as elsewhere.
 - Two migrations made apart under one number must be settled by hand.
-- A change holds the writer while it lasts; the reads go on.
+- Changing the type of an existing field takes a migration written by hand and a start.
 - `engine.md` §4.2 carries the rules.

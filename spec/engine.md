@@ -46,7 +46,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/schema`   | the tables, fields and rules, read from the migrations and written to them | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
-| `internal/access`   | who calls: the sign-in, real or simulated, and the tokens               | 2     |
+| `internal/access`   | who calls: the sign-in, real or simulated                               | 2     |
 | `internal/gen`      | the TypeScript types and client                                         | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
@@ -204,9 +204,11 @@ The internal integer key is kept, since the spatial and full-text indexes use it
 - it names the schema version it was made from: another one in place is a conflict;
 - without a directory, or in one that cannot be written, the schema is read only: the change is refused
   (`schema_read_only`). A project that embeds its migrations is in that case;
-- a table is changed by rebuilding it. One whose SQL holds what the engine would not write back (a check, a
-  trigger, a generated column) is changed by a migration written by hand (`hand_written`); its block may
-  still be changed. A table a Go hook names cannot be dropped (`in_use`);
+- it does what SQLite does in one statement, and never rebuilds a table: create or drop a table; add, rename or drop
+  a field; make a field unique or not, add or drop an index; and whatever the block says. Changing the type of an
+  existing field, making it required or not, its default, or renaming a list of relations takes a migration written by
+  hand (`by_hand`). A required field is added to an existing table with a default only;
+- a table a Go hook names cannot be dropped (`in_use`);
 - a deployment that brings back older files stops at the start, naming the missing one: the files made in
   production are brought back into the project, from the admin (`admin.md` §A2) or the server's directory.
 
@@ -222,7 +224,6 @@ What a migration does to offline clients is `sync.md` §S7.
 | `_meta`, `_migrations`        | the epoch, the schema version, the migrations applied and the tables each dropped                                                          | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
-| `_tokens`                     | service tokens, hashed, with expiry and revocation                                                                                         | 2    |
 | `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
 | `_audit`                      | the writes of the administrator and of the assistants                                                                                      | 5, 8 |
@@ -235,10 +236,9 @@ What a migration does to offline clients is `sync.md` §S7.
 | Caller            | Known by                              | May                                                                        |
 | ----------------- | ------------------------------------- | -------------------------------------------------------------------------- |
 | the administrator | the sign-in (§5.4)                    | everything, tables not switched on included                                |
-| a program         | a token (§5.5)                        | read the tables switched on, and write them if the token says so           |
 | a visitor         | nothing                               | what `public` opens, in reading (§5.2)                                     |
 
-- A table is served to programs and visitors once its `api` is true. A table not served answers as if it did
+- A table is served to the visitors once its `api` is true. A table not served answers as if it did
   not exist.
 - The rules are a closed list, turned into parameterised SQL; anything else is written in Go. Step 2
   knows `public`. Step 3 adds the members of a scope and the owner, with the accounts.
@@ -284,11 +284,6 @@ Zitadel, named by the settings of `project.md` §5.
   both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
   is not loopback, and answers only to a loopback name. The image is never built with that tag.
 
-### §5.5 The tokens
-
-A token has a name, reads or reads and writes, and may expire. It is shown once, when made, then kept hashed;
-revoked, it is refused at once. It gives no access to the schema, the tokens nor the state of the instance.
-
 ## §6 HTTP API — steps 1 and 2
 
 One process serves the API and the admin on one port (ADR-0015).
@@ -300,9 +295,8 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/t/{table}`    | the records (§6.2)                                                                | 2    |
 | `/api/batch`        | several writes, all or none (§6.2)                                                | 2    |
 | `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
-| `/api/tokens`       | the tokens, for the administrator                                                 | 2    |
-| `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator and the programs (ADR-0022) | 2 |
-| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, the tokens that write, and anyone when it is public | 1, 2 |
+| `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator (ADR-0022) | 2 |
+| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, and anyone when it is public | 1, 2 |
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, to anyone        | 2    |
 | `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
 | `/ws`               | change signals, then sync and presence                                            | 3    |
@@ -323,15 +317,15 @@ alone.
 | Status | Code                 | When                                                                       |
 | ------ | -------------------- | -------------------------------------------------------------------------- |
 | 400    | `invalid`            | the request or the write is wrong: an unknown field, a column the engine sets, a constraint broken; `params.problems` lists them |
-| 401    | `unauthenticated`    | the route or the action needs a session or a token, absent or no longer valid |
-| 403    | `forbidden`          | the token does not go that far, or the account is not the administrator's  |
+| 401    | `unauthenticated`    | the route or the action needs a session, absent or no longer valid         |
+| 403    | `forbidden`          | the account is not the administrator's                                     |
 | 403    | `host_refused`       | under the simulated sign-in, the request names a host that is not loopback (§5.4) |
 | 403    | `origin_refused`     | a browser sends a write from another site                                  |
 | 404    | `not_found`          | no such route, function or record                                          |
 | 405    | `method_not_allowed` |                                                                            |
 | 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
 | 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
-| 409    | `schema_read_only`, `hand_written`, `in_use` | a change of the schema that cannot be made there (§4.2) |
+| 409    | `schema_read_only`, `by_hand`, `in_use` | a change of the schema that cannot be made there (§4.2) |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
 | 503    | `unavailable`        | the instance is stopping                                                   |
