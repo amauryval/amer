@@ -61,7 +61,7 @@ chaque migration a supprimées, car leurs règles tombent avec elles.
 
 Les types des champs, leurs contraintes et ce qui est ouvert sont écrits dans le bloc JSON des migrations.
 `internal/schema` le lit et le confronte aux colonnes ; le stockage en garde une valeur immuable
-(`internal/store/catalog.go`).
+(`internal/store/catalog.go`), remplacée d'un bloc quand le schéma change.
 
 # Couches
 
@@ -120,11 +120,43 @@ flowchart TB
   C --> AP
 ```
 
+# Changement du schéma
+
+Une instance en marche change ses tables, leurs règles et les fonctions ouvertes aux visiteurs. Chaque changement
+est écrit comme la migration suivante du projet, dans son répertoire, puis appliqué par la goroutine d'écriture
+entre deux groupes, par le même code qu'au démarrage. Sans répertoire inscriptible, le schéma se lit seulement.
+
+Ajouter, renommer ou retirer un champ et les index tient en une instruction chacun. Changer le type, l'obligation
+ou la valeur par défaut d'un champ reconstruit la table, la conversion étant écrite dans le SQL du fichier. Une
+table dont le SQL contient ce qui ne serait pas réécrit se change par une migration écrite à la main.
+
+La table d'un composant ne change que par ses migrations : d'ici, seul ce qui en est servi change. Un répertoire
+qui ne correspond plus aux migrations appliquées refuse tout changement. Une relation devenue liste garde sa
+valeur dans une table temporaire le temps du script (`internal/store/moves.go`).
+
+La description et l'essai à blanc ne passent pas par la goroutine d'écriture : ils lisent dans une transaction,
+avec le catalogue du schéma qu'elle voit (`internal/store/read.go`).
+
+```mermaid
+flowchart TB
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
+  classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  P["Définition voulue<br/>internal/store/change.go"]:::module
+  G["Texte de la migration<br/>internal/schema/generate.go · statements.go"]:::module
+  C["Valeurs perdues, contraintes rompues<br/>internal/store/counts.go"]:::module
+  F[("Fichier de migration<br/>internal/store/directory.go")]:::storage
+  A["Application et nouveau catalogue<br/>internal/store/apply.go"]:::module
+  P --> G --> C --> F --> A
+```
+
 # Stockage
 
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
 interdit une seconde instance (`internal/store/lock.go`), et `backups`, où la base est copiée avant une
-migration.
+migration du démarrage. Le répertoire des migrations est à part : c'est celui du projet, où l'instance écrit
+ses changements.
 
 # Démarrage
 

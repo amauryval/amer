@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -151,4 +152,50 @@ func Test_App_Migrate(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"items"`)
 	require.NoError(t, stop())
+}
+
+func Test_App_Run_MissingFunctions(t *testing.T) {
+	const (
+		publicContact          = `/* amer {"functions":{"contact":{"public":true}}} */`
+		publicContactAndSearch = `/* amer {"functions":{"contact":{"public":true},"search":{"public":true}}} */`
+		privateContact         = `/* amer {"functions":{"contact":{"public":false}}} */`
+	)
+	cases := []struct {
+		name      string
+		block     string
+		register  bool
+		migrate   bool
+		wantCount int
+	}{
+		{name: "a public function the binary lacks is warned", block: publicContact, wantCount: 1},
+		{name: "each public function the binary lacks is warned", block: publicContactAndSearch, wantCount: 2},
+		{name: "a function the binary has is not warned", block: publicContact, register: true},
+		{name: "a private function is not warned", block: privateContact},
+		{name: "Migrate warns of nothing", block: publicContact, migrate: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			options := setupOptions(t)
+			options.Host = "127.0.0.1"
+			migrations := setupMigrations("items")
+			migrations["0002_open.sql"] = &fstest.MapFile{Data: []byte(c.block)}
+			options.Migrations = migrations
+			app, logs := setupApp(t, options)
+			if c.register {
+				app.Function("contact", func(http.ResponseWriter, *http.Request) error { return nil })
+			}
+
+			if c.migrate {
+				require.NoError(t, app.Migrate(t.Context()))
+			} else {
+				_, stop := startApp(t, app, logs)
+				require.NoError(t, stop())
+			}
+
+			assert.Equal(t, c.wantCount, strings.Count(logs.String(), "A migration opens a function this binary does not have"))
+			if c.wantCount > 0 {
+				assert.Contains(t, logs.String(), "function=contact")
+			}
+		})
+	}
 }

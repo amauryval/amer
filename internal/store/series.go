@@ -42,6 +42,29 @@ func (m migration) String() string {
 	return migrationLabel(m.component, m.number, m.title)
 }
 
+func fileName(number int, title string) string {
+	return fmt.Sprintf("%04d_%s.sql", number, title)
+}
+
+// MigrationsChangedError is a directory that is no longer in step with the migrations applied.
+type MigrationsChangedError struct {
+	File  string
+	cause error
+}
+
+func (e *MigrationsChangedError) Error() string {
+	return e.cause.Error()
+}
+
+// Unwrap gives what is wrong with the file.
+func (e *MigrationsChangedError) Unwrap() error {
+	return e.cause
+}
+
+func changedFile(file string, cause error) error {
+	return &MigrationsChangedError{File: file, cause: cause}
+}
+
 func migrationLabel(component string, number int, title string) string {
 	owner := "project"
 	if component != "" {
@@ -88,14 +111,15 @@ func readSeries(s Series) ([]migration, error) {
 		}
 		m, err := readMigration(s, entry.Name())
 		if err != nil {
-			return nil, fmt.Errorf("component %q, file %s: %w", s.Component, entry.Name(), err)
+			return nil, changedFile(entry.Name(), fmt.Errorf("component %q, file %s: %w", s.Component, entry.Name(), err))
 		}
 		all = append(all, m)
 	}
 	slices.SortFunc(all, func(a, b migration) int { return a.number - b.number })
 	for i := 1; i < len(all); i++ {
 		if all[i].number == all[i-1].number {
-			return nil, fmt.Errorf("%s: same number as %04d_%s.sql", all[i], all[i-1].number, all[i-1].title)
+			return nil, changedFile(fileName(all[i].number, all[i].title),
+				fmt.Errorf("%s: same number as %04d_%s.sql", all[i], all[i-1].number, all[i-1].title))
 		}
 	}
 	return all, nil

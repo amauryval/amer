@@ -11,7 +11,10 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-const linkRebuild = "_rel__rebuild"
+const (
+	linkRebuild = "_rel__rebuild"
+	linkMove    = "_rel__moved"
+)
 
 // link is one list of relations the schema declares.
 type link struct {
@@ -61,6 +64,51 @@ func syncLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, gone []str
 		}
 	}
 	return nil
+}
+
+// renameLists moves the link table of each list a migration renames, through a name of its own so
+// that two lists may swap theirs.
+func renameLists(ctx context.Context, conn *sql.Conn, s *schema.Schema, renames []schema.ListRename, gone []string) error {
+	declared := declaredLinks(s)
+	moved := make([]string, len(renames))
+	targets := make([]link, len(renames))
+	for i, r := range renames {
+		at := slices.IndexFunc(declared, func(l link) bool { return l.table == r.Table && l.field == r.Name })
+		if at < 0 {
+			return fmt.Errorf("table %q, field %q: no such list", r.Table, r.Name)
+		}
+		former, err := formerLink(ctx, conn, r, gone)
+		if err != nil {
+			return err
+		}
+		targets[i], moved[i] = declared[at], fmt.Sprintf("%s%d", linkMove, i)
+		if err := execAll(ctx, conn, "DROP INDEX IF EXISTS "+quote(linkIndex(former)),
+			"ALTER TABLE "+quote(former)+" RENAME TO "+quote(moved[i])); err != nil {
+			return err
+		}
+	}
+	for i, l := range targets {
+		if err := execAll(ctx, conn, "DROP TABLE IF EXISTS "+quote(l.name),
+			"ALTER TABLE "+quote(moved[i])+" RENAME TO "+quote(l.name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// formerLink finds the link table of a list renamed, under its table or the name the table had.
+func formerLink(ctx context.Context, conn *sql.Conn, r schema.ListRename, gone []string) (string, error) {
+	for _, table := range append([]string{r.Table}, gone...) {
+		found, err := readStrings(ctx, conn, `SELECT name FROM pragma_table_list
+			WHERE schema = 'main' AND lower(name) = lower(?)`, schema.LinkTable(table, r.Was))
+		if err != nil {
+			return "", err
+		}
+		if len(found) > 0 {
+			return found[0], nil
+		}
+	}
+	return "", fmt.Errorf("table %q, field %q: was: no list %q", r.Table, r.Name, r.Was)
 }
 
 // followRename renames the link table of a table renamed, whose reference SQLite already rewrote.

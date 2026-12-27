@@ -1,5 +1,10 @@
 package schema
 
+import (
+	"maps"
+	"slices"
+)
+
 // Rules is what the blocks of the migrations say, merged in their order.
 type Rules struct {
 	tables    map[string]tableBlock
@@ -45,4 +50,12 @@ func (t tableBlock) says() bool {
 	return t.fields != nil && t.fields.fields != nil ||
 		t.api != nil && t.api.api ||
 		t.public != nil && t.public.public != nil
+}
+
+// Described names the fields the rules describe of a table.
+func (r *Rules) Described(table string) []string {
+	if said := r.tables[table].fields; said != nil {
+		return slices.Collect(maps.Keys(said.fields))
+	}
+	return nil
 }

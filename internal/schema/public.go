@@ -1,7 +1,6 @@
 package schema
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -12,8 +11,8 @@ var listable = []string{ColumnID, ColumnCreatedAt, ColumnUpdatedAt, ColumnVersio
 
 func resolvePublic(table *Table, said *publicBlock) (*Public, error) {
 	for _, name := range said.fields {
-		if field := table.Field(name); !slices.Contains(listable, name) && (field == nil || !field.Served()) {
-			return nil, fmt.Errorf("field %q: no such field", name)
+		if err := listed(table, name); err != nil {
+			return nil, fmt.Errorf("field %q: %w", name, err)
 		}
 	}
 	public := &Public{Fields: slices.Clone(said.fields), Where: map[string]any{}}
@@ -27,17 +26,24 @@ func resolvePublic(table *Table, said *publicBlock) (*Public, error) {
 	return public, nil
 }
 
+func listed(table *Table, name string) error {
+	if field := table.Field(name); !slices.Contains(listable, name) && (field == nil || !field.Served()) {
+		return refusal("", CodeUnknown, nil, "no such field")
+	}
+	return nil
+}
+
 func condition(table *Table, name string, given any) (any, error) {
 	field := table.Field(name)
 	switch {
 	case field == nil:
-		return nil, errors.New("no such field")
+		return nil, refusal("", CodeUnknown, nil, "no such field")
 	case !kinds[field.Type].filterable:
-		return nil, errors.New("this field cannot be filtered on")
+		return nil, refusal("", CodeType, map[string]any{"type": string(field.Type)}, "this field cannot be filtered on")
 	}
 	stored, ok := literal(field.Type, given)
 	if !ok {
-		return nil, fmt.Errorf("the value %v is not of the type %s", given, field.Type)
+		return nil, wrongValue("", given, field.Type)
 	}
 	return stored, nil
 }

@@ -40,6 +40,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 	}
 	a.storage.Store(storage)
 	defer func() { err = errors.Join(err, storage.Close()) }()
+	a.warnMissingFunctions(storage.PublicFunctions())
 
 	return a.serve(ctx, api.New(api.Config{
 		State:     storage,
@@ -48,6 +49,14 @@ func (a *App) Run(ctx context.Context) (err error) {
 		GuardHost: api.IsLoopback(a.options.Host) && !a.options.OpenAdmin,
 		Logger:    a.options.Logger,
 	}))
+}
+
+func (a *App) warnMissingFunctions(public []string) {
+	for _, name := range public {
+		if a.functions[name] == nil {
+			a.options.Logger.Warn("A migration opens a function this binary does not have", "function", name)
+		}
+	}
 }
 
 func (a *App) adminFiles() (fs.FS, error) {

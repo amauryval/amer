@@ -21,9 +21,11 @@ func planMigrations(series []Series, done []applied) (all, pending []migration, 
 			delete(recorded, m.key())
 			switch {
 			case known && a.fingerprint != m.fingerprint:
-				return nil, nil, fmt.Errorf("%s: modified since it was applied", m)
+				return nil, nil, changedFile(fileName(m.number, m.title),
+					fmt.Errorf("%s: modified since it was applied", m))
 			case !known && m.number < last[m.component]:
-				return nil, nil, fmt.Errorf("%s: numbered before the last applied", m)
+				return nil, nil, changedFile(fileName(m.number, m.title),
+					fmt.Errorf("%s: numbered before the last applied", m))
 			case !known:
 				pending = append(pending, m)
 			}
@@ -31,8 +33,8 @@ func planMigrations(series []Series, done []applied) (all, pending []migration, 
 	}
 	for _, a := range done {
 		if _, missing := recorded[migrationKey{a.Component, a.Number}]; missing {
-			return nil, nil, fmt.Errorf("%s: applied but disappeared",
-				migrationLabel(a.Component, a.Number, a.Title))
+			return nil, nil, changedFile(fileName(a.Number, a.Title), fmt.Errorf("%s: applied but disappeared",
+				migrationLabel(a.Component, a.Number, a.Title)))
 		}
 	}
 	return all, pending, nil

@@ -80,6 +80,9 @@ func (t *Tx) create(tbl *table, values Record) (Record, error) {
 	if err := t.verify(tbl, id, w); err != nil {
 		return nil, err
 	}
+	if err := t.checkDefaults(tbl, w); err != nil {
+		return nil, err
+	}
 	if err := w.err(); err != nil {
 		return nil, err
 	}

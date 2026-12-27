@@ -2,6 +2,7 @@ package schema
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -34,13 +35,13 @@ func decodeTable(data json.RawMessage) (tableBlock, error) {
 
 func decodeField(data json.RawMessage) (fieldBlock, error) {
 	var field fieldBlock
-	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete")
+	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete", "was")
 	if err != nil {
 		return field, err
 	}
 	targets := map[string]any{
 		"type": &field.typ, "pattern": &field.pattern, "min": &field.min, "max": &field.max,
-		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete,
+		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete, "was": &field.was,
 	}
 	for key, target := range targets {
 		if err := value(keys, key, target); err != nil {
@@ -49,6 +50,9 @@ func decodeField(data json.RawMessage) (fieldBlock, error) {
 	}
 	if _, known := kinds[field.typ]; !known || field.typ == "" {
 		return field, fmt.Errorf("unknown type %q", field.typ)
+	}
+	if field.was != nil && field.typ != Relations {
+		return field, errors.New("only a list says its former name: a column is renamed in SQL")
 	}
 	return field, nil
 }

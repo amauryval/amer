@@ -41,7 +41,7 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 | Flag          | Environment      | Default                                 |
 | ------------- | ---------------- | --------------------------------------- |
 | `-workdir`    | `WORK_DIR`       | `data/` beside the executable           |
-| `-migrations` | `MIGRATIONS_DIR` | `migrations/` in the current directory  |
+| `-migrations` | `MIGRATIONS_DIR` | `migrations/` in the current directory, where the changes of the tables are written |
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
 | `-open-admin` | `OPEN_ADMIN`     | `false`                                 |

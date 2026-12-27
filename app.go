@@ -13,14 +13,16 @@ import (
 const defaultHost = "127.0.0.1"
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
-// nil Logger slog.Default().
+// nil Logger slog.Default(). The project's migrations are Migrations, read only, or MigrationsDir,
+// where the changes of the schema are written.
 type Options struct {
-	WorkDir    string
-	Migrations fs.FS
-	Host       string
-	Port       int
-	OpenAdmin  bool
-	Logger     *slog.Logger
+	WorkDir       string
+	Migrations    fs.FS
+	MigrationsDir string
+	Host          string
+	Port          int
+	OpenAdmin     bool
+	Logger        *slog.Logger
 }
 
 // App is one instance: what a project registers on it, then its storage once running.

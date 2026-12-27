@@ -43,9 +43,10 @@ func (a *App) Query(ctx context.Context, query string, args ...any) (*sql.Rows, 
 func (a *App) open(ctx context.Context) (*store.Store, error) {
 	project := store.Series{Files: a.options.Migrations}
 	return store.Open(ctx, store.Options{
-		Dir:    a.options.WorkDir,
-		Series: append(slices.Clone(a.series), project),
-		Hooks:  a.hooks,
-		Logger: a.options.Logger,
+		Dir:           a.options.WorkDir,
+		Series:        append(slices.Clone(a.series), project),
+		MigrationsDir: a.options.MigrationsDir,
+		Hooks:         a.hooks,
+		Logger:        a.options.Logger,
 	})
 }

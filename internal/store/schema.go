@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/amauryval/amer/internal/schema"
@@ -20,13 +21,14 @@ type column struct {
 	name       string
 	declared   string
 	notNull    bool
-	hasDefault bool
+	fallback   string // the SQL of the default, "" when none
 	primaryKey int
 }
 
 func readColumns(ctx context.Context, db querier, name string) ([]column, error) {
 	rows, err := db.QueryContext(ctx,
-		`SELECT name, upper(type), "notnull", upper(coalesce(dflt_value, 'NULL')) <> 'NULL', pk
+		`SELECT name, upper(type), "notnull",
+		CASE WHEN upper(coalesce(dflt_value, 'NULL')) = 'NULL' THEN '' ELSE dflt_value END, pk
 		FROM pragma_table_xinfo(?) WHERE hidden <> 1 ORDER BY cid`, name)
 	if err != nil {
 		return nil, fmt.Errorf("read the columns: %w", err)
@@ -35,7 +37,7 @@ func readColumns(ctx context.Context, db querier, name string) ([]column, error)
 	var columns []column
 	for rows.Next() {
 		var c column
-		if err := rows.Scan(&c.name, &c.declared, &c.notNull, &c.hasDefault, &c.primaryKey); err != nil {
+		if err := rows.Scan(&c.name, &c.declared, &c.notNull, &c.fallback, &c.primaryKey); err != nil {
 			return nil, fmt.Errorf("read a column: %w", err)
 		}
 		columns = append(columns, c)
@@ -63,11 +65,9 @@ func describeTable(ctx context.Context, db querier, name string) ([]schema.Colum
 	if err != nil {
 		return nil, err
 	}
-	unique, err := readStrings(ctx, db, `SELECT i.name FROM pragma_index_list(?) AS l, pragma_index_info(l.name) AS i
-		WHERE l."unique" = 1 AND l.partial = 0 AND i.name IS NOT NULL
-		AND (SELECT count(*) FROM pragma_index_info(l.name)) = 1`, name)
+	indexes, err := readIndexes(ctx, db, name)
 	if err != nil {
-		return nil, fmt.Errorf("read the indexes: %w", err)
+		return nil, err
 	}
 	references, err := readReferences(ctx, db, name)
 	if err != nil {
@@ -76,12 +76,39 @@ func describeTable(ctx context.Context, db querier, name string) ([]schema.Colum
 	described := make([]schema.Column, len(columns))
 	for i, c := range columns {
 		described[i] = schema.Column{Name: c.name, Declared: c.declared, NotNull: c.notNull,
-			HasDefault: c.hasDefault, References: references[strings.ToLower(c.name)]}
-		for _, u := range unique {
-			described[i].Unique = described[i].Unique || u == c.name
-		}
+			HasDefault: c.fallback != "", Default: c.fallback, References: references[strings.ToLower(c.name)]}
+		described[i].Unique = slices.ContainsFunc(indexes, func(index schema.Index) bool {
+			return index.Unique && !index.Partial && len(index.Columns) == 1 && index.Columns[0] == c.name
+		})
 	}
 	return described, nil
+}
+
+// readIndexes returns the indexes of a table, their columns in order, "" for an expression.
+func readIndexes(ctx context.Context, db querier, name string) ([]schema.Index, error) {
+	rows, err := db.QueryContext(ctx, `SELECT l.name, l."unique", l.partial, l.origin = 'c', coalesce(i.name, ''),
+		i."desc" <> 0 OR upper(i.coll) <> 'BINARY'
+		FROM pragma_index_list(?) AS l, pragma_index_xinfo(l.name) AS i WHERE i."key" = 1
+		ORDER BY l.name, i.seqno`, name)
+	if err != nil {
+		return nil, fmt.Errorf("read the indexes: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var indexes []schema.Index
+	for rows.Next() {
+		var index schema.Index
+		var column string
+		var special bool
+		if err := rows.Scan(&index.Name, &index.Unique, &index.Partial, &index.Declared, &column, &special); err != nil {
+			return nil, fmt.Errorf("read an index: %w", err)
+		}
+		if last := len(indexes) - 1; last < 0 || indexes[last].Name != index.Name {
+			indexes = append(indexes, index)
+		}
+		last := &indexes[len(indexes)-1]
+		last.Columns, last.Special = append(last.Columns, column), last.Special || special
+	}
+	return indexes, rows.Err()
 }
 
 // readReferences returns, by column, the table whose id it references alone.
@@ -105,5 +132,5 @@ func readReferences(ctx context.Context, db querier, name string) (map[string]st
 }
 
 func quote(name string) string {
-	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+	return schema.Quote(name)
 }

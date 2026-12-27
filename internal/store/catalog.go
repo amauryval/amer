@@ -11,8 +11,11 @@ import (
 
 // catalog is all the store holds of the schema; it is never changed once built.
 type catalog struct {
-	schema *schema.Schema
-	tables map[string]*table
+	schema  *schema.Schema
+	tables  map[string]*table
+	version int
+	// existing describes each table as a change of the schema starts from it.
+	existing map[string]schema.Existing
 }
 
 // table is what the writes of one table need, prepared once.
@@ -23,6 +26,7 @@ type table struct {
 	query    string
 	lists    []*list
 	pointers []pointer
+	uniques  []uniqueIndex
 }
 
 type list struct {
@@ -38,11 +42,21 @@ type pointer struct {
 }
 
 func loadCatalog(ctx context.Context, db querier, all []migration) (*catalog, error) {
-	current, columns, err := resolveSchema(ctx, db, all, nil)
+	current, err := resolveSchema(ctx, db, all, nil)
 	if err != nil {
 		return nil, err
 	}
-	return newCatalog(current, columns), nil
+	c := newCatalog(current.schema, current.columns)
+	if c.version, err = readSchemaVersion(ctx, db); err != nil {
+		return nil, err
+	}
+	if c.existing, err = describeExisting(ctx, db, current); err != nil {
+		return nil, err
+	}
+	for name, existing := range c.existing {
+		c.tables[name].uniques = uniqueIndexes(existing)
+	}
+	return c, nil
 }
 
 func newCatalog(current *schema.Schema, columns map[string][]schema.Column) *catalog {

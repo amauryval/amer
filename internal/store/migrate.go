@@ -122,6 +122,10 @@ func (s *Store) applyOne(ctx context.Context, run *upgrade, m migration, include
 	if err != nil {
 		return err
 	}
+	moved, renamed, err := keepRelations(ctx, s.writer, m.block.ListRenames())
+	if err != nil {
+		return err
+	}
 	if err := s.runScript(ctx, m.script); err != nil {
 		return err
 	}
@@ -142,11 +146,17 @@ func (s *Store) applyOne(ctx context.Context, run *upgrade, m migration, include
 	if err := recordDropped(ctx, s.writer, m, gone); err != nil {
 		return err
 	}
-	current, _, err := resolveSchema(ctx, s.writer, run.all, included)
+	current, err := resolveSchema(ctx, s.writer, run.all, included)
 	if err != nil {
 		return err
 	}
-	return syncLists(ctx, s.writer, current, gone)
+	if err := renameLists(ctx, s.writer, current.schema, renamed, gone); err != nil {
+		return err
+	}
+	if err := syncLists(ctx, s.writer, current.schema, gone); err != nil {
+		return err
+	}
+	return fillLists(ctx, s.writer, current.schema, moved)
 }
 
 func (s *Store) runScript(ctx context.Context, script string) error {

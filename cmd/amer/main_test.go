@@ -68,7 +68,7 @@ func Test_run(t *testing.T) {
 		{name: "top help", args: []string{"-h"}, wantExit: 0},
 		{name: "invalid log level", args: []string{"serve"}, env: map[string]string{logLevelEnv: "loud"}, wantExit: exitFailure, wantMsg: "LOG_LEVEL"},
 		{name: "invalid port", args: []string{"serve"}, env: map[string]string{portEnv: "abc"}, wantExit: exitFailure, wantMsg: "PORT"},
-		{name: "named migrations absent", args: []string{"migrate", "-migrations", "absent"}, wantExit: exitFailure, wantMsg: "migrations directory"},
+		{name: "named migrations absent", args: []string{"migrate", "-migrations", "absent", "-workdir", "data"}, wantExit: 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,7 +1,6 @@
 package schema
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 )
@@ -11,15 +10,15 @@ func constrain(field *Field, said fieldBlock) error {
 	takes := kinds[field.Type].takes
 	switch {
 	case said.pattern != nil && takes&takesPattern == 0:
-		return fmt.Errorf("the type %s takes no pattern", field.Type)
+		return refusal("pattern", CodeUnknown, nil, "the type %s takes no pattern", field.Type)
 	case (said.min != nil || said.max != nil) && takes&takesBounds == 0:
-		return fmt.Errorf("the type %s takes no bounds", field.Type)
+		return refusal("min", CodeUnknown, nil, "the type %s takes no bounds", field.Type)
 	case said.values != nil && takes&takesValues == 0:
-		return fmt.Errorf("the type %s takes no values", field.Type)
+		return refusal("values", CodeUnknown, nil, "the type %s takes no values", field.Type)
 	case (said.target != nil || said.onDelete != nil) && takes&takesTarget == 0:
-		return fmt.Errorf("the type %s takes no table nor on_delete", field.Type)
+		return refusal("table", CodeUnknown, nil, "the type %s takes no table nor on_delete", field.Type)
 	case said.min != nil && said.max != nil && *said.min > *said.max:
-		return errors.New("min is greater than max")
+		return refusal("max", CodeMin, map[string]any{"min": *said.min}, "min is greater than max")
 	}
 	field.Min, field.Max = said.min, said.max
 	if said.pattern != nil {
@@ -37,14 +36,18 @@ func constrain(field *Field, said fieldBlock) error {
 
 func compile(field *Field, pattern string) error {
 	if _, err := regexp.Compile(pattern); err != nil {
-		return fmt.Errorf("invalid pattern: %w", err)
+		return invalidPattern(pattern, err)
 	}
 	compiled, err := regexp.Compile("^(?:" + pattern + ")$")
 	if err != nil {
-		return fmt.Errorf("invalid pattern: %w", err)
+		return invalidPattern(pattern, err)
 	}
 	field.Pattern, field.pattern = pattern, compiled
 	return nil
+}
+
+func invalidPattern(pattern string, err error) error {
+	return refusal("pattern", CodePattern, map[string]any{"pattern": pattern}, "invalid pattern: %v", err)
 }
 
 func point(field *Field, said fieldBlock) error {
@@ -57,11 +60,12 @@ func point(field *Field, said fieldBlock) error {
 		return nil
 	case Empty:
 		if field.Required {
-			return errors.New("on_delete empty on a required relation")
+			return refusal("on_delete", CodeRequired, nil, "on_delete empty on a required relation")
 		}
 		return nil
 	default:
-		return fmt.Errorf("unknown on_delete %q", field.OnDelete)
+		return refusal("on_delete", CodeValues, map[string]any{"values": []OnDelete{Refuse, Cascade, Empty}},
+			"unknown on_delete %q", field.OnDelete)
 	}
 }
 
@@ -70,12 +74,12 @@ func allow(field *Field, values []any) error {
 		return nil
 	}
 	if len(values) == 0 {
-		return errors.New("no allowed value")
+		return refusal("values", CodeRequired, nil, "no allowed value")
 	}
 	for _, given := range values {
 		stored, ok := literal(field.Type, given)
 		if !ok {
-			return fmt.Errorf("the value %v is not of the type %s", given, field.Type)
+			return wrongValue("values", given, field.Type)
 		}
 		field.Values = append(field.Values, stored)
 	}
@@ -92,4 +96,22 @@ func literal(typ Type, given any) (any, bool) {
 		return nil, false
 	}
 	return kinds[typ].store(value), true
+}
+
+// ruleError is what a rule refuses: its text for a migration, its code for a definition.
+type ruleError struct {
+	property, code, text string
+	params               map[string]any
+}
+
+func (e *ruleError) Error() string {
+	return e.text
+}
+
+func refusal(property, code string, params map[string]any, format string, args ...any) error {
+	return &ruleError{property: property, code: code, params: params, text: fmt.Sprintf(format, args...)}
+}
+
+func wrongValue(property string, given any, typ Type) error {
+	return refusal(property, CodeType, map[string]any{"type": string(typ)}, "the value %v is not of the type %s", given, typ)
 }

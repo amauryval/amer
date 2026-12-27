@@ -39,7 +39,7 @@ func (t *Tx) verify(tbl *table, id string, w *writing) error {
 			return err
 		}
 	}
-	return nil
+	return t.checkUniqueIndexes(tbl, id, w)
 }
 
 func (t *Tx) checkUnique(tbl *table, name, id string, value any, w *writing) error {
@@ -48,6 +48,25 @@ func (t *Tx) checkUnique(tbl *table, name, id string, value any, w *writing) err
 		w.add(name, schema.CodeUnique, nil)
 	}
 	return err
+}
+
+// checkDefaults looks at the unique fields a new record leaves to their default.
+func (t *Tx) checkDefaults(tbl *table, w *writing) error {
+	columns := t.catalog.existing[tbl.name].Columns
+	for _, field := range tbl.def.Fields {
+		if _, written := w.columns[field.Name]; written || !field.Unique || !field.HasDefault || w.reported(field.Name) {
+			continue
+		}
+		taken, err := t.exists("SELECT 1 FROM " + quote(tbl.name) + " WHERE " + quote(field.Name) + " = " +
+			defaultOf(columns, field.Name))
+		if err != nil {
+			return err
+		}
+		if taken {
+			w.add(field.Name, schema.CodeUnique, nil)
+		}
+	}
+	return nil
 }
 
 // checkTargets accepts the record itself, which is not written yet when created.

@@ -4,11 +4,14 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -24,8 +27,10 @@ const (
 type Options struct {
 	Dir    string
 	Series []Series
-	Hooks  []Hook
-	Logger *slog.Logger
+	// MigrationsDir is the writable directory of the project's series, given instead of its files.
+	MigrationsDir string
+	Hooks         []Hook
+	Logger        *slog.Logger
 }
 
 // Series is the migrations of one component; the component "" is the project's own series.
@@ -44,6 +49,9 @@ type Store struct {
 	readers *sql.DB
 	catalog atomic.Pointer[catalog]
 	hooks   map[string][]Hook
+	series  []Series
+	dir     string // of the project's migrations, "" when they cannot change
+	jobs    chan func()
 	guard   guard
 	stats   stats
 
@@ -62,8 +70,14 @@ func Open(ctx context.Context, opts Options) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	if opts.MigrationsDir != "" && slices.ContainsFunc(series, func(s Series) bool {
+		return s.Component == "" && s.Files != nil
+	}) {
+		return nil, errors.New("the project's migrations are given both as files and as a directory")
+	}
 	s := newStore(opts)
-	if err := s.open(ctx, opts, series); err != nil {
+	s.series = series
+	if err := s.open(ctx, opts); err != nil {
 		if releaseErr := s.release(); releaseErr != nil {
 			s.logger.Error("release the store", "error", releaseErr)
 		}
@@ -82,12 +96,14 @@ func newStore(opts Options) *Store {
 		path:    filepath.Join(opts.Dir, databaseFile),
 		logger:  logger,
 		queue:   make(chan *request, queueCapacity),
+		dir:     opts.MigrationsDir,
+		jobs:    make(chan func(), queueCapacity),
 		stopped: make(chan struct{}),
 		closing: make(chan struct{}),
 	}
 }
 
-func (s *Store) open(ctx context.Context, opts Options, series []Series) error {
+func (s *Store) open(ctx context.Context, opts Options) error {
 	if err := os.MkdirAll(opts.Dir, 0o700); err != nil {
 		return fmt.Errorf("create the work directory: %w", err)
 	}
@@ -96,6 +112,10 @@ func (s *Store) open(ctx context.Context, opts Options, series []Series) error {
 		return err
 	}
 	if err := s.openWriter(ctx); err != nil {
+		return err
+	}
+	series, err := s.currentSeries()
+	if err != nil {
 		return err
 	}
 	all, err := s.migrate(ctx, opts.Dir, series)
@@ -119,6 +139,11 @@ func (s *Store) open(ctx context.Context, opts Options, series []Series) error {
 // Schema returns the description of the tables, which is never changed once returned.
 func (s *Store) Schema() *schema.Schema {
 	return s.catalog.Load().schema
+}
+
+// PublicFunctions names the functions the migrations open to the public.
+func (s *Store) PublicFunctions() []string {
+	return slices.Sorted(maps.Keys(s.catalog.Load().schema.PublicFunctions))
 }
 
 // Close refuses new writes, answers the accepted ones, then releases the database.

@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"flag"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -129,19 +132,19 @@ func Test_parseOptions_migrations(t *testing.T) {
 		env     map[string]string
 		args    []string
 		prepare func(t *testing.T)
-		wantNil bool
+		wantDir string
 		wantMsg string
 	}{
-		{name: "default directory absent is no migration", wantNil: true},
+		{name: "default directory absent", wantDir: "migrations"},
 		{name: "default directory present", prepare: func(t *testing.T) {
 			require.NoError(t, os.Mkdir("migrations", 0o755))
-		}},
+		}, wantDir: "migrations"},
 		{name: "default is a file, not a directory", prepare: func(t *testing.T) {
 			require.NoError(t, os.WriteFile("migrations", nil, 0o644))
 		}, wantMsg: "not a directory"},
-		{name: "named directory", args: []string{"-migrations", namedDir}},
-		{name: "named by environment", env: map[string]string{migrationsEnv: namedDir}},
-		{name: "named directory absent", args: []string{"-migrations", "absent"}, wantMsg: "migrations directory"},
+		{name: "named directory", args: []string{"-migrations", namedDir}, wantDir: namedDir},
+		{name: "named by environment", env: map[string]string{migrationsEnv: namedDir}, wantDir: namedDir},
+		{name: "named directory absent", args: []string{"-migrations", "absent"}, wantDir: "absent"},
 		{name: "named file, not a directory", args: []string{"-migrations", namedFile}, wantMsg: "not a directory"},
 	}
 	for _, c := range cases {
@@ -159,7 +162,33 @@ func Test_parseOptions_migrations(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, c.wantNil, options.Migrations == nil)
+			assert.Equal(t, c.wantDir, options.MigrationsDir)
+			assert.Nil(t, options.Migrations)
+		})
+	}
+}
+
+func Test_migrationsDirectory_warning(t *testing.T) {
+	cases := []struct {
+		name     string
+		args     []string
+		wantWarn bool
+	}{
+		{name: "a named absent directory is warned", args: []string{"-migrations", "absent"}, wantWarn: true},
+		{name: "the default absent directory is not", wantWarn: false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			setupDefaultLogger(t)
+			var logs bytes.Buffer
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			t.Chdir(t.TempDir())
+			setupEnv(t, nil)
+
+			_, err := parseOptions(commandServe, c.args, io.Discard)
+
+			require.NoError(t, err)
+			assert.Equal(t, c.wantWarn, strings.Contains(logs.String(), "No migrations directory yet"))
 		})
 	}
 }

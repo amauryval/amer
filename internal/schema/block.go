@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 )
 
@@ -33,6 +34,7 @@ type fieldBlock struct {
 	values   []any
 	target   *string
 	onDelete *OnDelete
+	was      *string // the former name of a list renamed, read once as it is applied
 }
 
 type publicBlock struct {
@@ -134,4 +136,25 @@ func value(keys map[string]json.RawMessage, key string, target any) error {
 		return fmt.Errorf("%s: %w", key, err)
 	}
 	return nil
+}
+
+// ListRename is a list a block renames.
+type ListRename struct{ Table, Was, Name string }
+
+// ListRenames returns the lists a block renames, by table then name.
+func (b *Block) ListRenames() []ListRename {
+	if b == nil {
+		return nil
+	}
+	var renames []ListRename
+	for _, table := range slices.Sorted(maps.Keys(b.tables)) {
+		if said := b.tables[table].fields; said != nil {
+			for _, name := range slices.Sorted(maps.Keys(said.fields)) {
+				if was := said.fields[name].was; was != nil {
+					renames = append(renames, ListRename{Table: table, Was: *was, Name: name})
+				}
+			}
+		}
+	}
+	return renames
 }

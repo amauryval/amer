@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -53,7 +54,7 @@ func parseOptions(command string, args []string, output io.Writer) (amer.Options
 	if options.WorkDir, err = workDirectory(*workDir); err != nil {
 		return options, err
 	}
-	options.Migrations, err = migrationFiles(*migrations)
+	options.MigrationsDir, err = migrationsDirectory(*migrations)
 	return options, err
 }
 
@@ -108,17 +109,19 @@ func workDirectory(named string) (string, error) {
 	return filepath.Join(filepath.Dir(executable), defaultWorkDir), nil
 }
 
-// migrationFiles returns nil when the default directory is absent: the project has no migration.
-func migrationFiles(named string) (fs.FS, error) {
+// migrationsDirectory returns the directory of the project's migrations, which may not exist yet.
+func migrationsDirectory(named string) (string, error) {
 	dir := cmp.Or(named, defaultMigrations)
 	info, err := os.Stat(dir)
 	switch {
-	case errors.Is(err, fs.ErrNotExist) && named == "":
-		return nil, nil
+	case errors.Is(err, fs.ErrNotExist):
+		if named != "" {
+			slog.Warn("No migrations directory yet", "directory", dir)
+		}
 	case err != nil:
-		return nil, fmt.Errorf("migrations directory: %w", err)
+		return "", fmt.Errorf("migrations directory: %w", err)
 	case !info.IsDir():
-		return nil, fmt.Errorf("migrations directory %q: not a directory", dir)
+		return "", fmt.Errorf("migrations directory %q: not a directory", dir)
 	}
-	return os.DirFS(dir), nil
+	return dir, nil
 }

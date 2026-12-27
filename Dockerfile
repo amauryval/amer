@@ -47,6 +47,7 @@ EXPOSE 3000
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV WORK_DIR=/data
+ENV MIGRATIONS_DIR=/data/migrations
 
 ENTRYPOINT ["sh", "-c", "chown -R amer:amer /data && exec setpriv --reuid=10001 --regid=10001 --init-groups /amer \"$@\"", "amer"]
 CMD ["serve"]

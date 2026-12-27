@@ -26,7 +26,7 @@ type outcome struct {
 // wait for room in the queue. It must not be called from within fn or a before hook.
 func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
 	r := &request{fn: fn, done: make(chan outcome, 1)}
-	if err := s.enqueue(ctx, r); err != nil {
+	if err := send(ctx, s, s.queue, r); err != nil {
 		return err
 	}
 	result := <-r.done
@@ -37,19 +37,33 @@ func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
 	return nil
 }
 
-func (s *Store) enqueue(ctx context.Context, r *request) error {
+// onWriter runs job on the writer's goroutine, between two groups, and returns once it has run.
+func (s *Store) onWriter(ctx context.Context, job func(context.Context)) error {
+	done := make(chan struct{})
+	run := func() {
+		defer close(done)
+		job(context.WithoutCancel(ctx))
+	}
+	if err := send(ctx, s, s.jobs, run); err != nil {
+		return err
+	}
+	<-done
+	return nil
+}
+
+func send[T any](ctx context.Context, s *Store, queue chan<- T, value T) error {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.closed || s.isClosing() {
 		return ErrClosed
 	}
 	select {
-	case s.queue <- r:
+	case queue <- value:
 		return nil
 	default:
 	}
 	select {
-	case s.queue <- r:
+	case queue <- value:
 		return nil
 	case <-s.closing:
 		return ErrClosed
@@ -60,8 +74,30 @@ func (s *Store) enqueue(ctx context.Context, r *request) error {
 
 func (s *Store) run() {
 	defer close(s.stopped)
-	for first := range s.queue {
-		s.commitGroup(s.gather(first))
+	for {
+		s.runJobs()
+		select {
+		case job := <-s.jobs:
+			job()
+		case first, open := <-s.queue:
+			// A job waiting goes first: the writes queued with it see what it leaves.
+			s.runJobs()
+			if !open {
+				return
+			}
+			s.commitGroup(s.gather(first))
+		}
+	}
+}
+
+func (s *Store) runJobs() {
+	for {
+		select {
+		case job := <-s.jobs:
+			job()
+		default:
+			return
+		}
 	}
 }
 

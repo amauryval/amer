@@ -2,6 +2,8 @@
 // migrations, and checks the values written to them.
 package schema
 
+import "strings"
+
 // The columns every record has; the engine sets them, _rowid being its internal key.
 const (
 	ColumnRowID     = "_rowid"
@@ -20,6 +22,7 @@ type Column struct {
 	Declared   string
 	NotNull    bool
 	HasDefault bool
+	Default    string // the SQL of its default, "" when none
 	Unique     bool
 	References string // the table whose id it references, "" otherwise
 }
@@ -58,4 +61,19 @@ func (t *Table) add(field *Field) {
 // LinkTable names the table holding a list of relations.
 func LinkTable(table, field string) string {
 	return "_rel_" + table + "_" + field
+}
+
+// Index is one index of a table as the database declares it; an expression is a column "".
+type Index struct {
+	Name     string
+	Columns  []string
+	Unique   bool
+	Partial  bool
+	Special  bool // a column descending, or compared another way than byte by byte
+	Declared bool // made by CREATE INDEX, which DROP INDEX may withdraw
+}
+
+// Quote writes a name as an identifier of SQL.
+func Quote(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }

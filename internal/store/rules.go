@@ -55,13 +55,20 @@ func recordDropped(ctx context.Context, conn *sql.Conn, m migration, tables []st
 	return writeMeta(ctx, conn, metaDropped, string(value))
 }
 
+// resolved is a schema and what it was built from.
+type resolved struct {
+	schema  *schema.Schema
+	columns map[string][]schema.Column
+	rules   *schema.Rules
+}
+
 // resolveSchema builds the schema from the blocks of the included migrations, nil including all.
 func resolveSchema(ctx context.Context, db querier, all []migration, included map[migrationKey]bool) (
-	*schema.Schema, map[string][]schema.Column, error,
+	*resolved, error,
 ) {
 	dropped, err := readDropped(ctx, db)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	rules := schema.NewRules()
 	for _, m := range all {
@@ -72,8 +79,8 @@ func resolveSchema(ctx context.Context, db querier, all []migration, included ma
 	}
 	columns, err := describeColumns(ctx, db)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	resolved, err := schema.Resolve(rules, columns)
-	return resolved, columns, err
+	current, err := schema.Resolve(rules, columns)
+	return &resolved{schema: current, columns: columns, rules: rules}, err
 }

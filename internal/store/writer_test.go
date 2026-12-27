@@ -117,7 +117,9 @@ func Test_Tx_Kept(t *testing.T) {
 }
 
 func Test_Writer_GroupFails(t *testing.T) {
-	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("codes", "code TEXT", "other TEXT", "UNIQUE (code, other) ON CONFLICT ROLLBACK"))))
+	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("codes", "code TEXT", "other TEXT")+
+		";\nCREATE TRIGGER codes_once BEFORE INSERT ON codes WHEN EXISTS (SELECT 1 FROM codes WHERE code = NEW.code) "+
+		"BEGIN SELECT RAISE(ROLLBACK, 'taken'); END")))
 	release := setupHeldWriter(t, s)
 	create := func(code string) func(*Tx) error {
 		return func(tx *Tx) error { _, err := tx.Create("codes", Record{"code": code, "other": "o"}); return err }
