@@ -15,7 +15,8 @@ One step is one branch, and it opens with questions: no code is written before t
 3. **Decision**: the answer goes to the journal below, or to a record when it is hard to undo, and the
    spec is corrected before the code.
 4. **Build**: the least that serves the pilot, back and front.
-5. **Review**: the exit criterion is tested, then what follows is revised. A step may disappear.
+5. **Review**: the exit criterion is tested, no finding is left open (`findings.md`), then what follows is
+   revised. A step may disappear.
 
 | Step | Subject                           | Phase                  | State                    |
 | ---- | --------------------------------- | ---------------------- | ------------------------ |

@@ -7,8 +7,9 @@ These rules apply to every coding task. The project's own CLAUDE.md wins on any 
 - Stay silent while working: no running commentary, no narration of tool calls or intermediate
   results, no recap of what was just read or run.
 - Speak mid-step only to ask a blocking question, report a blocker, or ask for a permission.
-- The final handoff of each step is what matters: short and factual, with the outcome, the
-  validation results, and what the user must verify. Do not retell the process or restate the diff.
+- Be brief during development. The final handoff of each step is what matters: about ten lines at
+  most, factual, with the outcome, the validation results, and what the user must verify. Do not
+  retell the process, restate the diff or list what went as expected; more detail only when asked.
 - Language: every message to the user (handoffs included) and the roadmap are in the user's
   language; code, specs, agent briefs and commit messages stay in English.
 - Subagents return only their findings in the required format, with no preamble.

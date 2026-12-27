@@ -64,8 +64,14 @@ its build and its exit criterion cover both. In order:
 4. **Decision.** The answers go to the journal of `spec/ROADMAP.md`, an ADR when hard to undo, and the
    specs are corrected: the first commit of the branch.
 5. **Build**, one commit per intent, each as below. A question met on the way is asked, not guessed.
+   A finding met on the way is settled before the next commit's work starts.
 6. **Review.** The exit criterion is tested and its result shown; the roadmap's table and what follows
    are revised with the user; then the branch is pushed and the user merges it.
+
+**No finding is left open before going on**, at each stage above, and before a merge or the next step:
+`spec/findings.md` has no row under Blockers, Todo and Improvements. Each is fixed, or dropped or turned
+into a limitation by the user's decision, never by the session's. What blocks a fix is told to the user,
+and the work stops there.
 
 ### A change
 
@@ -122,4 +128,5 @@ wins.
   models of the developer and `test-writer` agents are excluded. The Design lens reads
   `.claude/skills/essentials/SKILL.md` and the skill of each layer it judges (`go-implementation`,
   `go-testing`, `vue3-implementation`); a generic opinion that conflicts with them is not a finding.
-  Findings left open after a council are recorded through the `audit` skill.
+  Findings of a council are recorded through the `audit` skill, then settled before going on
+  (Workflow).
