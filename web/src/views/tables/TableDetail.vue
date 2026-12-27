@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Rows3, Share2 } from '@lucide/vue'
+import { Copy, Rows3, Share2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
@@ -8,6 +8,7 @@ import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormInput from '@/components/form/FormInput.vue'
+import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import ReviewDialog from '@/components/ReviewDialog.vue'
 import { problemTexts, t } from '@/i18n/text'
@@ -24,7 +25,7 @@ const props = defineProps<{
     change: ReturnType<typeof useTableChange>
     selected: string
 }>()
-const emit = defineEmits<{ undo: []; readAgain: [] }>()
+const emit = defineEmits<{ undo: []; readAgain: []; duplicate: [] }>()
 
 // The refs of the two composables, read at the top level for the template.
 const { draft, isNew, dirty, placed, failure } = props.state
@@ -69,6 +70,14 @@ const freshName = useFreshProblems(
                     :icon="Share2"
                     :label="t('tables.channels')"
                     :to="{ name: 'channel-table', params: { table: draft.name } }"
+                />
+                <IconButton
+                    tone="create"
+                    v-if="!isNew"
+                    :icon="Copy"
+                    :label="t('tables.duplicate')"
+                    :disabled="busy"
+                    @click="emit('duplicate')"
                 />
             </template>
         </DetailHeader>

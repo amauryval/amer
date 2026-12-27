@@ -1,0 +1,108 @@
+import type { VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { TableDescription } from '@/api/schema'
+import { jsonResponse } from '@/test/fixtures'
+import {
+    byLabel,
+    dialog,
+    isShown,
+    makeSchema,
+    makeTable,
+    openPage,
+    press,
+    serveSchema,
+    type
+} from '@/test/server'
+import { copyOf } from '../draft'
+import { tableDefinition } from '../tableDefinition'
+
+const items = makeTable({
+    fields: [
+        { name: 'title', type: 'text', required: true, unique: true, pattern: 'a+' },
+        { name: 'items', type: 'relation', table: 'items', on_delete: 'empty' },
+        { name: 'tag', type: 'relation', table: 'tags', on_delete: 'refuse' }
+    ],
+    indexes: [{ fields: ['title', 'tag'], unique: true }],
+    api: true,
+    public: { fields: ['title'], where: { title: 'a' } }
+})
+
+describe('copyOf', () => {
+    it.each<[string, string, Partial<TableDescription>, string[], string]>([
+        ['a table', 'items', {}, [], 'items_copie'],
+        ['a table whose copy exists', 'items', {}, ['Items_Copie'], 'items_copie_2'],
+        ['a second one', 'items', {}, ['items_copie', 'items_copie_2'], 'items_copie_3'],
+        ['the table of a component', 'shop_items', { component: 'shop' }, [], 'items_copie']
+    ])('names the copy of %s', (_, name, more, taken, wanted) => {
+        expect(copyOf(name, makeTable(more), taken).name).toBe(wanted)
+    })
+
+    it('keeps the structure, not what is served, and links the copy to itself', () => {
+        expect(tableDefinition(copyOf('items', items, ['items', 'tags']))).toEqual({
+            problems: [],
+            definition: {
+                fields: [
+                    items.fields[0],
+                    { name: 'items', type: 'relation', table: 'items_copie', on_delete: 'empty' },
+                    items.fields[2]
+                ],
+                indexes: items.indexes,
+                api: false,
+                public: null
+            }
+        })
+    })
+})
+
+describe('the duplication of a table', () => {
+    let mounted: VueWrapper | undefined
+
+    afterEach(() => {
+        mounted?.unmount()
+        vi.unstubAllGlobals()
+    })
+
+    const open = async (path: string) => {
+        const server = serveSchema(makeSchema({ items, tags: makeTable() }), ({ method, url }) => {
+            if (method !== 'PUT') return undefined
+            return url.includes('dry_run')
+                ? jsonResponse({ changes: true, lost: {}, problems: [] })
+                : jsonResponse({ version: 9 })
+        })
+        mounted = (await openPage(path)).wrapper
+        return server
+    }
+
+    const name = () => {
+        const input = byLabel('Nom de la table')
+        return input instanceof HTMLInputElement ? input.value : null
+    }
+
+    it('fills a new table, and creates nothing until it is saved', async () => {
+        const server = await open('/tables/items')
+        await press('Dupliquer la table')
+        expect(name()).toBe('items_copie')
+        expect(isShown('Dupliquer la table')).toBe(false)
+        expect(server.changes()).toEqual([])
+        await press('Enregistrer')
+
+        expect(server.changes().at(-1)?.url).toBe('/api/schema/tables/items_copie')
+    })
+
+    it('gives the copy back when what is typed is undone', async () => {
+        await open('/tables/items')
+        await press('Dupliquer la table')
+        await type('Nom de la table', 'other')
+        await press('Annuler les modifications')
+
+        expect(name()).toBe('items_copie')
+    })
+
+    it('asks first when the table was changed and not saved', async () => {
+        await open('/tables/tags')
+        await press('Ajouter un champ')
+        await press('Dupliquer la table')
+
+        expect(dialog()).not.toBeNull()
+    })
+})

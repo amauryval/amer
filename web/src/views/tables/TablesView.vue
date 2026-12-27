@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus } from '@lucide/vue'
 import { useSchema } from '@/components/composables/useSchema'
@@ -19,20 +19,21 @@ const { schema, errorCode, read } = useSchema()
 const state = useTableDraft(() => schema.value)
 
 const query = ref('')
-const creating = ref(false)
+type Creation = Extract<Target, { isNew: true }>
+const creating = shallowRef<Creation | null>(null)
 const selected = computed(() => {
     const { table } = route.params
     return typeof table === 'string' ? table : ''
 })
 const target = (): Target => {
-    if (creating.value) return { isNew: true }
+    if (creating.value) return creating.value
     return selected.value ? { isNew: false, name: selected.value } : null
 }
 const reopen = () => state.open(target())
 
 const { confirmDiscard } = useUnsavedGuard(state.dirty)
 
-watch(selected, () => (creating.value = false))
+watch(selected, () => (creating.value = null))
 watch([selected, creating], reopen)
 watch(schema, (now, before) => {
     if (now && !before) reopen()
@@ -53,19 +54,19 @@ const show = async (name: string | null) => {
 
 const change = useTableChange({ state, schema: () => schema.value, read, reopen, show })
 
-const create = async () => {
+const create = async (creation: Creation = { isNew: true }) => {
     if (selected.value) await router.push({ name: 'tables' })
     else if (!(await confirmDiscard())) return
     if (selected.value) return
     // The watchers of the address run first: they would close what is being created.
     await nextTick()
-    creating.value = true
+    creating.value = creation
     reopen()
 }
 
 const close = async () => {
     if (selected.value) await router.push({ name: 'tables' })
-    else if (await confirmDiscard()) creating.value = false
+    else if (await confirmDiscard()) creating.value = null
 }
 
 const select = async (name: string) => {
@@ -81,14 +82,14 @@ const select = async (name: string) => {
             v-model:query="query"
             :data="schema"
             :error-code="errorCode"
-            :has-selection="creating || selected !== ''"
+            :has-selection="creating !== null || selected !== ''"
             :search-placeholder="t('tables.search')"
             :empty-detail-message="t('tables.selectOne')"
             @close="close"
             @retry="readAgain"
         >
             <template #create>
-                <IconButton tone="create" :icon="Plus" :label="t('tables.add')" @click="create" />
+                <IconButton tone="create" :icon="Plus" :label="t('tables.add')" @click="create()" />
             </template>
             <template #list="{ data }">
                 <TableList
@@ -106,6 +107,7 @@ const select = async (name: string) => {
                     :change="change"
                     :selected="selected"
                     @undo="reopen"
+                    @duplicate="create({ isNew: true, copy: selected })"
                     @read-again="readAgain"
                 />
             </template>

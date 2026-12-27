@@ -1,12 +1,12 @@
 import { ref } from 'vue'
 import type { Schema } from '@/api/schema'
 import { useDraft } from '@/components/composables/useDraft'
-import { draftOf, emptyDraft, type TableDraft } from './draft'
+import { copyOf, draftOf, emptyDraft, type TableDraft } from './draft'
 import { fingerprint } from './tableDefinition'
 import { nothingPlaced } from './placement'
 
-// What is opened: a new table, the table of a name, or nothing.
-export type Target = { isNew: true } | { isNew: false; name: string } | null
+// What is opened: a new table, empty or copied from one, the table of a name, or nothing.
+export type Target = { isNew: true; copy?: string } | { isNew: false; name: string } | null
 
 // The draft of what is opened, from the schema it was read in.
 export function useTableDraft(schema: () => Schema | null) {
@@ -18,9 +18,16 @@ export function useTableDraft(schema: () => Schema | null) {
         nothingPlaced
     })
 
+    // A table to copy that is gone leaves an empty one.
+    const newDraft = (copy: string | undefined) => {
+        const tables = schema()?.tables ?? {}
+        const table = copy === undefined ? undefined : tables[copy]
+        return copy !== undefined && table ? copyOf(copy, table, Object.keys(tables)) : emptyDraft()
+    }
+
     const draftFor = (target: Target) => {
         if (!target) return null
-        if (target.isNew) return emptyDraft()
+        if (target.isNew) return newDraft(target.copy)
         const table = schema()?.tables[target.name]
         return table ? draftOf(target.name, table) : null
     }

@@ -173,6 +173,7 @@ export const fr = {
         referencesLabel: 'Référence\u00a0: {names}',
         search: 'Chercher une table',
         add: 'Créer une table',
+        duplicate: 'Dupliquer la table',
         selectOne: 'Choisissez une table dans la liste.',
         newTitle: 'Nouvelle table',
         served: 'Servie',

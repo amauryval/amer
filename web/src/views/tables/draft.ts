@@ -4,7 +4,8 @@ import type {
     FieldType,
     OnDelete,
     PublicDefinition,
-    TableDefinition
+    TableDefinition,
+    TableDescription
 } from '@/api/schema'
 import { toText } from '@/components/fieldValues'
 import type { Property } from './properties'
@@ -105,6 +106,31 @@ export const draftOf = (name: string, definition: TableDefinition): TableDraft =
         public: definition.public,
         formerNames: definition.fields.map((field) => field.name)
     }
+}
+
+// The name of the table without the prefix of its component, then `_copie`, numbered when taken.
+const copyName = (name: string, component: string, taken: string[]) => {
+    const prefix = `${component}_`
+    const own = component && name.startsWith(prefix) ? name.slice(prefix.length) : name
+    const used = new Set(taken.map((other) => other.toLowerCase()))
+    const base = `${own}_copie`
+    let copy = base
+    for (let number = 2; used.has(copy.toLowerCase()); number++) copy = `${base}_${number}`
+    return copy
+}
+
+// A new table filled from one as it is read: not served, and linked to itself where that one was.
+export const copyOf = (name: string, table: TableDescription, taken: string[]): TableDraft => {
+    const draft: TableDraft = {
+        ...draftOf(name, table),
+        api: false,
+        public: null,
+        formerNames: []
+    }
+    // Renamed while its fields are still those read, which keep their own name.
+    renameTable(draft, copyName(name, table.component, taken))
+    for (const field of draft.fields) field.original = null
+    return draft
 }
 
 // A field deleted takes with it the indexes naming it.
