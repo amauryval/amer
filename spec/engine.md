@@ -66,9 +66,12 @@ module.
 
 - **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4). It stops cleanly when asked: the writes
   already accepted are answered first.
-- **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
-  It is open to the public only when the schema says so (§5.2).
-- **Write**: create, update and delete records by table and `id`, several at once applying all or none.
+- **Add a function**: a name, served by `POST /api/rpc/{name}`, or at an address of its own instead (step 3): a method
+  and a path, which may hold parameters, `GET /orders/{id}`. Two functions of one name, two addresses that overlap, or
+  one under `/api/`, `/_/` or `/ws` stop the start. Who may call it is in the schema, never in Go (§5.5).
+- **Know who calls** (step 3), in a function and in a hook: a visitor or a user, then their identifier at the provider,
+  their roles, and whether they are the administrator (§5.5).
+- **Write**, from a function or on its own: create, update and delete records by table and `id`, several at once applying all or none.
   No SQL writes from Go outside a component's files (§0 rule 4).
 - **Read**: any SQL query, on the read-only pool.
 - **Hook a write**, on one table. *Before*, inside the transaction: it sees the record before and after,
@@ -143,7 +146,7 @@ has an `id`, its instants of creation and update, and its `_version`. Its fields
 ### §4.2 The schema in the database
 
 The tables are SQLite's own; the rules, what SQL does not say of them, are JSON in `_meta`: the types and constraints of
-the fields, what is served and the functions open to the public. For example:
+the fields, what is served and who may call the functions. For example:
 
 ```json
 {
@@ -159,7 +162,7 @@ the fields, what is served and the functions open to the public. For example:
       "realtime": true
     }
   },
-  "functions": { "contact": { "public": true } }
+  "functions": { "contact": { "public": true }, "orders": { "users": true }, "export": { "roles": ["editor"] } }
 }
 ```
 
@@ -254,7 +257,7 @@ A visitor reads public data without signing in; a sign-in serves only what a rul
 - A record that is not public answers as absent, whatever public record points at it; its `id` may show in a
   public field pointing at it.
 - A page holds 200 records at most. The rate limit per IP comes with production (step 4).
-- An anonymous write (a contact form) goes through a function opened to the public in the block, which
+- An anonymous write (a contact form) goes through a function opened to the public (§5.5), which
   checks what it receives.
 
 ### §5.3 The roles — step 3
@@ -272,7 +275,7 @@ Each table says what a role, by its name at the provider, may do:
 - Without a right, a user reads what a visitor does, and writes nothing.
 - The administrator's role is not named there: it may everything already, and naming it is refused.
 - Everyone holding a role sees the same records. Whose a record is, or a space shared by some, is the project's own
-  business, in Go.
+  business, in Go (§5.5).
 
 ### §5.4 The sign-in
 
@@ -297,9 +300,35 @@ Zitadel, named by the settings of `project.md` §5.
 - The administrator is who holds, at the provider, the role `AUTH_ADMIN_ROLE` names, `admin` by default. Someone
   signed in without it is a user (§5.3), and the administration tells them that it is not theirs.
 - **In development**, the sign-in is simulated: signed out, one is a visitor; signing in, without a password,
-  offers by their names alone the administrator, a user of each role the tables name, and a user without any. A front under development is thus seen as its visitors see it. It takes
+  offers by their names alone the administrator, a user of each role the tables or the functions name, and a user without any. A front under development is thus seen as its visitors see it. It takes
   both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
   is not loopback, and answers only to a loopback name. The image is never built with that tag.
+
+### §5.5 The functions — step 3
+
+Every function, with an address of its own or not, is open to the administrator alone until the schema says more, by
+its name (ADR-0027):
+
+| Access           | Who may call, beside the administrator                      |
+| ---------------- | ----------------------------------------------------------- |
+| `public`         | anyone                                                      |
+| `users`          | whoever is signed in, with a role or none                   |
+| `roles`          | the users holding one of the roles listed, named as in §5.3 |
+
+- The widest wins. It is checked before the function runs: a visitor is refused with `unauthenticated`, a user with
+  `forbidden`. The administrator's role is not listed there.
+- **A function is told who calls.** One open to anyone asks the provider only when it wants to know, and then fails with
+  `unavailable` when the provider does not answer: a public function that does not ask still runs without it.
+- **A hook is told who writes**: the caller of the API, or of the function writing during its request. A write made
+  outside any request, by a regular work or at the start, has no author, which a hook tells apart from a visitor.
+- **The rules of the tables do not apply to what Go code reads and writes**: a function returns what its project decides.
+  The constraints, the versions and the hooks do apply.
+- **Records reserved to their owner** are so served by functions: a hook or a function keeps the author's identifier in a
+  field, and a function reads those of its caller. The table stays closed to the users, since `roles` opens all its
+  records (§5.3).
+- An address answers as the rest of the API does (§6.1): the same failures, the same size of a request, a method it does
+  not take refused, a write sent by a browser from another site refused. A `GET` changes nothing, since no such check
+  protects it. A webhook, which no browser sends, passes; the function checks its signature.
 
 ## §6 HTTP API — steps 1 and 2
 
@@ -313,7 +342,8 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/batch`        | several writes, all or none (§6.2)                                                | 2    |
 | `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
 | `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator (ADR-0022) | 2 |
-| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, and anyone when it is public | 1, 2 |
+| `/api/rpc/{name}`   | the functions a project adds in Go without an address of their own, streamed if need be (§5.5) | 1, 2 |
+| the project's own   | the functions with an address (§5.5)                                              | 3    |
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, `signed-out`, to anyone | 2    |
 | `/ws`               | the change signals and the messages of the project (§6.5)                         | 3    |
 | `/api/files`        | upload and download, under the same rules as the data                             | 4    |
@@ -425,11 +455,11 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | `GET /api/schema`                         | the schema version, the tables with their number of records, fields, indexes and rules, the functions |
 | `PUT /api/schema/tables/{table}`          | creates the table, or brings it to the definition given; a field or a table renamed gives its former name in `was` |
 | `DELETE /api/schema/tables/{table}`       | drops it; refused while another table points at it                            |
-| `PUT /api/schema/functions/{name}`        | opens a function to the public, or closes it                                  |
+| `PUT /api/schema/functions/{name}`        | sets who may call a function (§5.5)                                           |
 | `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |
 
 Each change carries the schema `version` it was made from, 0 for an instance without any table yet: in the body beside
-`fields`, `indexes`, `api`, `public`, `roles` and `realtime`, beside `public` for a function, as the parameter `version` for a drop. It answers
+`fields`, `indexes`, `api`, `public`, `roles` and `realtime`, beside `public`, `users` and `roles` for a function, as the parameter `version` for a drop. It answers
 `{"version": …}`, the new one, or the same when nothing changes.
 
 With `dry_run=true` it is only described: `changes`, false when there is nothing to change; `lost`, by field or table, the number of records holding a value that would go; `problems`, the constraints that
@@ -437,8 +467,8 @@ records in place break (§6.1). A definition gives all its fields: one left out 
 refused. A change with problems is refused, the same list in `params.problems`.
 
 - **`GET /api/schema`** answers `version`; `tables`, by name, each as it is put, with its `records` and its `component`, empty for the project's;
-  `functions`, by name, each with `public`, and `missing` when the schema opens one this binary does not have.
-- A table that does not exist answers 404 to a drop. So does a function this binary does not have, unless it is public
+  `functions`, by name, each with its method and path, its access (`public`, `users`, `roles`), and `missing` when the schema opens one this binary does not have.
+- A table that does not exist answers 404 to a drop. So does a function this binary does not have, unless it is open
   and is being closed.
 - A refusal names what it is about: `params.table` for `component_table` and `in_use`, and `params.field` too for
   `unsupported`; `params.version`, the one in place, for `conflict`.
@@ -452,8 +482,8 @@ Both are made from the schema, never from each other, and are the same text for 
 **`GET /api/openapi.json`** describes, in OpenAPI 3.1, the routes of the tables switched on, `/api/batch` and the
 functions open to the public. Of each table: the record the administrator reads, the one a visitor reads when `public`
 opens it, what a create and an update take, and each filter its fields accept. Every constraint OpenAPI can say is said:
-the type, what is required, the allowed values, the pattern, the bounds. Who may call an operation is in `x-access`:
-`admin`, or `rules` when the rules of the table decide.
+the type, what is required, the allowed values, the pattern, the bounds. A function open to the public is
+described at its address. Who may call an operation is in `x-access`: `admin`, or `rules` when the rules of the table decide.
 
 **`amer gen`** writes one TypeScript file from the database of the work directory, which it only reads, whether the
 instance runs or not; without a database it fails and leaves the former file. A project with its own binary calls the same from Go. The file depends on nothing and holds:
@@ -461,7 +491,7 @@ instance runs or not; without a database it fails and leaves the former file. A 
 - the types of the records a visitor reads, by table: the public fields of the tables switched on, an empty value being
   `null` unless the field is required, the allowed values as a union. A table no visitor reads is not in it;
 - a client: the list of a table, with its filters, sort, limit, cursor and included relations; one record; the call of a
-  public function. A table, a field, an operator or a relation that does not exist does not compile;
+  public function without an address of its own. A table, a field, an operator or a relation that does not exist does not compile;
 - the failure it throws, with the status, the `code` and the `params` of §6.1. A network failure is left as it is.
 
 The client reads as a visitor (`as=visitor`), whoever is signed in: a public page shows its administrator what everyone

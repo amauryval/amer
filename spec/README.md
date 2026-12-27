@@ -50,6 +50,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0024](adr/0024-rights-go-by-the-roles-of-the-provider.md) | rights go by the roles of the provider, and Amer keeps no account         |
 | [0025](adr/0025-real-time-by-websocket.md)                 | real time goes through one WebSocket, with `coder/websocket`                |
 | [0026](adr/0026-no-way-in-without-the-provider.md)         | without its provider an instance runs, and nobody signs in                  |
+| [0027](adr/0027-a-function-has-one-access-and-may-have-its-address.md) | a function has one access, set in the admin, and may have its own address |
 
 ## Reading order
 

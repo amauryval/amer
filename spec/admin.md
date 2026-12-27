@@ -106,6 +106,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 | Channel                              | Settings                                                    | Step |
 | ------------------------------------ | ----------------------------------------------------------- | ---- |
 | REST API                             | on or off, public fields, publication filter, public functions | 2 |
+| Functions                            | who may call each: the administrator, roles, users, anyone  | 3    |
 | Roles                                | by the role's name at the provider: read, or read and write | 3    |
 | Real time                            | on or off                                                   | 3    |
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
@@ -113,7 +114,9 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 - A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
   the public, without a filter, is said in words beside it. A table switched on without public reading serves
   the administrator and the roles it names alone, which is said too.
-- A function shows whether it is public, and whether this binary lacks it.
+- A function shows its address, who may call it, and whether this binary lacks it. Its access is a choice: the
+  administrator alone, some roles, whoever is signed in, anyone (`engine.md` §5.5). Roles are chosen as those of a table
+  are, without a right to give. An access withdrawn is shown before the change is confirmed.
 - The address of each channel is copied from this screen with an example of a call. These settings are
   saved with the schema.
 

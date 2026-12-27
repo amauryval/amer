@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | under way: rights done, real time to build |
+| 3    | identity, real time               | B, first app online    | under way: rights done, the base for a Go project next |
 | 4    | files, production                 | B                      |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
@@ -70,14 +70,17 @@ forbidden action has its test, and the pilot shows its data from the API.
 ## Step 3 — identity and real time
 
 - **Back:** the rights of the provider's roles on each table, an instance that runs without its provider, `/ws` with the
-  signals and the messages of a project (`engine.md` §5.3, §5.4, §6.5).
-- **Front:** in the admin, the roles and the real time of each table (`admin.md` §A3); for a project's front, the
+  signals and the messages of a project (`engine.md` §5.3, §5.4, §6.5);
+  for a project in Go, addresses of its own, the
+  access of each function and who calls (§2.1, §5.5), proved by a neutral example project (`project.md` §2).
+- **Front:** in the admin, the roles and the real time of each table, and who may call each function (`admin.md` §A3); for a project's front, the
   generated client (`engine.md` §6.4).
 
 Its questions are answered in the journal below.
 
 **Exit:** sign-in, revocation at the provider and a provider out of reach tested; a user whose role writes a table is told
-of another's change, and one without a role neither reads nor hears of what is not public.
+of another's change, and one without a role neither reads nor hears of what is not public; the example project, built from outside as any other, serves at an address of
+its own the records of its caller alone.
 
 **Where it stands**, on the branch `feat/step-3-identity-realtime`, not merged:
 
@@ -85,11 +88,12 @@ of another's change, and one without a role neither reads nor hears of what is n
 | ------------------------------------------------------------------------------------------ | ------- |
 | The rights of the roles, reads and writes, by table (§5.3); the roles in the admin          | done    |
 | The sign-in: the provider's roles, its outage, the return paths, the simulated users (§5.4) | done    |
+| The base for a Go project: addresses, access of the functions, who calls (§2.1, §5.5), the example | to do   |
 | `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | to do   |
 | The generated client for the users: types, writes, session, subscription (§6.4)             | to do   |
 | The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
 
-Next is `/ws`. The switch `realtime` of a table is already in the admin and saved, and does nothing until then.
+Next is the base for a Go project, then `/ws`. The switch `realtime` of a table is already in the admin and saved, and does nothing until then.
 
 ## Step 4 — files and production
 
@@ -238,3 +242,6 @@ hard to undo have a record.
 | A project sends its own messages from Go, on channels it declares     | asked by the user                                   | —                         |
 | Access withdrawn at the provider cut within 15 seconds, 30 for a role  | the provider is not asked at every request          | —                         |
 | The notes application goes on once Amer is finished; until then its repository is not touched | asked by the user: Amer comes first | end of step 7 |
+| A project in Go has its own addresses, outside `/api/`, and is told who calls (ADR-0027) | asked by the user: Amer is the base of other Go backends | — |
+| Who may call a function is set in the admin: the administrator, roles, users, anyone | one place for every access; the roles are those of the provider | on a real need |
+| A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |

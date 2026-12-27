@@ -34,6 +34,7 @@ administration and serves what one chooses of them. It provides no application (
 | `cmd/`      | the ready binary                                                                              |
 | `internal/` | the core, one package per subject (`engine.md` §2)                                            |
 | `modules/`  | the optional modules, from step 6                                                             |
+| `example/`  | a neutral project in Go, a Go module of its own importing Amer from outside; linted and tested by `lint` and `test-all`, shipped nowhere (step 3) |
 | `web/`      | the administration interface, and `embed.go`, which embeds what is built from it              |
 | `data/`     | the development data directory — not tracked                                                  |
 | `bin/`      | the output of `build-app` — not tracked                                                       |
