@@ -47,24 +47,37 @@ marked as old. An instance without migration says so rather than showing an empt
   simulated sign-in, the account menu says so. A sign-in that failed says why and offers
   to try again; so does a provider that cannot be reached. A session that ends while a page is open brings back the
   button, over nothing else.
-- **Tables**: the list, with the number of records and whether each is served. A table's page creates, changes
-  and deletes its fields, their type, their constraints and its indexes. In production too, on a table already served.
+- **Three pages**, each an entry of the navigation: Tables, Records, Channels. Each has at its left the list of the
+  tables, searched by name, with the number of records and whether each is served; at its right what is chosen, which
+  the address names. On a phone, one side at a time. Leaving a form changed and not saved asks first.
+- **Tables**: a table's page creates, changes and deletes its fields, their type, their constraints and its
+  indexes. In production too, on a table already served. A field renamed is renamed in the indexes and the public rules; one
+  deleted leaves the public fields, and takes with it the indexes naming it. It never leaves the publication filter by
+  itself, which would open more records: the change is refused, and says to change the filter first.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
   number, the records that break a new constraint, and, on a table served, the fields the API would no longer
-  give. A change that loses values is confirmed by writing the name of the table.
+  give. A change that loses values, or drops a table that holds records, is confirmed by writing the name of the table.
 - **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
-  typed.
-- **The project's files**: the page says when a change made here is not yet in the project, that is, always
-  after one, and each migration is downloaded from the list of §A1. A schema that is read only says why, and
-  shows no editing control.
-- **Records**: until step 5, the records of a table listed by page, and one edited in a plain form whose inputs
-  follow the types; a conflict shows both versions. A relation is chosen among the records of its table, by
-  its first text field.
+  typed. When the schema changed meanwhile, the page says so and offers to read it again, which drops what was typed.
+- **The project's files**: after a change made here, the pages of the schema say that it is not yet in the project and
+  offer its migration, until the administration is loaded again. Each migration of the project is downloaded from the
+  list of §A1. A schema that is read only says why, and shows no editing control. The table of a component is the same,
+  but for what is served of it.
+- **Records**: until step 5, the records of a table listed by page, the latest first, and one created, changed or
+  deleted in a plain form whose inputs follow the types.
+  - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
+    changed alone, so that a value the browser cannot hold exactly (an integer beyond 2⁵³) is shown whole and never altered.
+  - An instant is shown and typed in the time of the device.
+  - A relation shows, and is chosen by, the first text field of its table, or its `id` when it has none. The choice lists
+    the records in the order of that field, from what is typed on.
+  - **A conflict** shows, field by field, the value in place and the one typed where they differ: one keeps what was
+    typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
+  - A record still pointed at says by which table and field.
 
 ## §A3 Channels — step 2, then one channel per step
 
 One screen shows, table by table and function by function, what leaves Amer, by which channel and for whom.
-Nothing is served until it is switched on there.
+Nothing is served until it is switched on there. A change is reviewed before it is saved, as one of a table is (§A2).
 
 | Channel                              | Settings                                                    | Step |
 | ------------------------------------ | ----------------------------------------------------------- | ---- |
@@ -73,7 +86,9 @@ Nothing is served until it is switched on there.
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
 
 - A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
-  the public, without a filter, is said in words beside it.
+  the public, without a filter, is said in words beside it. A table switched on without public reading serves the
+  administrator alone, which is said too.
+- A function shows whether it is public, and whether this binary lacks it.
 - The address of each channel is copied from this screen with an example of a call. These settings are
   saved with the schema, in the same migrations.
 
