@@ -30,7 +30,7 @@ func TypeScript(s *schema.Schema) []byte {
 	var tables []visible
 	open := map[string]bool{}
 	for _, name := range tableNames(s) {
-		if view, ok := rules.Read(s, name, false); ok {
+		if view, ok := rules.Read(s, name, rules.Who{}); ok {
 			tables = append(tables, visible{name, view.Fields()})
 			open[name] = true
 		}

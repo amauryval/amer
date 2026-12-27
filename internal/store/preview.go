@@ -19,7 +19,7 @@ func (s *Store) Preview(ctx context.Context, table string, public *schema.Public
 		if len(problems) > 0 {
 			return &InvalidError{Problems: problems}
 		}
-		view, _ := rules.Read(previewed, table, false)
+		view, _ := rules.Read(previewed, table, rules.Who{})
 		var err error
 		page, err = records{db: tx, schema: previewed, view: view}.page(ctx, nil)
 		return err

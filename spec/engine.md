@@ -389,7 +389,7 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 - **The administrator writes** on any table, switched on or not, and a user on the tables one of their roles may write.
   On a table they only read, a user is refused (403, `forbidden`), and in a batch too; on one they may not read, as on
   one that does not exist, the answer is 404, and in a batch a problem, `unknown`, at `writes[1].table`. A relation given
-  by a user to a record they may not read is an `unknown_record`, so that nothing hidden is guessed. A write takes no parameter but the `_version` of a delete.
+  by a user to a record they may not read is an `unknown_record`, unless it was already there, so that nothing hidden is guessed. A write takes no parameter but the `_version` of a delete.
 - **The version is compulsory** on an update and a delete, 1 at least: a record changed since answers a conflict.
 - **A batch applies all or none**, in the order given: a composed document is never half written. A write may
   name a record created earlier in the batch, by the `id` the client made. `create` takes `table`, `id` if the

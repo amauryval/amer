@@ -10,17 +10,19 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
 
 type fakeWrites struct {
 	err    error
+	who    rules.Who
 	writes []store.Write
 }
 
-func (f *fakeWrites) Apply(_ context.Context, writes []store.Write) ([]store.Record, error) {
-	f.writes = writes
+func (f *fakeWrites) Apply(_ context.Context, who rules.Who, writes []store.Write) ([]store.Record, error) {
+	f.who, f.writes = who, writes
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -174,6 +176,8 @@ func Test_server_writes_failure(t *testing.T) {
 			wantSingle: `{"code":"invalid"}`, wantBatch: `{"code":"invalid","write":1}`},
 		{name: "the refusal of a hook", err: &store.Refusal{Code: "locked"}, wantStatus: http.StatusUnprocessableEntity,
 			wantSingle: `{"code":"locked"}`, wantBatch: `{"code":"locked","write":1}`},
+		{name: "a write the user has no right to", err: store.ErrForbidden, wantStatus: http.StatusForbidden,
+			wantSingle: `{"code":"forbidden"}`, wantBatch: `{"code":"forbidden","write":1}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -208,9 +212,8 @@ func Test_server_writes_access(t *testing.T) {
 		caller     auth.Caller
 		wantStatus int
 	}{
-		{name: "visitor", caller: auth.Visitor, wantStatus: http.StatusUnauthorized},
-		{name: "stranger", caller: auth.Stranger, wantStatus: http.StatusForbidden},
-		{name: "unavailable provider", caller: auth.Unavailable, wantStatus: http.StatusServiceUnavailable},
+		{name: "visitor", caller: callerVisitor, wantStatus: http.StatusUnauthorized},
+		{name: "unavailable provider", caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable},
 	}
 	for _, route := range routes {
 		for _, c := range cases {
@@ -222,6 +225,37 @@ func Test_server_writes_access(t *testing.T) {
 
 				assert.Equal(t, c.wantStatus, rec.Code)
 				assert.Empty(t, writes.writes)
+			})
+		}
+	}
+}
+
+func Test_server_writes_who(t *testing.T) {
+	routes := []struct {
+		method, target, body string
+	}{
+		{http.MethodPost, "/api/t/items", `{}`},
+		{http.MethodPost, "/api/batch", `{"writes":[{"op":"delete","table":"items","id":"a","_version":1}]}`},
+	}
+	cases := []struct {
+		name   string
+		caller auth.Caller
+		want   rules.Who
+	}{
+		{name: "administrator", caller: callerAdmin, want: rules.Who{Administrator: true, Roles: []string{"admin"}}},
+		{name: "editor", caller: callerEditor, want: rules.Who{Roles: []string{"editor"}}},
+		{name: "signed in without role", caller: callerStranger},
+	}
+	for _, route := range routes {
+		for _, c := range cases {
+			t.Run(route.target+" "+c.name, func(t *testing.T) {
+				writes := &fakeWrites{}
+				handler, _ := setupAPI(t, Config{Writes: writes, SignIn: &fakeSignIn{caller: c.caller}})
+
+				rec := serve(handler, setupRequest(t, route.method, route.target, route.body, nil))
+
+				assert.Less(t, rec.Code, http.StatusBadRequest)
+				assert.Equal(t, c.want, writes.who)
 			})
 		}
 	}

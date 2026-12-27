@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/amauryval/amer/internal/store"
@@ -25,7 +26,7 @@ func Routes() []Route {
 
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
-	return append(append(s.recordRoutes(), s.schemaRoutes()...), []Route{
+	return append(slices.Concat(s.recordRoutes(), s.schemaRoutes()), []Route{
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
 		{Method: get, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.openAPI},
@@ -35,6 +36,7 @@ func (s *server) routes() []Route {
 		{Method: get, Pattern: "/api/auth/login", Access: AccessPublic, handle: s.authLogin},
 		{Method: get, Pattern: "/api/auth/callback", Access: AccessPublic, handle: s.authCallback},
 		{Method: post, Pattern: "/api/auth/logout", Access: AccessPublic, handle: s.authLogout},
+		{Method: get, Pattern: "/api/auth/signed-out", Access: AccessPublic, handle: s.authSignedOut},
 	}...)
 }
 
@@ -43,11 +45,11 @@ func (s *server) recordRoutes() []Route {
 	table, record := "/api/t/{table}", "/api/t/{table}/{id}"
 	routes := []Route{
 		{Method: get, Pattern: table, Access: AccessRules, handle: s.listRecords},
-		{Method: post, Pattern: table, Access: AccessAdmin, handle: s.createRecord},
+		{Method: post, Pattern: table, Access: AccessRules, handle: s.signedIn(s.createRecord)},
 		{Method: get, Pattern: record, Access: AccessRules, handle: s.findRecord},
-		{Method: http.MethodPatch, Pattern: record, Access: AccessAdmin, handle: s.updateRecord},
-		{Method: http.MethodDelete, Pattern: record, Access: AccessAdmin, handle: s.deleteRecord},
-		{Method: post, Pattern: "/api/batch", Access: AccessAdmin, handle: s.batch},
+		{Method: http.MethodPatch, Pattern: record, Access: AccessRules, handle: s.signedIn(s.updateRecord)},
+		{Method: http.MethodDelete, Pattern: record, Access: AccessRules, handle: s.signedIn(s.deleteRecord)},
+		{Method: post, Pattern: "/api/batch", Access: AccessRules, handle: s.signedIn(s.batch)},
 	}
 	for i := range routes {
 		routes[i].Records = true

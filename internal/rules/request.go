@@ -14,6 +14,7 @@ import (
 const (
 	ParamAs   = "as"
 	AsAdmin   = "admin"
+	AsUser    = "user"
 	AsVisitor = "visitor"
 )
 
@@ -55,7 +56,7 @@ func split(params url.Values, p *schema.Problems, filtering bool, named ...strin
 			p.Unknown(name)
 		}
 	}
-	if as := a.single[ParamAs]; len(as) > 0 && as[0] != AsAdmin && as[0] != AsVisitor {
+	if as := a.single[ParamAs]; len(as) > 0 && !slices.Contains([]string{AsAdmin, AsUser, AsVisitor}, as[0]) {
 		p.Unknown(ParamAs)
 	}
 	return a

@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/rules"
 )
 
 func Benchmark_Store_Write(b *testing.B) {
@@ -95,7 +97,7 @@ func Benchmark_Store_List(b *testing.B) {
 	}
 	far := url.Values{"sort": {"n"}, "limit": {"200"}}
 	for range records * 9 / 10 / 200 {
-		page, err := s.List(context.Background(), "items", true, far)
+		page, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, far)
 		require.NoError(b, err)
 		far.Set("cursor", *page.Next)
 	}
@@ -108,7 +110,7 @@ func Benchmark_Store_List(b *testing.B) {
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			for b.Loop() {
-				if _, err := s.List(context.Background(), "items", true, c.params); err != nil {
+				if _, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, c.params); err != nil {
 					b.Fatal(err)
 				}
 			}

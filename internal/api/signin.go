@@ -2,6 +2,8 @@ package api
 
 import (
 	"net/http"
+
+	"github.com/amauryval/amer/internal/auth"
 )
 
 // authConfig tells the browser how to sign in.
@@ -23,7 +25,7 @@ func (s *server) authConfig(w http.ResponseWriter, r *http.Request) {
 //	@Summary	Who is signed in
 //	@Tags		amer
 //	@Produce	json
-//	@Success	200	{object}	object	"logged_in, authorized, then roles, user and profile when signed in"
+//	@Success	200	{object}	object	"logged_in, authorized (the administrator), then roles (the provider's names), user and profile when signed in"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	503	{object}	Problem
@@ -40,7 +42,10 @@ func (s *server) authSession(w http.ResponseWriter, r *http.Request) {
 //	@Summary	Start a login
 //	@Tags		amer
 //	@Param		return_to	query	string	false	"Path of this instance to come back to"
-//	@Success	302	"to the provider, or back at once when the sign-in is simulated"
+//	@Param		account		query	string	false	"Simulated sign-in only: the account picked"
+//	@Produce	html
+//	@Success	200	"simulated sign-in without account: the page offering the accounts"
+//	@Success	302	"to the provider, or back once an account of the simulated sign-in is picked"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@x-access	"public"
@@ -55,7 +60,7 @@ func (s *server) authLogin(w http.ResponseWriter, r *http.Request) {
 //
 //	@Summary	Finish a login
 //	@Tags		amer
-//	@Success	302	"to where the login was started from, or to the admin with sign_in, the reason of a failure: expired, refused or failed"
+//	@Success	302	"to where the login was started from, with sign_in, the reason of a failure, when it failed: expired, refused or failed"
 //	@Failure	403	{object}	Problem
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
@@ -76,18 +81,33 @@ func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
 //
 //	@Summary	Sign out
 //	@Tags		amer
-//	@Success	302	"to the provider, which returns to the admin, or there at once"
+//	@Param		return_to	query		string	false	"Path of this instance to come back to"
+//	@Param		return_to	formData	string	false	"The same, in a form"
+//	@Success	302	"to the provider, which returns to signed-out, or back at once"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/logout [post]
 func (s *server) authLogout(w http.ResponseWriter, r *http.Request) {
-	if serveSignIn(s.signIn.Handlers().Logout, homeWriter{w}, r) != 0 {
+	if serveSignIn(s.signIn.Handlers().Logout, w, r) != 0 {
 		s.fail(w, r, errOriginRefused)
 	}
 }
 
-// failLogin brings the browser back to the admin, which says in its words what went wrong.
+// authSignedOut is where the provider returns after a logout.
+//
+//	@Summary	Come back from the provider's logout
+//	@Tags		amer
+//	@Success	302	"to where the logout was asked from, the admin by default"
+//	@Failure	403	{object}	Problem
+//	@Failure	405	{object}	Problem
+//	@x-access	"public"
+//	@Router		/auth/signed-out [get]
+func (s *server) authSignedOut(w http.ResponseWriter, r *http.Request) {
+	auth.SignedOut(w, r)
+}
+
+// failLogin brings the browser back where it came from, which says in its words what went wrong.
 func failLogin(w http.ResponseWriter, r *http.Request, status int) {
 	reason := "failed"
 	switch status {
@@ -96,8 +116,7 @@ func failLogin(w http.ResponseWriter, r *http.Request, status int) {
 	case http.StatusForbidden:
 		reason = "refused"
 	}
-	w.Header().Del("Content-Type")
-	http.Redirect(w, r, adminPrefix+"?sign_in="+reason, http.StatusFound)
+	auth.FailedSignIn(w, r, reason)
 }
 
 // serveSignIn runs a handler of the sign-in but holds back its failure, whose status it returns, 0
@@ -106,18 +125,6 @@ func serveSignIn(handler http.HandlerFunc, w http.ResponseWriter, r *http.Reques
 	answer := &failureWriter{ResponseWriter: w}
 	handler(answer, r)
 	return answer.failure
-}
-
-// homeWriter brings the browser back to the admin where the logout would leave it on its page, the
-// provider having no logout of its own.
-type homeWriter struct{ http.ResponseWriter }
-
-func (w homeWriter) WriteHeader(status int) {
-	if status == http.StatusNoContent {
-		w.Header().Set("Location", adminPrefix)
-		status = http.StatusFound
-	}
-	w.ResponseWriter.WriteHeader(status)
 }
 
 type failureWriter struct {

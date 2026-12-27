@@ -5,12 +5,13 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/store"
 )
 
-// Writes applies the writes of the administrator, all or none.
+// Writes applies the writes of someone signed in, all or none, within their rights.
 type Writes interface {
-	Apply(ctx context.Context, writes []store.Write) ([]store.Record, error)
+	Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error)
 }
 
 type batchAnswer struct {
@@ -18,17 +19,17 @@ type batchAnswer struct {
 }
 
 // The routes of the tables are described by the OpenAPI the instance makes (ADR-0022), not by swag.
-func (s *server) createRecord(w http.ResponseWriter, r *http.Request) {
+func (s *server) createRecord(w http.ResponseWriter, r *http.Request, by rules.Who) {
 	values, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.writeOne(w, r, http.StatusCreated,
+	s.writeOne(w, r, by, http.StatusCreated,
 		store.Write{Op: store.Create, Table: r.PathValue("table"), Values: values})
 }
 
-func (s *server) updateRecord(w http.ResponseWriter, r *http.Request) {
+func (s *server) updateRecord(w http.ResponseWriter, r *http.Request, by rules.Who) {
 	values, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
@@ -42,22 +43,24 @@ func (s *server) updateRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	delete(values, paramVersion)
-	s.writeOne(w, r, http.StatusOK, store.Write{Op: store.Update, Table: r.PathValue("table"),
+	s.writeOne(w, r, by, http.StatusOK, store.Write{Op: store.Update, Table: r.PathValue("table"),
 		ID: r.PathValue("id"), Version: version, Values: values})
 }
 
-func (s *server) deleteRecord(w http.ResponseWriter, r *http.Request) {
+func (s *server) deleteRecord(w http.ResponseWriter, r *http.Request, by rules.Who) {
 	version, err := queryVersion(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.writeOne(w, r, http.StatusNoContent, store.Write{Op: store.Delete, Table: r.PathValue("table"),
+	s.writeOne(w, r, by, http.StatusNoContent, store.Write{Op: store.Delete, Table: r.PathValue("table"),
 		ID: r.PathValue("id"), Version: version})
 }
 
-func (s *server) writeOne(w http.ResponseWriter, r *http.Request, status int, write store.Write) {
-	records, err := s.writes.Apply(r.Context(), []store.Write{write})
+func (s *server) writeOne(w http.ResponseWriter, r *http.Request, by rules.Who, status int,
+	write store.Write,
+) {
+	records, err := s.writes.Apply(r.Context(), by, []store.Write{write})
 	var failed *store.WriteError
 	switch {
 	case errors.As(err, &failed):
@@ -71,7 +74,7 @@ func (s *server) writeOne(w http.ResponseWriter, r *http.Request, status int, wr
 	}
 }
 
-func (s *server) batch(w http.ResponseWriter, r *http.Request) {
+func (s *server) batch(w http.ResponseWriter, r *http.Request, by rules.Who) {
 	body, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
@@ -82,7 +85,7 @@ func (s *server) batch(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	records, err := s.writes.Apply(r.Context(), writes)
+	records, err := s.writes.Apply(r.Context(), by, writes)
 	if err != nil {
 		s.fail(w, r, inBatch(err))
 		return

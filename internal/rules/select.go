@@ -73,6 +73,12 @@ func (v *View) Among(ids []string) Statement {
 	return v.statement(slices.Concat(v.where, byID), "")
 }
 
+// Opens finds the record of that id, when the view opens it.
+func (v *View) Opens(id string) Statement {
+	where := every(append(slices.Clone(v.where), clause{sql: schema.Quote(schema.ColumnID) + " = ?", args: []any{id}}))
+	return Statement{SQL: "SELECT 1 FROM " + schema.Quote(v.table) + " WHERE " + where.sql, Args: where.args}
+}
+
 func (v *View) statement(conditions []clause, tail string, args ...any) Statement {
 	columns := make([]string, len(v.fields))
 	for i, field := range v.fields {

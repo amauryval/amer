@@ -18,14 +18,18 @@ type View struct {
 var systemColumns = []string{schema.ColumnID, schema.ColumnCreatedAt, schema.ColumnUpdatedAt, schema.ColumnVersion}
 
 // Read returns what the caller reads of the table, false when it does not exist for them.
-func Read(s *schema.Schema, name string, admin bool) (*View, bool) {
+func Read(s *schema.Schema, name string, who Who) (*View, bool) {
 	table := s.Tables[name]
-	if table == nil || !admin && (!table.API || table.Public == nil) {
+	if table == nil {
+		return nil, false
+	}
+	whole := who.whole(table)
+	if !whole && (!table.API || table.Public == nil) {
 		return nil, false
 	}
 	v := &View{table: name, byName: map[string]*schema.Field{}}
 	shown := func(field string) bool {
-		return admin || field == schema.ColumnID || slices.Contains(table.Public.Fields, field)
+		return whole || field == schema.ColumnID || slices.Contains(table.Public.Fields, field)
 	}
 	for _, column := range systemColumns {
 		if shown(column) {
@@ -37,7 +41,7 @@ func Read(s *schema.Schema, name string, admin bool) (*View, bool) {
 			v.add(field)
 		}
 	}
-	if !admin {
+	if !whole {
 		v.where = publicWhere(table.Public)
 	}
 	return v, true

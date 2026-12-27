@@ -3,6 +3,7 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 )
@@ -15,31 +16,46 @@ func (w *wantedTable) said() map[string]any {
 		current, described = w.existing.Definition(), w.existing.Described
 	}
 	said := map[string]any{}
-	retyped := slices.ContainsFunc(w.pairs, (*pair).retyped)
-	stale := slices.ContainsFunc(w.dropped, func(f FieldDefinition) bool { return slices.Contains(described, f.Name) }) ||
-		slices.ContainsFunc(w.pairs, func(p *pair) bool {
-			return (p.renamed() || p.retyped()) && slices.Contains(described, p.old.Name)
-		})
 	fields := blockFields(w.definition.Fields)
-	if stale || !sameJSON(blockFields(current.Fields), fields) {
-		for _, p := range w.pairs {
-			if p.listing() || p.renamed() && p.wanted.Type == Relations {
-				fields[p.wanted.Name]["was"] = p.old.Name
-			}
-		}
-		said["fields"] = fields
-		if len(fields) == 0 {
-			said["fields"] = nil
-		}
+	if w.stale(described) || !sameJSON(blockFields(current.Fields), fields) {
+		said["fields"] = w.saidFields(fields)
 	}
 	if current.API != w.definition.API {
 		said["api"] = w.definition.API
 	}
 	public := w.definition.Public
+	retyped := slices.ContainsFunc(w.pairs, (*pair).retyped)
 	if !sameJSON(current.Public, public) || (retyped && public != nil) {
 		said["public"] = public
 	}
+	if !maps.Equal(current.Roles, w.definition.Roles) {
+		said["roles"] = w.definition.Roles
+	}
+	if current.Realtime != w.definition.Realtime {
+		said["realtime"] = w.definition.Realtime
+	}
 	return said
+}
+
+// stale reports whether the rules in place describe a field the change drops, renames or retypes.
+func (w *wantedTable) stale(described []string) bool {
+	return slices.ContainsFunc(w.dropped, func(f FieldDefinition) bool { return slices.Contains(described, f.Name) }) ||
+		slices.ContainsFunc(w.pairs, func(p *pair) bool {
+			return (p.renamed() || p.retyped()) && slices.Contains(described, p.old.Name)
+		})
+}
+
+// saidFields adds to the fields their former names where a list follows them, nil when there is none.
+func (w *wantedTable) saidFields(fields map[string]map[string]any) any {
+	for _, p := range w.pairs {
+		if p.listing() || p.renamed() && p.wanted.Type == Relations {
+			fields[p.wanted.Name]["was"] = p.old.Name
+		}
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	return fields
 }
 
 // block says what the change says of the table, nil when nothing.

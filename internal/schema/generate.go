@@ -12,6 +12,7 @@ type Instance struct {
 	Tables          map[string]Existing
 	PublicFunctions map[string]bool
 	Components      []string // their tables are changed by their own files
+	AdminRole       string   // the administrator's role, which no table names
 }
 
 // reserved are the prefixes no new table may take.
@@ -82,7 +83,7 @@ type ComponentTableError struct {
 }
 
 func (e *ComponentTableError) Error() string {
-	return fmt.Sprintf("table %q: its component alone changes it, but for api and public", e.Table)
+	return fmt.Sprintf("table %q: its component alone changes it, but for what is served of it", e.Table)
 }
 
 // Generate tells what a change does, or what is wrong with it.

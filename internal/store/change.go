@@ -127,7 +127,7 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 		return planned, nil, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
 	instance := schema.Instance{Tables: current.existing, PublicFunctions: current.schema.PublicFunctions,
-		Components: s.components()}
+		Components: s.components(), AdminRole: s.adminRole}
 	effect, problems, err := schema.Generate(instance, change.Change)
 	if err != nil {
 		return planned, nil, err

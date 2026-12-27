@@ -36,9 +36,11 @@ func setupSettings(issuer string) Settings {
 	}
 }
 
+func noRoles() []string { return nil }
+
 func setupSignIn(t *testing.T, settings Settings) *SignIn {
 	t.Helper()
-	signIn, err := New(t.Context(), settings, true, setupLogger())
+	signIn, err := New(t.Context(), settings, true, noRoles, setupLogger())
 	require.NoError(t, err)
 	return signIn
 }
@@ -76,9 +78,17 @@ func setupSession(t *testing.T, signIn *SignIn) *http.Cookie {
 	return nil
 }
 
-func setupSecretFile(t *testing.T) string {
+func setupSecretFile(t *testing.T, content string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "cookie-secret")
-	require.NoError(t, os.WriteFile(path, []byte(testCookieSecret), 0o600))
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
 	return path
+}
+
+func setupDownSignIn(t *testing.T, provider *authtest.Provider) *SignIn {
+	t.Helper()
+	provider.Down()
+	signIn, err := New(t.Context(), setupSettings(provider.URL()), true, noRoles, setupLogger())
+	require.NoError(t, err)
+	return signIn
 }

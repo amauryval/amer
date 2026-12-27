@@ -31,7 +31,7 @@ func OpenAPI(s *schema.Schema, version int) ([]byte, error) {
 			d.table(s, name)
 		}
 	}
-	d.batch()
+	d.batch(s)
 	for _, name := range functionNames(s) {
 		d.function(name)
 	}
@@ -70,9 +70,15 @@ func (d *document) define(kind, table string, definition object) object {
 	return ref("schemas", name)
 }
 
-func (d *document) batch() {
+func (d *document) batch(s *schema.Schema) {
+	access := accessAdmin
+	for _, table := range s.Tables {
+		if writeAccess(table) == accessRules {
+			access = accessRules
+		}
+	}
 	d.paths["/api/batch"] = object{"post": operation{
-		id: "batch", access: accessAdmin, body: batchSchema(),
+		id: "batch", access: access, body: batchSchema(),
 		success:  jsonResponse("200", "One record per write, null for a delete", batchAnswerSchema()),
 		failures: []int{400, 401, 403, 404, 405, 409, 413, 422, 500, 503},
 	}.object()}

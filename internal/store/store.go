@@ -28,6 +28,8 @@ type Options struct {
 	Series []Series
 	Hooks  []Hook
 	Logger *slog.Logger
+	// AdminRole is the administrator's role at the provider, which no table names.
+	AdminRole string
 }
 
 // Series is the numbered SQL files of one component.
@@ -47,9 +49,11 @@ type Store struct {
 	catalog atomic.Pointer[catalog]
 	hooks   map[string][]Hook
 	series  []Series
-	jobs    chan func()
-	guard   guard
-	stats   stats
+	// adminRole is the administrator's role, "" when the store is opened without a sign-in.
+	adminRole string
+	jobs      chan func()
+	guard     guard
+	stats     stats
 
 	queue     chan *request
 	stopped   chan struct{}
@@ -82,13 +86,14 @@ func newStore(opts Options) *Store {
 		logger = slog.Default()
 	}
 	return &Store{
-		path:    filepath.Join(opts.Dir, databaseFile),
-		logger:  logger,
-		queue:   make(chan *request, queueCapacity),
-		series:  opts.Series,
-		jobs:    make(chan func(), queueCapacity),
-		stopped: make(chan struct{}),
-		closing: make(chan struct{}),
+		path:      filepath.Join(opts.Dir, databaseFile),
+		logger:    logger,
+		queue:     make(chan *request, queueCapacity),
+		series:    opts.Series,
+		adminRole: opts.AdminRole,
+		jobs:      make(chan func(), queueCapacity),
+		stopped:   make(chan struct{}),
+		closing:   make(chan struct{}),
 	}
 }
 
@@ -111,6 +116,7 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 		return fmt.Errorf("the rules of the tables: %w", err)
 	}
 	s.catalog.Store(loaded)
+	s.warnAdminRole(loaded.schema)
 	if s.hooks, err = groupHooks(opts.Hooks, loaded.tables); err != nil {
 		return err
 	}
@@ -118,6 +124,16 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 		return err
 	}
 	return s.guard.install(s.writer)
+}
+
+// warnAdminRole tells the tables whose rules, from a component's files, name the administrator's role.
+func (s *Store) warnAdminRole(current *schema.Schema) {
+	if s.adminRole == "" {
+		return
+	}
+	for _, table := range current.TablesNaming(s.adminRole) {
+		s.logger.Warn("A table names the administrator's role, which may everything already", "table", table)
+	}
 }
 
 // Current returns the schema and its version, read together.

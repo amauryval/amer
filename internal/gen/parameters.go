@@ -31,7 +31,7 @@ func readParameters(fields []*schema.Field) []object {
 		}
 	}
 	parameters := []object{queryParameter(rules.ParamAs,
-		object{"type": "string", "enum": []string{rules.AsAdmin, rules.AsVisitor}})}
+		object{"type": "string", "enum": []string{rules.AsAdmin, rules.AsUser, rules.AsVisitor}})}
 	if len(relations) > 0 {
 		items := object{"type": "string", "enum": relations}
 		parameters = append(parameters, listParameter(rules.ParamInclude, items, false))

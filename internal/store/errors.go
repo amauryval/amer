@@ -14,6 +14,7 @@ import (
 // The failures a caller may tell apart.
 var (
 	ErrNotFound     = errors.New("record not found")
+	ErrForbidden    = errors.New("no right to write the table")
 	ErrClosed       = errors.New("store closed")
 	ErrLocked       = errors.New("work directory locked by another process")
 	ErrConstraint   = errors.New("constraint failed")

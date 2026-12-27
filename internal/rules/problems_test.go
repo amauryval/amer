@@ -44,7 +44,7 @@ func setupRulesSchema() *schema.Schema {
 
 func setupView(tb testing.TB, admin bool) *View {
 	tb.Helper()
-	v, ok := Read(setupRulesSchema(), "items", admin)
+	v, ok := Read(setupRulesSchema(), "items", Who{Administrator: admin})
 	require.True(tb, ok)
 	return v
 }

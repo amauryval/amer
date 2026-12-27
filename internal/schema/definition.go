@@ -15,6 +15,9 @@ type Definition struct {
 	Indexes []IndexDefinition `json:"indexes"`
 	API     bool              `json:"api"`
 	Public  *PublicDefinition `json:"public"`
+	// Roles is what each role may do: read or write.
+	Roles    map[string]Right `json:"roles"`
+	Realtime bool             `json:"realtime"`
 }
 
 // FieldDefinition is one field of a definition; Was is the former name of a field renamed.

@@ -12,37 +12,37 @@ import (
 	"github.com/amauryval/amer/internal/store"
 )
 
-// Records reads the records of the tables, as the administrator or as a visitor.
+// Records reads the records of the tables, as who asks may read them.
 type Records interface {
-	List(ctx context.Context, table string, admin bool, params url.Values) (store.Page, error)
-	Find(ctx context.Context, table, id string, admin bool, params url.Values) (store.Item, error)
+	List(ctx context.Context, table string, who rules.Who, params url.Values) (store.Page, error)
+	Find(ctx context.Context, table, id string, who rules.Who, params url.Values) (store.Item, error)
 }
 
 // The routes of the tables are described by the OpenAPI the instance makes (ADR-0022), not by swag.
 func (s *server) listRecords(w http.ResponseWriter, r *http.Request) {
-	s.answerRead(w, r, func(admin bool, params url.Values) (any, error) {
-		return s.records.List(r.Context(), r.PathValue("table"), admin, params)
+	s.answerRead(w, r, func(who rules.Who, params url.Values) (any, error) {
+		return s.records.List(r.Context(), r.PathValue("table"), who, params)
 	})
 }
 
 func (s *server) findRecord(w http.ResponseWriter, r *http.Request) {
-	s.answerRead(w, r, func(admin bool, params url.Values) (any, error) {
-		return s.records.Find(r.Context(), r.PathValue("table"), r.PathValue("id"), admin, params)
+	s.answerRead(w, r, func(who rules.Who, params url.Values) (any, error) {
+		return s.records.Find(r.Context(), r.PathValue("table"), r.PathValue("id"), who, params)
 	})
 }
 
-func (s *server) answerRead(w http.ResponseWriter, r *http.Request, read func(bool, url.Values) (any, error)) {
+func (s *server) answerRead(w http.ResponseWriter, r *http.Request, read func(rules.Who, url.Values) (any, error)) {
 	params, err := queryParams(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	admin, err := s.readsAsAdmin(w, r, params[rules.ParamAs])
+	who, err := s.readsAs(w, r, params[rules.ParamAs])
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	answer, err := read(admin, params)
+	answer, err := read(who, params)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -61,15 +61,20 @@ func queryParams(r *http.Request) (url.Values, error) {
 	return params, nil
 }
 
-// readsAsAdmin tells whose answer the caller receives; as=admin is refused to anyone else.
-func (s *server) readsAsAdmin(w http.ResponseWriter, r *http.Request, as []string) (bool, error) {
-	refused := refusalOf(s.signIn.Caller(w, r))
-	switch {
-	case refused == nil:
-		return !slices.Contains(as, rules.AsVisitor), nil
-	case errors.Is(refused, errSignInUnavailable), slices.Contains(as, rules.AsAdmin):
-		return false, refused
-	default:
-		return false, nil
+// readsAs tells whose answer the caller receives. as=visitor asks the provider nothing; as=user is
+// refused to who is signed out, and as=admin to anyone but the administrator.
+func (s *server) readsAs(w http.ResponseWriter, r *http.Request, as []string) (rules.Who, error) {
+	asAdmin, asUser := slices.Contains(as, rules.AsAdmin), slices.Contains(as, rules.AsUser)
+	if !asAdmin && !asUser && slices.Contains(as, rules.AsVisitor) {
+		return rules.Who{}, nil
 	}
+	caller, err := s.identify(w, r)
+	switch {
+	case err != nil:
+	case asAdmin:
+		err = refusal(caller, AccessAdmin)
+	case asUser:
+		err = refusal(caller, AccessRules)
+	}
+	return rightsOf(caller), err
 }

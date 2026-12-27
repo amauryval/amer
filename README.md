@@ -6,9 +6,9 @@ used as a ready binary or imported as a Go package. Amer provides no application
 its own front.
 
 **Early days.** Today one creates the tables in the admin, chooses what is served and to whom, and edits the records;
-the REST API, its OpenAPI description and a TypeScript client follow. Only the administrator signs in: accounts for the
-users of a project come next, in the order of [spec/ROADMAP.md](spec/ROADMAP.md); the specifications are in
-[spec/](spec/).
+the REST API, its OpenAPI description and a TypeScript client follow. Amer keeps no account: the people and their roles
+are the provider's, and each table says what a role may read or write. What comes next is in
+[spec/ROADMAP.md](spec/ROADMAP.md); the specifications are in [spec/](spec/).
 
 ## Requirements
 
@@ -64,9 +64,11 @@ The administration needs a sign-in; visitors get what the rules open. `serve` do
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least           |
 
 Declare at the provider, `<origin>` being that of `AUTH_REDIRECT_URL`: the callback
-`<origin>/api/auth/callback` and the logout `<origin>/_/`. The provider must offer token introspection.
+`<origin>/api/auth/callback` and the logout `<origin>/api/auth/signed-out`. The provider must offer token
+introspection. While it does not answer, the instance serves its visitors and nobody signs in.
 
-**In development**, the sign-in is simulated: signing in, without a password, makes one the administrator. It
+**In development**, the sign-in is simulated: signing in is picking, without a password, `demo-admin`, the
+administrator, a `demo-<role>` for each role the tables name, or `demo-none`, without any. It
 takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
 loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
 

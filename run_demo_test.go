@@ -39,3 +39,44 @@ func Test_App_Run_demo(t *testing.T) {
 		})
 	}
 }
+
+func Test_App_Run_demoRoles(t *testing.T) {
+	options := setupNewOptions(t)
+	options.Auth = amer.Auth{Demo: true}
+	app, logs := setupApp(t, options)
+	base, stop := startApp(t, app, logs)
+	admin := setupDemoAs(t, base, "demo-admin")
+	draft := base + "/api/schema/tables/draft"
+
+	status, body := call(t, admin, http.MethodPut, draft, "", `{"version":0,"fields":[{"name":"title","type":"text"}],"api":true,"roles":{"editor":"write"}}`)
+	require.Equal(t, http.StatusOK, status)
+	assert.JSONEq(t, `{"version":1}`, body)
+
+	editor := setupDemoAs(t, base, "demo-editor")
+	none := setupDemoAs(t, base, "demo-none")
+	status, _ = call(t, editor, http.MethodPost, base+"/api/t/draft", "", `{"title":"a"}`)
+	assert.Equal(t, http.StatusCreated, status)
+	status, body = call(t, editor, http.MethodGet, base+"/api/t/draft", "", "")
+	assert.Equal(t, http.StatusOK, status)
+	assert.Contains(t, body, `"title":"a"`)
+	status, _ = call(t, none, http.MethodPost, base+"/api/t/draft", "", `{"title":"b"}`)
+	assert.Equal(t, http.StatusNotFound, status)
+	status, _ = call(t, none, http.MethodGet, base+"/api/t/draft", "", "")
+	assert.Equal(t, http.StatusNotFound, status)
+
+	status, body = call(t, admin, http.MethodPut, draft, "", `{"version":1,"fields":[{"name":"title","type":"text"}],"api":true}`)
+	require.Equal(t, http.StatusOK, status)
+	assert.JSONEq(t, `{"version":2}`, body)
+	status, _ = call(t, editor, http.MethodPost, base+"/api/t/draft", "", `{"title":"c"}`)
+	assert.Equal(t, http.StatusNotFound, status)
+
+	require.NoError(t, stop())
+}
+
+func setupDemoAs(t *testing.T, base, account string) *http.Client {
+	t.Helper()
+	browser := setupBrowser(t)
+	resp, _ := send(t, browser, http.MethodGet, base+"/api/auth/login?account="+account+"&return_to=/_/")
+	require.Equal(t, http.StatusFound, resp.StatusCode)
+	return browser
+}

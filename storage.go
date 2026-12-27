@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -33,5 +34,7 @@ func (a *App) open(ctx context.Context, dir string) (*store.Store, error) {
 		Series: a.series,
 		Hooks:  a.hooks,
 		Logger: a.options.Logger,
+		// Never named by the rules of a table.
+		AdminRole: auth.AdminRoleOf(a.options.Auth),
 	})
 }

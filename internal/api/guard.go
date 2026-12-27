@@ -4,11 +4,13 @@ import (
 	"net"
 	"net/http"
 	"strings"
+
+	"github.com/amauryval/amer/internal/auth"
 )
 
 // IsLoopback reports whether a host name, without port, designates the machine itself.
 func IsLoopback(name string) bool {
-	return strings.EqualFold(name, "localhost") || net.ParseIP(name).IsLoopback()
+	return auth.IsLoopback(name)
 }
 
 func hostName(host string) string {

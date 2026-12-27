@@ -54,14 +54,14 @@ func (f *fakeSchema) Preview(_ context.Context, table string, public *schema.Pub
 func Test_server_describeSchema(t *testing.T) {
 	fake := &fakeSchema{described: store.Description{Version: 3, Functions: []string{"gone", "open"},
 		Tables: map[string]store.TableDescription{"items": {Records: 2, Component: "geo",
-			Definition: schema.Definition{Fields: []schema.FieldDefinition{}, Indexes: []schema.IndexDefinition{}}}}}}
+			Definition: schema.Definition{Fields: []schema.FieldDefinition{}, Indexes: []schema.IndexDefinition{}, Roles: map[string]schema.Right{}}}}}}
 	handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"open": answerNothing, "closed": answerNothing}})
 
 	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/schema", "", nil))
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.JSONEq(t, `{"version":3,
-		"tables":{"items":{"fields":[],"indexes":[],"api":false,"public":null,"records":2,"component":"geo"}},
+		"tables":{"items":{"fields":[],"indexes":[],"api":false,"public":null,"records":2,"component":"geo","realtime":false,"roles":{}}},
 		"functions":{"open":{"public":true},"closed":{"public":false},"gone":{"public":true,"missing":true}}}`, rec.Body.String())
 }
 
@@ -84,6 +84,9 @@ func Test_server_changeSchema(t *testing.T) {
 	}{
 		{name: "put a table", method: put, target: table, body: `{"version":3,"api":true,"fields":[{"name":"n","type":"integer","default":9007199254740993}]}`,
 			want: &schema.Change{Table: "items", Put: &title}},
+		{name: "put a table with roles and realtime", method: put, target: table, body: `{"version":3,"fields":[{"name":"n","type":"integer"}],"roles":{"editor":"write"},"realtime":true}`,
+			want: &schema.Change{Table: "items", Put: &schema.Definition{Fields: []schema.FieldDefinition{{Name: "n", Type: schema.Integer}},
+				Roles: map[string]schema.Right{"editor": schema.RightWrite}, Realtime: true}}},
 		{name: "drop a table", method: del, target: table + "?version=3", want: &schema.Change{Table: "items", Drop: true}},
 		{name: "open a function", method: put, target: function + "f", body: `{"version":3,"public":true}`, want: &schema.Change{Function: "f", Public: true}},
 		{name: "close a function the binary lacks", method: put, target: function + "gone", body: `{"version":3,"public":false}`, want: &schema.Change{Function: "gone"}},
@@ -222,16 +225,21 @@ func Test_server_previewVisitor(t *testing.T) {
 func Test_server_schema_access(t *testing.T) {
 	routes := append((&server{}).schemaRoutes(), Route{Method: http.MethodGet, Pattern: "/api/openapi.json"})
 	for _, route := range routes {
-		for caller, want := range map[auth.Caller]int{
-			auth.Visitor: http.StatusUnauthorized, auth.Stranger: http.StatusForbidden, auth.Unavailable: http.StatusServiceUnavailable,
+		for _, c := range []struct {
+			caller auth.Caller
+			want   int
+		}{
+			{callerVisitor, http.StatusUnauthorized},
+			{callerStranger, http.StatusForbidden},
+			{callerUnavailable, http.StatusServiceUnavailable},
 		} {
-			t.Run(route.Method+" "+route.Pattern+" "+http.StatusText(want), func(t *testing.T) {
+			t.Run(route.Method+" "+route.Pattern+" "+http.StatusText(c.want), func(t *testing.T) {
 				fake := &fakeSchema{}
-				handler, _ := setupAPI(t, Config{Schema: fake, SignIn: &fakeSignIn{caller: caller}})
+				handler, _ := setupAPI(t, Config{Schema: fake, SignIn: &fakeSignIn{caller: c.caller}})
 
 				rec := serve(handler, setupRequest(t, route.Method, route.Pattern, `{}`, nil))
 
-				assert.Equal(t, want, rec.Code)
+				assert.Equal(t, c.want, rec.Code)
 				assert.Zero(t, fake.calls)
 			})
 		}

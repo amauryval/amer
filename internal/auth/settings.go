@@ -1,12 +1,18 @@
-// Package auth tells who is asking: the administrator signed in through an OIDC provider, or the
-// simulated sign-in of a development build, and everyone else, a visitor.
+// Package auth tells who is asking: someone signed in through an OIDC provider, or the simulated
+// sign-in of a development build, with their roles, and everyone else, a visitor.
 package auth
 
 import (
+	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
+
+	"github.com/amauryval/goauth/provider"
+	"github.com/amauryval/goauth/types"
 )
 
 // The variables the ready binary reads the settings from, named by the errors.
@@ -86,4 +92,44 @@ func originOf(variableName, address string) (*url.URL, error) {
 		return nil, fmt.Errorf("%s must be an absolute http or https URL", variableName)
 	}
 	return &url.URL{Scheme: parsed.Scheme, Host: parsed.Host}, nil
+}
+
+// checkProvider refuses what could not work whatever the provider answers, and reads the secret
+// sealing the cookie.
+func (s Settings) checkProvider(issuer *url.URL) (provider.Provider, []byte, error) {
+	kind, err := provider.Parse(s.Provider)
+	if err != nil {
+		return kind, nil, fmt.Errorf("set up the provider: %w", err)
+	}
+	if issuer.Scheme != "https" && !IsLoopback(issuer.Hostname()) {
+		return kind, nil, fmt.Errorf("set up the provider: %s must be https, but on a loopback address", IssuerEnv)
+	}
+	secret, err := s.cookieSecret()
+	return kind, secret, err
+}
+
+// cookieSecret is the secret given, or that of the file named, less its last line ending.
+func (s Settings) cookieSecret() ([]byte, error) {
+	if s.CookieSecretFile == "" {
+		return []byte(s.CookieSecret), nil
+	}
+	content, err := os.ReadFile(s.CookieSecretFile)
+	if err != nil {
+		return nil, fmt.Errorf("set up the provider: %s: %w", CookieSecretFileEnv, err)
+	}
+	secret := bytes.TrimSuffix(bytes.TrimSuffix(content, []byte("\n")), []byte("\r"))
+	if len(secret) < minimumSecretLength {
+		return nil, fmt.Errorf("set up the provider: %s must hold at least %d bytes", CookieSecretFileEnv,
+			minimumSecretLength)
+	}
+	return secret, nil
+}
+
+// AdminRoleOf is the administrator's role at the provider, "admin" when the settings name none.
+func AdminRoleOf(s Settings) string {
+	return s.adminRole()
+}
+
+func (s Settings) adminRole() string {
+	return cmp.Or(s.AdminRole, string(types.RoleAdmin))
 }

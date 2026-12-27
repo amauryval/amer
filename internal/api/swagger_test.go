@@ -36,7 +36,7 @@ func Test_Routes(t *testing.T) {
 			key := fmt.Sprintf("%s /api%s", strings.ToUpper(method), path)
 			documented = append(documented, key)
 			access[key] = operation.Access
-			assert.Contains(t, []string{"public", "admin"}, operation.Access, "%s names no x-access", key)
+			assert.Contains(t, []string{"public", "admin", "rules"}, operation.Access, "%s names no x-access", key)
 		}
 	}
 	for _, route := range Routes() {

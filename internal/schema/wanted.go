@@ -28,7 +28,8 @@ func checkWanted(c *checker, in Instance, name, as string, given *Definition) (*
 		c.tableName(in, name, "")
 	}
 	w.pairs, w.dropped = match(c, current, given.Fields)
-	w.definition = Definition{Fields: []FieldDefinition{}, Indexes: []IndexDefinition{}, API: given.API}
+	w.definition = Definition{Fields: []FieldDefinition{}, Indexes: []IndexDefinition{}, API: given.API,
+		Roles: map[string]Right{}, Realtime: given.Realtime}
 	names := map[string]bool{}
 	for _, p := range w.pairs {
 		path, lower := "fields."+p.wanted.Name, strings.ToLower(p.wanted.Name)
@@ -47,6 +48,8 @@ func checkWanted(c *checker, in Instance, name, as string, given *Definition) (*
 	w.claimLinks(c, in)
 	w.indexes(c, given.Indexes)
 	w.public(c, given.Public)
+	checkRoles(c, given.Roles, in.AdminRole)
+	maps.Copy(w.definition.Roles, given.Roles)
 	return w, nil
 }
 

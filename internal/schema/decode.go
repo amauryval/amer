@@ -8,7 +8,7 @@ import (
 
 func decodeTable(data json.RawMessage) (tableBlock, error) {
 	var table tableBlock
-	keys, err := object(data, "fields", "api", "public")
+	keys, err := object(data, "fields", "api", "public", "roles", "realtime")
 	if err != nil {
 		return table, err
 	}
@@ -30,7 +30,32 @@ func decodeTable(data json.RawMessage) (tableBlock, error) {
 			table.public.public, err = decodePublic(raw)
 		}
 	}
+	if raw, set := keys["roles"]; set && err == nil {
+		table.roles = &entry{}
+		if !isNull(raw) {
+			table.roles.roles, err = decodeRoles(raw)
+		}
+	}
+	if raw, set := keys["realtime"]; set && err == nil {
+		table.realtime = &entry{}
+		if !isNull(raw) {
+			err = value(keys, "realtime", &table.realtime.realtime)
+		}
+	}
 	return table, err
+}
+
+func decodeRoles(data json.RawMessage) (map[string]Right, error) {
+	var roles map[string]Right
+	if err := decode(data, &roles); err != nil {
+		return nil, fmt.Errorf("roles: %w", err)
+	}
+	c := &checker{}
+	checkRoles(c, roles, "")
+	if len(c.problems) > 0 {
+		return nil, fmt.Errorf("%s: %s", c.problems[0].Path, c.problems[0].Code)
+	}
+	return roles, nil
 }
 
 func decodeField(data json.RawMessage) (fieldBlock, error) {

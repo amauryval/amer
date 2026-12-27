@@ -16,11 +16,13 @@ var (
 
 func Test_Generate_Problems(t *testing.T) {
 	long := strings.Repeat("f", 61)
+	role := strings.Repeat("r", 101)
 	cases := []struct {
 		name       string
 		table      string
 		tables     map[string][]Column
 		components []string
+		adminRole  string
 		put        string
 		want       []Problem
 	}{
@@ -119,6 +121,18 @@ func Test_Generate_Problems(t *testing.T) {
 		{name: "a public where on a list",
 			put:  `{"fields":[{"name":"tags","type":"relations","table":"parents"}],"public":{"where":{"tags":["x"]}}}`,
 			want: []Problem{{Path: "public.where.tags", Code: CodeType, Params: map[string]any{"type": "relations"}}}},
+		{name: "a role without a name", put: titleFields + `,"roles":{"":"read"}}`,
+			want: []Problem{{Path: "roles.", Code: CodeRequired}}},
+		{name: "a role name over 100 characters", put: titleFields + `,"roles":{"` + role + `":"read"}}`,
+			want: []Problem{{Path: "roles." + role, Code: CodeMax, Params: map[string]any{"max": 100}}}},
+		{name: "two role names equal whatever the case", put: titleFields + `,"roles":{"Editor":"read","editor":"write"}}`,
+			want: []Problem{{Path: "roles.editor", Code: CodeDuplicate}}},
+		{name: "the administrator role", adminRole: "admin", put: titleFields + `,"roles":{"admin":"write"}}`,
+			want: []Problem{{Path: "roles.admin", Code: CodeReadOnly}}},
+		{name: "the administrator role whatever the case", adminRole: "admin", put: titleFields + `,"roles":{"ADMIN":"read"}}`,
+			want: []Problem{{Path: "roles.ADMIN", Code: CodeReadOnly}}},
+		{name: "a right other than read or write", put: titleFields + `,"roles":{"editor":"own"}}`,
+			want: []Problem{{Path: "roles.editor", Code: CodeValues, Params: map[string]any{"values": []Right{RightRead, RightWrite}}}}},
 		{name: "no fields", put: `{}`, want: []Problem{{Path: "fields", Code: CodeRequired}}},
 	}
 	for _, c := range cases {
@@ -133,6 +147,7 @@ func Test_Generate_Problems(t *testing.T) {
 			}
 			in := setupInstance(t, tables)
 			in.Components = c.components
+			in.AdminRole = c.adminRole
 			m, problems, err := Generate(in, Change{Table: table, Put: setupDefinition(t, c.put)})
 			require.NoError(t, err)
 			assert.Nil(t, m)

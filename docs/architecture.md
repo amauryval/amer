@@ -5,8 +5,10 @@ route de l'API ou un fichier de l'administration.
 
 Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon les règles de la table, et
 un seul endroit l'applique avant son traitement (`internal/api/access.go`). Une fonction du projet que le
-schéma ouvre au public répond à tous.
-Le visiteur est refusé avec `unauthenticated`, le compte connecté sans le rôle avec `forbidden`.
+schéma ouvre au public répond à tous. Une route publique n'interroge pas le fournisseur.
+Le visiteur est refusé avec `unauthenticated`, qui est connecté sans le rôle ou sans le droit avec `forbidden`.
+Une écriture d'enregistrements demande une session (`internal/api/caller.go`), les droits de la table décidant du
+reste dans la transaction d'écriture (`internal/store/writes.go`).
 
 ```mermaid
 flowchart TB
@@ -50,7 +52,8 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
-possède que `_meta`, `_migrations` et une table de liaison par liste de relations.
+possède que `_meta`, `_migrations` et une table de liaison par liste de relations. Il ne garde aucun compte :
+les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
 classDiagram
@@ -125,20 +128,32 @@ flowchart TB
 
 # Connexion
 
-L'administrateur se connecte chez un fournisseur OIDC, avec `goauth` (`internal/auth/auth.go`). Le serveur
-mène tout l'échange : le navigateur ne garde qu'un cookie scellé. Le fournisseur est interrogé au démarrage,
-avant l'ouverture du stockage, puis sur chaque session, sa réponse gardée quinze secondes.
+On se connecte chez un fournisseur OIDC. `internal/auth/provider.go` assemble les parties publiques de `goauth`,
+le vérificateur et l'échange du navigateur, pour lire les rôles sous les noms du fournisseur. Le serveur mène
+tout l'échange : le navigateur ne garde qu'un cookie scellé, seule façon d'entrer. L'administrateur est qui porte
+son rôle. Qui demande est lu de ce cookie (`internal/auth/caller.go`), la réponse du fournisseur gardée quinze
+secondes, les rôles trente.
 
-En développement, la connexion est simulée (`internal/auth/demo.go`) : il faut un binaire construit avec le
-tag `authdemo`, `AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
+Seuls des réglages incorrects arrêtent le démarrage. Un fournisseur qui ne répond pas est redemandé en tâche de
+fond, de plus en plus rarement, une minute au plus ; en attendant, les visiteurs sont servis et ce qui demande une
+session répond `unavailable`.
+
+Une connexion et une déconnexion reviennent au chemin donné par `return_to`, gardé le temps de l'échange dans un
+cookie (`internal/auth/return.go`). Le fournisseur renvoie d'une déconnexion à `/api/auth/signed-out`.
+
+En développement, la connexion est simulée (`internal/auth/demo.go`) : une page offre l'administrateur, une
+personne par rôle que les tables nomment et une sans rôle. Il faut un binaire construit avec le tag `authdemo`,
+`AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
 
 `internal/auth/authtest` est un faux fournisseur, pour les tests seuls.
 
 # Lecture des enregistrements
 
-L'administrateur lit tout. Un visiteur, comme le compte connecté sans le rôle, lit une table servie dont la
-règle `public` existe : ses champs listés et les enregistrements qui remplissent ses conditions. Toute autre
-table répond comme une table inconnue. `as=visitor` donne à l'administrateur la réponse d'un visiteur.
+L'administrateur lit tout. Qui porte un rôle qu'une table servie nomme (`roles`) en lit tous les champs et tous les
+enregistrements, et les écrit avec le droit `write`. Les autres, visiteurs compris, lisent une table servie dont la
+règle `public` existe : ses champs listés et les enregistrements qui remplissent ses conditions. Toute autre table
+répond comme une table inconnue (`internal/rules/who.go`). `as=visitor` donne à chacun la réponse d'un visiteur,
+sans interroger le fournisseur.
 
 `internal/rules` ne touche pas la base : il dit ce que l'appelant voit d'une table et traduit la requête en SQL
 paramétré, filtres, tri, curseur et relations à joindre. `internal/store/records.go` l'exécute dans une
@@ -242,7 +257,7 @@ les fichiers d'un composant soient appliqués.
 
 # Démarrage
 
-Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
+La connexion est préparée d'abord : des réglages incorrects arrêtent tout, un fournisseur muet non. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
 l'instance ne démarre pas.
 
 ```mermaid

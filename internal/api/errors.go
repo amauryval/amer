@@ -100,7 +100,7 @@ func answerOf(err error) (int, Problem) {
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}
-	case errors.Is(err, errForbidden):
+	case errors.Is(err, errForbidden), errors.Is(err, store.ErrForbidden):
 		return http.StatusForbidden, Problem{Code: codeForbidden}
 	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint):
 		return http.StatusBadRequest, Problem{Code: codeInvalid}

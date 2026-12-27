@@ -37,10 +37,10 @@ func Test_server_adminAccess(t *testing.T) {
 		wantBody   string
 		wantRun    bool
 	}{
-		{name: "visitor is asked to sign in", caller: auth.Visitor, wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
-		{name: "stranger is forbidden", caller: auth.Stranger, wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
-		{name: "unavailable provider", caller: auth.Unavailable, wantStatus: http.StatusServiceUnavailable, wantBody: `{"code":"unavailable"}`},
-		{name: "administrator passes", caller: auth.Administrator, wantStatus: http.StatusOK, wantRun: true},
+		{name: "visitor is asked to sign in", caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
+		{name: "stranger is forbidden", caller: callerStranger, wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
+		{name: "unavailable provider", caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable, wantBody: `{"code":"unavailable"}`},
+		{name: "administrator passes", caller: callerAdmin, wantStatus: http.StatusOK, wantRun: true},
 	}
 	for _, route := range routes {
 		for _, c := range cases {
@@ -80,7 +80,7 @@ func Test_server_publicAccess(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			ok := answerWith(http.StatusOK, "")
-			signIn := &fakeSignIn{caller: auth.Visitor, handlers: auth.Handlers{Config: ok, Session: ok, Login: ok, Callback: ok, Logout: ok}}
+			signIn := &fakeSignIn{caller: callerVisitor, handlers: auth.Handlers{Config: ok, Session: ok, Login: ok, Callback: ok, Logout: ok}}
 			handler, _ := setupAPI(t, Config{SignIn: signIn})
 
 			rec := serve(handler, setupRequest(t, c.method, c.target, "", nil))
@@ -96,9 +96,9 @@ func Test_server_publicFunction(t *testing.T) {
 		name   string
 		caller auth.Caller
 	}{
-		{name: "visitor", caller: auth.Visitor},
-		{name: "stranger", caller: auth.Stranger},
-		{name: "unavailable provider", caller: auth.Unavailable},
+		{name: "visitor", caller: callerVisitor},
+		{name: "stranger", caller: callerStranger},
+		{name: "unavailable provider", caller: callerUnavailable},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -122,7 +122,7 @@ func Test_server_publicFunctionRead(t *testing.T) {
 	handler, _ := setupAPI(t, Config{
 		State:     state,
 		Functions: map[string]Function{"f": answerNothing},
-		SignIn:    &fakeSignIn{caller: auth.Visitor},
+		SignIn:    &fakeSignIn{caller: callerVisitor},
 	})
 
 	before := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
@@ -140,9 +140,9 @@ func Test_server_missingFunction(t *testing.T) {
 		wantStatus int
 		wantBody   string
 	}{
-		{name: "visitor is asked to sign in", caller: auth.Visitor, wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
-		{name: "stranger is forbidden", caller: auth.Stranger, wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
-		{name: "administrator gets not found", caller: auth.Administrator, wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
+		{name: "visitor is asked to sign in", caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
+		{name: "stranger is forbidden", caller: callerStranger, wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
+		{name: "administrator gets not found", caller: callerAdmin, wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -28,7 +29,9 @@ func (e Existing) column(name string) Column {
 
 // Definition describes the table as it is.
 func (e Existing) Definition() Definition {
-	definition := Definition{Fields: []FieldDefinition{}, Indexes: []IndexDefinition{}, API: e.Table.API}
+	definition := Definition{Fields: []FieldDefinition{}, Indexes: []IndexDefinition{}, API: e.Table.API,
+		Roles: map[string]Right{}, Realtime: e.Table.Realtime}
+	maps.Copy(definition.Roles, e.Table.Roles)
 	for _, field := range e.Table.Fields {
 		described := describeField(field)
 		if sql := e.column(field.Name).Default; sql != "" {

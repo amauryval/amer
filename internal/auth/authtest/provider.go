@@ -25,14 +25,18 @@ const (
 	keyID   = "key"
 )
 
-// Provider signs anyone in at once, as one account whose groups and state a test chooses.
+// Provider signs anyone in at once, as one account a test chooses, and may be taken out of reach.
 type Provider struct {
 	server *httptest.Server
 	key    *rsa.PrivateKey
 
 	mu       sync.Mutex
+	subject  string
+	name     string
+	email    string
 	groups   []string
 	disabled bool
+	down     bool
 	nonce    string
 }
 
@@ -43,7 +47,7 @@ func New(t *testing.T, groups ...string) *Provider {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &Provider{key: key, groups: groups}
+	p := &Provider{key: key, subject: subject, groups: groups}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/openid-configuration", p.discovery)
 	mux.HandleFunc("/keys", p.keys)
@@ -51,7 +55,8 @@ func New(t *testing.T, groups ...string) *Provider {
 	mux.HandleFunc("/token", p.token)
 	mux.HandleFunc("/introspect", p.introspect)
 	mux.HandleFunc("/userinfo", p.userinfo)
-	p.server = httptest.NewServer(mux)
+	p.server = httptest.NewServer(p.reachable(mux))
+	p.server.Config.SetKeepAlivesEnabled(false)
 	t.Cleanup(p.server.Close)
 	return p
 }
@@ -67,6 +72,38 @@ func (p *Provider) Disable() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.disabled = true
+}
+
+// Down makes the provider answer 503 to everything until Up.
+func (p *Provider) Down() { p.setDown(true) }
+
+// Up ends what Down started.
+func (p *Provider) Up() { p.setDown(false) }
+
+// SignInAs changes the account signed in from now on, described by name and e-mail when given.
+func (p *Provider) SignInAs(subject, name, email string, groups ...string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.subject, p.name, p.email, p.groups = subject, name, email, groups
+}
+
+func (p *Provider) setDown(down bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.down = down
+}
+
+func (p *Provider) reachable(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p.mu.Lock()
+		down := p.down
+		p.mu.Unlock()
+		if down {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Close makes the provider unreachable.
@@ -123,12 +160,22 @@ func (p *Provider) introspect(w http.ResponseWriter, _ *http.Request) {
 func (p *Provider) userinfo(w http.ResponseWriter, _ *http.Request) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	answer(w, map[string]any{"sub": subject, "groups": p.groups})
+	claims := map[string]any{"sub": p.subject, "groups": p.groups}
+	if p.name != "" {
+		claims["name"] = p.name
+	}
+	if p.email != "" {
+		claims["email"] = p.email
+	}
+	answer(w, claims)
 }
 
 func (p *Provider) sign(extra map[string]any) string {
+	p.mu.Lock()
+	current := p.subject
+	p.mu.Unlock()
 	claims := map[string]any{
-		"iss": p.URL(), "sub": subject, "aud": ClientID,
+		"iss": p.URL(), "sub": current, "aud": ClientID,
 		"iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix(),
 	}
 	for name, value := range extra {

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -77,7 +78,7 @@ func Test_Store_Preview_saved(t *testing.T) {
 	require.NoError(t, err)
 	setupChanged(t, s, setupPutJSON(t, setupVersion(t, s), "items",
 		`{"fields":[`+fieldTitle+`,`+fieldNumber+`],"api":true,"public":{"fields":["title"],"where":{"n":1}}}`))
-	saved, err := s.List(context.Background(), "items", false, url.Values{})
+	saved, err := s.List(context.Background(), "items", rules.Who{}, url.Values{})
 
 	require.NoError(t, err)
 	assert.Equal(t, saved, previewed)

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -18,19 +19,19 @@ type fakeRecords struct {
 	calls  int
 	table  string
 	id     string
-	admin  bool
+	who    rules.Who
 	params url.Values
 }
 
-func (r *fakeRecords) List(_ context.Context, table string, admin bool, params url.Values) (store.Page, error) {
+func (r *fakeRecords) List(_ context.Context, table string, who rules.Who, params url.Values) (store.Page, error) {
 	r.calls++
-	r.table, r.admin, r.params = table, admin, params
+	r.table, r.who, r.params = table, who, params
 	return store.Page{Items: []store.Record{}}, r.err
 }
 
-func (r *fakeRecords) Find(_ context.Context, table, id string, admin bool, params url.Values) (store.Item, error) {
+func (r *fakeRecords) Find(_ context.Context, table, id string, who rules.Who, params url.Values) (store.Item, error) {
 	r.calls++
-	r.table, r.id, r.admin, r.params = table, id, admin, params
+	r.table, r.id, r.who, r.params = table, id, who, params
 	return store.Item{Item: store.Record{"id": id}}, r.err
 }
 
@@ -47,17 +48,25 @@ func Test_server_records_caller(t *testing.T) {
 		wantStatus int
 		wantBody   string
 		wantAdmin  bool
+		wantRoles  []string
 	}{
-		{name: "administrator", caller: auth.Administrator, wantStatus: http.StatusOK, wantAdmin: true},
-		{name: "administrator, as the administrator", caller: auth.Administrator, query: "?as=admin", wantStatus: http.StatusOK, wantAdmin: true},
-		{name: "administrator, as a visitor", caller: auth.Administrator, query: "?as=visitor", wantStatus: http.StatusOK},
-		{name: "visitor", caller: auth.Visitor, wantStatus: http.StatusOK},
-		{name: "visitor, as a visitor", caller: auth.Visitor, query: "?as=visitor", wantStatus: http.StatusOK},
-		{name: "visitor, as the administrator", caller: auth.Visitor, query: "?as=admin", wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
-		{name: "visitor, as both", caller: auth.Visitor, query: "?as=visitor&as=admin", wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
-		{name: "stranger", caller: auth.Stranger, wantStatus: http.StatusOK},
-		{name: "stranger, as the administrator", caller: auth.Stranger, query: "?as=admin", wantStatus: http.StatusForbidden, wantBody: forbidden},
-		{name: "unavailable provider", caller: auth.Unavailable, wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+		{name: "administrator", caller: callerAdmin, wantStatus: http.StatusOK, wantAdmin: true, wantRoles: []string{"admin"}},
+		{name: "administrator, as the administrator", caller: callerAdmin, query: "?as=admin", wantStatus: http.StatusOK, wantAdmin: true, wantRoles: []string{"admin"}},
+		{name: "administrator, as the user", caller: callerAdmin, query: "?as=user", wantStatus: http.StatusOK, wantAdmin: true, wantRoles: []string{"admin"}},
+		{name: "administrator, as a visitor", caller: callerAdmin, query: "?as=visitor", wantStatus: http.StatusOK},
+		{name: "visitor", caller: callerVisitor, wantStatus: http.StatusOK},
+		{name: "visitor, as a visitor", caller: callerVisitor, query: "?as=visitor", wantStatus: http.StatusOK},
+		{name: "visitor, as the user", caller: callerVisitor, query: "?as=user", wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "visitor, as the administrator", caller: callerVisitor, query: "?as=admin", wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "visitor, as both", caller: callerVisitor, query: "?as=visitor&as=admin", wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "stranger", caller: callerStranger, wantStatus: http.StatusOK},
+		{name: "stranger, as the user", caller: callerStranger, query: "?as=user", wantStatus: http.StatusOK},
+		{name: "stranger, as the administrator", caller: callerStranger, query: "?as=admin", wantStatus: http.StatusForbidden, wantBody: forbidden},
+		{name: "editor", caller: callerEditor, wantStatus: http.StatusOK, wantRoles: []string{"editor"}},
+		{name: "unavailable provider", caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+		{name: "unavailable provider, as a visitor", caller: callerUnavailable, query: "?as=visitor", wantStatus: http.StatusOK},
+		{name: "unavailable provider, as the user", caller: callerUnavailable, query: "?as=user", wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+		{name: "unavailable provider, as the administrator", caller: callerUnavailable, query: "?as=admin", wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
 	}
 	routes := []struct {
 		name   string
@@ -86,7 +95,7 @@ func Test_server_records_caller(t *testing.T) {
 				assert.JSONEq(t, route.want, rec.Body.String())
 				assert.Equal(t, "items", records.table)
 				assert.Equal(t, route.wantID, records.id)
-				assert.Equal(t, c.wantAdmin, records.admin)
+				assert.Equal(t, rules.Who{Administrator: c.wantAdmin, Roles: c.wantRoles}, records.who)
 			})
 		}
 	}

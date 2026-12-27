@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"testing"
 
 	"github.com/amauryval/goauth/types"
@@ -12,17 +13,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func setupDemo(roles ...string) *SignIn {
+	return newDemo(func() []string { return roles }, setupLogger())
+}
+
+func setupDemoCookie(t *testing.T, signIn *SignIn, account string) *http.Cookie {
+	t.Helper()
+	login := httptest.NewRecorder()
+	signIn.Handlers().Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?account="+account, nil))
+	return demoCookieOf(t, login)
+}
+
 func Test_newDemo(t *testing.T) {
-	signIn := newDemo(setupLogger())
+	signIn := setupDemo()
 	handlers := signIn.Handlers()
 	assert.Nil(t, handlers.Callback)
 	assert.Empty(t, signIn.ProviderOrigin())
 
 	visitor := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
-	assert.Equal(t, Visitor, signIn.Caller(httptest.NewRecorder(), visitor))
+	assert.Equal(t, Caller{Kind: Visitor}, signIn.Caller(httptest.NewRecorder(), visitor))
 
 	login := httptest.NewRecorder()
-	handlers.Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login", nil))
+	handlers.Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?account=demo-admin", nil))
 	require.Equal(t, http.StatusFound, login.Code)
 	cookie := demoCookieOf(t, login)
 	assert.True(t, cookie.HttpOnly)
@@ -30,7 +42,7 @@ func Test_newDemo(t *testing.T) {
 
 	admin := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
 	admin.AddCookie(cookie)
-	assert.Equal(t, Administrator, signIn.Caller(httptest.NewRecorder(), admin))
+	assert.Equal(t, demoAdminCaller, signIn.Caller(httptest.NewRecorder(), admin))
 
 	session := httptest.NewRecorder()
 	handlers.Session(session, admin)
@@ -50,7 +62,63 @@ func Test_newDemo(t *testing.T) {
 
 	after := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
 	after.AddCookie(cleared)
-	assert.Equal(t, Visitor, signIn.Caller(httptest.NewRecorder(), after))
+	assert.Equal(t, Caller{Kind: Visitor}, signIn.Caller(httptest.NewRecorder(), after))
+}
+
+var demoAdminCaller = Caller{Kind: SignedIn, Administrator: true, Roles: []string{"admin"}}
+
+var demoChoiceLink = regexp.MustCompile(`<a href="[^"]*">([^<]+)</a>`)
+
+func demoListed(body string) []string {
+	var names []string
+	for _, match := range demoChoiceLink.FindAllStringSubmatch(body, -1) {
+		names = append(names, match[1])
+	}
+	return names
+}
+
+func Test_newDemo_chooser(t *testing.T) {
+	login := setupDemo("editor", "viewer").Handlers().Login
+	target := "/api/auth/login?" + url.Values{"return_to": {"/_/x?y=1"}}.Encode()
+	rec := httptest.NewRecorder()
+
+	login(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "text/html; charset=utf-8", rec.Header().Get("Content-Type"))
+	assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "default-src 'none'")
+	body := rec.Body.String()
+	assert.Equal(t, []string{"demo-admin", "demo-editor", "demo-viewer", "demo-none"}, demoListed(body))
+	assert.Contains(t, body, "return_to=%2F_%2Fx%3Fy%3D1")
+}
+
+func Test_newDemo_accounts(t *testing.T) {
+	cases := []struct {
+		name    string
+		account string
+		want    Caller
+	}{
+		{name: "administrator account", account: demoAdmin, want: demoAdminCaller},
+		{name: "role account is signed in with its role", account: "demo-a", want: Caller{Kind: SignedIn, Roles: []string{"a"}}},
+		{name: "account without role is signed in", account: demoNone, want: Caller{Kind: SignedIn}},
+		{name: "unknown account is signed out", account: "nobody", want: Caller{Kind: Visitor}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			signIn := setupDemo("a")
+			login := httptest.NewRecorder()
+			signIn.Handlers().Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?account="+c.account, nil))
+			require.Equal(t, http.StatusFound, login.Code)
+			assert.Equal(t, "/_/", login.Header().Get("Location"))
+
+			cookie := demoCookieOf(t, login)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
+			req.AddCookie(cookie)
+
+			assert.Equal(t, c.want, signIn.Caller(httptest.NewRecorder(), req))
+		})
+	}
 }
 
 func demoCookieOf(t *testing.T, rec *httptest.ResponseRecorder) *http.Cookie {
@@ -78,8 +146,8 @@ func Test_newDemo_returnTo(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			login := newDemo(setupLogger()).Handlers().Login
-			target := "/api/auth/login?" + url.Values{"return_to": {c.returnTo}}.Encode()
+			login := setupDemo("a").Handlers().Login
+			target := "/api/auth/login?" + url.Values{"account": {"demo-a"}, "return_to": {c.returnTo}}.Encode()
 			rec := httptest.NewRecorder()
 
 			login(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
@@ -111,7 +179,7 @@ func Test_New_demoSettings(t *testing.T) {
 			settings := c.settings
 			settings.Demo = true
 
-			_, err := New(t.Context(), settings, true, setupLogger())
+			_, err := New(t.Context(), settings, true, noRoles, setupLogger())
 
 			assert.EqualError(t, err, "sign-in: AUTH_DEMO simulates the sign-in: unset "+c.wantErr)
 		})
@@ -119,7 +187,93 @@ func Test_New_demoSettings(t *testing.T) {
 }
 
 func Test_New_demoLoopback(t *testing.T) {
-	_, err := New(t.Context(), Settings{Demo: true}, false, setupLogger())
+	_, err := New(t.Context(), Settings{Demo: true}, false, noRoles, setupLogger())
 
 	assert.EqualError(t, err, "sign-in: AUTH_DEMO simulates the sign-in: it runs on a loopback host only")
+}
+
+func Test_newDemo_chooserAccounts(t *testing.T) {
+	cases := []struct {
+		name  string
+		roles []string
+		want  []string
+	}{
+		{name: "administrator and the account without role", want: []string{"demo-admin", "demo-none"}},
+		{name: "role named admin is not listed twice", roles: []string{"admin"}, want: []string{"demo-admin", "demo-none"}},
+		{name: "role named none is not listed twice", roles: []string{"none"}, want: []string{"demo-admin", "demo-none"}},
+		{name: "roles listed in the order given", roles: []string{"viewer", "editor"}, want: []string{"demo-admin", "demo-viewer", "demo-editor", "demo-none"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+
+			setupDemo(c.roles...).Handlers().Login(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login", nil))
+
+			assert.Equal(t, c.want, demoListed(rec.Body.String()))
+		})
+	}
+}
+
+func Test_newDemo_chooserAskedEachTime(t *testing.T) {
+	roles := []string{"a"}
+	login := newDemo(func() []string { return roles }, setupLogger()).Handlers().Login
+	first := httptest.NewRecorder()
+	login(first, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login", nil))
+	roles = []string{"b"}
+	second := httptest.NewRecorder()
+	login(second, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login", nil))
+
+	assert.Equal(t, []string{"demo-admin", "demo-a", "demo-none"}, demoListed(first.Body.String()))
+	assert.Equal(t, []string{"demo-admin", "demo-b", "demo-none"}, demoListed(second.Body.String()))
+}
+
+func Test_newDemo_unknownAccount(t *testing.T) {
+	signIn := setupDemo("a")
+	login := httptest.NewRecorder()
+
+	signIn.Handlers().Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?account=nobody", nil))
+
+	assert.Equal(t, http.StatusFound, login.Code)
+	assert.Less(t, demoCookieOf(t, login).MaxAge, 0)
+}
+
+func Test_newDemo_roleWithdrawn(t *testing.T) {
+	roles := []string{"a"}
+	signIn := newDemo(func() []string { return roles }, setupLogger())
+	cookie := setupDemoCookie(t, signIn, "demo-a")
+	roles = nil
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
+	req.AddCookie(cookie)
+
+	assert.Equal(t, Caller{Kind: SignedIn, Roles: []string{"a"}}, signIn.Caller(httptest.NewRecorder(), req))
+}
+
+func Test_newDemo_session(t *testing.T) {
+	cases := []struct {
+		name           string
+		account        string
+		wantAuthorized bool
+		wantRoles      []string
+	}{
+		{name: "administrator is authorized", account: demoAdmin, wantAuthorized: true, wantRoles: []string{"admin"}},
+		{name: "role is not authorized", account: "demo-a", wantRoles: []string{"a"}},
+		{name: "account without role", account: demoNone},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			signIn := setupDemo("a")
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
+			req.AddCookie(setupDemoCookie(t, signIn, c.account))
+			rec := httptest.NewRecorder()
+
+			signIn.Handlers().Session(rec, req)
+
+			var info types.SessionInfo
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &info))
+			assert.True(t, info.LoggedIn)
+			assert.Equal(t, c.wantAuthorized, info.Authorized)
+			assert.Equal(t, c.wantRoles, roleNames(info.Roles))
+			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+		})
+	}
 }

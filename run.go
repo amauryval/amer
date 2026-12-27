@@ -22,13 +22,16 @@ const (
 	idleTimeout       = 2 * time.Minute
 )
 
-// Run asks the sign-in provider, opens the storage and serves until ctx is done, then stops: no new
-// connection, up to 10 s for the requests under way, then the storage closes.
+// Run asks the sign-in provider, running without it while it does not answer, opens the storage and
+// serves until ctx is done, then stops: no new connection, up to 10 s for the requests under way, then
+// the storage closes.
 func (a *App) Run(ctx context.Context) (err error) {
 	if err := a.start(); err != nil {
 		return err
 	}
-	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.options.Logger)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.roleNames, a.options.Logger)
 	if err != nil {
 		return err
 	}
@@ -55,6 +58,16 @@ func (a *App) Run(ctx context.Context) (err error) {
 		GuardHost: a.options.Auth.Demo,
 		Logger:    a.options.Logger,
 	}))
+}
+
+// roleNames are the roles the tables name, none while the storage is not open.
+func (a *App) roleNames() []string {
+	storage := a.storage.Load()
+	if storage == nil {
+		return nil
+	}
+	current, _ := storage.Current()
+	return current.RoleNames()
 }
 
 func (a *App) warnMissingFunctions(public []string) {

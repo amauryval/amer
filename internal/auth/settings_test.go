@@ -51,10 +51,15 @@ func Test_New_settings(t *testing.T) {
 			settings: modified(func(s *Settings) { s.Issuer = "not-an-address" }),
 			wantErr:  "sign-in: AUTH_ISSUER must be an absolute http or https URL",
 		},
+		{
+			name:     "issuer over http on a public host",
+			settings: modified(func(s *Settings) { s.Issuer = "http://id.example.test" }),
+			wantErr:  "sign-in: set up the provider: AUTH_ISSUER must be https, but on a loopback address",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := New(t.Context(), c.settings, true, setupLogger())
+			_, err := New(t.Context(), c.settings, true, noRoles, setupLogger())
 
 			require.Error(t, err)
 			assert.EqualError(t, err, c.wantErr)
@@ -68,30 +73,26 @@ func Test_New_provider(t *testing.T) {
 	cases := []struct {
 		name       string
 		provider   string
-		closed     bool
-		secretFile bool
+		secretFile string
 		wantErr    string
 	}{
-		{name: "a secret read from a file works", secretFile: true},
+		{name: "a secret read from a file works", secretFile: testCookieSecret},
+		{name: "short secret file", secretFile: "short", wantErr: "sign-in: set up the provider: AUTH_COOKIE_SECRET_FILE must hold at least 32 bytes"},
 		{name: "unknown provider name", provider: "nope", wantErr: "sign-in: set up the provider"},
-		{name: "unreachable provider", closed: true, wantErr: "sign-in: set up the provider"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			provider := authtest.New(t, "admin")
-			if c.closed {
-				provider.Close()
-			}
 			settings := setupSettings(provider.URL())
 			if c.provider != "" {
 				settings.Provider = c.provider
 			}
-			if c.secretFile {
+			if c.secretFile != "" {
 				settings.CookieSecret = ""
-				settings.CookieSecretFile = setupSecretFile(t)
+				settings.CookieSecretFile = setupSecretFile(t, c.secretFile)
 			}
 
-			signIn, err := New(t.Context(), settings, true, setupLogger())
+			signIn, err := New(t.Context(), settings, true, noRoles, setupLogger())
 
 			if c.wantErr != "" {
 				require.Error(t, err)

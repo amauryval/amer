@@ -48,6 +48,12 @@ func (t tableBlock) encoded() map[string]any {
 	if t.public != nil {
 		keys["public"] = t.public.public.encoded()
 	}
+	if t.roles != nil {
+		keys["roles"] = t.roles.roles
+	}
+	if t.realtime != nil {
+		keys["realtime"] = t.realtime.realtime
+	}
 	return keys
 }
 

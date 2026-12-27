@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/amauryval/goauth/types"
 	"github.com/stretchr/testify/assert"
@@ -23,18 +25,21 @@ func Test_SignIn_Caller(t *testing.T) {
 		basic     bool
 		disable   bool
 		closed    bool
+		down      bool
 		want      Caller
 	}{
-		{name: "no credential is a visitor, the provider is not asked", groups: []string{"admin"}, closed: true, want: Visitor},
-		{name: "administrator's session", groups: []string{"admin"}, session: true, want: Administrator},
-		{name: "session without the group is a stranger", session: true, want: Stranger},
-		{name: "session of another group is a stranger", groups: []string{"guest"}, session: true, want: Stranger},
-		{name: "renamed administrator role", adminRole: "boss", groups: []string{"boss"}, session: true, want: Administrator},
-		{name: "default role no longer admits once renamed", adminRole: "boss", groups: []string{"admin"}, session: true, want: Stranger},
-		{name: "disabled account is a visitor", groups: []string{"admin"}, session: true, disable: true, want: Visitor},
-		{name: "closed provider is unavailable", groups: []string{"admin"}, session: true, closed: true, want: Unavailable},
-		{name: "access token alone is a visitor", groups: []string{"admin"}, bearer: true, want: Visitor},
-		{name: "a basic credential beside the session keeps it", groups: []string{"admin"}, session: true, basic: true, want: Administrator},
+		{name: "no credential is a visitor, the provider is not asked", groups: []string{"admin"}, closed: true, want: Caller{Kind: Visitor}},
+		{name: "administrator's session", groups: []string{"admin"}, session: true, want: Caller{Kind: SignedIn, Administrator: true}},
+		{name: "session without the group is signed in, not administrator", session: true, want: Caller{Kind: SignedIn}},
+		{name: "session of another group is not administrator", groups: []string{"guest"}, session: true, want: Caller{Kind: SignedIn}},
+		{name: "renamed administrator role", adminRole: "boss", groups: []string{"boss"}, session: true, want: Caller{Kind: SignedIn, Administrator: true}},
+		{name: "default role no longer admits once renamed", adminRole: "boss", groups: []string{"admin"}, session: true, want: Caller{Kind: SignedIn}},
+		{name: "session ended at the provider is a visitor", groups: []string{"admin"}, session: true, disable: true, want: Caller{Kind: Visitor}},
+		{name: "closed provider is unavailable", groups: []string{"admin"}, session: true, closed: true, want: Caller{Kind: Unavailable}},
+		{name: "provider down is unavailable", groups: []string{"admin"}, session: true, down: true, want: Caller{Kind: Unavailable}},
+		{name: "access token alone is a visitor", groups: []string{"admin"}, bearer: true, want: Caller{Kind: Visitor}},
+		{name: "a basic credential beside the session keeps it", groups: []string{"admin"}, session: true, basic: true, want: Caller{Kind: SignedIn, Administrator: true}},
+		{name: "administrator role name ignores case", groups: []string{"ADMIN"}, session: true, want: Caller{Kind: SignedIn, Administrator: true}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -60,12 +65,80 @@ func Test_SignIn_Caller(t *testing.T) {
 			if c.closed {
 				provider.Close()
 			}
+			if c.down {
+				provider.Down()
+			}
 			before := req.Header.Clone()
 
-			assert.Equal(t, c.want, signIn.Caller(httptest.NewRecorder(), req))
+			got := signIn.Caller(httptest.NewRecorder(), req)
+			assert.Equal(t, c.want.Kind, got.Kind)
+			assert.Equal(t, c.want.Administrator, got.Administrator)
 			assert.Equal(t, before, req.Header)
 		})
 	}
+}
+
+func Test_SignIn_Caller_roles(t *testing.T) {
+	cases := []struct {
+		name   string
+		groups []string
+		want   []string
+	}{
+		{name: "roles are the provider's names", groups: []string{"Editor", "viewer"}, want: []string{"Editor", "viewer"}},
+		{name: "unknown role is kept as named", groups: []string{"unknown"}, want: []string{"unknown"}},
+		{name: "no role", want: nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			provider := authtest.New(t, c.groups...)
+			signIn := setupSignIn(t, setupSettings(provider.URL()))
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+			req.AddCookie(setupSession(t, signIn))
+
+			got := signIn.Caller(httptest.NewRecorder(), req)
+
+			assert.Equal(t, SignedIn, got.Kind)
+			assert.Equal(t, c.want, got.Roles)
+		})
+	}
+}
+
+func Test_SignIn_Session_roles(t *testing.T) {
+	cases := []struct {
+		name           string
+		groups         []string
+		wantAuthorized bool
+		wantRoles      []string
+	}{
+		{name: "administrator is authorized", groups: []string{"admin"}, wantAuthorized: true, wantRoles: []string{"admin"}},
+		{name: "other role is not authorized", groups: []string{"Editor"}, wantRoles: []string{"Editor"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			provider := authtest.New(t, c.groups...)
+			signIn := setupSignIn(t, setupSettings(provider.URL()))
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
+			req.AddCookie(setupSession(t, signIn))
+			rec := httptest.NewRecorder()
+
+			signIn.Handlers().Session(rec, req)
+
+			var info types.SessionInfo
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &info))
+			assert.True(t, info.LoggedIn)
+			assert.Equal(t, c.wantAuthorized, info.Authorized)
+			assert.Equal(t, c.wantRoles, roleNames(info.Roles))
+			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+		})
+	}
+}
+
+func roleNames(roles []types.Role) []string {
+	var names []string
+	for _, role := range roles {
+		names = append(names, string(role))
+	}
+	return names
 }
 
 func Test_SignIn_Session_token(t *testing.T) {
@@ -91,42 +164,57 @@ func Test_SignIn_Session_token(t *testing.T) {
 	assert.False(t, info.Authorized)
 }
 
-func setupRequire(status int) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Set-Cookie", "session=renewed")
-			w.Header().Set("Content-Type", "application/json")
-			w.Header().Set("WWW-Authenticate", "Bearer")
-			if status != 0 {
-				w.WriteHeader(status)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
+type withdrawal struct {
+	change func(*authtest.Provider)
+	wait   time.Duration
+	want   Caller
 }
 
-func Test_SignIn_Caller_headers(t *testing.T) {
+func Test_SignIn_Caller_withdrawn(t *testing.T) {
+	admin := Caller{Kind: SignedIn, Administrator: true, Roles: []string{"admin"}}
 	cases := []struct {
-		name   string
-		status int
-		want   Caller
+		name  string
+		steps []withdrawal
 	}{
-		{name: "admitted", want: Administrator},
-		{name: "visitor refused", status: http.StatusUnauthorized, want: Visitor},
-		{name: "stranger refused", status: http.StatusForbidden, want: Stranger},
+		{name: "account disabled at the provider keeps the administration for 15 s", steps: []withdrawal{
+			{change: (*authtest.Provider).Disable, want: admin},
+			{wait: 16 * time.Second, want: Caller{Kind: Visitor}},
+		}},
+		{name: "role lost at the provider is seen after 30 s", steps: []withdrawal{
+			{change: func(p *authtest.Provider) { p.SignInAs("user-1", "", "") }, wait: 31 * time.Second, want: Caller{Kind: SignedIn}},
+		}},
+		{name: "role changed at the provider is seen after 30 s", steps: []withdrawal{
+			{change: func(p *authtest.Provider) { p.SignInAs("user-1", "", "", "editor") }, wait: 31 * time.Second, want: Caller{Kind: SignedIn, Roles: []string{"editor"}}},
+		}},
+		{name: "provider down is unavailable, then back", steps: []withdrawal{
+			{change: (*authtest.Provider).Down, wait: 16 * time.Second, want: Caller{Kind: Unavailable}},
+			{change: (*authtest.Provider).Up, want: admin},
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			signIn := &SignIn{require: setupRequire(c.status)}
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
-			req.Header.Set("Cookie", "session=stale")
-			rec := httptest.NewRecorder()
-
-			assert.Equal(t, c.want, signIn.Caller(rec, req))
-			assert.Empty(t, rec.Header().Values("Content-Type"))
-			assert.Empty(t, rec.Header().Values("WWW-Authenticate"))
-			assert.Equal(t, []string{"session=renewed"}, rec.Header().Values("Set-Cookie"))
+			started := time.Now()
+			provider := authtest.New(t, "admin")
+			synctest.Test(t, func(t *testing.T) {
+				time.Sleep(time.Until(started))
+				signIn := setupSignIn(t, setupSettings(provider.URL()))
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+				req.AddCookie(setupSession(t, signIn))
+				check := func(want Caller) {
+					got := signIn.Caller(httptest.NewRecorder(), req)
+					assert.Equal(t, want.Kind, got.Kind)
+					assert.Equal(t, want.Administrator, got.Administrator)
+					assert.Equal(t, want.Roles, got.Roles)
+				}
+				check(admin)
+				for _, s := range c.steps {
+					if s.change != nil {
+						s.change(provider)
+					}
+					time.Sleep(s.wait)
+					check(s.want)
+				}
+			})
 		})
 	}
 }

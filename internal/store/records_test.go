@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -106,7 +107,7 @@ func Test_Store_List(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			params := setupQuery(t, c.query, ids)
-			page, err := s.List(context.Background(), "items", c.admin, params)
+			page, err := s.List(context.Background(), "items", rules.Who{Administrator: c.admin}, params)
 			require.NoError(t, err)
 			assert.Equal(t, c.want, setupTitles(page.Items))
 			assert.Nil(t, page.Next)
@@ -115,7 +116,7 @@ func Test_Store_List(t *testing.T) {
 			var walked strings.Builder
 			params.Set("limit", "1")
 			for range len(c.want) + 1 {
-				page, err = s.List(context.Background(), "items", c.admin, params)
+				page, err = s.List(context.Background(), "items", rules.Who{Administrator: c.admin}, params)
 				require.NoError(t, err)
 				walked.WriteString(setupTitles(page.Items))
 				if page.Next == nil {
@@ -142,7 +143,7 @@ func Test_Store_List_values(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			page, err := s.List(context.Background(), "items", c.admin, url.Values{"filter[title]": {"a"}})
+			page, err := s.List(context.Background(), "items", rules.Who{Administrator: c.admin}, url.Values{"filter[title]": {"a"}})
 			require.NoError(t, err)
 			require.Len(t, page.Items, 1)
 			got, err := json.Marshal(page.Items[0])
@@ -161,14 +162,14 @@ func Test_Store_List_values(t *testing.T) {
 func Test_Store_List_meanwhile(t *testing.T) {
 	s, ids := setupReadStore(t)
 	params := url.Values{"limit": {"2"}}
-	first, err := s.List(context.Background(), "items", true, params)
+	first, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, params)
 	require.NoError(t, err)
 	require.NotNil(t, first.Next)
 	setupCreatedID(t, s, "items", Record{"title": "f"})
 	setupDeleteRecord(t, s, "items", ids["d"])
 	params.Set("cursor", *first.Next)
 
-	second, err := s.List(context.Background(), "items", true, params)
+	second, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, params)
 
 	require.NoError(t, err)
 	assert.Equal(t, "ed", setupTitles(first.Items))
@@ -177,7 +178,7 @@ func Test_Store_List_meanwhile(t *testing.T) {
 
 func Test_Store_List_refused(t *testing.T) {
 	s, ids := setupReadStore(t)
-	first, err := s.List(context.Background(), "items", true, url.Values{"limit": {"1"}, "sort": {"n"}})
+	first, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, url.Values{"limit": {"1"}, "sort": {"n"}})
 	require.NoError(t, err)
 	next := url.QueryEscape(*first.Next)
 	cases := []struct {
@@ -200,7 +201,7 @@ func Test_Store_List_refused(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := s.List(context.Background(), c.table, c.admin, setupQuery(t, c.query, ids))
+			_, err := s.List(context.Background(), c.table, rules.Who{Administrator: c.admin}, setupQuery(t, c.query, ids))
 			if c.wantPath == "" {
 				assert.ErrorIs(t, err, ErrNotFound)
 				return
@@ -226,7 +227,7 @@ func Test_Store_List_included(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			page, err := s.List(context.Background(), "items", c.admin, url.Values{"include": {c.include}})
+			page, err := s.List(context.Background(), "items", rules.Who{Administrator: c.admin}, url.Values{"include": {c.include}})
 			require.NoError(t, err)
 			got := map[string][]string{}
 			for table, records := range page.Included {
@@ -267,7 +268,7 @@ func Test_Store_Find(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			item, err := s.Find(context.Background(), c.table, c.id, c.admin, setupQuery(t, c.query, ids))
+			item, err := s.Find(context.Background(), c.table, c.id, rules.Who{Administrator: c.admin}, setupQuery(t, c.query, ids))
 			if c.wantInvalid {
 				var invalid *InvalidError
 				assert.ErrorAs(t, err, &invalid)

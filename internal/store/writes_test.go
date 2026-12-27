@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -30,7 +31,7 @@ func setupWritesStore(tb testing.TB, hooks ...Hook) *Store {
 
 func setupApplied(tb testing.TB, s *Store, writes ...Write) []Record {
 	tb.Helper()
-	records, err := s.Apply(context.Background(), writes)
+	records, err := s.Apply(context.Background(), rules.Who{Administrator: true}, writes)
 	require.NoError(tb, err)
 	return records
 }
@@ -60,13 +61,13 @@ func Test_Store_Apply(t *testing.T) {
 	assert.Equal(t, parent, records[0]["id"])
 	assert.Equal(t, "a", records[1]["title"])
 	assert.Nil(t, records[3])
-	read, err := s.Find(context.Background(), "items", item, true, nil)
+	read, err := s.Find(context.Background(), "items", item, rules.Who{Administrator: true}, nil)
 	require.NoError(t, err)
 	assertSameJSON(t, read.Item, records[2])
 	assert.Equal(t, int64(2), records[2]["_version"])
 	assert.NotContains(t, records[2], "raw")
 	assert.JSONEq(t, `{"n":9007199254740993}`, string(records[2]["doc"].(json.RawMessage)))
-	_, err = s.Find(context.Background(), "parents", parent, true, nil)
+	_, err = s.Find(context.Background(), "parents", parent, rules.Who{Administrator: true}, nil)
 	assert.ErrorIs(t, err, ErrNotFound)
 }
 
@@ -115,7 +116,7 @@ func Test_Store_Apply_refused(t *testing.T) {
 				c.write.ID = item["id"].(string)
 			}
 
-			records, err := s.Apply(context.Background(), []Write{{Op: Create, Table: "items", Values: Record{"title": "first"}}, c.write})
+			records, err := s.Apply(context.Background(), rules.Who{Administrator: true}, []Write{{Op: Create, Table: "items", Values: Record{"title": "first"}}, c.write})
 
 			assert.Nil(t, records)
 			var failed *WriteError
@@ -134,7 +135,7 @@ func Test_Store_Apply_refused(t *testing.T) {
 			if c.wantConflict {
 				assertSameJSON(t, item, conflict.Current)
 			}
-			page, err := s.List(context.Background(), "items", true, nil)
+			page, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, nil)
 			require.NoError(t, err)
 			assert.Equal(t, "a", setupTitles(page.Items))
 		})
@@ -173,7 +174,7 @@ func Test_Store_Apply_hooks(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			after.Store(0)
 
-			records, err := s.Apply(context.Background(), []Write{
+			records, err := s.Apply(context.Background(), rules.Who{Administrator: true}, []Write{
 				{Op: Create, Table: "items", Values: Record{"title": "first " + c.title}},
 				{Op: Create, Table: "items", Values: Record{"title": c.title}},
 			})
@@ -206,7 +207,7 @@ func Test_Store_Apply_concurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range clients {
 		wg.Go(func() {
-			_, err := s.Apply(context.Background(), []Write{
+			_, err := s.Apply(context.Background(), rules.Who{Administrator: true}, []Write{
 				{Op: Update, Table: "items", ID: id, Version: 1, Values: Record{"flag": i%2 == 0}},
 				{Op: Create, Table: "parents", Values: Record{"title": "p"}},
 			})

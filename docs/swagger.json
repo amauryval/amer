@@ -16,7 +16,7 @@
                 "summary": "Finish a login",
                 "responses": {
                     "302": {
-                        "description": "to where the login was started from, or to the admin with sign_in, the reason of a failure: expired, refused or failed"
+                        "description": "to where the login was started from, with sign_in, the reason of a failure, when it failed: expired, refused or failed"
                     },
                     "403": {
                         "description": "Forbidden",
@@ -74,6 +74,9 @@
         },
         "/auth/login": {
             "get": {
+                "produces": [
+                    "text/html"
+                ],
                 "tags": [
                     "amer"
                 ],
@@ -84,11 +87,20 @@
                         "description": "Path of this instance to come back to",
                         "name": "return_to",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Simulated sign-in only: the account picked",
+                        "name": "account",
+                        "in": "query"
                     }
                 ],
                 "responses": {
+                    "200": {
+                        "description": "simulated sign-in without account: the page offering the accounts"
+                    },
                     "302": {
-                        "description": "to the provider, or back at once when the sign-in is simulated"
+                        "description": "to the provider, or back once an account of the simulated sign-in is picked"
                     },
                     "403": {
                         "description": "Forbidden",
@@ -112,9 +124,23 @@
                     "amer"
                 ],
                 "summary": "Sign out",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Path of this instance to come back to",
+                        "name": "return_to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The same, in a form",
+                        "name": "return_to",
+                        "in": "formData"
+                    }
+                ],
                 "responses": {
                     "302": {
-                        "description": "to the provider, which returns to the admin, or there at once"
+                        "description": "to the provider, which returns to signed-out, or back at once"
                     },
                     "403": {
                         "description": "Forbidden",
@@ -143,7 +169,7 @@
                 "summary": "Who is signed in",
                 "responses": {
                     "200": {
-                        "description": "logged_in, authorized, then roles, user and profile when signed in",
+                        "description": "logged_in, authorized (the administrator), then roles (the provider's names), user and profile when signed in",
                         "schema": {
                             "type": "object"
                         }
@@ -162,6 +188,32 @@
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "public"
+            }
+        },
+        "/auth/signed-out": {
+            "get": {
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Come back from the provider's logout",
+                "responses": {
+                    "302": {
+                        "description": "to where the logout was asked from, the admin by default"
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
                         "schema": {
                             "$ref": "#/definitions/api.Problem"
                         }
@@ -979,6 +1031,16 @@
                 "public": {
                     "$ref": "#/definitions/schema.PublicDefinition"
                 },
+                "realtime": {
+                    "type": "boolean"
+                },
+                "roles": {
+                    "description": "Roles is what each role may do: read or write.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/schema.Right"
+                    }
+                },
                 "version": {
                     "type": "integer"
                 },
@@ -1084,6 +1146,17 @@
                 }
             }
         },
+        "schema.Right": {
+            "type": "string",
+            "enum": [
+                "read",
+                "write"
+            ],
+            "x-enum-varnames": [
+                "RightRead",
+                "RightWrite"
+            ]
+        },
         "schema.Type": {
             "type": "string",
             "enum": [
@@ -1163,8 +1236,18 @@
                 "public": {
                     "$ref": "#/definitions/schema.PublicDefinition"
                 },
+                "realtime": {
+                    "type": "boolean"
+                },
                 "records": {
                     "type": "integer"
+                },
+                "roles": {
+                    "description": "Roles is what each role may do: read or write.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/schema.Right"
+                    }
                 },
                 "was": {
                     "description": "the former name of a table renamed",

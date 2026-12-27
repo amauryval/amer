@@ -10,7 +10,7 @@ import (
 )
 
 func Test_New_demoBuilt(t *testing.T) {
-	signIn, err := New(t.Context(), Settings{Demo: true}, true, setupLogger())
+	signIn, err := New(t.Context(), Settings{Demo: true}, true, noRoles, setupLogger())
 
 	require.NoError(t, err)
 	assert.Empty(t, signIn.ProviderOrigin())

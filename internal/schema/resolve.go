@@ -89,6 +89,12 @@ func resolveTable(name string, columns map[string][]Column, said tableBlock) (*T
 		}
 		table.Public = public
 	}
+	if said.roles != nil {
+		table.Roles = maps.Clone(said.roles.roles)
+	}
+	if said.realtime != nil {
+		table.Realtime = said.realtime.realtime
+	}
 	return table, nil
 }
 

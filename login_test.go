@@ -97,7 +97,7 @@ func Test_App_Login(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, strings.TrimPrefix(options.Auth.Issuer, "http://"), end.Host)
 	assert.Equal(t, "/end-session", end.Path)
-	assert.Equal(t, "http://127.0.0.1/_/", end.Query().Get("post_logout_redirect_uri"))
+	assert.Equal(t, "http://127.0.0.1/api/auth/signed-out", end.Query().Get("post_logout_redirect_uri"))
 
 	after, _ := send(t, browser, http.MethodGet, base+"/api/status")
 	assert.Equal(t, http.StatusUnauthorized, after.StatusCode)
@@ -113,7 +113,7 @@ func Test_App_Login_wrongState(t *testing.T) {
 	callback, _ := send(t, browser, http.MethodGet, base+"/api/auth/callback?code=code&state=wrong")
 
 	assert.Equal(t, http.StatusFound, callback.StatusCode)
-	assert.Equal(t, "/_/?sign_in=expired", callback.Header.Get("Location"))
+	assert.Equal(t, "/_/x?sign_in=expired", callback.Header.Get("Location"))
 }
 
 func Test_App_Login_secureCookie(t *testing.T) {

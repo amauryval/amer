@@ -6,8 +6,6 @@ import (
 	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/amauryval/amer/internal/auth"
 )
 
 const adminIndexContent = "<html>admin</html>"
@@ -67,7 +65,7 @@ func Test_server_serveAdmin_formAction(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{Admin: setupAdmin(), SignIn: &fakeSignIn{caller: auth.Visitor, origin: c.origin}})
+			handler, _ := setupAPI(t, Config{Admin: setupAdmin(), SignIn: &fakeSignIn{caller: callerVisitor, origin: c.origin}})
 
 			rec := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
 

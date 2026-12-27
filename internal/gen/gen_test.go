@@ -113,12 +113,7 @@ func Test_OpenAPI_paths(t *testing.T) {
 	s.Tables["tags"].API = false
 	document := setupDocument(t, s)
 
-	got := map[string]string{}
-	for path, operations := range dig(t, document, "paths").(map[string]any) {
-		for method, operation := range operations.(map[string]any) {
-			got[method+" "+path] = dig(t, operation, "x-access").(string)
-		}
-	}
+	got := accessOf(t, document)
 
 	assert.Equal(t, map[string]string{
 		"get /api/t/notes": "rules", "post /api/t/notes": "admin",
@@ -128,6 +123,44 @@ func Test_OpenAPI_paths(t *testing.T) {
 		"post /api/batch": "admin", "post /api/rpc/contact": "public",
 	}, got)
 	assert.Equal(t, "3", dig(t, document, "info", "version"))
+}
+
+func accessOf(t *testing.T, document map[string]any) map[string]string {
+	t.Helper()
+	got := map[string]string{}
+	for path, operations := range dig(t, document, "paths").(map[string]any) {
+		for method, operation := range operations.(map[string]any) {
+			got[method+" "+path] = dig(t, operation, "x-access").(string)
+		}
+	}
+	return got
+}
+
+func Test_OpenAPI_paths_roles(t *testing.T) {
+	s := setupSample(t)
+	s.Tables["tags"].API = false
+	s.Tables["notes"].Roles = map[string]schema.Right{"editor": schema.RightWrite}
+	document := setupDocument(t, s)
+
+	got := accessOf(t, document)
+
+	assert.Equal(t, map[string]string{
+		"get /api/t/notes": "rules", "post /api/t/notes": "rules",
+		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "rules", "delete /api/t/notes/{id}": "rules",
+		"get /api/t/private": "rules", "post /api/t/private": "admin",
+		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
+		"post /api/batch": "rules", "post /api/rpc/contact": "public",
+	}, got)
+}
+
+func Test_TypeScript_roles(t *testing.T) {
+	s := setupSample(t)
+	s.Tables["notes"].Roles = map[string]schema.Right{"editor": schema.RightWrite}
+	s.Tables["notes"].Realtime = true
+	want, err := os.ReadFile(golden)
+	require.NoError(t, err)
+
+	assert.Equal(t, string(want), string(gen.TypeScript(s)))
 }
 
 func Test_OpenAPI_schemas(t *testing.T) {
@@ -177,7 +210,7 @@ func Test_OpenAPI_schemas(t *testing.T) {
 func Test_OpenAPI_parameters(t *testing.T) {
 	s := setupSample(t)
 	document := setupDocument(t, s)
-	view, ok := rules.Read(s, "notes", true)
+	view, ok := rules.Read(s, "notes", rules.Who{Administrator: true})
 	require.True(t, ok)
 	samples := map[string]string{"_version": "1", "n": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
 	var filters []string

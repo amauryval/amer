@@ -62,7 +62,7 @@ func setupAPI(t *testing.T, config Config) (http.Handler, *bytes.Buffer) {
 		config.State = fakeState{}
 	}
 	if config.SignIn == nil {
-		config.SignIn = &fakeSignIn{caller: auth.Administrator}
+		config.SignIn = &fakeSignIn{caller: callerAdmin}
 	}
 	return New(config), logs
 }

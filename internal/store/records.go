@@ -33,13 +33,13 @@ type records struct {
 	db     querier
 	schema *schema.Schema
 	view   *rules.View
-	admin  bool
+	who    rules.Who
 }
 
-// List reads one page of a table, as the administrator or as a visitor.
-func (s *Store) List(ctx context.Context, table string, admin bool, params url.Values) (Page, error) {
+// List reads one page of a table, as who asks may read it.
+func (s *Store) List(ctx context.Context, table string, who rules.Who, params url.Values) (Page, error) {
 	var page Page
-	err := s.readRecords(ctx, table, admin, func(ctx context.Context, r records) error {
+	err := s.readRecords(ctx, table, who, func(ctx context.Context, r records) error {
 		var err error
 		page, err = r.page(ctx, params)
 		return err
@@ -70,9 +70,9 @@ func (r records) page(ctx context.Context, params url.Values) (Page, error) {
 }
 
 // Find reads one record of a table, ErrNotFound when the caller may not read it.
-func (s *Store) Find(ctx context.Context, table, id string, admin bool, params url.Values) (Item, error) {
+func (s *Store) Find(ctx context.Context, table, id string, who rules.Who, params url.Values) (Item, error) {
 	var item Item
-	err := s.readRecords(ctx, table, admin, func(ctx context.Context, r records) error {
+	err := s.readRecords(ctx, table, who, func(ctx context.Context, r records) error {
 		query, problems := r.view.One(id, params)
 		if problems != nil {
 			return &InvalidError{Problems: problems}
@@ -92,15 +92,15 @@ func (s *Store) Find(ctx context.Context, table, id string, admin bool, params u
 	return item, err
 }
 
-func (s *Store) readRecords(ctx context.Context, table string, admin bool,
+func (s *Store) readRecords(ctx context.Context, table string, who rules.Who,
 	fn func(context.Context, records) error,
 ) error {
 	return s.read(ctx, func(ctx context.Context, tx *sql.Tx, current *catalog) error {
-		view, ok := rules.Read(current.schema, table, admin)
+		view, ok := rules.Read(current.schema, table, who)
 		if !ok {
 			return ErrNotFound
 		}
-		return fn(ctx, records{db: tx, schema: current.schema, view: view, admin: admin})
+		return fn(ctx, records{db: tx, schema: current.schema, view: view, who: who})
 	})
 }
 
@@ -137,7 +137,7 @@ func (r records) included(ctx context.Context, fields []*schema.Field, items []R
 	pointed := rules.Pointed(fields, pointing)
 	included := Included{}
 	for _, table := range slices.Sorted(maps.Keys(pointed)) {
-		view, ok := rules.Read(r.schema, table, r.admin)
+		view, ok := rules.Read(r.schema, table, r.who)
 		if !ok {
 			continue
 		}

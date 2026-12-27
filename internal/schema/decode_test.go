@@ -14,6 +14,7 @@ func Test_DecodeBlock(t *testing.T) {
 		wantErr string
 	}{
 		{name: "tables and functions", block: `{"tables":{"items":{"fields":{"title":{"type":"text"}}}},"functions":{"f":{"public":true}}}`},
+		{name: "roles and realtime", block: `{"tables":{"items":{"roles":{"editor":"write"},"realtime":true}}}`},
 		{name: "an unknown key is refused", block: `{"Tables":{}}`, wantErr: `unknown key "Tables"`},
 		{name: "an unknown key of a table is refused", block: `{"tables":{"items":{"Fields":{}}}}`, wantErr: `unknown key "Fields"`},
 		{name: "an unknown key of a field is refused", block: `{"tables":{"items":{"fields":{"title":{"type":"text","nope":1}}}}}`, wantErr: `unknown key "nope"`},

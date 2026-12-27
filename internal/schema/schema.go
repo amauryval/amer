@@ -39,7 +39,10 @@ type Table struct {
 	Fields []*Field
 	API    bool
 	Public *Public
-	byName map[string]*Field
+	// Roles is what each role, by its name at the provider, may do.
+	Roles    map[string]Right
+	Realtime bool
+	byName   map[string]*Field
 }
 
 // Public is what a visitor may read of a table.

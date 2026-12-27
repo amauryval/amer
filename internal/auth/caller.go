@@ -1,48 +1,56 @@
 package auth
 
-import "net/http"
+import (
+	"net/http"
+	"slices"
 
-// Caller is who a request comes from.
-type Caller int
-
-// The callers a request may come from.
-const (
-	Visitor       Caller = iota // signed out
-	Administrator               // signed in with the administrator's role
-	Stranger                    // signed in without it
-	Unavailable                 // the provider cannot be asked
+	"github.com/amauryval/goauth/types"
 )
 
-// Caller tells who sends the request. A session renewed meanwhile is written to w.
+// Kind is what is known of who sends a request.
+type Kind int
+
+// The kinds of caller.
+const (
+	Visitor     Kind = iota // signed out
+	SignedIn                // holds a session
+	Unavailable             // the provider cannot be asked
+)
+
+// Caller is who a request comes from; only one signed in has roles, as the provider names them.
+type Caller struct {
+	Kind          Kind
+	Administrator bool
+	Roles         []string
+}
+
+// Caller tells who sends the request by its cookie alone. A session renewed meanwhile is written to w.
 func (s *SignIn) Caller(w http.ResponseWriter, r *http.Request) Caller {
-	if r.Header.Get("Cookie") == "" {
-		return Visitor
-	}
-	verdict := &verdictWriter{header: w.Header()}
-	admitted := false
-	s.require(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { admitted = true })).ServeHTTP(verdict, r)
-	w.Header().Del("Content-Type")
-	w.Header().Del("WWW-Authenticate")
+	w.Header().Add("Vary", "Cookie")
+	session, err := s.identify(w, r)
 	switch {
-	case admitted:
-		return Administrator
-	case verdict.status == http.StatusUnauthorized:
-		return Visitor
-	case verdict.status == http.StatusForbidden:
-		return Stranger
-	default:
-		return Unavailable
+	case err != nil:
+		return Caller{Kind: Unavailable}
+	case !session.LoggedIn || session.User == nil:
+		return Caller{Kind: Visitor}
 	}
+	return Caller{Kind: SignedIn, Administrator: isAdministrator(session), Roles: session.User.Roles}
 }
 
-// verdictWriter keeps the status of a refusal and drops its body, sharing the real headers.
-type verdictWriter struct {
-	header http.Header
-	status int
+func isAdministrator(session types.SessionInfo) bool {
+	return session.LoggedIn && session.Authorized && slices.Contains(session.Roles, types.RoleAdmin)
 }
 
-func (w *verdictWriter) Header() http.Header { return w.header }
-
-func (w *verdictWriter) WriteHeader(status int) { w.status = status }
-
-func (w *verdictWriter) Write(content []byte) (int, error) { return len(content), nil }
+// writeSession answers who is signed in: authorized tells the administrator, roles are those the
+// provider names.
+func writeSession(w http.ResponseWriter, session types.SessionInfo) {
+	session.Authorized, session.Roles = isAdministrator(session), nil
+	if session.User != nil {
+		for _, name := range session.User.Roles {
+			session.Roles = append(session.Roles, types.Role(name))
+		}
+	}
+	w.Header().Add("Vary", "Authorization")
+	w.Header().Add("Vary", "Cookie")
+	writeJSON(w, session)
+}

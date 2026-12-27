@@ -34,25 +34,15 @@ func (s *server) guard(route Route) http.HandlerFunc {
 			route.handle(w, r)
 			return
 		}
-		if err := refusalOf(s.signIn.Caller(w, r)); err != nil {
+		caller, err := s.identify(w, r)
+		if err == nil {
+			err = refusal(caller, route.Access)
+		}
+		if err != nil {
 			s.fail(w, r, err)
 			return
 		}
 		route.handle(w, r)
-	}
-}
-
-// refusalOf is why a caller is not the administrator, nil when they are.
-func refusalOf(caller auth.Caller) error {
-	switch caller {
-	case auth.Administrator:
-		return nil
-	case auth.Visitor:
-		return errUnauthenticated
-	case auth.Stranger:
-		return errForbidden
-	default:
-		return errSignInUnavailable
 	}
 }
 
