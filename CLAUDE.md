@@ -16,7 +16,8 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 ## Repo map
 
 - the root — the Go package `amer`, what a project imports; `cmd/amer` — the ready binary over it
-- `internal/` — the core: `store` (migrations, writer, reads), `api` (routes, errors, guards), `version`.
+- `internal/` — the core: `schema` (types, constraints, rules, generated migrations), `store`
+  (migrations, writer, reads), `api` (routes, errors, guards), `version`.
   The target split is `spec/engine.md` §2
 - `web` — the admin, Vue 3: `src/` and `embed.go`; what is built into `web/dist` is not tracked (ADR-0018)
 - `docs` — `architecture.md`, `swagger.json` and the generated `packages.md` (the `app-docs` skill)
@@ -66,9 +67,13 @@ its build and its exit criterion cover both. In order:
    specs are corrected: the first commit of the branch.
 5. **Build**, one commit per intent, each as below. A question met on the way is asked, not guessed.
    A finding met on the way is settled before the next commit's work starts.
-6. **Review.** The exit criterion is tested and its result shown; the roadmap's table and what follows
-   are revised with the user; then the branch is pushed, and merged by the user or at
-   their request.
+   Each part of the step ends with an **audit** of what it added (`audit` skill: the code against its
+   spec, security, failures and concurrency, `essentials`, tests, dependencies, performance), and
+   every finding is fixed before the next part starts: no debt is carried over. The user is given the
+   result in a few lines.
+6. **Review.** The whole step is audited the same way, its exit criterion is tested and its result
+   shown; the roadmap's table and what follows are revised with the user; then the branch is pushed,
+   and merged by the user or at their request.
 
 **No finding is left open before going on**, at each stage above, and before a merge or the next step:
 `spec/findings.md` has no row under Blockers, Todo and Improvements. Each is fixed, or dropped or turned
