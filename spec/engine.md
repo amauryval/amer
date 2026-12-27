@@ -199,8 +199,8 @@ The internal integer key is kept, since the spatial and full-text indexes use it
 
 - it is written as the project's next migration, in the directory of the migrations, then applied by the
   writer between two groups of writes, in one transaction. The new tables and rules serve the next request, without
-  a restart. On any error nothing is changed and no file is left;
-- a change of the tables first makes the backup of step 1; a change of the block alone makes none;
+  a restart. On any error the table stays as it was, no file is left, and the error is answered;
+- it never copies the database, even when it loses values: the archives of step 4 are the way back;
 - it names the schema version it was made from: another one in place is a conflict;
 - without a directory, or in one that cannot be written, the schema is read only: the change is refused
   (`schema_read_only`). A project that embeds its migrations is in that case;

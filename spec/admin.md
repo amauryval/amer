@@ -48,6 +48,8 @@ marked as old. An instance without migration says so rather than showing an empt
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
   number, the records that break a new constraint, and, on a table served, the fields the API would no longer
   give. A change that loses values is confirmed by writing the name of the table.
+- **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
+  typed.
 - **The project's files**: the page says when a change made here is not yet in the project, that is, always
   after one, and each migration is downloaded from the list of §A1. A schema that is read only says why, and
   shows no editing control.

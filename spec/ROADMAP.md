@@ -100,6 +100,10 @@ one account; if the provider falls, the administration is out of reach.
 
 Files, scheduled tasks, backup, restore, deployment. The pilot goes online here.
 
+The backup and restore are those of the owner's `go-pkg/backup` and of its admin page, adapted into Amer
+(ADR-0011): archives scheduled and on demand, pinned, renamed, downloaded, checked and restored. They take the
+place of the copy made before the migrations of a start.
+
 To challenge: a replication tool for SQLite copies the database alone, the files need their own
 backup, consistent with it; "one binary" no longer quite holds with a replication process and an OIDC
 provider beside it.
@@ -109,7 +113,7 @@ provider beside it.
 | Files on disk or in S3?                                   | the disk is simple, S3 eases backup and moving servers      | the disk, copied to an S3 storage                                         |
 | How much data may be lost, and how long may it be down?   | sets the kind and cost of the backup                        | a few seconds of data, one hour down                                      |
 | What is believed of the proxy in front?                   | the visitor's IP for the rate limits, HTTPS for the cookie  | only a proxy declared by its address                                      |
-| Backup written in Amer, or a separate tool?               | Amer takes on as much as it can (ADR-0011)                  | decided from the answer above: archives in Amer, replication by a tool    |
+| Is a replication tool added beside the archives?          | the archives lose what was written since the last one      | decided from the answer above                                             |
 | Is the front served by Amer or by the proxy?              | one deployment against separate updates                     | by Amer                                                                   |
 | Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | only if the pilot needs them                                              |
 | How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
@@ -265,6 +269,8 @@ hard to undo have a record.
 | Tables changed in the running instance, production included (ADR-0021) | asked by the user                                  | —                         |
 | The administration by a one-time link, loopback included (ADR-0019)   | a leak would not show on one's own machine          | step 3, for the accounts  |
 | A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
+| A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
+| Backups: `go-pkg/backup` adapted, not rewritten nor imported          | asked by the user; it exists and is tested          | step 4                    |
 | No scope and no reach from one record to another at step 2            | of no use without accounts, or without an application | step 3                  |
 | A new table is served once switched on                                | no exposure by oversight                            | —                         |
 | Tokens read, or read and write, on every table served                 | enough for a program of one's own                   | step 8                    |
