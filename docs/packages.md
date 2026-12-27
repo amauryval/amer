@@ -54,3 +54,15 @@ flowchart TB
   n_internal_amer --> n_go_pkg_database
   n_internal_amer --> n_go_pkg_starter
 ```
+
+# Paquets Go : module store
+
+Les paquets de `internal/store` et ce qu'ils importent, de leur module ou de la plateforme (`go-pkg`) ; jamais d'un autre module. Vue générée depuis les imports du code.
+
+```mermaid
+flowchart TB
+  classDef platform fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  n_internal_store["internal/store"]:::module
+```

@@ -1,0 +1,176 @@
+package store
+
+import (
+	"database/sql"
+	"fmt"
+	"sync"
+	"time"
+)
+
+// Tx is the write transaction of one request, usable until its function returns.
+type Tx struct {
+	store   *Store
+	conn    *sql.Conn
+	mu      sync.Mutex
+	done    bool
+	broken  error
+	depth   int
+	changes []Change
+}
+
+// Get returns the record, with what this transaction already wrote.
+func (t *Tx) Get(name, id string) (Record, error) {
+	tbl, err := t.table(name)
+	if err != nil {
+		return nil, err
+	}
+	return t.read(tbl, id)
+}
+
+// Create adds a record and returns it as stored.
+func (t *Tx) Create(name string, values Record) (Record, error) {
+	var created Record
+	err := t.write(name, func(tbl *table) error {
+		var err error
+		created, err = t.create(tbl, values)
+		return err
+	})
+	return created, err
+}
+
+// Update changes the given columns of a record; a base other than 0 is the version expected.
+func (t *Tx) Update(name, id string, base int64, values Record) (Record, error) {
+	var updated Record
+	err := t.write(name, func(tbl *table) error {
+		var err error
+		updated, err = t.change(tbl, id, base, values)
+		return err
+	})
+	return updated, err
+}
+
+// Delete removes a record; a base other than 0 is the version expected.
+func (t *Tx) Delete(name, id string, base int64) error {
+	return t.write(name, func(tbl *table) error {
+		current, err := t.current(tbl, id, base)
+		if err != nil {
+			return err
+		}
+		change := &Change{Table: tbl.name, Op: Delete, Before: current}
+		if err := t.before(tbl, change); err != nil {
+			return err
+		}
+		if err := t.remove(tbl, id); err != nil {
+			return err
+		}
+		t.record(Change{Table: tbl.name, Op: Delete, Before: current})
+		return nil
+	})
+}
+
+func (t *Tx) create(tbl *table, values Record) (Record, error) {
+	record, err := tbl.input(values, columnID)
+	if err != nil {
+		return nil, err
+	}
+	id, err := recordID(record)
+	if err != nil {
+		return nil, err
+	}
+	now := formatInstant(time.Now())
+	record[columnID], record[columnVersion] = id, int64(1)
+	record[columnCreatedAt], record[columnUpdatedAt] = now, now
+	change := &Change{Table: tbl.name, Op: Create, After: record}
+	if err := t.before(tbl, change); err != nil {
+		return nil, err
+	}
+	if err := t.insert(tbl, change.After); err != nil {
+		return nil, err
+	}
+	stored, err := t.read(tbl, id)
+	if err != nil {
+		return nil, err
+	}
+	t.record(Change{Table: tbl.name, Op: Create, After: stored})
+	return stored, nil
+}
+
+func (t *Tx) change(tbl *table, id string, base int64, values Record) (Record, error) {
+	record, err := tbl.input(values)
+	if err != nil {
+		return nil, err
+	}
+	current, err := t.current(tbl, id, base)
+	if err != nil {
+		return nil, err
+	}
+	written, err := t.completed(tbl, current, record)
+	if err != nil {
+		return nil, err
+	}
+	if err := t.update(tbl, id, written); err != nil {
+		return nil, err
+	}
+	stored, err := t.read(tbl, id)
+	if err != nil {
+		return nil, err
+	}
+	t.record(Change{Table: tbl.name, Op: Update, Before: current, After: stored})
+	return stored, nil
+}
+
+// completed runs the before hooks of an update and returns the columns to write.
+func (t *Tx) completed(tbl *table, current, record Record) (Record, error) {
+	proposed := current.clone()
+	for name, value := range record {
+		proposed[name] = value
+	}
+	version, ok := current[columnVersion].(int64)
+	if !ok {
+		return nil, fmt.Errorf("table %q: %s is not an integer", tbl.name, columnVersion)
+	}
+	proposed[columnVersion] = version + 1
+	proposed[columnUpdatedAt] = formatInstant(time.Now())
+	change := &Change{Table: tbl.name, Op: Update, Before: current, After: proposed.clone()}
+	if err := t.before(tbl, change); err != nil {
+		return nil, err
+	}
+	written := Record{columnUpdatedAt: proposed[columnUpdatedAt]}
+	for name, value := range change.After {
+		if _, given := record[name]; name != columnVersion && (given || !sameValue(value, proposed[name])) {
+			written[name] = value
+		}
+	}
+	return written, nil
+}
+
+func (t *Tx) current(tbl *table, id string, base int64) (Record, error) {
+	current, err := t.read(tbl, id)
+	if err != nil {
+		return nil, err
+	}
+	if base != 0 && current[columnVersion] != base {
+		return nil, &ConflictError{Current: current}
+	}
+	return current, nil
+}
+
+func (t *Tx) table(name string) (*table, error) {
+	tbl, ok := t.store.tables[name]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownTable, name)
+	}
+	return tbl, nil
+}
+
+func (t *Tx) record(change Change) {
+	if len(t.store.hooks[change.Table]) > 0 {
+		t.changes = append(t.changes, change.clone())
+	}
+}
+
+func (t *Tx) close() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.done = true
+}

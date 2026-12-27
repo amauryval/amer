@@ -1,0 +1,119 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strconv"
+	"time"
+	"uuid"
+)
+
+const (
+	metaEpoch       = "epoch"
+	metaVersion     = "schema_version"
+	metaFingerprint = "schema_fingerprint"
+)
+
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// Migration is one applied migration.
+type Migration struct {
+	Component string
+	Number    int
+	Title     string
+	AppliedAt time.Time
+}
+
+type applied struct {
+	Migration
+	fingerprint string
+}
+
+func initMeta(ctx context.Context, conn *sql.Conn) error {
+	for _, statement := range []string{
+		"CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+		`CREATE TABLE IF NOT EXISTS _migrations (component TEXT NOT NULL, number INTEGER NOT NULL,
+			title TEXT NOT NULL, fingerprint TEXT NOT NULL, applied_at TEXT NOT NULL,
+			PRIMARY KEY (component, number))`,
+	} {
+		if _, err := conn.ExecContext(ctx, statement); err != nil {
+			return fmt.Errorf("create the system tables: %w", err)
+		}
+	}
+	defaults := map[string]string{
+		metaEpoch:       uuid.NewV7().String(),
+		metaVersion:     "0",
+		metaFingerprint: fingerprintOf(nil),
+	}
+	for key, value := range defaults {
+		_, err := conn.ExecContext(ctx, "INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)", key, value)
+		if err != nil {
+			return fmt.Errorf("write %s: %w", key, err)
+		}
+	}
+	return nil
+}
+
+func readMeta(ctx context.Context, db querier, key string) (string, error) {
+	var value string
+	if err := db.QueryRowContext(ctx, "SELECT value FROM _meta WHERE key = ?", key).Scan(&value); err != nil {
+		return "", fmt.Errorf("read %s: %w", key, err)
+	}
+	return value, nil
+}
+
+func writeMeta(ctx context.Context, conn *sql.Conn, key, value string) error {
+	if _, err := conn.ExecContext(ctx, "UPDATE _meta SET value = ? WHERE key = ?", value, key); err != nil {
+		return fmt.Errorf("write %s: %w", key, err)
+	}
+	return nil
+}
+
+func readSchemaVersion(ctx context.Context, db querier) (int, error) {
+	value, err := readMeta(ctx, db, metaVersion)
+	if err != nil {
+		return 0, err
+	}
+	version, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, fmt.Errorf("read %s: %w", metaVersion, err)
+	}
+	return version, nil
+}
+
+// readApplied returns the applied migrations, the latest first.
+func readApplied(ctx context.Context, db querier) ([]applied, error) {
+	rows, err := db.QueryContext(ctx,
+		"SELECT component, number, title, fingerprint, applied_at FROM _migrations ORDER BY rowid DESC")
+	if err != nil {
+		return nil, fmt.Errorf("read the applied migrations: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var all []applied
+	for rows.Next() {
+		var a applied
+		var at string
+		if err := rows.Scan(&a.Component, &a.Number, &a.Title, &a.fingerprint, &at); err != nil {
+			return nil, fmt.Errorf("read an applied migration: %w", err)
+		}
+		if a.AppliedAt, err = time.Parse(InstantLayout, at); err != nil {
+			return nil, fmt.Errorf("read an applied migration: %w", err)
+		}
+		all = append(all, a)
+	}
+	return all, rows.Err()
+}
+
+func recordMigration(ctx context.Context, conn *sql.Conn, m migration) error {
+	_, err := conn.ExecContext(ctx,
+		"INSERT INTO _migrations (component, number, title, fingerprint, applied_at) VALUES (?, ?, ?, ?, ?)",
+		m.component, m.number, m.title, m.fingerprint, formatInstant(time.Now()))
+	if err != nil {
+		return fmt.Errorf("record %s: %w", m, err)
+	}
+	return nil
+}
