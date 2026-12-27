@@ -11,11 +11,21 @@ here. It configures what an instance stores and serves, then shows and edits its
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
 3. The administrator's role is apart from the scope roles, and each of their changes is recorded.
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
+5. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
+   of the navigation, which names a place, keeps its text beside its icon.
 
-## §A1 State of the instance — step 1
+## §A1 Shell and state of the instance — step 1
 
-The admin's first page, in a shell whose navigation gains an entry with each step. The shell shows the
-version at all times. The page only reads:
+**The shell**, around every page:
+
+- a **header**, at every width: the button of the panel, the title of the page, then at the right the choice
+  of the theme (light, dark, the system's), kept on the device;
+- a **panel** at the left: the navigation, which gains an entry with each step, and at its foot the version,
+  shown at all times. The header's button reduces it to its icons, each naming itself on hover, or widens it
+  again; the choice is kept on the device, wide the first time. On a phone it is a drawer over the page, closed
+  by default, and always wide.
+
+**The state**, the admin's first page, only reads:
 
 - **version**: Amer's, its commit and date, and SQLite's;
 - **storage**: the size of the database and of its journal, the writes since the start, the mean size of

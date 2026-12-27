@@ -66,8 +66,8 @@ never before.
 ## What the user sees
 
 - Every page has its four states: loading, empty, failed, filled. A refresh never blanks a page.
-- An administration button is an icon, its label in `title` and `aria-label`; words only where they are
-  the choice itself.
+- **An action is an icon, never a text** (`spec/admin.md` §A0), choices included: `IconButton`, or a
+  `ChoiceGroup`, with its label in `title` and `aria-label`. A navigation entry keeps its text.
 - Colours come from the theme, light and dark both read well. A state is never told by colour alone.
 - It works with the keyboard and at a phone's width.
 

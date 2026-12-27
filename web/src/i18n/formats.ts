@@ -1,0 +1,47 @@
+import { LOCALE } from './locale'
+import { t } from './text'
+
+const NUMBER_FORMATS = {
+    integer: { maximumFractionDigits: 0 },
+    decimal: { maximumFractionDigits: 2 },
+    tenths: { maximumFractionDigits: 1 }
+} satisfies Record<string, Intl.NumberFormatOptions>
+
+const DATE_FORMATS = {
+    dateTime: { dateStyle: 'short', timeStyle: 'short' },
+    time: { timeStyle: 'medium' },
+    dayUtc: { dateStyle: 'short', timeZone: 'UTC' }
+} satisfies Record<string, Intl.DateTimeFormatOptions>
+
+const SIZE_UNITS = ['units.kilobytes', 'units.megabytes', 'units.gigabytes'] as const
+const BYTES_PER_UNIT = 1024
+// From here on, one decimal rounds up to the next unit.
+const NEXT_UNIT_AT = 1023.95
+
+export const formatNumber = (
+    value: number,
+    format: keyof typeof NUMBER_FORMATS = 'integer'
+): string => new Intl.NumberFormat(LOCALE, NUMBER_FORMATS[format]).format(value)
+
+// '—' for an absent or invalid date.
+export const formatDate = (
+    value: string | Date,
+    format: keyof typeof DATE_FORMATS = 'dateTime'
+): string => {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return '—'
+    return new Intl.DateTimeFormat(LOCALE, DATE_FORMATS[format]).format(date)
+}
+
+export const formatSize = (bytes: number): string => {
+    let value = bytes / BYTES_PER_UNIT
+    let unit = 0
+    while (value >= NEXT_UNIT_AT && unit < SIZE_UNITS.length - 1) {
+        value /= BYTES_PER_UNIT
+        unit += 1
+    }
+    return t(SIZE_UNITS[unit] ?? 'units.gigabytes', { value: formatNumber(value, 'tenths') })
+}
+
+export const formatDuration = (milliseconds: number): string =>
+    t('units.milliseconds', { value: formatNumber(milliseconds, 'decimal') })
