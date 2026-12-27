@@ -357,8 +357,8 @@ A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the fie
 | `values`              | `values`              | not one of the allowed values                             |
 | `unique`              | `fields`              | another record has it; for a unique index of several fields, the path is the first and `fields` names them all |
 | `unknown_record`      | `table`               | a relation points at nothing                              |
-| `duplicate`           |                       | a list of relations names a record twice                  |
-| `unknown`, `read_only`|                       | no such field; a field the engine sets                    |
+| `duplicate`           |                       | a list of relations names a record twice; a parameter given twice |
+| `unknown`, `read_only`|                       | no such field, parameter or operator, a `cursor` of another list; a field the engine sets |
 
 A definition of a table (§6.3) is refused with the same codes, its paths being `name`, `fields.<name>`, or one of its
 properties as `fields.<name>.default`, `indexes.<n>`, `public.fields.<name>` and `public.where.<name>`. A constraint the
@@ -391,14 +391,23 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 - **A batch applies all or none**, in the order given: a composed document is never half written. A write may
   name a record created earlier in the batch, by the `id` the client made.
 - **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
-  apply together. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in` (repeated), `null` (`true` or
-  `false`), `has` for a list of relations: who points at a record is read so.
-- **Sort**: `sort=-published_at,title`, `-` for descending; by creation, the latest first, when absent.
+  apply together, the same one repeated included. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in`
+  (repeated, one of them), `null` (`true` or `false`), `has` for a list of relations: who points at a record is read so.
+  An empty value is `ne` to any other, and neither lower nor greater. A day given for an instant is its first instant. A
+  structured value takes `null` alone, a list `has` alone, a boolean or a relation no order. A request holds 500 values
+  at most.
+- **Sort**: `sort=-published_at,title`, `-` for descending, an empty value being the lowest; what is
+  equal goes by `id`, descending. When absent, by `id` alone, which follows the creation: the latest first. A
+  structured value and a list are not sorted on.
 - **Pages**: `limit`, 50 by default and 200 at most, then `cursor` with the `next` received, the same filters and
-  sort; another combination is refused.
+  sort; another combination is refused. A record created or deleted meanwhile makes no other appear twice or go missing.
 - **Include**: `include=tags,author` adds `"included": {"tags": {"<id>": {…}}}`, by table then `id`: the records
-  the relations of the answer point at, one level deep, those alone the caller may read.
-- `as=visitor` gives the administrator the exact answer a visitor receives.
+  the relations of the answer point at, one level deep, those alone the caller may read. A table with none has no
+  entry. One record takes it too.
+- `as=visitor` gives the administrator the exact answer a visitor receives. `as=admin` is refused to anyone else (401, or
+  403), instead of the answer of a visitor: the administration reads so, and learns that its session ended.
+- Any other parameter is refused, as an unknown field is, so that a filter misspelt never answers everything. Its problem
+  has the parameter for path, `filter[status][gt]`. Of `sort`, `limit`, `cursor`, `include` and `as`, each is given once.
 
 ### §6.3 The schema — step 2
 
