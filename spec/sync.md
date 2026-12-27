@@ -1,7 +1,7 @@
 # Synchronisation — Specification
 
 The offline protocol. `engine.md` is the main file and its rules hold here. Everything below is the
-starting point of steps 9 and 10 of `ROADMAP.md`, which begin only when a precise application must
+starting point of a work on demand (`ROADMAP.md`, Later), which begins only when a precise application must
 work without a network.
 
 ## §S1 Connection
@@ -102,7 +102,7 @@ on top.
 - **Restoring a backup** makes a new epoch. The client then takes a new client id and renumbers its
   queue. Writes confirmed after the backup are lost.
 
-## §S9 Offline SDK — step 10
+## §S9 Offline SDK
 
 The TypeScript SDK holds the local copy and the queue. A file is queued with an identifier made by
 the client and sent over HTTP, repeatable without a duplicate, before the mutation naming it.
@@ -112,3 +112,24 @@ the client and sent over HTTP, repeatable without a duplicate, before the mutati
 The convergence test is the most important of the project: the server and several clients simulated
 in one process from a replayable random seed, with cuts, withdrawn rights, a restore and a schema
 change.
+
+## §S11 Questions to settle first
+
+The server side. Reading offline and queueing a few entries asks far less than a full synchronisation, and three
+conflict policies are three behaviours to test.
+
+| Question                                           | At stake                                             | Proposal                                       |
+| -------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| Read offline, or change too?                       | a plain cache against a true protocol                | change only if the field application needs it  |
+| Do two people really change the same record?       | the effort to put on conflicts                       | `reject` first, `field_merge` next             |
+| How long does a device stay offline?               | how long the journal is kept                         | 90 days                                        |
+| What volume per scope?                             | the first synchronisation and the room on the device | a limit, measured and shown                    |
+
+The SDK. IndexedDB is everywhere but poor in queries; SQLite in WebAssembly offers SQL at the price of weight.
+
+| Question                                       | At stake                                    | Proposal                                               |
+| ---------------------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
+| Browser only, or mobile and desktop too?       | storage and background tasks differ         | an installable browser application, then the rest      |
+| IndexedDB or SQLite in WebAssembly?            | shapes the whole SDK                        | IndexedDB if the local filters stay simple             |
+| What becomes of the local copy at sign-out?    | a lost or shared device keeps the data      | erased, after a warning if something waits to be sent  |
+| What does the user see of a conflict?          | an invisible conflict is a lost entry       | both versions, with a choice                           |

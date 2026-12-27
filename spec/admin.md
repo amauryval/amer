@@ -44,9 +44,8 @@ marked as old. An instance without migration says so rather than showing an empt
 - **Entering**: signed out, every page shows a button to sign in (`engine.md` §5.4) and nothing else; it comes back
   to the page asked for. An account that is not the administrator's is told so and may sign out. The header shows
   who is signed in and signs out; under the simulated sign-in, it says so.
-- **Tables**: the list, with the number of records and whether each is served. A table's page adds, renames and
-  deletes its fields, sets their constraints and its indexes. In production too, on a table already served. What
-  takes a migration written by hand (`engine.md` §4.2) is shown but not editable, and says so.
+- **Tables**: the list, with the number of records and whether each is served. A table's page creates, changes
+  and deletes its fields, their type, their constraints and its indexes. In production too, on a table already served.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
   number, the records that break a new constraint, and, on a table served, the fields the API would no longer
   give. A change that loses values is confirmed by writing the name of the table.
@@ -69,19 +68,18 @@ Nothing is served until it is switched on there.
 | REST API                             | on or off, public fields, publication filter, public functions | 2 |
 | Real time                            | on or off                                                   | 3    |
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
-| MCP                                  | tables readable, tables writable, functions                 | 8    |
-| Offline                              | on or off, scope, conflict policy                           | 9    |
 
 - A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
   the public, without a filter, is said in words beside it.
 - The address of each channel is copied from this screen with an example of a call. These settings are
   saved with the schema, in the same migrations.
 
-## §A4 Data as a table — step 5
+## §A4 Find and correct the data — step 5
 
 - Columns and inputs made from the schema: text, number, boolean, date, relation, file.
-- Sort, filter, full-text search and pagination on the server; editing in place.
+- Full-text search, filter, sort and pagination on the server.
 - CSV import with a preview and an error report, and export; GeoJSON at step 6.
+- A cell is changed in place for a short text, a number, a boolean, a date or a choice; the rest is edited in the form.
 - When the record changed meanwhile, both versions are shown.
 
 Until step 5, the admin only lists the records of a table and edits one in a plain form. The table

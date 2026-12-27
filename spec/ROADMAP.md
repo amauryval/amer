@@ -1,7 +1,7 @@
 # Roadmap
 
 The order in which Amer is built. The notes application (`pilot.md`) runs in production from step 4,
-before the map, MCP and offline use. Where this order and another spec differ, this one wins.
+before the map and offline use. Where this order and another spec differ, this one wins.
 
 ## A step
 
@@ -25,13 +25,10 @@ One step is one branch, and it opens with questions: no code is written before t
 | 2    | minimal admin, rules, API         | A                      | under way                |
 | 3    | identity, real time               | B, first app online    |                          |
 | 4    | files, production                 | B                      |                          |
-| 5    | data as a table                   | C, data tools          |                          |
+| 5    | find and correct the data         | C, data tools          |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
-| 8    | MCP server                        | C                      |                          |
-| 9    | synchronisation, server side      | D, offline             | only if an app needs it  |
-| 10   | offline SDK                       | D                      | only if an app needs it  |
-| 11 + | on demand                         | E                      | nothing scheduled        |
+| —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
 it, in the admin or in the pilot; neither is put off to a later step. The front named below for the
@@ -41,16 +38,13 @@ steps to come is a starting point, like their questions.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
-| 3    | accounts and scopes in the admin; the pilot's own notes, refreshed live             |
+| 3    | accounts and scopes in the admin; the pilot's own notes, refreshed live                        |
 | 4    | files, backups and tasks in the admin; the pilot's attachments                                 |
-| 5    | the data table in the admin; the pilot's search                                                |
+| 5    | search, filters, import and export in the admin; the pilot's search                            |
 | 6    | the map in the admin                                                                           |
 | 7    | the layers and their services in the admin, with a preview                                     |
-| 8    | the MCP channel in the admin: what is open to it, what an assistant did                        |
-| 9    | the offline channel in the admin: its clients, their delay, their conflicts                    |
-| 10   | the field application: its waiting entries, its conflicts                                      |
 
-Phase C may change order, and phase D pass before it if a field application comes first.
+Phase C may change order.
 
 ## Step 1 — storage
 
@@ -111,28 +105,27 @@ provider beside it.
 
 | Question                                                  | At stake                                                    | Proposal                                                                  |
 | --------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Files on disk or in S3?                                   | the disk is simple, S3 eases backup and moving servers      | the disk, copied to an S3 storage                                         |
+| Are the files on disk also copied to an S3 storage?       | a lost server loses them with it                            | yes, with the archives                                                    |
 | How much data may be lost, and how long may it be down?   | sets the kind and cost of the backup                        | a few seconds of data, one hour down                                      |
 | What is believed of the proxy in front?                   | the visitor's IP for the rate limits, HTTPS for the cookie  | only a proxy declared by its address                                      |
 | Is a replication tool added beside the archives?          | the archives lose what was written since the last one      | decided from the answer above                                             |
 | Is the front served by Amer or by the proxy?              | one deployment against separate updates                     | by Amer                                                                   |
-| Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | only if the pilot needs them                                              |
+| Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | yes, in the engine, for the uploaded images; the library agreed first     |
+| How is a file chosen in a form of the admin?              | one file used by several records, or sent again each time   | a picker with a preview: an existing file, or a new one sent there        |
 | How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
 
 **Exit:** the pilot is online, and a complete restore on a blank machine has succeeded.
 
-## Step 5 — data as a table
+## Step 5 — find and correct the data
 
-Browse, filter, search in full text (also in the API), change, import and export from `/_/`.
-
-To challenge: what does the pilot in production really lack, editing in place or good forms?
+In the admin: search in full text (also in the API), filter, and import or export CSV, first. A cell of the list is then
+changed in place for the simple fields only (text, number, boolean, date, choice); the rest stays in the form of step 2.
 
 | Question                                            | At stake                                                    | Proposal                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Who uses it: you alone, or non-technical people?    | ergonomics, wording, safeguards                             | you alone at first                                                           |
-| Is the owner's existing table enough?               | keyboard, selection and large volumes are long to do well   | start from `web-platform`'s editable table, complete what the pilot lacks    |
 | Must a change be undoable?                          | the audit would keep old values, so personal data           | a readable history, kept a limited time, no automatic undo                   |
-| Which imports matter?                               | each format brings its errors and encodings                 | CSV first, GeoJSON at step 6                                                 |
+| What does an import do of a record already there?   | duplicates, or values overwritten                           | matched by `id`, updated; without one, created; a trial run counts both      |
 
 **Exit:** a week of running the pilot without touching SQL.
 
@@ -157,8 +150,8 @@ serve geographic data: darow (tables of DuckDB, tiles, OGC API Features) and Geo
 Publish the layers as vector tiles and OGC API Features, then plug DuckDB.
 
 To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
-several servers to maintain; no identified client requires WFS; the write part of OGC API Features was
-still a draft when the source was written.
+several servers to maintain; the write part of OGC API
+Features is still a draft at the end of 2026.
 
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
@@ -169,61 +162,18 @@ still a draft when the source was written.
 
 **Exit:** the same layer opens in a web map and in QGIS, with the same rights.
 
-## Step 8 — MCP server
-
-Give an assistant controlled access to the data.
-
-To challenge: generic tools cover everything but an assistant may misuse them, a few tools proper to
-the application would be safer; if nobody uses it daily, the step passes after offline use.
-
-| Question                                          | At stake                                             | Proposal                                                  |
-| ------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------- |
-| Which precise task would you give an assistant?   | without an example, the tools cannot be chosen       | three real sentences you would say to it, as tests        |
-| Which client: local, or an online service?        | an online one may require OAuth rather than a token  | local first, then HTTP with a token                       |
-| Read only, or write?                              | a third party's text may manipulate the assistant    | read only; writing table by table, later                  |
-
-**Exit:** the three sentences succeed, and an instruction planted in the data gets nothing written.
-
-## Step 9 — synchronisation, server side
-
-The hardest part of the project. It begins only if a precise application must work without a network.
-
-To challenge: reading offline and queueing a few entries asks far less than a full synchronisation;
-three conflict policies are three behaviours to test; do the scopes of step 2 match what people share?
-
-| Question                                           | At stake                                             | Proposal                                       |
-| -------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| Read offline, or change too?                       | a plain cache against a true protocol                | change only if the field application needs it  |
-| Do two people really change the same record?       | the effort to put on conflicts                       | `reject` first, `field_merge` next             |
-| How long does a device stay offline?               | how long the journal is kept                         | 90 days                                        |
-| What volume per scope?                             | the first synchronisation and the room on the device | a limit, measured and shown                    |
-
-**Exit:** the convergence test of `sync.md` §S10.
-
-## Step 10 — offline SDK
-
-To challenge: IndexedDB is everywhere but poor in queries, SQLite in WebAssembly offers SQL at the
-price of weight; a generic SDK, or first what the field application needs?
-
-| Question                                       | At stake                                    | Proposal                                               |
-| ---------------------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
-| Browser only, or mobile and desktop too?       | storage and background tasks differ         | an installable browser application, then the rest      |
-| IndexedDB or SQLite in WebAssembly?            | shapes the whole SDK                        | IndexedDB if the local filters stay simple             |
-| What becomes of the local copy at sign-out?    | a lost or shared device keeps the data      | erased, after a warning if something waits to be sent  |
-| What does the user see of a conflict?          | an invisible conflict is a lost entry       | both versions, with a choice                           |
-
-**Exit:** a day of entries in flight mode, then a synchronisation without loss.
-
 ## Later
 
 - **MyPortfolio's backend replaced by Amer.** Amer must become able to (`portfolio.md`). When and how is
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 
-Step 11 and after: nothing is scheduled. A module enters the roadmap when an application calls for it
+After step 7, nothing is scheduled. A subject below enters the roadmap when an application calls for it
 or a limit has been measured.
 
 | Module                          | Triggered by                                            | Question to settle                                 |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
+| MCP server (`modules.md` §M4)   | three real sentences one would say to an assistant      | how is an assistant let in, without a token?       |
 | Live presence                   | several people on one screen                            | is seeing who is there enough?                     |
 | CRDT                            | a text written by several people at once                | would a lock per record not do?                    |
 | PostGIS                         | topology, routing or an existing base                   | a read-only source, or editable data?              |
@@ -251,12 +201,13 @@ hard to undo have a record.
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
-| Read rights by scope                                                  | simpler synchronisation                             | steps 3 and 9             |
+| Read rights by scope                                                  | simpler synchronisation                             | step 3                    |
 | Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | step 3                    |
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
-| An MCP server, no embedded model                                      | the assistant stays outside                         | step 8                    |
+| Offline use on demand; steps 9 and 10 are withdrawn                   | no field application in view; it is the hardest part | a real need              |
+| An MCP server on demand, no embedded model; step 8 is withdrawn       | no use for it today; nothing depends on it          | a real need               |
 | Every step delivers a back and a front                                | asked by the user                                   | —                         |
 | The Go package: start an instance, function routes, write hooks, components (ADR-0014) | each exported name is a promise    | on a real need            |
 | A component brings its own tables and migrations (ADR-0020)           | plugged in, it works                                | —                         |
@@ -267,8 +218,8 @@ hard to undo have a record.
 | TLS and the proxy belong to each deployment, no `Caddyfile` here      | asked by the user                                   | —                         |
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
 | The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
-| Tables changed in the running instance, production included (ADR-0021) | asked by the user                                  | —                         |
-| No rebuild of a table from the admin: a change of type is written by hand | the simple cases cover the daily use           | on a real need            |
+| Tables changed in the running instance, production included (ADR-0021) | asked by the user                                   | —                         |
+| The type of an existing field is changed in the admin too             | asked by the user: a common need                   | —                         |
 | The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | step 3, for the accounts  |
 | A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
 | A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
@@ -280,7 +231,10 @@ hard to undo have a record.
 | Lists of relations in a link table, deletes done by Amer              | integrity, hooks and versions kept                  | —                         |
 | Several writes in one request; relations included one level deep      | a note and its tags, written and read together      | on a real need            |
 | The tables' API described from the schema (ADR-0022)                  | a table made at run time has no comment             | —                         |
-| `amer gen`: one TypeScript file, types and client                     | no package to publish                               | step 10                   |
+| `amer gen`: one TypeScript file, types and client                     | no package to publish                               | —                         |
 | Rate limits left to production                                        | they depend on the proxy                            | step 4                    |
 | `web-platform`'s fields, lists, dialogs and pager taken now, not its table | no dependency added                            | step 5                    |
 | The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |
+| Step 5 is finding and correcting, not a spreadsheet: search, filters and CSV first | relations and long texts do not edit in a cell      | step 5                    |
+| Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
+| The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |

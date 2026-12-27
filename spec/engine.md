@@ -50,10 +50,10 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/gen`      | the TypeScript types and client                                         | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
-| `internal/files`    | the files, on disk or S3                                                | 4     |
+| `internal/files`    | the files, on the disk                                                  | 4     |
 | `internal/jobs`     | the persisted queue, the scheduled tasks                                | 4     |
-| `internal/sync`     | push, pull, compaction                                                  | 9     |
-| `modules/<name>`    | `geo`, `duckdb`, `mcp`, `crdt`                                          | 6 on  |
+| `internal/sync`     | push, pull, compaction                                                  | on demand |
+| `modules/<name>`    | `geo`, `duckdb`, then `mcp`, `crdt` on demand                           | 6 on  |
 
 A project uses Amer in one of two ways (ADR-0014): the ready binary with its files, or its own binary
 importing the package `github.com/amauryval/amer`, to add Go functions, hooks and business components.
@@ -128,9 +128,11 @@ always has an `id`, its instants of creation and update, and its `_version`. Its
   or a relation when it references an `id`. Of another kind, it is left out of the API.
 - **A list of relations** is kept in a table the engine makes, `_rel_<table>_<field>`, holding `record`,
   `position` and `target`; SQL reads of a project may join it. A list is always given whole, and may be empty: it is
-  never required. It follows its table when a migration rebuilds or renames it, the block naming it again.
+  never required. It follows its table when a migration rebuilds or renames it, the block naming it again; a list
+  that comes from another field, a list renamed or a relation, names it in `was`, in the block.
 - **A write is refused with every problem found**, one per field, each a code with its parameters (§6.1).
-  The constraints hold for every write, after the hooks have completed it.
+  The constraints hold for every write, after the hooks have completed it. What the SQL of a table written by hand
+  refuses beyond them (a check, a unique index on an expression) answers `invalid` alone.
 - **A record still pointed at** is not deleted: `on_delete` says `refuse` (the default), `cascade` (delete
   what points at it) or `empty` (withdraw the pointer; refused for a required field). The engine does it
   through the write path, hooks and versions included; a foreign key with an action of its own (`ON DELETE`)
@@ -199,16 +201,27 @@ The internal integer key is kept, since the spatial and full-text indexes use it
 
 - it is written as the project's next migration, in the directory of the migrations, then applied by the
   writer between two groups of writes, in one transaction. The new tables and rules serve the next request, without
-  a restart. On any error the table stays as it was, no file is left, and the error is answered;
+  a restart. On any error the table stays as it was, no file is left, and the error is answered; a stop of the
+  machine between the file and the table leaves the file, which the next start applies;
 - it never copies the database, even when it loses values: the archives of step 4 are the way back;
 - it names the schema version it was made from: another one in place is a conflict;
 - without a directory, or in one that cannot be written, the schema is read only: the change is refused
   (`schema_read_only`). A project that embeds its migrations is in that case;
-- it does what SQLite does in one statement, and never rebuilds a table: create or drop a table; add, rename or drop
-  a field; make a field unique or not, add or drop an index; and whatever the block says. Changing the type of an
-  existing field, making it required or not, its default, or renaming a list of relations takes a migration written by
-  hand (`by_hand`). A required field is added to an existing table with a default only;
-- a table a Go hook names cannot be dropped (`in_use`);
+- everything of a table may be changed: its fields, their type, whether they are required or unique, their default, their
+  constraints, its indexes and its rules. What SQLite does in one statement is done so; a type, a requirement or a
+  default changed on an existing field rebuilds the table, its records, keys, versions and dates kept;
+- a type changed converts each value that converts without loss, any other becoming empty and counted as lost: a number
+  or a boolean to text (`true`, `false`), a text that is exactly one to it, `0` and `1` to a boolean, a day to its first
+  instant, an instant to its day at midnight only, a text to a structured value and back, an `id` to a relation when its
+  record exists. A relation made a list keeps its record as the only one of the list; a list made a relation keeps its
+  first, the others being lost. No other type becomes a list, nor a list another type (`by_hand`);
+- a table whose SQL holds what the engine would not write back (a check, a trigger, a generated column) is not rebuilt and
+  loses no field: such a change takes a migration written by hand (`by_hand`). A table a Go hook names cannot be dropped
+  (`in_use`);
+- the table of a component changes by the component's migrations alone: the admin sets what is served of it (`api`,
+  `public`), and nothing else (`component_table`);
+- a directory that no longer holds the migrations applied, or holds one never applied, refuses every change, naming the
+  file (`migrations_changed`);
 - a deployment that brings back older files stops at the start, naming the missing one: the files made in
   production are brought back into the project, from the admin (`admin.md` §A2) or the server's directory.
 
@@ -226,8 +239,8 @@ What a migration does to offline clients is `sync.md` §S7.
 | `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
 | `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
-| `_audit`                      | the writes of the administrator and of the assistants                                                                                      | 5, 8 |
-| `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | 9    |
+| `_audit`                      | the writes of the administrator                                                                                                            | 5    |
+| `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
 ## §5 Rules — step 2
 
@@ -301,7 +314,6 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
 | `/ws`               | change signals, then sync and presence                                            | 3    |
 | `/api/files`        | upload and download, under the same rules as the data                             | 4    |
-| `/mcp`              | the MCP server (`modules.md` §M4)                                                 | 8    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
@@ -325,7 +337,7 @@ alone.
 | 405    | `method_not_allowed` |                                                                            |
 | 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
 | 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
-| 409    | `schema_read_only`, `by_hand`, `in_use` | a change of the schema that cannot be made there (§4.2) |
+| 409    | `schema_read_only`, `by_hand`, `in_use`, `component_table`, `migrations_changed` | a change of the schema that cannot be made there (§4.2); `params` name the `table`, the `field` or the `file` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
 | 503    | `unavailable`        | the instance is stopping                                                   |
@@ -339,10 +351,14 @@ A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the fie
 | `pattern`             | `pattern`             |                                                           |
 | `min`, `max`          | `min`, `max`          | the length of a text, the value of a number               |
 | `values`              | `values`              | not one of the allowed values                             |
-| `unique`              |                       | another record has it                                     |
+| `unique`              | `fields`              | another record has it; for a unique index of several fields, the path is the first and `fields` names them all |
 | `unknown_record`      | `table`               | a relation points at nothing                              |
 | `duplicate`           |                       | a list of relations names a record twice                  |
 | `unknown`, `read_only`|                       | no such field; a field the engine sets                    |
+
+A definition of a table (§6.3) is refused with the same codes, its paths being `name`, `fields.<name>`, or one of its
+properties as `fields.<name>.default`, `indexes.<n>`, `public.fields.<name>` and `public.where.<name>`. A constraint the
+records in place break adds their number in `params.records`.
 
 A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers `version`, `commit`,
 `build_date`. `GET /api/status` answers:
@@ -393,7 +409,8 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 
 Each change carries the schema `version` it was made from. With `dry_run=true` it is only described: `sql`, the
 migration that would be written; `lost`, by field or table, the number of records holding a value that would
-go; `problems`, by field, the number of records breaking a new constraint. A change with problems is refused, the same
+go; `problems`, the constraints that records in place break (§6.1). A definition gives all its fields: one left out is
+dropped, and a body without `fields` is refused. A change with problems is refused, the same
 list in `params.problems`.
 
 ## §7 Identity — step 3
@@ -411,6 +428,13 @@ The sign-in of §5.4 knows the administrator alone. This step adds the accounts 
 A file follows the rules of the record holding it. Files are served with `nosniff`, and those a
 browser would run (HTML, SVG) as a download. A task removes the files nothing points at any more.
 Files are backed up with the database, consistently with it.
+
+The content is on the disk, in `files/` beside `amer.db`, under an internal identifier, never the name it
+was sent with; `_files` holds that name, the type, the size, the digest and the date. The directory is never
+served as such: every read goes through `/api/files` and its rules. Replacing a file writes a new one, then
+moves the pointer in the database: an interruption leaves at worst a file nothing points at. Reduced images
+are kept in a cache apart, made again when missing and left out of the backup. A backup copies the
+database first, then the files, and no file is removed meanwhile.
 
 ## §9 Jobs — step 4
 

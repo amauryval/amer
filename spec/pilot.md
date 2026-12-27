@@ -29,7 +29,7 @@ the title, the text, the date and the tags of the published ones, and nothing el
 ## §N3 What it does not need
 
 Maps, MCP, offline use, writing by several people, sharing with an account, notifications, image
-resizing, import. Offline use may come later and would then be the case of steps 9 and 10.
+resizing, import. Offline use may come later and would then be its first case.
 
 ## §N4 Success
 

@@ -41,15 +41,17 @@ layers from DuckDB.
 | 1     | vector tiles (MVT) and TileJSON              | web maps, the editor, QGIS               |
 | 2     | OGC API Features, read                       | QGIS and other GIS clients               |
 | 3     | OGC API Features, write                      | editing from QGIS, if it is really wanted |
-| 4     | WFS 2.0, read                                | only if a client requires it             |
 | —     | WMS, WMTS raster                             | not planned: a rendering engine's job    |
 
+- **OGC API Features is the current WFS** (published at first as WFS 3.0), always served by this module; WFS 2.0 is not. Its approved parts
+  are: 1, core; 2, coordinate systems; 3, filters, written in CQL2. Part 4, writing, is taken up once approved. The parts
+  and their versions are checked again when step 7 opens.
 - The services apply the same rights as the API; a write goes through the rules and the versions.
 - The tile cache is keyed by the layer, the tile, the version of the data and the access perimeter:
   otherwise a user would receive another's tiles.
 - At low zooms, geometries are simplified and their number bounded.
 
-## §M4 MCP server — step 8
+## §M4 MCP server — on demand
 
 An MCP client reads an application's data and, if allowed, changes them. The engine embeds no model.
 
@@ -62,11 +64,11 @@ An MCP client reads an application's data and, if allowed, changes them. The eng
 | `call_function`                                   | the functions listed                                 |
 
 - Over HTTP on `/mcp`, and over standard input and output locally.
-- A token is bound to a user, to scopes, and to reading or writing. The rules apply as in REST.
-- Never exposed: free SQL, migrations, system tables, members and tokens.
+- The rules apply as in REST.
+- Never exposed: free SQL, migrations, system tables and members.
 - Writes are recorded in `_audit`.
 - **Stored text is not trusted**: what a third party typed may hold instructions aimed at the
-  assistant. Hence read-only by default, narrow tokens and bounded answers.
+  assistant. Hence read-only by default, narrow rights and bounded answers.
 
 ## §M5 CRDT — on demand
 
