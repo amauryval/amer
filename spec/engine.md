@@ -178,7 +178,12 @@ compared with those the last change left: a table changed by another tool stops 
   instant, an instant to its day at midnight only, a text to a structured value and back, an `id` to a relation when its
   record exists. A relation made a list keeps its record as the only one of the list; a list made a relation keeps its
   first, the others being lost. No other type becomes a list, nor a list another type (`unsupported`);
-- a table a Go hook names cannot be dropped (`in_use`);
+- a table renamed keeps its records, their keys, versions and dates, its indexes, its lists and what is served of it. The
+  foreign keys referencing it, its own included, follow it, their fields keeping their names. It may be changed otherwise
+  in the same request, all or nothing. Its address in the API changes at once, and the former one answers as a table
+  that does not exist;
+- a table a Go hook names can be neither dropped nor renamed, and one a component's table references cannot be renamed
+  (`in_use`);
 - the table of a component is changed by the component alone: the admin sets what is served of it (`api`, `public`), and
   nothing else (`component_table`).
 
@@ -400,7 +405,7 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | Request                                   | Does                                                                          |
 | ----------------------------------------- | ----------------------------------------------------------------------------- |
 | `GET /api/schema`                         | the schema version, the tables with their number of records, fields, indexes and rules, the functions |
-| `PUT /api/schema/tables/{table}`          | creates the table, or brings it to the definition given; a field renamed names its former name in `was` |
+| `PUT /api/schema/tables/{table}`          | creates the table, or brings it to the definition given; a field or a table renamed gives its former name in `was` |
 | `DELETE /api/schema/tables/{table}`       | drops it; refused while another table points at it                            |
 | `PUT /api/schema/functions/{name}`        | opens a function to the public, or closes it                                  |
 | `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |

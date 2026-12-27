@@ -15,6 +15,9 @@ here. It configures what an instance stores and serves, then shows and edits its
    style or address from elsewhere, and any page framing it.
 6. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
    of the navigation, which names a place, keeps its text beside its icon, and so does the sign-in, alone on its screen.
+7. **The colour of an action says what it does**, the same on every screen, and every one has a colour: green creates,
+   the main colour saves or confirms, red deletes, blue opens, shows or reads again, turquoise folds, moves, copies, goes
+   back, closes or cancels. The confirmation of a deletion or of a loss is red.
 
 ## §A1 Shell and state of the instance — step 1
 
@@ -58,6 +61,7 @@ When the server no longer answers, the last values stay, marked as old.
 - **The diagram**, the second tab of the page Tables, beside the list: one card per table with its primary key and its
   fields, and one line per foreign key, from the key to the `id` it references, `N` or `1` at each end. A table
   referencing itself has a loop. The cards place themselves, a table before those it references, and their place is not kept.
+  No line passes under a card.
   - The name of a card opens the table, where a key is changed or deleted.
   - A key is drawn by pulling the handle of a card onto another card: the settings of the key then open, the table
     referenced already chosen, and saving them creates the key. A handle pressed without being pulled, or
@@ -65,6 +69,13 @@ When the server no longer answers, the last values stay, marked as old.
     elsewhere, nothing happens.
   - The card of a component's table has no handle, and may be referenced.
 - **The lists of tables** say under each name the tables it references.
+- **Renaming a table** is done in its form, as for a field, and the page then shows it under its new name. When it is
+  served, the screen first gives its former address in the API and the new one, says that what reads the former stops
+  working, and asks to confirm.
+- **Duplicating a table** opens the form of a new one filled from the table as it is saved: its fields, their
+  constraints, its indexes and its foreign keys, one to itself becoming one to the copy. Its name is that of the table
+  followed by `_copie`, without the prefix of its component, and by a number when it is taken. Nothing is created
+  before it is saved. The copy holds no record, is not served, belongs to the project, and no other table references it.
 - **An error** goes once what caused it is typed again.
 - **Saving** makes the change at once when it takes nothing away. Otherwise the screen first says what goes and asks to
   confirm: the values lost with their number, the table dropped, and, on a table served, the fields the API would no
