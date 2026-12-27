@@ -15,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -103,10 +104,16 @@ func Test_server_call(t *testing.T) {
 			wantBody:   `{"code":"invalid"}`,
 		},
 		{
-			name:       "unknown column",
-			fn:         failWith(store.ErrUnknownColumn),
+			name:       "invalid write with its problems",
+			fn:         failWith(&store.InvalidError{Problems: []schema.Problem{{Path: "title", Code: schema.CodeUnique}}}),
 			wantStatus: http.StatusBadRequest,
-			wantBody:   `{"code":"invalid"}`,
+			wantBody:   `{"code":"invalid","params":{"problems":[{"path":"title","code":"unique"}]}}`,
+		},
+		{
+			name:       "delete refused by a record pointing at it",
+			fn:         failWith(&store.ReferencedError{Table: "items", Field: "parent_id"}),
+			wantStatus: http.StatusConflict,
+			wantBody:   `{"code":"referenced","params":{"table":"items","field":"parent_id"}}`,
 		},
 		{
 			name:       "constraint, wrapped",

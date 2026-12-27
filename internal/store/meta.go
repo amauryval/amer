@@ -13,6 +13,7 @@ const (
 	metaEpoch       = "epoch"
 	metaVersion     = "schema_version"
 	metaFingerprint = "schema_fingerprint"
+	metaDropped     = "dropped_tables"
 )
 
 type querier interface {
@@ -48,6 +49,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		metaEpoch:       uuid.NewV7().String(),
 		metaVersion:     "0",
 		metaFingerprint: fingerprintOf(nil),
+		metaDropped:     "{}",
 	}
 	for key, value := range defaults {
 		_, err := conn.ExecContext(ctx, "INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)", key, value)

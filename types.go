@@ -1,6 +1,9 @@
 package amer
 
-import "github.com/amauryval/amer/internal/store"
+import (
+	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
+)
 
 // Record is one row, by column name.
 type Record = store.Record
@@ -28,15 +31,23 @@ type Hook = store.Hook
 // Refusal is what a hook or a function returns to refuse with a code.
 type Refusal = store.Refusal
 
+// InvalidError is a write refused by the schema; it matches ErrConstraint.
+type InvalidError = store.InvalidError
+
+// Problem is what is wrong with one field of a write.
+type Problem = schema.Problem
+
+// ReferencedError is a delete refused because a record still points at the one deleted.
+type ReferencedError = store.ReferencedError
+
 // ConflictError is a write made from a version of a record that is no longer the current one.
 type ConflictError = store.ConflictError
 
 // The failures a caller may tell apart.
 var (
-	ErrNotFound      = store.ErrNotFound
-	ErrClosed        = store.ErrClosed
-	ErrLocked        = store.ErrLocked
-	ErrConstraint    = store.ErrConstraint
-	ErrUnknownTable  = store.ErrUnknownTable
-	ErrUnknownColumn = store.ErrUnknownColumn
+	ErrNotFound     = store.ErrNotFound
+	ErrClosed       = store.ErrClosed
+	ErrLocked       = store.ErrLocked
+	ErrConstraint   = store.ErrConstraint
+	ErrUnknownTable = store.ErrUnknownTable
 )

@@ -20,7 +20,6 @@ What is deliberately not done — scope decisions, not defects.
 | Id    | Scope  | Finding | Effect | Reference |
 | ----- | ------ | ------- | ------ | --------- |
 | LIM-1 | engine | A component whose migrations were applied cannot be unplugged: its files disappear, which stops the start. | Removing a component needs a way to say so, to be asked when one is really removed. | `engine.md` §4.2 |
-| LIM-2 | engine | A record deleted or emptied by a foreign key (`ON DELETE CASCADE`, `SET NULL`) runs no hook, and an emptied one keeps its `_version`. | A hand-written migration using them hides changes from the hooks. Step 2, which declares what a relation does on delete, does it through the write path. | `engine.md` §0 rule 4, §4.1 |
 
 ## Todo
 

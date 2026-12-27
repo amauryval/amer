@@ -1,0 +1,61 @@
+// Package schema describes the tables of an instance, their fields and channels, read from the
+// migrations, and checks the values written to them.
+package schema
+
+// The columns every record has; the engine sets them, _rowid being its internal key.
+const (
+	ColumnRowID     = "_rowid"
+	ColumnID        = "id"
+	ColumnCreatedAt = "created_at"
+	ColumnUpdatedAt = "updated_at"
+	ColumnVersion   = "_version"
+)
+
+// SystemColumns are the columns a caller describes no field for.
+var SystemColumns = []string{ColumnRowID, ColumnID, ColumnCreatedAt, ColumnUpdatedAt, ColumnVersion}
+
+// Column is one column of a table as the database declares it.
+type Column struct {
+	Name       string
+	Declared   string
+	NotNull    bool
+	HasDefault bool
+	Unique     bool
+	References string // the table whose id it references, "" otherwise
+}
+
+// Schema is the description of the tables and public functions; it is never changed once built.
+type Schema struct {
+	Tables          map[string]*Table
+	PublicFunctions map[string]bool
+}
+
+// Table is one table: its fields without the system columns, and the channels it is served on.
+type Table struct {
+	Name   string
+	Fields []*Field
+	API    bool
+	Public *Public
+	byName map[string]*Field
+}
+
+// Public is what a visitor may read of a table.
+type Public struct {
+	Fields []string
+	Where  map[string]any // by field, in stored form
+}
+
+// Field returns the field of that name, nil when the table has none.
+func (t *Table) Field(name string) *Field {
+	return t.byName[name]
+}
+
+func (t *Table) add(field *Field) {
+	t.Fields = append(t.Fields, field)
+	t.byName[field.Name] = field
+}
+
+// LinkTable names the table holding a list of relations.
+func LinkTable(table, field string) string {
+	return "_rel_" + table + "_" + field
+}

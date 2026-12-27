@@ -3,19 +3,21 @@ package store
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 // The failures a caller may tell apart.
 var (
-	ErrNotFound      = errors.New("record not found")
-	ErrClosed        = errors.New("store closed")
-	ErrLocked        = errors.New("work directory locked by another process")
-	ErrConstraint    = errors.New("constraint failed")
-	ErrUnknownColumn = errors.New("unknown column")
-	ErrUnknownTable  = errors.New("unknown table")
+	ErrNotFound     = errors.New("record not found")
+	ErrClosed       = errors.New("store closed")
+	ErrLocked       = errors.New("work directory locked by another process")
+	ErrConstraint   = errors.New("constraint failed")
+	ErrUnknownTable = errors.New("unknown table")
 )
 
 var errTxDone = errors.New("transaction already ended")
@@ -27,6 +29,38 @@ type ConflictError struct {
 
 func (e *ConflictError) Error() string {
 	return fmt.Sprintf("version conflict: the current version is %v", e.Current[columnVersion])
+}
+
+// InvalidError is a write refused by the schema, with every problem found.
+type InvalidError struct {
+	Problems []schema.Problem
+}
+
+func (e *InvalidError) Error() string {
+	problems := make([]string, len(e.Problems))
+	for i, p := range e.Problems {
+		problems[i] = p.Path + ": " + p.Code
+	}
+	return "invalid write: " + strings.Join(problems, "; ")
+}
+
+// Is makes a refused write a failed constraint.
+func (e *InvalidError) Is(target error) bool {
+	return target == ErrConstraint
+}
+
+// ReferencedError is a delete refused because a record still points at the one deleted.
+type ReferencedError struct {
+	Table, Field string
+}
+
+func (e *ReferencedError) Error() string {
+	return fmt.Sprintf("record still referenced by %s.%s", e.Table, e.Field)
+}
+
+// Is makes a refused delete a failed constraint.
+func (e *ReferencedError) Is(target error) bool {
+	return target == ErrConstraint
 }
 
 // Refusal is what a hook returns to refuse a write.

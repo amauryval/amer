@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"runtime/debug"
 	"slices"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 const maxWriteDepth = 16
@@ -29,7 +31,7 @@ func groupHooks(hooks []Hook, tables map[string]*table) (map[string][]Hook, erro
 	return grouped, nil
 }
 
-// write runs one write of a table, all of it or nothing when it has before hooks.
+// write runs one write of a table, all of it or nothing when it may take several steps.
 func (t *Tx) write(name string, fn func(*table) error) error {
 	tbl, err := t.table(name)
 	if err != nil {
@@ -40,7 +42,7 @@ func (t *Tx) write(name string, fn func(*table) error) error {
 	}
 	t.depth++
 	defer func() { t.depth-- }()
-	if !slices.ContainsFunc(t.store.hooks[name], func(h Hook) bool { return h.Before != nil }) {
+	if !tbl.composite() && !slices.ContainsFunc(t.store.hooks[name], func(h Hook) bool { return h.Before != nil }) {
 		return fn(tbl)
 	}
 	return t.atomically(func() error { return fn(tbl) })
@@ -89,23 +91,18 @@ func (t *Tx) before(tbl *table, change *Change) error {
 	if change.Op == Delete {
 		return nil
 	}
-	return completeAfter(tbl, change, expected)
+	return completeAfter(change, expected)
 }
 
 // completeAfter checks what the hooks left in Change.After, where no system column may change.
-func completeAfter(tbl *table, change *Change, expected Record) error {
-	after, err := tbl.normalize(change.After)
-	if err != nil {
-		return err
-	}
-	for _, name := range systemColumns {
-		value, set := after[name]
+func completeAfter(change *Change, expected Record) error {
+	for _, name := range schema.SystemColumns {
+		value, set := change.After[name]
 		original, was := expected[name]
 		if set != was || !sameValue(value, original) {
 			return fmt.Errorf("column %q is set by the engine, not by a hook", name)
 		}
 	}
-	change.After = after
 	return nil
 }
 

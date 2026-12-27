@@ -3,19 +3,27 @@ package store
 import (
 	"database/sql"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 	"time"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 // Tx is the write transaction of one request, usable until its function returns.
 type Tx struct {
 	store   *Store
+	catalog *catalog
 	conn    *sql.Conn
 	mu      sync.Mutex
 	done    bool
 	broken  error
 	depth   int
 	changes []Change
+	// deleting holds the records a delete in progress is removing.
+	deleting  map[recordKey]bool
+	deferring int
 }
 
 // Get returns the record, with what this transaction already wrote.
@@ -49,33 +57,11 @@ func (t *Tx) Update(name, id string, base int64, values Record) (Record, error) 
 	return updated, err
 }
 
-// Delete removes a record; a base other than 0 is the version expected.
-func (t *Tx) Delete(name, id string, base int64) error {
-	return t.write(name, func(tbl *table) error {
-		current, err := t.current(tbl, id, base)
-		if err != nil {
-			return err
-		}
-		change := &Change{Table: tbl.name, Op: Delete, Before: current}
-		if err := t.before(tbl, change); err != nil {
-			return err
-		}
-		if err := t.remove(tbl, id); err != nil {
-			return err
-		}
-		t.record(Change{Table: tbl.name, Op: Delete, Before: current})
-		return nil
-	})
-}
-
 func (t *Tx) create(tbl *table, values Record) (Record, error) {
-	record, err := tbl.input(values, columnID)
-	if err != nil {
-		return nil, err
-	}
-	id, err := recordID(record)
-	if err != nil {
-		return nil, err
+	record, w := tbl.input(values, columnID)
+	id, given, valid := recordID(record)
+	if !valid {
+		w.add(columnID, schema.CodeType, map[string]any{"type": columnID})
 	}
 	now := formatInstant(time.Now())
 	record[columnID], record[columnVersion] = id, int64(1)
@@ -84,7 +70,23 @@ func (t *Tx) create(tbl *table, values Record) (Record, error) {
 	if err := t.before(tbl, change); err != nil {
 		return nil, err
 	}
-	if err := t.insert(tbl, change.After); err != nil {
+	tbl.encode(change.After, slices.Sorted(maps.Keys(change.After)), w)
+	tbl.missing(change.After, w)
+	if given {
+		if err := t.checkUnique(tbl, columnID, "", id, w); err != nil {
+			return nil, err
+		}
+	}
+	if err := t.verify(tbl, id, w); err != nil {
+		return nil, err
+	}
+	if err := w.err(); err != nil {
+		return nil, err
+	}
+	if err := t.insert(tbl, w.columns); err != nil {
+		return nil, err
+	}
+	if err := t.writeLists(tbl, id, w.lists); err != nil {
 		return nil, err
 	}
 	stored, err := t.read(tbl, id)
@@ -96,10 +98,7 @@ func (t *Tx) create(tbl *table, values Record) (Record, error) {
 }
 
 func (t *Tx) change(tbl *table, id string, base int64, values Record) (Record, error) {
-	record, err := tbl.input(values)
-	if err != nil {
-		return nil, err
-	}
+	record, w := tbl.input(values)
 	current, err := t.current(tbl, id, base)
 	if err != nil {
 		return nil, err
@@ -108,7 +107,20 @@ func (t *Tx) change(tbl *table, id string, base int64, values Record) (Record, e
 	if err != nil {
 		return nil, err
 	}
-	if err := t.update(tbl, id, written); err != nil {
+	tbl.encode(written, slices.Sorted(maps.Keys(written)), w)
+	if err := t.verify(tbl, id, w); err != nil {
+		return nil, err
+	}
+	if err := w.err(); err != nil {
+		return nil, err
+	}
+	if err := t.update(tbl, id, w.columns); err != nil {
+		return nil, err
+	}
+	maps.DeleteFunc(w.lists, func(name string, targets []string) bool {
+		return sameValue(current[name], targets)
+	})
+	if err := t.writeLists(tbl, id, w.lists); err != nil {
 		return nil, err
 	}
 	stored, err := t.read(tbl, id)
@@ -156,7 +168,7 @@ func (t *Tx) current(tbl *table, id string, base int64) (Record, error) {
 }
 
 func (t *Tx) table(name string) (*table, error) {
-	tbl, ok := t.store.tables[name]
+	tbl, ok := t.catalog.tables[name]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownTable, name)
 	}

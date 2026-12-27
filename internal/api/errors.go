@@ -16,6 +16,7 @@ const (
 	codeNotFound         = "not_found"
 	codeMethodNotAllowed = "method_not_allowed"
 	codeConflict         = "conflict"
+	codeReferenced       = "referenced"
 	codeTooLarge         = "too_large"
 	codeInternal         = "internal"
 	codeUnavailable      = "unavailable"
@@ -36,17 +37,24 @@ type Problem struct {
 func problemOf(err error) (int, Problem) {
 	var refusal *store.Refusal
 	var conflict *store.ConflictError
+	var invalid *store.InvalidError
+	var referenced *store.ReferencedError
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &refusal):
 		return http.StatusUnprocessableEntity, Problem{Code: refusal.Code, Params: refusal.Params}
 	case errors.As(err, &conflict):
 		return http.StatusConflict, Problem{Code: codeConflict, Params: map[string]any{"current": conflict.Current}}
+	case errors.As(err, &invalid):
+		return http.StatusBadRequest, Problem{Code: codeInvalid, Params: map[string]any{"problems": invalid.Problems}}
+	case errors.As(err, &referenced):
+		return http.StatusConflict, Problem{Code: codeReferenced,
+			Params: map[string]any{"table": referenced.Table, "field": referenced.Field}}
 	case errors.As(err, &tooLarge):
 		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
 	case errors.Is(err, store.ErrClosed):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
-	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrUnknownColumn), errors.Is(err, store.ErrConstraint):
+	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint):
 		return http.StatusBadRequest, Problem{Code: codeInvalid}
 	case errors.Is(err, store.ErrNotFound):
 		return http.StatusNotFound, Problem{Code: codeNotFound}

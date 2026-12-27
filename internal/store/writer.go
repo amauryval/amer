@@ -132,7 +132,7 @@ func (s *Store) serve(ctx context.Context, fn func(*Tx) error) (outcome, error) 
 	if _, err := s.writer.ExecContext(ctx, "SAVEPOINT request"); err != nil {
 		return outcome{}, fmt.Errorf("savepoint: %w", err)
 	}
-	tx := &Tx{store: s, conn: s.writer}
+	tx := &Tx{store: s, conn: s.writer, catalog: s.catalog.Load()}
 	err := s.call(tx, fn)
 	tx.close()
 	if tx.broken != nil {

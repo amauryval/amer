@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -13,6 +14,8 @@ type snapshot struct {
 	tables []string
 	system []string
 }
+
+var linkReference = regexp.MustCompile(`REFERENCES\s+("(?:[^"]|"")*"|\w+)`)
 
 func takeSnapshot(ctx context.Context, db querier) (snapshot, error) {
 	tables, err := listTables(ctx, db, "table", "virtual")
@@ -24,6 +27,12 @@ func takeSnapshot(ctx context.Context, db querier) (snapshot, error) {
 		ORDER BY type, name`)
 	if err != nil {
 		return snapshot{}, fmt.Errorf("read the system tables: %w", err)
+	}
+	// Renaming a table rewrites the references of the link tables, which a migration may do.
+	for i, statement := range system {
+		if strings.HasPrefix(statement, "table _rel_") {
+			system[i] = linkReference.ReplaceAllString(statement, "REFERENCES ?")
+		}
 	}
 	return snapshot{tables: tables, system: system}, nil
 }
@@ -85,6 +94,20 @@ func checkForeignKeys(ctx context.Context, db querier) error {
 	}
 	if len(broken) > 0 {
 		return fmt.Errorf("table %q: %w: a foreign key points at nothing", broken[0], ErrConstraint)
+	}
+	return nil
+}
+
+// checkActions refuses a foreign key writing by itself, which would run no hook.
+func checkActions(ctx context.Context, db querier) error {
+	found, err := readStrings(ctx, db, `SELECT t.name FROM pragma_table_list AS t, pragma_foreign_key_list(t.name) AS f
+		WHERE t.schema = 'main' AND t.type = 'table' AND f.on_delete IN ('CASCADE', 'SET NULL', 'SET DEFAULT')
+		LIMIT 1`)
+	if err != nil {
+		return fmt.Errorf("check the foreign keys: %w", err)
+	}
+	if len(found) > 0 {
+		return fmt.Errorf("table %q: a foreign key with ON DELETE CASCADE, SET NULL or SET DEFAULT is refused", found[0])
 	}
 	return nil
 }

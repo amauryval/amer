@@ -117,17 +117,17 @@ func Test_Tx_Kept(t *testing.T) {
 }
 
 func Test_Writer_GroupFails(t *testing.T) {
-	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("codes", "code TEXT UNIQUE ON CONFLICT ROLLBACK"))))
+	s := setupStore(t, setupOptions(t.TempDir(), setupSeries(setupTable("codes", "code TEXT", "other TEXT", "UNIQUE (code, other) ON CONFLICT ROLLBACK"))))
 	release := setupHeldWriter(t, s)
 	create := func(code string) func(*Tx) error {
-		return func(tx *Tx) error { _, err := tx.Create("codes", Record{"code": code}); return err }
+		return func(tx *Tx) error { _, err := tx.Create("codes", Record{"code": code, "other": "o"}); return err }
 	}
 	wait := setupQueued(t, s,
 		func(tx *Tx) error {
-			if _, err := tx.Create("codes", Record{"code": "x"}); err != nil {
+			if _, err := tx.Create("codes", Record{"code": "x", "other": "o"}); err != nil {
 				return err
 			}
-			_, _ = tx.Create("codes", Record{"code": "x"})
+			_, _ = tx.Create("codes", Record{"code": "x", "other": "o"})
 			return nil
 		},
 		create("y"),
@@ -138,7 +138,7 @@ func Test_Writer_GroupFails(t *testing.T) {
 		assert.Error(t, err)
 	}
 	assert.Zero(t, setupCount(t, s, "SELECT count(*) FROM codes"))
-	setupCreate(t, s, "codes", Record{"code": "x"})
+	setupCreate(t, s, "codes", Record{"code": "x", "other": "o"})
 	assert.Equal(t, 1, setupCount(t, s, "SELECT count(*) FROM codes"))
 }
 

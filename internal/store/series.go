@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 var (
@@ -24,6 +26,16 @@ type migration struct {
 	title       string
 	script      string
 	fingerprint string
+	block       *schema.Block
+}
+
+type migrationKey struct {
+	component string
+	number    int
+}
+
+func (m migration) key() migrationKey {
+	return migrationKey{m.component, m.number}
 }
 
 func (m migration) String() string {
@@ -102,8 +114,9 @@ func readMigration(s Series, name string) (migration, error) {
 	if err != nil {
 		return migration{}, err
 	}
-	if holdsRules(string(content)) {
-		return migration{}, errors.New("the /* amer block is not supported yet")
+	block, err := readBlock(string(content))
+	if err != nil {
+		return migration{}, err
 	}
 	return migration{
 		component:   s.Component,
@@ -111,9 +124,33 @@ func readMigration(s Series, name string) (migration, error) {
 		title:       parts[2],
 		script:      string(content),
 		fingerprint: fingerprintOf([]string{string(content)}),
+		block:       block,
 	}, nil
 }
 
-func holdsRules(script string) bool {
-	return slices.ContainsFunc(sqlTokens.FindAllString(script, -1), rulesComment.MatchString)
+// readBlock returns the rules of a script, held by its last comment, nil when it has none.
+func readBlock(script string) (*schema.Block, error) {
+	var found [][]int
+	for _, token := range sqlTokens.FindAllStringIndex(script, -1) {
+		if rulesComment.MatchString(script[token[0]:token[1]]) {
+			found = append(found, token)
+		}
+	}
+	if len(found) == 0 {
+		return nil, nil
+	}
+	comment := script[found[0][0]:found[0][1]]
+	switch {
+	case len(found) > 1:
+		return nil, errors.New("only one /* amer block is accepted")
+	case !strings.HasSuffix(comment, "*/"):
+		return nil, errors.New("the /* amer block is not closed")
+	case strings.TrimSpace(script[found[0][1]:]) != "":
+		return nil, errors.New("the /* amer block must be the last thing of the file")
+	}
+	block, err := schema.DecodeBlock([]byte(rulesComment.ReplaceAllString(comment[:len(comment)-2], "")))
+	if err != nil {
+		return nil, fmt.Errorf("/* amer block: %w", err)
+	}
+	return block, nil
 }

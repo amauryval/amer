@@ -31,7 +31,7 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes par ses migrations. Il ne
-possède que deux tables, `_meta` et `_migrations`.
+possède que `_meta`, `_migrations` et une table de liaison par liste de relations.
 
 ```mermaid
 classDiagram
@@ -39,6 +39,7 @@ classDiagram
     epoch
     schema_version
     schema_fingerprint
+    dropped_tables
   }
   class _migrations {
     component
@@ -47,7 +48,20 @@ classDiagram
     fingerprint
     applied_at
   }
+  class _rel_table_champ {
+    record
+    position
+    target
+  }
 ```
+
+Une liste de relations d'un champ est gardée dans `_rel_<table>_<champ>`, que le moteur crée, renomme avec sa
+table et supprime pendant les migrations (`internal/store/lists.go`). `dropped_tables` retient les tables que
+chaque migration a supprimées, car leurs règles tombent avec elles.
+
+Les types des champs, leurs contraintes et ce qui est ouvert sont écrits dans le bloc JSON des migrations.
+`internal/schema` le lit et le confronte aux colonnes ; le stockage en garde une valeur immuable
+(`internal/store/catalog.go`).
 
 # Couches
 
@@ -65,11 +79,14 @@ flowchart TB
   A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
   API["internal/api<br/>routes, erreurs, gardes"]:::module
   ST["internal/store<br/>migrations, écritures, lectures"]:::module
+  SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
   WEB["web<br/>administration embarquée"]:::bin
   CMD --> A
   P --> A
   A --> API --> ST
   A --> ST
+  ST --> SC
+  A --> SC
   A --> WEB
 ```
 
@@ -79,6 +96,9 @@ flowchart TB
 
 Une seule goroutine écrit. Elle prend tout ce qui attend, jusqu'à cent demandes, et les valide ensemble :
 une seule synchronisation du disque pour tout le groupe.
+
+Les contraintes sont vérifiées après les crochets, et tous les problèmes d'une écriture sont rendus ensemble.
+Une suppression suit les relations qui visent l'enregistrement : refus, suppression en cascade ou retrait.
 
 Chaque demande a son point de reprise : celle qui échoue n'annule pas les autres. La réponse ne part
 qu'après la validation.
@@ -91,11 +111,12 @@ flowchart TB
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
   D["Demandes en attente<br/>internal/store/writer.go"]:::module
   B["Avant : crochets du projet<br/>internal/store/hooks.go"]:::module
-  E["Écriture de l'enregistrement<br/>internal/store/tx.go"]:::module
+  V["Contrôle par le schéma<br/>internal/schema · internal/store/checks.go"]:::module
+  E["Écriture de l'enregistrement<br/>internal/store/tx.go · delete.go"]:::module
   C["Validation du groupe<br/>internal/store/guard.go"]:::module
   DB[("amer.db")]:::storage
   AP["Après : crochets, puis réponse"]:::module
-  D --> B --> E --> C --> DB
+  D --> B --> V --> E --> C --> DB
   C --> AP
 ```
 

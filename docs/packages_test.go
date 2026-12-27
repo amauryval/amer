@@ -211,8 +211,13 @@ func Test_Layers(t *testing.T) {
 			forbidden: func(_, target string) bool { return target == rootNode || strings.HasPrefix(target, "modules/") },
 		},
 		{
-			name:      "internal/store imports no package of Amer",
+			name:      "internal/store imports internal/schema alone",
 			imports:   func(node string) bool { return node == "internal/store" },
+			forbidden: func(_, target string) bool { return target != "internal/schema" },
+		},
+		{
+			name:      "internal/schema imports no package of Amer",
+			imports:   func(node string) bool { return node == "internal/schema" },
 			forbidden: func(_, _ string) bool { return true },
 		},
 		{

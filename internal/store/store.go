@@ -10,6 +10,9 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 const (
@@ -39,7 +42,7 @@ type Store struct {
 	writeDB *sql.DB
 	writer  *sql.Conn
 	readers *sql.DB
-	tables  map[string]*table
+	catalog atomic.Pointer[catalog]
 	hooks   map[string][]Hook
 	guard   guard
 	stats   stats
@@ -95,19 +98,27 @@ func (s *Store) open(ctx context.Context, opts Options, series []Series) error {
 	if err := s.openWriter(ctx); err != nil {
 		return err
 	}
-	if err := s.migrate(ctx, opts.Dir, series); err != nil {
+	all, err := s.migrate(ctx, opts.Dir, series)
+	if err != nil {
 		return err
 	}
-	if s.tables, err = loadTables(ctx, s.writer); err != nil {
-		return err
+	loaded, err := loadCatalog(ctx, s.writer, all)
+	if err != nil {
+		return fmt.Errorf("the rules of the applied migrations: %w", err)
 	}
-	if s.hooks, err = groupHooks(opts.Hooks, s.tables); err != nil {
+	s.catalog.Store(loaded)
+	if s.hooks, err = groupHooks(opts.Hooks, loaded.tables); err != nil {
 		return err
 	}
 	if s.readers, err = openReaders(ctx, s.path); err != nil {
 		return err
 	}
 	return s.guard.install(s.writer)
+}
+
+// Schema returns the description of the tables, which is never changed once returned.
+func (s *Store) Schema() *schema.Schema {
+	return s.catalog.Load().schema
 }
 
 // Close refuses new writes, answers the accepted ones, then releases the database.

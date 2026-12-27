@@ -1,0 +1,69 @@
+package schema
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+func decodeTable(data json.RawMessage) (tableBlock, error) {
+	var table tableBlock
+	keys, err := object(data, "fields", "api", "public")
+	if err != nil {
+		return table, err
+	}
+	if raw, set := keys["fields"]; set {
+		table.fields = &entry{}
+		if !isNull(raw) {
+			table.fields.fields, err = each(raw, "field", decodeField)
+		}
+	}
+	if raw, set := keys["api"]; set && err == nil {
+		table.api = &entry{}
+		if !isNull(raw) {
+			err = value(keys, "api", &table.api.api)
+		}
+	}
+	if raw, set := keys["public"]; set && err == nil {
+		table.public = &entry{}
+		if !isNull(raw) {
+			table.public.public, err = decodePublic(raw)
+		}
+	}
+	return table, err
+}
+
+func decodeField(data json.RawMessage) (fieldBlock, error) {
+	var field fieldBlock
+	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete")
+	if err != nil {
+		return field, err
+	}
+	targets := map[string]any{
+		"type": &field.typ, "pattern": &field.pattern, "min": &field.min, "max": &field.max,
+		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete,
+	}
+	for key, target := range targets {
+		if err := value(keys, key, target); err != nil {
+			return field, err
+		}
+	}
+	if _, known := kinds[field.typ]; !known || field.typ == "" {
+		return field, fmt.Errorf("unknown type %q", field.typ)
+	}
+	return field, nil
+}
+
+func decodePublic(data json.RawMessage) (*publicBlock, error) {
+	keys, err := object(data, "fields", "where")
+	if err != nil {
+		return nil, fmt.Errorf("public: %w", err)
+	}
+	public := &publicBlock{}
+	if err := value(keys, "fields", &public.fields); err != nil {
+		return nil, fmt.Errorf("public: %w", err)
+	}
+	if err := value(keys, "where", &public.where); err != nil {
+		return nil, fmt.Errorf("public: %w", err)
+	}
+	return public, nil
+}

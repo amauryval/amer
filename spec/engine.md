@@ -115,7 +115,7 @@ always has an `id`, its instants of creation and update, and its `_version`. Its
 | `decimal`    | with optional bounds                                                | `REAL`                        |
 | `boolean`    |                                                                     | `INTEGER`, 0 or 1             |
 | `date`       | a day, `2026-01-31`                                                 | `TEXT`                        |
-| `instant`    | in UTC, as in §3; a zone given is converted                         | `TEXT`                        |
+| `instant`    | in UTC, as in §3; a zone given is converted, none given is UTC      | `TEXT`                        |
 | `json`       | a structured value, part of the record                              | `TEXT`                        |
 | `relation`   | one record of a table                                               | `TEXT`, referencing its `id`  |
 | `relations`  | an ordered list of records of a table, each once                    | none: a link table            |
@@ -128,7 +128,8 @@ always has an `id`, its instants of creation and update, and its `_version`. Its
 - **A column the block does not describe** takes its type from its declaration: `TEXT`, `INTEGER`, `REAL`,
   or a relation when it references an `id`. Of another kind, it is left out of the API.
 - **A list of relations** is kept in a table the engine makes, `_rel_<table>_<field>`, holding `record`,
-  `position` and `target`; SQL reads of a project may join it. A list is always given whole.
+  `position` and `target`; SQL reads of a project may join it. A list is always given whole, and may be empty: it is
+  never required. It follows its table when a migration rebuilds or renames it, the block naming it again.
 - **A write is refused with every problem found**, one per field, each a code with its parameters (§6.1).
   The constraints hold for every write, after the hooks have completed it.
 - **A record still pointed at** is not deleted: `on_delete` says `refuse` (the default), `cascade` (delete
@@ -219,7 +220,7 @@ What a migration does to offline clients is `sync.md` §S7.
 
 | Table                         | Holds                                                                                                                                      | Step |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| `_meta`, `_migrations`        | the epoch, the schema version, the migrations applied                                                                                      | 1    |
+| `_meta`, `_migrations`        | the epoch, the schema version, the migrations applied and the tables each dropped                                                          | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
 | `_tokens`                     | service tokens, hashed, with expiry and revocation                                                                                         | 2    |

@@ -33,20 +33,15 @@ func (t *Tx) exec(query string, args ...any) (int64, error) {
 	return affected, err
 }
 
-// read returns the record as stored; the unary plus keeps the driver from converting by declared type.
+// read returns the record as a caller sees it, its lists included.
 func (t *Tx) read(tbl *table, id string) (Record, error) {
-	selected := make([]string, len(tbl.columns))
-	for i, name := range tbl.columns {
-		selected[i] = "+" + quote(name)
-	}
-	query := "SELECT " + strings.Join(selected, ", ") + " FROM " + quote(tbl.name) + " WHERE id = ?"
 	values := make([]any, len(tbl.columns))
 	targets := make([]any, len(tbl.columns))
 	for i := range values {
 		targets[i] = &values[i]
 	}
 	err := t.use(func(ctx context.Context, conn *sql.Conn) error {
-		return conn.QueryRowContext(ctx, query, id).Scan(targets...)
+		return conn.QueryRowContext(ctx, tbl.query, id).Scan(targets...)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -54,11 +49,50 @@ func (t *Tx) read(tbl *table, id string) (Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read a record of %q: %w", tbl.name, err)
 	}
-	record := make(Record, len(tbl.columns))
+	record := make(Record, len(tbl.columns)+len(tbl.lists))
 	for i, name := range tbl.columns {
+		if field := tbl.def.Field(name); field != nil {
+			values[i] = field.Serve(values[i])
+		}
 		record[name] = values[i]
 	}
+	for _, l := range tbl.lists {
+		ids, err := t.ids(l.selectQuery, id)
+		if err != nil {
+			return nil, fmt.Errorf("read a list of %q: %w", tbl.name, err)
+		}
+		record[l.field.Name] = ids
+	}
 	return record, nil
+}
+
+// ids returns the one column of a query, never nil.
+func (t *Tx) ids(query string, args ...any) ([]string, error) {
+	ids := []string{}
+	err := t.use(func(ctx context.Context, conn *sql.Conn) error {
+		found, err := readStrings(ctx, conn, query, args...)
+		ids = append(ids, found...)
+		return err
+	})
+	return ids, err
+}
+
+func (t *Tx) writeLists(tbl *table, id string, lists map[string][]string) error {
+	for _, l := range tbl.lists {
+		targets, written := lists[l.field.Name]
+		if !written {
+			continue
+		}
+		if _, err := t.exec(l.deleteQuery, id); err != nil {
+			return statementError(fmt.Sprintf("write a list of %q", tbl.name), err)
+		}
+		for position, target := range targets {
+			if _, err := t.exec(l.insertQuery, id, position, target); err != nil {
+				return statementError(fmt.Sprintf("write a list of %q", tbl.name), err)
+			}
+		}
+	}
+	return nil
 }
 
 func (t *Tx) insert(tbl *table, record Record) error {
@@ -96,7 +130,13 @@ func (t *Tx) update(tbl *table, id string, record Record) error {
 	return nil
 }
 
+// remove deletes a record and its own lists.
 func (t *Tx) remove(tbl *table, id string) error {
+	for _, l := range tbl.lists {
+		if _, err := t.exec(l.deleteQuery, id); err != nil {
+			return statementError(fmt.Sprintf("delete a list of %q", tbl.name), err)
+		}
+	}
 	affected, err := t.exec("DELETE FROM "+quote(tbl.name)+" WHERE id = ?", id)
 	if err != nil {
 		return statementError(fmt.Sprintf("delete from %q", tbl.name), err)

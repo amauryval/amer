@@ -1,0 +1,83 @@
+package store
+
+import (
+	"cmp"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/amauryval/amer/internal/schema"
+)
+
+func compareProblems(a, b schema.Problem) int {
+	return cmp.Compare(a.Path, b.Path)
+}
+
+// verify asks the database what the schema alone cannot tell: unique values and records pointed at.
+func (t *Tx) verify(tbl *table, id string, w *writing) error {
+	for _, name := range slices.Sorted(maps.Keys(w.columns)) {
+		field := tbl.def.Field(name)
+		if field == nil || w.columns[name] == nil {
+			continue
+		}
+		if field.Unique {
+			if err := t.checkUnique(tbl, name, id, w.columns[name], w); err != nil {
+				return err
+			}
+		}
+		if field.Type == schema.Relation {
+			if err := t.checkTargets(tbl, field, id, []string{w.columns[name].(string)}, w); err != nil {
+				return err
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(w.lists)) {
+		if err := t.checkTargets(tbl, tbl.def.Field(name), id, w.lists[name], w); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t *Tx) checkUnique(tbl *table, name, id string, value any, w *writing) error {
+	taken, err := t.exists("SELECT 1 FROM "+quote(tbl.name)+" WHERE "+quote(name)+" = ? AND id <> ?", value, id)
+	if taken {
+		w.add(name, schema.CodeUnique, nil)
+	}
+	return err
+}
+
+// checkTargets accepts the record itself, which is not written yet when created.
+func (t *Tx) checkTargets(tbl *table, field *schema.Field, id string, targets []string, w *writing) error {
+	for _, target := range targets {
+		if field.Target == tbl.name && target == id {
+			continue
+		}
+		found, err := t.exists("SELECT 1 FROM "+quote(field.Target)+" WHERE id = ?", target)
+		if err != nil {
+			return err
+		}
+		if !found {
+			w.add(field.Name, schema.CodeUnknownRecord, map[string]any{"table": field.Target})
+			return nil
+		}
+	}
+	return nil
+}
+
+func (t *Tx) exists(query string, args ...any) (bool, error) {
+	err := t.use(func(ctx context.Context, conn *sql.Conn) error {
+		var one int
+		return conn.QueryRowContext(ctx, query, args...).Scan(&one)
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("check a value: %w", err)
+	}
+	return true, nil
+}

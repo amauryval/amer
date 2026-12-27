@@ -1,0 +1,165 @@
+package schema
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+var listName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
+
+// Resolve builds the schema of the tables, given their columns, under the rules.
+func Resolve(rules *Rules, columns map[string][]Column) (*Schema, error) {
+	s := &Schema{Tables: map[string]*Table{}, PublicFunctions: map[string]bool{}}
+	for name, function := range rules.functions {
+		if function != nil && function.public {
+			s.PublicFunctions[name] = true
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(rules.tables)) {
+		if _, known := columns[name]; !known && rules.tables[name].says() {
+			return nil, fmt.Errorf("table %q: no such table", name)
+		}
+	}
+	links := map[string]bool{}
+	for _, name := range slices.Sorted(maps.Keys(columns)) {
+		table, err := resolveTable(name, columns, rules.tables[name])
+		if err != nil {
+			return nil, fmt.Errorf("table %q, %w", name, err)
+		}
+		if err := claimLinks(links, table); err != nil {
+			return nil, err
+		}
+		s.Tables[name] = table
+	}
+	return s, nil
+}
+
+// claimLinks refuses two lists whose link tables would have one name.
+func claimLinks(links map[string]bool, table *Table) error {
+	for _, field := range table.Fields {
+		if field.Type != Relations {
+			continue
+		}
+		link := strings.ToLower(LinkTable(table.Name, field.Name))
+		if links[link] {
+			return fmt.Errorf("table %q, field %q: another list takes the name %s", table.Name, field.Name, link)
+		}
+		links[link] = true
+	}
+	return nil
+}
+
+func resolveTable(name string, columns map[string][]Column, said tableBlock) (*Table, error) {
+	table := &Table{Name: name, byName: map[string]*Field{}}
+	var described map[string]fieldBlock
+	if said.fields != nil {
+		described = said.fields.fields
+	}
+	for _, column := range columns[name] {
+		if slices.Contains(SystemColumns, column.Name) {
+			continue
+		}
+		field, err := resolveColumn(column, described, columns)
+		if err != nil {
+			return nil, fmt.Errorf("field %q: %w", column.Name, err)
+		}
+		table.add(field)
+	}
+	for _, fieldName := range slices.Sorted(maps.Keys(described)) {
+		if table.Field(fieldName) != nil {
+			continue
+		}
+		field, err := resolveList(fieldName, described[fieldName], columns[name], columns)
+		if err != nil {
+			return nil, fmt.Errorf("field %q: %w", fieldName, err)
+		}
+		table.add(field)
+	}
+	if said.api != nil {
+		table.API = said.api.api
+	}
+	if said.public != nil && said.public.public != nil {
+		public, err := resolvePublic(table, said.public.public)
+		if err != nil {
+			return nil, fmt.Errorf("public: %w", err)
+		}
+		table.Public = public
+	}
+	return table, nil
+}
+
+func resolveColumn(column Column, described map[string]fieldBlock, tables map[string][]Column) (*Field, error) {
+	field := &Field{Name: column.Name, Required: column.NotNull, Unique: column.Unique, HasDefault: column.HasDefault}
+	target := tableNamed(tables, column.References)
+	said, isDescribed := described[column.Name]
+	if !isDescribed {
+		field.Type = typeOfColumn(column, target)
+		if field.Type == Relation {
+			field.Target, field.OnDelete = target, Refuse
+		}
+		return field, nil
+	}
+	field.Type = said.typ
+	if kinds[said.typ].column != column.Declared {
+		return nil, fmt.Errorf("the type %s does not fit a column declared %q", said.typ, column.Declared)
+	}
+	if (said.typ == Relation) != (target != "") {
+		return nil, errors.New("a relation is a column referencing the id of a table, and such a column is a relation")
+	}
+	if said.typ == Relation && (said.target == nil || *said.target != target) {
+		return nil, fmt.Errorf("the column references the table %q, which the field must name", target)
+	}
+	return field, constrain(field, said)
+}
+
+func typeOfColumn(column Column, target string) Type {
+	switch column.Declared {
+	case declaredText:
+		if target != "" {
+			return Relation
+		}
+		return Text
+	case declaredInteger:
+		return Integer
+	case declaredReal:
+		return Decimal
+	default:
+		return ""
+	}
+}
+
+// tableNamed finds a table as SQLite does, without regard to case.
+func tableNamed(tables map[string][]Column, name string) string {
+	if name == "" {
+		return ""
+	}
+	for existing := range tables {
+		if strings.EqualFold(existing, name) {
+			return existing
+		}
+	}
+	return ""
+}
+
+// resolveList builds a described field having no column, which only a list may be.
+func resolveList(name string, said fieldBlock, columns []Column, tables map[string][]Column) (*Field, error) {
+	switch {
+	case said.typ != Relations:
+		return nil, errors.New("no such column")
+	case !listName.MatchString(name):
+		return nil, errors.New("invalid name of a list")
+	case slices.ContainsFunc(columns, func(c Column) bool { return strings.EqualFold(c.Name, name) }):
+		return nil, errors.New("a list has no column")
+	case said.target == nil:
+		return nil, errors.New("a list names its table")
+	}
+	if _, known := tables[*said.target]; !known {
+		return nil, fmt.Errorf("no such table %q", *said.target)
+	}
+	field := &Field{Name: name, Type: Relations}
+	return field, constrain(field, said)
+}

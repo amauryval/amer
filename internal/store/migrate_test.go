@@ -75,7 +75,7 @@ func Test_Migrate_Refused(t *testing.T) {
 		{name: "a file numbered before the last applied", applied: []Series{{Files: fstest.MapFS{"0002_b.sql": {Data: []byte(items)}}}}, series: []Series{{Files: fstest.MapFS{"0001_a.sql": {Data: []byte(parents)}, "0002_b.sql": {Data: []byte(items)}}}}, want: "migration 0001_a.sql: numbered before the last applied"},
 		{name: "a name without a number", series: []Series{{Files: fstest.MapFS{"1_x.sql": {Data: []byte(parents)}}}}, want: "file 1_x.sql"},
 		{name: "a number of zero", series: []Series{{Files: fstest.MapFS{"0000_x.sql": {Data: []byte(parents)}}}}, want: "file 0000_x.sql: migrations are numbered from 0001"},
-		{name: "a rules comment", series: []Series{setupSeries("/* amer */ " + parents)}, want: "the /* amer block is not supported yet"},
+		{name: "a rules comment", series: []Series{setupSeries("/* amer */ " + parents)}, want: "the /* amer block must be the last thing of the file"},
 		{name: "a component named Billing", series: []Series{{Component: "Billing"}}, want: `component "Billing": invalid name`},
 		{name: "a component named a-b", series: []Series{{Component: "a-b"}}, want: `component "a-b": invalid name`},
 		{name: "a component named 1a", series: []Series{{Component: "1a"}}, want: `component "1a": invalid name`},

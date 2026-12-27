@@ -150,7 +150,7 @@ func Test_App_Function(t *testing.T) {
 		wantBody   string
 	}{
 		{name: "writes then reads", path: "add", bodies: []string{"a", "b"}, wantStatus: http.StatusOK, wantBody: "2"},
-		{name: "duplicate title is invalid", path: "add", bodies: []string{"a", "a"}, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid"}`},
+		{name: "duplicate title is invalid", path: "add", bodies: []string{"a", "a"}, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"title","code":"unique"}]}}`},
 		{name: "refusal is answered with its code", path: "refuse", bodies: []string{""}, wantStatus: http.StatusUnprocessableEntity, wantBody: `{"code":"locked"}`},
 	}
 	for _, c := range cases {
