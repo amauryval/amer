@@ -18,6 +18,9 @@ here. It configures what an instance stores and serves, then shows and edits its
 7. **The colour of an action says what it does**, the same on every screen, and every one has a colour: green creates,
    the main colour saves or confirms, red deletes, blue opens, shows or reads again, turquoise folds, moves, copies, goes
    back, closes or cancels. The confirmation of a deletion or of a loss is red.
+8. **Every screen is responsive**: it does all it does at the width of a phone (360 px), of a tablet and of a computer, with
+   a finger as with a mouse. The page itself never scrolls sideways; what is wider, a table of records or the diagram,
+   scrolls in its own frame.
 
 ## §A1 Shell and state of the instance — step 1
 

@@ -94,7 +94,7 @@ const rows = computed(() =>
                 }}</span>
                 <span v-if="row.reference" class="sr-only">{{ row.reference }}</span>
                 <span v-if="row.reference" class="sr-only">{{ row.count }}</span>
-                <span v-else class="max-w-24 shrink-0 truncate text-base-content/65">{{
+                <span v-else class="max-w-28 shrink-0 truncate text-base-content/65">{{
                     row.type
                 }}</span>
             </li>

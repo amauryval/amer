@@ -43,6 +43,8 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 - **The admin is Vue 3, TypeScript, Tailwind and DaisyUI** (ADR-0013), in `web/`. An existing component of
   `../MyAppLibs/web-platform` is reused before a new one is written: taken in and adapted, never
   imported, only when a screen uses it.
+- **Every screen is responsive**: made and checked at the width of a phone (360 px), a tablet and a computer, by finger
+  and by mouse (`spec/admin.md` §A0).
 - The skills by layer: `essentials` for every implementation; `go-implementation`/`go-testing`,
   `vue3-implementation` for `web/`,
   `specs`, `app-docs` (with every change of a route, package, module or table), `build-version`,

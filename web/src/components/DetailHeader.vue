@@ -30,7 +30,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnShortcut))
             <h2 class="max-w-full truncate text-lg font-semibold">{{ title }}</h2>
             <slot name="badges" />
         </div>
-        <div v-if="editable" class="flex shrink-0 gap-2">
+        <div v-if="editable" class="ml-auto flex shrink-0 gap-2">
             <IconButton
                 tone="save"
                 :icon="Save"

@@ -24,7 +24,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
     <Teleport to="body">
         <div
             v-if="isOpen"
-            class="fixed inset-0 z-70 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+            class="fixed inset-0 z-70 flex items-center justify-center bg-black/40 p-4"
             @click.self="emit('close')"
         >
             <div
@@ -32,7 +32,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
                 role="dialog"
                 aria-modal="true"
                 :aria-label="title"
-                class="flex max-h-[100dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-base-300 bg-base-100 shadow-2xl sm:max-h-[90dvh] sm:rounded-2xl"
+                class="flex max-h-full w-full max-w-2xl flex-col rounded-2xl border border-base-300 bg-base-100 shadow-2xl"
             >
                 <div
                     class="flex shrink-0 items-center justify-between gap-3 border-b border-base-300 px-4 py-3"
