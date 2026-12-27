@@ -237,4 +237,5 @@ hard to undo have a record.
 | Step 5 is finding and correcting, not a spreadsheet: search, filters and CSV first | relations and long texts do not edit in a cell      | step 5                    |
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
 | The admin confirms a change only when it takes something away          | asked by the user                                   | —                         |
+| The foreign keys are drawn between the cards of the tables, without a graph library | asked by the user; the cards place themselves | on a real need: places kept |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |

@@ -55,6 +55,16 @@ When the server no longer answers, the last values stay, marked as old.
   fields: the table referenced and the name of the key on one line, the rest (N → 1 or N → N, `ON DELETE`, `NOT NULL`,
   unique) folded under it. The name of a key follows the table chosen,
   and the keys of other tables referencing this one are listed. A field is not made a foreign key, nor the reverse.
+- **The diagram**, the second tab of the page Tables, beside the list: one card per table with its primary key and its
+  fields, and one line per foreign key, from the key to the `id` it references, `N` or `1` at each end. A table
+  referencing itself has a loop. The cards place themselves, a table before those it references, and their place is not kept.
+  - The name of a card opens the table, where a key is changed or deleted.
+  - A key is drawn by pulling the handle of a card onto another card: the settings of the key then open, the table
+    referenced already chosen, and saving them creates the key. A handle pressed without being pulled, or
+    released on its own card, opens them with no table chosen, so that a keyboard or a finger does as much. Released
+    elsewhere, nothing happens.
+  - The card of a component's table has no handle, and may be referenced.
+- **The lists of tables** say under each name the tables it references.
 - **An error** goes once what caused it is typed again.
 - **Saving** makes the change at once when it takes nothing away. Otherwise the screen first says what goes and asks to
   confirm: the values lost with their number, the table dropped, and, on a table served, the fields the API would no
