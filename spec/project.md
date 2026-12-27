@@ -41,7 +41,6 @@ administration and serves what one chooses of them. It provides no application (
 | `spec/`     | the specifications, indexed by `spec/README.md`                                               |
 | `scripts/`  | `ldflags.sh`, the single source of the build identity; `check-specs.sh`, the limits of a spec |
 | `.claude/`  | the skills, agents and hook driving assisted work                                             |
-| `Caddyfile` | the reverse proxy of the deployment: TLS and headers                                          |
 
 ## §3 Toolchain
 

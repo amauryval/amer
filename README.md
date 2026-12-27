@@ -97,8 +97,8 @@ docker run -d -p 127.0.0.1:3000:3000 -v amer-data:/data -e OPEN_ADMIN=true amer
 
 The image listens on every interface of its container, so it refuses to start without `OPEN_ADMIN=true`
 until sign-in exists: keep `127.0.0.1` in front of the published port. The container runs as uid 10001 and
-keeps its data in `/data`; mount the migrations and name them with `MIGRATIONS_DIR`. The
-[Caddyfile](Caddyfile) carries TLS and the browsing-context headers of a deployment.
+keeps its data in `/data`; mount the migrations and name them with `MIGRATIONS_DIR`. TLS
+and the proxy in front belong to each deployment, not to this repository.
 
 ## Continuous integration
 

@@ -17,5 +17,5 @@ work directory. In development, the front's server sends `/api/` to the same bin
 
 - Nothing is written outside the work directory.
 - The host is `127.0.0.1` by default; the container listens on every interface. TLS and the
-  Content-Security-Policy stay in the `Caddyfile`, tuned without rebuilding.
+  proxy in front belong to each deployment: the repository holds no configuration of them.
 - Access is decided by the routes alone, never by the port a request came through.

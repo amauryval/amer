@@ -52,8 +52,8 @@ never before.
 - `PascalCase` for components, `camelCase` for the rest, `UPPER_SNAKE_CASE` for constants.
 - The admin is served under `/_/`: every address goes through the router or the bundler's base, none
   is written by hand. The API is called from the root, `/api/…`.
-- The Content-Security-Policy of the `Caddyfile` holds: no inline script, no remote font, script or
-  image.
+- The admin works under a strict Content-Security-Policy: no inline script, no remote font, script
+  or image.
 
 ## Texts
 
