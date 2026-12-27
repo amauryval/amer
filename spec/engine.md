@@ -326,18 +326,18 @@ Files are backed up with the database, consistently with it.
 - Backup and restore, files included, the restore tested automatically (step 4).
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
-instance). The first is set at the review of step 1, from the
-benchmark kept in the repository:
+instance). The first is measured by the benchmark kept in the repository:
 
-| Measure                          | Target         |
-| -------------------------------- | -------------- |
-| Durable writes per second        | to be set      |
-| Read by id, p99                  | 10 ms          |
-| From a write to its signal, p99  | 100 ms         |
-| Idle WebSocket connections       | 10 000         |
-| Start                            | less than 1 s  |
+| Measure                               | Target         |
+| ------------------------------------- | -------------- |
+| Durable writes per second, 16 clients | 2 000          |
+| Read by id, p99                       | 10 ms          |
+| From a write to its signal, p99       | 100 ms         |
+| Idle WebSocket connections            | 10 000         |
+| Start                                 | less than 1 s  |
 
-The same scenario, at the same durability, is run against PocketBase for comparison.
+The same scenario, at the same durability, is run against PocketBase for comparison, at the
+review of step 4.
 
 ## §11 Beyond the core
 

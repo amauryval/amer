@@ -20,7 +20,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | Step | Subject                           | Phase                  | State                    |
 | ---- | --------------------------------- | ---------------------- | ------------------------ |
 | 0    | framing                           | A, foundation          | done                     |
-| 1    | storage, the admin's shell        | A                      | in progress              |
+| 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      |                          |
 | 3    | identity, real time               | B, first app online    |                          |
 | 4    | files, production                 | B                      |                          |
@@ -62,7 +62,6 @@ Its questions are answered in the journal below.
 
 **Exit:** the process killed during writes loses no confirmed write; the benchmark is in the repository;
 the admin, opened from the binary, shows the version, the state of the storage and the migrations.
-The target for writes is set at the review, from the benchmark.
 
 ## Step 2 — minimal admin, rules, API
 
@@ -259,7 +258,7 @@ hard to undo have a record.
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures and migrations isolated                    | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | step 2                    |
-| Go, without PocketBase                                                | an engine of one's own                              | review of step 1          |
+| Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
 | Read rights by scope                                                  | simpler synchronisation                             | steps 2 and 9             |
 | Reading without an account                                            | no forced registration                              | step 2, for drafts        |
@@ -273,7 +272,8 @@ hard to undo have a record.
 | SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
 | One process, one port, one binary (ADR-0015)                          | simple to start and to develop                      | —                         |
 | A migration is one SQL file, its rules in a TOML block (ADR-0017)     | readable by hand, schema and rules together         | step 2, for the rules     |
-| The write target is set once measured                                 | no planned application needs 5 000 a second         | review of step 1          |
+| The write target: 2 000 a second with 16 clients (`engine.md` §10)     | a third of what was measured, for a small server    | on the reference machine  |
+| TLS and the proxy belong to each deployment, no `Caddyfile` here      | asked by the user                                   | —                         |
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
 | The built admin is made at publication, not committed (ADR-0018)      | a repository without generated code                 | step 2, for how           |
 | The admin of step 1 shows the state alone, no data                    | the shortest whole chain, from database to screen   | step 2                    |
