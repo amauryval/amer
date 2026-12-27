@@ -33,12 +33,9 @@ here. It configures what an instance stores and serves, then shows and edits its
 - **version**: Amer's, its commit and date, and SQLite's;
 - **storage**: the size of the database and of its journal, the writes since the start, the mean size of
   the groups and the commit latency (median and 99th percentile), refreshed every five seconds while the
-  page is visible;
-- **migrations**: the schema version, then each migration, the latest first: its component if any, its number,
-  its title, when it was applied.
+  page is visible.
 
-When the server no longer answers, the last values stay,
-marked as old. An instance without migration says so rather than showing an empty list.
+When the server no longer answers, the last values stay, marked as old.
 
 ## §A2 Tables and rules — step 2
 
@@ -59,14 +56,13 @@ marked as old. An instance without migration says so rather than showing an empt
   unique) folded under it. The name of a key follows the table chosen,
   and the keys of other tables referencing this one are listed. A field is made a foreign key, or the reverse, by a migration.
 - **An error** goes once what caused it is typed again.
-- **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
-  number, the records that break a new constraint, and, on a table served, the fields the API would no longer
-  give. A change that loses values, or drops a table that holds records, is confirmed by writing the name of the table.
+- **Saving** makes the change at once when it takes nothing away. Otherwise the screen first says what goes and asks to
+  confirm: the values lost with their number, the table dropped, and, on a table served, the fields the API would no
+  longer give. A change that loses values, or drops a table that holds records, is confirmed by writing the name of the
+  table. The records that break a new constraint refuse it.
 - **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
   typed. When the schema changed meanwhile, the page says so and offers to read it again, which drops what was typed.
-- **The project's files**: after a change made here, the pages of the schema say that it is not yet in the project and
-  offer its migration, until the administration is loaded again. Each migration of the project is downloaded from the
-  list of §A1. A schema that is read only says why, and shows no editing control. The table of a component is the same,
+- **The migrations are not shown**: the engine writes and applies them by itself (`engine.md` §4.2). A schema that is read only says why, and shows no editing control. The table of a component is the same,
   but for what is served of it.
 - **Records**: until step 5, the records of a table listed by page, the latest first, and one created, changed or
   deleted in a plain form whose inputs follow the types.

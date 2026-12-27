@@ -2,11 +2,11 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus } from '@lucide/vue'
+import AlertMessage from '@/components/AlertMessage.vue'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import IconButton from '@/components/IconButton.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
-import SchemaNotices from '@/components/SchemaNotices.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import TableDetail from './TableDetail.vue'
@@ -85,7 +85,11 @@ const select = async (name: string) => {
         @retry="readAgain"
     >
         <template #notices="{ data }">
-            <SchemaNotices :read-only="data.read_only" />
+            <AlertMessage
+                v-if="data.read_only"
+                type="warning"
+                :message="t(`schema.${data.read_only}`)"
+            />
         </template>
         <template #create="{ data }">
             <IconButton

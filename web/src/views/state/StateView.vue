@@ -5,7 +5,6 @@ import IconButton from '@/components/IconButton.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { formatDate } from '@/i18n/formats'
 import { errorText, t } from '@/i18n/text'
-import MigrationsBlock from './MigrationsBlock.vue'
 import StorageBlock from './StorageBlock.vue'
 import VersionBlock from './VersionBlock.vue'
 import { useStatus } from './useStatus'
@@ -18,7 +17,6 @@ const { status, errorCode, readAt, read } = useStatus()
         <template v-if="status">
             <VersionBlock :version="status.version" />
             <StorageBlock :storage="status.storage" />
-            <MigrationsBlock :schema="status.schema" />
             <!-- Last and stuck to the bottom: showing it moves nothing above. -->
             <div v-if="errorCode && readAt" class="sticky bottom-3">
                 <AlertMessage

@@ -244,7 +244,7 @@ export const fr = {
     review: {
         saveTitle: 'Vérifier les changements',
         dropTitle: 'Supprimer la table',
-        sql: 'Migration qui sera écrite',
+        dropEmpty: 'La table « {name} » est vide.',
         lost: 'Valeurs perdues',
         lostLine:
             '« {name} » : aucune valeur perdue | « {name} » : 1 enregistrement perd sa valeur | « {name} » : {count} enregistrements perdent leur valeur',
@@ -252,10 +252,6 @@ export const fr = {
             '« {name} » : aucun enregistrement supprimé | « {name} » : 1 enregistrement supprimé | « {name} » : {count} enregistrements supprimés',
         hidden: 'L’API ne donnera plus ces champs au public',
         typeName: 'Pour confirmer, écrivez le nom de la table : {name}'
-    },
-    notice: {
-        notInProject: 'Ce changement n’est pas encore dans les fichiers du projet.',
-        download: 'Télécharger la migration {number}'
     },
     state: {
         title: 'État',
@@ -281,19 +277,6 @@ export const fr = {
         medianHint: 'La moitié des validations sont plus rapides.',
         p99: 'Latence, 99ᵉ centile',
         p99Hint: '99 validations sur 100 sont plus rapides.'
-    },
-    migrations: {
-        title: 'Migrations',
-        schemaVersion: 'Version du schéma\u00a0: {version}',
-        component: 'Composant',
-        project: 'Projet',
-        number: 'Numéro',
-        name: 'Titre',
-        appliedAt: 'Appliquée le',
-        file: 'Fichier',
-        emptyTitle: 'Aucune migration appliquée',
-        emptyMessage:
-            'Placez un fichier tel que 0001_titre.sql dans le répertoire «\u00a0migrations\u00a0».'
     },
     units: {
         kilobytes: '{value}\u00a0Ko',

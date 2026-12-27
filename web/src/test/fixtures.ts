@@ -13,14 +13,6 @@ export const makeStatus = (): Status => ({
         mean_group_size: 2.5,
         commit_median_ms: 1.234,
         commit_p99_ms: 12.5
-    },
-    schema: {
-        version: 3,
-        epoch: 'epoch-1',
-        migrations: [
-            { component: '', number: 1, title: 'Création', applied_at: '2026-12-01T09:00:00Z' },
-            { component: 'auth', number: 2, title: 'Sessions', applied_at: '2026-12-02T09:00:00Z' }
-        ]
     }
 })
 

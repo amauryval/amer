@@ -6,7 +6,6 @@ import ChangeAlert from '@/components/ChangeAlert.vue'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormSwitch from '@/components/form/FormSwitch.vue'
-import ReviewDialog from '@/components/ReviewDialog.vue'
 import { t } from '@/i18n/text'
 import ChannelAddress from './ChannelAddress.vue'
 import { functionCall } from './examples'
@@ -21,7 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{ undo: []; readAgain: [] }>()
 
 const { draft, dirty, placed, failure } = props.state
-const { review, busy, save, confirm, cancel } = props.change
+const { busy, save } = props.change
 
 const editable = computed(() => !props.schema.read_only)
 
@@ -62,17 +61,6 @@ const locked = computed(
             v-model="draft.public"
             :label="t('channels.publicFunction')"
             :disabled="locked"
-        />
-        <ReviewDialog
-            :is-open="review !== null"
-            :drop="false"
-            :sql="review?.sql ?? ''"
-            :lost="review?.lost ?? {}"
-            :hidden="review?.hidden ?? []"
-            :name="review?.name ?? ''"
-            :busy="busy"
-            @confirm="confirm"
-            @cancel="cancel"
         />
     </div>
     <EmptyState

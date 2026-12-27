@@ -94,7 +94,7 @@ describe('TablesView', () => {
     })
 
     describe('a change', () => {
-        it('is described, confirmed, then told as not yet in the project', async () => {
+        it('that takes nothing away is tried, then made at once', async () => {
             const { changes } = await saveRenamed(items(), (asked) => {
                 if (asked.method === 'GET') return undefined
                 return isPlan(asked) ? plan() : jsonResponse({ version: 4 })
@@ -107,24 +107,19 @@ describe('TablesView', () => {
                 api: false,
                 public: null
             }
-            expect(dialog()?.textContent).toContain('ALTER TABLE items;')
             expect(changes()).toEqual([
-                { method: 'PUT', url: '/api/schema/tables/items?dry_run=true', body }
+                { method: 'PUT', url: '/api/schema/tables/items?dry_run=true', body },
+                { method: 'PUT', url: '/api/schema/tables/items', body }
             ])
-            await press('Confirmer')
-            expect(changes()[1]).toEqual({ method: 'PUT', url: '/api/schema/tables/items', body })
             expect(dialog()).toBeNull()
             expect(screenText()).toContain('Table enregistrée.')
-            expect(screenText()).toContain('pas encore dans les fichiers du projet')
-            expect(byLabel('Télécharger la migration 1').getAttribute('href')).toBe(
-                '/api/schema/migrations/1'
-            )
         })
 
         it('that loses values waits for the name of the table', async () => {
-            await saveRenamed(items(), (asked) =>
-                isPlan(asked) ? plan({ lost: { title: 2 } }) : undefined
-            )
+            const { changes } = await saveRenamed(items(), (asked) => {
+                if (asked.method === 'GET') return undefined
+                return isPlan(asked) ? plan({ lost: { title: 2 } }) : jsonResponse({ version: 4 })
+            })
 
             expect(dialog()?.textContent).toContain('2 enregistrements perdent leur valeur')
             expect(byLabel('Confirmer')).toHaveProperty('disabled', true)
@@ -137,16 +132,21 @@ describe('TablesView', () => {
                 'Pour confirmer, écrivez le nom de la table : items'.replace(' :', `${NBSP}:`),
                 'items'
             )
-            expect(byLabel('Confirmer')).toHaveProperty('disabled', false)
+            expect(changes()).toHaveLength(1)
+            await press('Confirmer')
+            expect(changes()[1]?.url).toBe('/api/schema/tables/items')
+            expect(dialog()).toBeNull()
+            expect(screenText()).toContain('Table enregistrée.')
         })
 
         it('tells the public fields the API would no longer give', async () => {
             const served = makeTable({ api: true, public: { fields: ['title'], where: {} } })
-            await saveRenamed(makeSchema({ items: served }), (asked) =>
+            const { changes } = await saveRenamed(makeSchema({ items: served }), (asked) =>
                 isPlan(asked) ? plan() : undefined
             )
 
             expect(dialog()?.textContent).toMatch(/ne donnera plus ces champs au public\s*title/)
+            expect(changes()).toHaveLength(1)
         })
 
         it('that changes nothing opens no dialog', async () => {
@@ -234,9 +234,8 @@ describe('TablesView', () => {
         await type('Nom de la table', 'b')
         await press('Ajouter un champ')
         await type('Nom du champ', 'title')
-        await press('Enregistrer')
         served.schema = makeSchema({ b: makeTable() }, { version: 4 })
-        await press('Confirmer')
+        await press('Enregistrer')
 
         expect(changes()[1]?.body).toEqual({
             version: 3,
@@ -256,6 +255,8 @@ describe('TablesView', () => {
         })
         const { router } = await open('/tables/items')
         await press('Supprimer')
+        expect(dialog()?.textContent).toContain('est vide.')
+        expect(changes()).toHaveLength(1)
         served.schema = makeSchema({}, { version: 4 })
         await press('Confirmer')
 

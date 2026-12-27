@@ -93,7 +93,6 @@ const sentences = computed(() => {
         <ReviewDialog
             :is-open="review !== null"
             :drop="false"
-            :sql="review?.sql ?? ''"
             :lost="review?.lost ?? {}"
             :hidden="review?.hidden ?? []"
             :name="review?.name ?? ''"

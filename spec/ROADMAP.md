@@ -56,7 +56,7 @@ Phase C may change order.
 Its questions are answered in the journal below.
 
 **Exit:** the process killed during writes loses no confirmed write; the benchmark is in the repository;
-the admin, opened from the binary, shows the version, the state of the storage and the migrations.
+the admin, opened from the binary, shows the version and the state of the storage.
 
 ## Step 2 — minimal admin, rules, API
 
@@ -237,4 +237,5 @@ hard to undo have a record.
 | The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |
 | Step 5 is finding and correcting, not a spreadsheet: search, filters and CSV first | relations and long texts do not edit in a cell      | step 5                    |
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
+| The admin does not show the migrations; it confirms only what takes something away | asked by the user: the engine deals with them | — |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |

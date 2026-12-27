@@ -11,23 +11,9 @@ export interface StorageStatus {
     commit_p99_ms: number
 }
 
-export interface Migration {
-    component: string
-    number: number
-    title: string
-    applied_at: string
-}
-
-export interface SchemaStatus {
-    version: number
-    epoch: string
-    migrations: Migration[]
-}
-
 export interface Status {
     version: Version & { sqlite: string }
     storage: StorageStatus
-    schema: SchemaStatus
 }
 
 export const getStatus = (signal: AbortSignal): Promise<Status> => getJson('/api/status', signal)

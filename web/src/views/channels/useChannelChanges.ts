@@ -52,10 +52,11 @@ export function useTableChannelChange({ state, read, reopen, show }: Context<Tab
 export function useFunctionChange({ state, read, reopen, show }: Context<FunctionChannelState>) {
     // A function has one setting: every problem is told above it.
     const refuse = (problems: Problem[]) => (state.placed.value = problems)
-    const change = useSchemaChange({ state, refuse, read, reopen })
+    // It takes no value nor field away: nothing to confirm.
+    const { busy, propose } = useSchemaChange({ state, refuse, read, reopen })
 
     const save = () =>
-        change.propose(() => {
+        propose(() => {
             const draft = state.draft.value
             if (!draft) return null
             const { name, public: open } = draft
@@ -71,5 +72,5 @@ export function useFunctionChange({ state, read, reopen, show }: Context<Functio
             }
         })
 
-    return { ...change, save }
+    return { busy, save }
 }

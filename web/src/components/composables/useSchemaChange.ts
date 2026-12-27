@@ -1,4 +1,4 @@
-// A change of the schema: described first, then made once reviewed.
+// A change of the schema: tried first, then made, once confirmed when it takes something away.
 import { shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import { ApiError } from '@/api/http'
 import { readProblems, type Problem } from '@/api/problems'
@@ -6,7 +6,6 @@ import type { SchemaPlan } from '@/api/schema'
 import { t } from '@/i18n/text'
 import { useAttempt } from './useAttempt'
 import type { Failure } from './useDraft'
-import { useProjectNotice } from './useProjectNotice'
 import { useToast } from './useToast'
 
 export interface Proposal {
@@ -22,7 +21,7 @@ export interface Proposal {
     show: () => Promise<void>
 }
 
-export type Review = Proposal & { sql: string; lost: Record<string, number> }
+export type Review = Proposal & { lost: Record<string, number> }
 
 interface Opened {
     opening: Ref<number>
@@ -49,10 +48,12 @@ export const tellFailure = (
     else state.failure.value = { code, params }
 }
 
+const takesAway = ({ drop, hidden, lost }: Review): boolean =>
+    drop || hidden.length > 0 || Object.values(lost).some((count) => count > 0)
+
 export function useSchemaChange(context: Context) {
     const { state, refuse, read, reopen } = context
     const review = shallowRef<Review | null>(null)
-    const { recordChange } = useProjectNotice()
     const { pushToast } = useToast()
 
     watch(state.opening, () => (review.value = null))
@@ -69,6 +70,15 @@ export function useSchemaChange(context: Context) {
         }
     })
 
+    const make = async ({ apply, show, savedMessage }: Proposal, stillOpen: () => boolean) => {
+        await apply()
+        review.value = null
+        pushToast(savedMessage)
+        await read()
+        if (stillOpen()) await show()
+        else if (!state.dirty.value) reopen()
+    }
+
     // Null when what is typed was refused before being sent.
     const propose = (build: () => Proposal | null) =>
         attempt(async (stillOpen) => {
@@ -76,22 +86,16 @@ export function useSchemaChange(context: Context) {
             if (!proposal) return
             const { sql, lost, problems } = await proposal.plan()
             if (!stillOpen()) return
+            const proposed = { ...proposal, lost }
             if (problems.length > 0) refuse(problems)
             else if (sql === '') pushToast(t('schema.unchanged'))
-            else review.value = { ...proposal, sql, lost }
+            else if (takesAway(proposed)) review.value = proposed
+            else await make(proposal, stillOpen)
         })
 
     const confirm = () =>
         attempt(async (stillOpen) => {
-            if (!review.value) return
-            const { apply, show, savedMessage } = review.value
-            await apply()
-            review.value = null
-            pushToast(savedMessage)
-            void recordChange()
-            await read()
-            if (stillOpen()) await show()
-            else if (!state.dirty.value) reopen()
+            if (review.value) await make(review.value, stillOpen)
         })
 
     const cancel = () => (review.value = null)

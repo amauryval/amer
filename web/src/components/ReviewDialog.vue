@@ -9,7 +9,6 @@ import IconButton from './IconButton.vue'
 const props = defineProps<{
     isOpen: boolean
     drop: boolean
-    sql: string
     lost: Record<string, number>
     hidden: string[]
     name: string
@@ -50,19 +49,12 @@ const blocked = computed(
                     </li>
                 </ul>
             </section>
+            <p v-else-if="drop">{{ t('review.dropEmpty', { name }) }}</p>
             <section v-if="hidden.length > 0">
                 <h3 class="eyebrow">{{ t('review.hidden') }}</h3>
                 <ul class="list-inside list-disc">
                     <li v-for="field in hidden" :key="field">{{ field }}</li>
                 </ul>
-            </section>
-            <section>
-                <h3 class="eyebrow">{{ t('review.sql') }}</h3>
-                <pre
-                    class="max-h-64 overflow-auto rounded-lg bg-base-200 p-3 text-xs"
-                    tabindex="0"
-                    >{{ sql }}</pre
-                >
             </section>
             <FormInput
                 v-if="losses.length > 0"

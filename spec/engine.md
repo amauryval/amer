@@ -223,7 +223,7 @@ The internal integer key is kept, since the spatial and full-text indexes use it
 - a directory that no longer holds the migrations applied, or holds one never applied, refuses every change, naming the
   file (`migrations_changed`);
 - a deployment that brings back older files stops at the start, naming the missing one: the files made in
-  production are brought back into the project, from the admin (`admin.md` §A2) or the server's directory.
+  production are brought back into the project, from the server's directory or by its route (§6.3).
 
 There is no backward migration: a mistake is corrected by a new one. Restoring the backup is the last
 resort, and changes the epoch (`sync.md` §S8).

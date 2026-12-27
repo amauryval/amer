@@ -88,7 +88,6 @@ describe('ChannelsView', () => {
         await press('Ajouter une condition')
         await type('Valeur du champ title', 'x')
         await press('Enregistrer')
-        await press('Confirmer')
 
         expect(changes()).toEqual(
             ['?dry_run=true', ''].map((query) => ({
@@ -104,7 +103,6 @@ describe('ChannelsView', () => {
             }))
         )
         expect(screenText()).toContain('Réglages enregistrés.')
-        expect(screenText()).toContain('pas encore dans les fichiers du projet')
     })
 
     it('does not send a condition without a value', async () => {
@@ -219,7 +217,6 @@ describe('ChannelsView', () => {
             )
             await press('Ouverte au public')
             await press('Enregistrer')
-            await press('Confirmer')
 
             expect(changes()).toEqual(
                 ['?dry_run=true', ''].map((query) => ({
@@ -237,9 +234,8 @@ describe('ChannelsView', () => {
             )
             expect(screenText()).toContain('vous pouvez seulement la fermer')
             await press('Ouverte au public')
-            await press('Enregistrer')
             state.schema = makeSchema()
-            await press('Confirmer')
+            await press('Enregistrer')
 
             expect(router.currentRoute.value.fullPath).toBe('/channels')
         })

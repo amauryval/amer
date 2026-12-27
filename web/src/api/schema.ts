@@ -128,5 +128,3 @@ export const planFunction = async (name: string, version: number, open: boolean)
 
 export const saveFunction = (name: string, version: number, open: boolean) =>
     sendJson<{ version: number }>('PUT', functionUrl(name), { version, public: open })
-
-export const migrationUrl = (number: number): string => `/api/schema/migrations/${number}`
