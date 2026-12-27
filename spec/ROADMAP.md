@@ -22,7 +22,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | ---- | --------------------------------- | ---------------------- | ------------------------ |
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
-| 2    | minimal admin, rules, API         | A                      | under way                |
+| 2    | minimal admin, rules, API         | A                      | done                     |
 | 3    | identity, real time               | B, first app online    |                          |
 | 4    | files, production                 | B                      |                          |
 | 5    | find and correct the data         | C, data tools          |                          |
@@ -238,4 +238,6 @@ hard to undo have a record.
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
 | The admin confirms a change only when it takes something away          | asked by the user                                   | —                         |
 | The foreign keys are drawn between the cards of the tables, without a graph library | asked by the user; the cards place themselves | on a real need: places kept |
+| A table is renamed with its address in the API, the former one not kept | one name per table; the admin says it before | on a real need |
+| Every screen is responsive, and the colour of a button says what it does | asked by the user | — |
 | The current WFS, OGC API Features, is part of step 7; WFS 2.0 is not  | asked by the user                                   | —                         |
