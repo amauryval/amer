@@ -1,0 +1,84 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/amauryval/amer/internal/store"
+)
+
+const (
+	codeInvalid          = "invalid"
+	codeHostRefused      = "host_refused"
+	codeOriginRefused    = "origin_refused"
+	codeNotFound         = "not_found"
+	codeMethodNotAllowed = "method_not_allowed"
+	codeConflict         = "conflict"
+	codeTooLarge         = "too_large"
+	codeInternal         = "internal"
+	codeUnavailable      = "unavailable"
+)
+
+var (
+	errHostRefused      = errors.New("host refused")
+	errOriginRefused    = errors.New("cross-origin request refused")
+	errMethodNotAllowed = errors.New("method not allowed")
+)
+
+// Problem is the body of a failure.
+type Problem struct {
+	Code   string         `json:"code"`
+	Params map[string]any `json:"params,omitempty"`
+}
+
+func problemOf(err error) (int, Problem) {
+	var refusal *store.Refusal
+	var conflict *store.ConflictError
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &refusal):
+		return http.StatusUnprocessableEntity, Problem{Code: refusal.Code, Params: refusal.Params}
+	case errors.As(err, &conflict):
+		return http.StatusConflict, Problem{Code: codeConflict, Params: map[string]any{"current": conflict.Current}}
+	case errors.As(err, &tooLarge):
+		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
+	case errors.Is(err, store.ErrClosed):
+		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
+	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrUnknownColumn), errors.Is(err, store.ErrConstraint):
+		return http.StatusBadRequest, Problem{Code: codeInvalid}
+	case errors.Is(err, store.ErrNotFound):
+		return http.StatusNotFound, Problem{Code: codeNotFound}
+	case errors.Is(err, errHostRefused):
+		return http.StatusForbidden, Problem{Code: codeHostRefused}
+	case errors.Is(err, errOriginRefused):
+		return http.StatusForbidden, Problem{Code: codeOriginRefused}
+	case errors.Is(err, errMethodNotAllowed):
+		return http.StatusMethodNotAllowed, Problem{Code: codeMethodNotAllowed}
+	default:
+		return http.StatusInternalServerError, Problem{Code: codeInternal}
+	}
+}
+
+func clientGone(r *http.Request, err error) bool {
+	return errors.Is(err, context.Canceled) && r.Context().Err() != nil
+}
+
+func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
+	if clientGone(r, err) {
+		return
+	}
+	status, problem := problemOf(err)
+	level := slog.LevelDebug
+	if status == http.StatusInternalServerError {
+		level = slog.LevelError
+	}
+	s.logFailure(r, level, "request failed", err)
+	s.writeJSON(w, r, status, problem)
+}
+
+func (s *server) logFailure(r *http.Request, level slog.Level, message string, err error, attrs ...any) {
+	attrs = append([]any{"method", r.Method, "path", r.URL.Path, "error", err}, attrs...)
+	s.logger.Log(r.Context(), level, message, attrs...)
+}

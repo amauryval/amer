@@ -38,8 +38,9 @@ fails on a stale or incomplete API description.
 ## Public package, core, module
 
 - **The root package `amer`** is what a project imports (ADR-0014). It wires the core and exports the
-  least: no type of `internal/` shows in its signatures, and a name leaves it only in a new major
-  version.
+  least; a name leaves it only in a new major version. A type of `internal/` is exposed only as an alias
+  declared in the root package, never named directly in a signature: its exported members are then public
+  too.
 - **The core (`internal/`)** names no table, field, role or label of an application, not even in a
   comment or a test fixture, and never imports `modules/`.
 - **A module** uses the core through the root package, never another module. A mechanism two modules

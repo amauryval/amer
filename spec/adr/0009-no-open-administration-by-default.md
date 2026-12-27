@@ -9,9 +9,8 @@ every interface, so a deployment that lost its `AUTH_*` variables would run open
 
 ## Decision
 
-Without sign-in, both binaries refuse to start on a host that is not loopback. The flag `-open-admin`
-(`OPEN_ADMIN`) accepts the open administration by its name, and is logged as a warning. The rule
-lives in `cmd/internal/boot`.
+Without sign-in, the binary refuses to start on a host that is not loopback. The flag `-open-admin`
+(`OPEN_ADMIN`) accepts the open administration by its name, and is logged as a warning.
 
 ## Consequences
 

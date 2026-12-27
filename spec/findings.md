@@ -17,7 +17,10 @@ _None identified to date._
 
 What is deliberately not done — scope decisions, not defects.
 
-_None identified to date._
+| Id    | Scope  | Finding | Effect | Reference |
+| ----- | ------ | ------- | ------ | --------- |
+| LIM-1 | engine | A component whose migrations were applied cannot be unplugged: its files disappear, which stops the start. | Removing a component needs a way to say so, to be asked when one is really removed. | `engine.md` §4.2 |
+| LIM-2 | engine | A record deleted or emptied by a foreign key (`ON DELETE CASCADE`, `SET NULL`) runs no hook, and an emptied one keeps its `_version`. | A hand-written migration using them hides changes from the hooks. Step 2, which declares what a relation does on delete, does it through the write path. | `engine.md` §0 rule 4, §4.1 |
 
 ## Todo
 
@@ -25,8 +28,7 @@ Identified debt: gaps between the specs and the code.
 
 | Id      | Scope   | Finding | Effect | Reference |
 | ------- | ------- | ------- | ------ | --------- |
-| TODO-P1 | project | The code is still the skeleton built on `go-pkg`: `cmd/amer`, `cmd/amer-api`, `cmd/internal/boot`, `cmd/internal/modules`, `internal/amer`, `docs/docs.go`, `docs/packages_test.go`. Step 1 replaces it, and with it what only served that library: `GOPRIVATE` and the `go-pkg` paths of `mise.toml`, `scripts/ldflags.sh` and the `Dockerfile`, the `github_token` secret, `PLATFORM_TOKEN` in both workflows, the sign-in variables of the environment examples, and the passages of `README.md`, `docs/architecture.md` and the `app-docs` and `build-version` skills that describe it. | Amer cannot be built without the private repository, against ADR-0011. | `ROADMAP.md`, step 1 |
-| TODO-1  | engine  | The SQLite embedded is 3.51.2 (`modernc.org/sqlite` v1.44.3, through `go-pkg`). Step 1 takes a driver embedding 3.51.3 or later, at least 14 days old (ADR-0005). | Possible corruption in WAL mode. | `engine.md` §3 |
+| TODO-P1 | project | `.env.example` and `.env.local.example` were written for the former skeleton. The variables read are those of `project.md` §5. | They name variables nothing reads, such as those of the former sign-in. | `project.md` §5 |
 
 ## Improvements
 

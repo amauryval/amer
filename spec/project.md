@@ -4,9 +4,6 @@ The target state of everything around the code: identity, layout, toolchain, ima
 documentation. What the application does is `engine.md` and the specs beside it. Read-only during an
 audit.
 
-Until step 1 of `ROADMAP.md` lands, the code is still the former skeleton, built on the private library
-`go-pkg`; `findings.md` (`TODO-P1`) lists what goes with it.
-
 ## §0 Rules
 
 1. The documentation describes the code as it is. It carries no history and no abandoned choice,
@@ -68,8 +65,18 @@ an administration without sign-in. Step 3 brings the sign-in (`engine.md` §7).
 ## §5 Image and deployment
 
 The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
-`HOST=0.0.0.0`. Every flag has an environment variable of the same name; secrets are passed as
-environment variables, never as flags.
+`HOST=0.0.0.0`. Secrets are passed as environment variables, never as flags. The two commands, `serve` and `migrate`,
+take:
+
+| Flag          | Environment      | Default                                                                  |
+| ------------- | ---------------- | ------------------------------------------------------------------------ |
+| `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
+| `-migrations` | `MIGRATIONS_DIR` | `migrations` in the current directory; absent, the project has none      |
+| `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
+| `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
+| `-open-admin` | `OPEN_ADMIN`     | `false` (`serve` only, §4)                                               |
+
+`LOG_LEVEL` sets the log's level. A directory named by hand and absent is an error.
 
 ## §6 Continuous integration
 

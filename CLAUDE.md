@@ -11,14 +11,15 @@ become able to replace MyPortfolio's backend, later (`spec/portfolio.md`).
 
 It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`.
 
-**Where the work stands: `spec/ROADMAP.md`**, its table of steps and its journal. The code present is
-still the former skeleton on `go-pkg`, which step 1 replaces (`spec/findings.md`, `TODO-P1`).
+**Where the work stands: `spec/ROADMAP.md`**, its table of steps and its journal.
 
 ## Repo map
 
-- `cmd/`, `internal/amer`, `web` (what the binary embeds, empty), `docs` — the skeleton. The target split is `spec/engine.md` §2
-- `docs` — `architecture.md` and `swagger.json`, served by the API, and the generated `packages.md`,
-  checked, never served (the `app-docs` skill)
+- the root — the Go package `amer`, what a project imports; `cmd/amer` — the ready binary over it
+- `internal/` — the core: `store` (migrations, writer, reads), `api` (routes, errors, guards), `version`.
+  The target split is `spec/engine.md` §2
+- `web` — the admin, Vue 3: `src/` and `embed.go`; what is built into `web/dist` is not tracked (ADR-0018)
+- `docs` — `architecture.md`, `swagger.json` and the generated `packages.md` (the `app-docs` skill)
 - `spec` — the authority on behaviour, indexed by `spec/README.md` (the `specs` skill). Implement what
   the specs say
 - `data` — the dev data directory (not tracked)
@@ -93,13 +94,14 @@ spec (`specs`); `go-developer` or `vue3-developer`
 
 ## Commands
 
-- `mise run test-all` — all tests (`test-go`)
-- `mise run lint` — lint Go and the specs' limits (`check-specs`)
+- `mise run test-all` — all tests (`test-go`, `test-front`)
+- `mise run lint` — lint Go, the front and the specs' limits (`check-specs`)
+- `mise run bench` — measure the storage; a change of the write path compares before and after
 - `mise run audit-deps` — fail on a known vulnerability in what ships
 - `mise run generate-architecture` — `docs/packages.md` (`test-go` fails when stale)
 - `mise run generate-api-doc` — `docs/swagger.json` from the `swag` comments (`test-go` fails when
   stale)
-- `mise run build-app` — the executable
+- `mise run build-app` — the executable, admin included
 
 ## Generic workflow
 

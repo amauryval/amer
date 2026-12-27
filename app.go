@@ -1,0 +1,48 @@
+package amer
+
+import (
+	"io/fs"
+	"log/slog"
+	"sync"
+	"sync/atomic"
+
+	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/internal/store"
+)
+
+const defaultHost = "127.0.0.1"
+
+// Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
+// nil Logger slog.Default().
+type Options struct {
+	WorkDir    string
+	Migrations fs.FS
+	Host       string
+	Port       int
+	OpenAdmin  bool
+	Logger     *slog.Logger
+}
+
+// App is one instance: what a project registers on it, then its storage once running.
+type App struct {
+	options Options
+	storage atomic.Pointer[store.Store]
+
+	mu        sync.Mutex
+	started   bool
+	faults    []error
+	functions map[string]api.Function
+	hooks     []Hook
+	series    []store.Series
+}
+
+// New creates an instance; nothing is opened before Run or Migrate.
+func New(options Options) *App {
+	if options.Host == "" {
+		options.Host = defaultHost
+	}
+	if options.Logger == nil {
+		options.Logger = slog.Default()
+	}
+	return &App{options: options, functions: map[string]api.Function{}}
+}

@@ -1,0 +1,131 @@
+package api
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/version"
+)
+
+// VersionInfo is the build identity.
+type VersionInfo struct {
+	Version   string `json:"version"`
+	Commit    string `json:"commit"`
+	BuildDate string `json:"build_date"`
+}
+
+// StatusInfo is the state of the instance.
+type StatusInfo struct {
+	Version StatusVersion `json:"version"`
+	Storage StorageInfo   `json:"storage"`
+	Schema  SchemaInfo    `json:"schema"`
+}
+
+// StatusVersion is the build identity and the version of SQLite.
+type StatusVersion struct {
+	VersionInfo
+	SQLite string `json:"sqlite"`
+}
+
+// StorageInfo is the size and the activity of the database.
+type StorageInfo struct {
+	DatabaseBytes  int64   `json:"database_bytes"`
+	WALBytes       int64   `json:"wal_bytes"`
+	Writes         uint64  `json:"writes"`
+	Groups         uint64  `json:"groups"`
+	MeanGroupSize  float64 `json:"mean_group_size"`
+	CommitMedianMS float64 `json:"commit_median_ms"`
+	CommitP99MS    float64 `json:"commit_p99_ms"`
+}
+
+// SchemaInfo is the version of the schema and its migrations, the latest first.
+type SchemaInfo struct {
+	Version    int             `json:"version"`
+	Epoch      string          `json:"epoch"`
+	Migrations []MigrationInfo `json:"migrations"`
+}
+
+// MigrationInfo is one applied migration; the component "" is the project.
+type MigrationInfo struct {
+	Component string `json:"component"`
+	Number    int    `json:"number"`
+	Title     string `json:"title"`
+	AppliedAt string `json:"applied_at"`
+}
+
+func currentVersion() VersionInfo {
+	return VersionInfo{Version: version.Version, Commit: version.Commit, BuildDate: version.BuildDate}
+}
+
+// version serves the build identity.
+//
+//	@Summary	The version, the commit and its date
+//	@Tags		amer
+//	@Produce	json
+//	@Success	200	{object}	VersionInfo
+//	@Failure	403	{object}	Problem
+//	@Failure	405	{object}	Problem
+//	@x-access	"public"
+//	@Router		/version [get]
+func (s *server) version(w http.ResponseWriter, r *http.Request) {
+	s.writeJSON(w, r, http.StatusOK, currentVersion())
+}
+
+// status serves the state of the storage and of the migrations.
+//
+//	@Summary	The state of the storage and the migrations
+//	@Tags		amer
+//	@Produce	json
+//	@Success	200	{object}	StatusInfo
+//	@Failure	403	{object}	Problem
+//	@Failure	405	{object}	Problem
+//	@Failure	500	{object}	Problem
+//	@Failure	503	{object}	Problem
+//	@x-access	"admin"
+//	@Router		/status [get]
+func (s *server) status(w http.ResponseWriter, r *http.Request) {
+	status, err := s.state.Status(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.writeJSON(w, r, http.StatusOK, statusInfo(status))
+}
+
+func statusInfo(status store.Status) StatusInfo {
+	return StatusInfo{
+		Version: StatusVersion{VersionInfo: currentVersion(), SQLite: status.SQLiteVersion},
+		Storage: StorageInfo{
+			DatabaseBytes:  status.DatabaseBytes,
+			WALBytes:       status.WALBytes,
+			Writes:         status.Writes,
+			Groups:         status.Groups,
+			MeanGroupSize:  status.MeanGroupSize,
+			CommitMedianMS: milliseconds(status.CommitMedian),
+			CommitP99MS:    milliseconds(status.CommitP99),
+		},
+		Schema: SchemaInfo{
+			Version:    status.SchemaVersion,
+			Epoch:      status.Epoch,
+			Migrations: migrationInfos(status.Migrations),
+		},
+	}
+}
+
+func migrationInfos(migrations []store.Migration) []MigrationInfo {
+	infos := make([]MigrationInfo, 0, len(migrations))
+	for _, m := range migrations {
+		infos = append(infos, MigrationInfo{
+			Component: m.Component,
+			Number:    m.Number,
+			Title:     m.Title,
+			AppliedAt: m.AppliedAt.UTC().Format(store.InstantLayout),
+		})
+	}
+	return infos
+}
+
+func milliseconds(d time.Duration) float64 {
+	return float64(d) / float64(time.Millisecond)
+}

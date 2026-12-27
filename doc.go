@@ -1,0 +1,19 @@
+// Package amer is a generic backend a project imports to add its own Go code:
+//
+//	func main() {
+//		app := amer.New(amer.Options{WorkDir: "data", Migrations: os.DirFS("migrations"), Port: 3000})
+//		app.Function("hello", func(w http.ResponseWriter, _ *http.Request) error {
+//			_, err := io.WriteString(w, "hello")
+//			return err
+//		})
+//		app.Hook(amer.Hook{Table: "items", Before: func(_ *amer.Tx, c *amer.Change) error {
+//			if c.Op == amer.Delete {
+//				return &amer.Refusal{Code: "locked"}
+//			}
+//			return nil
+//		}})
+//		if err := app.Run(context.Background()); err != nil {
+//			log.Fatal(err)
+//		}
+//	}
+package amer

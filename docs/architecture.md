@@ -1,93 +1,135 @@
 # Vue d'ensemble
 
-Le parcours d'un appel, du client jusqu'à la base. Le module `amer` n'a encore ni route ni document,
-et l'application n'a pas encore de front : le binaire sert ce qui est construit dans `web/dist`, vide
-pour l'instant.
-
-Le binaire relaie `/api/` vers l'API en boucle locale. La plateforme y applique les middlewares et la
-garde d'accès, puis confie l'appel au module.
+Un seul programme, un seul port, une seule base. Une requête passe d'abord les gardes, puis atteint une
+route de l'API ou un fichier de l'administration.
 
 ```mermaid
 flowchart TB
-  classDef platform fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
   classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
-  U(["Client"])
-  subgraph Serveur["Binaire Go"]
-    PX["Relais /api/<br/>go-pkg/reverseproxy"]:::bin
-    G{"Accès autorisé ?<br/>go-pkg/starter · go-pkg/auth"}:::platform
-    R["Module<br/>internal/amer"]:::module
-    EV["Socket d'événements<br/>go-pkg/events · go-pkg/ws"]:::platform
+  U(["Navigateur ou programme"])
+  subgraph Instance["Binaire Go"]
+    G{"Hôte et origine admis ?<br/>internal/api/guard.go"}:::module
+    AD["Administration /_/<br/>internal/api/admin.go · web"]:::module
+    R["Version, état<br/>internal/api/status.go"]:::module
+    F["Fonctions du projet<br/>internal/api/function.go"]:::module
+    W["Écrivain unique<br/>internal/store/writer.go"]:::module
+    Q["Lectures<br/>internal/store/query.go"]:::module
   end
   DB[("amer.db")]:::storage
-  U --> PX --> G
-  G -- non --> E1["401 / 403"]
-  G -- oui --> R --> DB
-  R --> EV -. événements .-> U
+  U --> G
+  G -- non --> E1["403"]
+  G -- oui --> AD
+  G -- oui --> R --> Q
+  G -- oui --> F
+  F --> W --> DB
+  F --> Q --> DB
 ```
 
 # Modèle de données
 
-Le module ne range encore aucun document.
+Amer ne connaît aucune table d'application : chaque projet crée les siennes par ses migrations. Il ne
+possède que deux tables, `_meta` et `_migrations`.
+
+```mermaid
+classDiagram
+  class _meta {
+    epoch
+    schema_version
+    schema_fingerprint
+  }
+  class _migrations {
+    component
+    number
+    title
+    fingerprint
+    applied_at
+  }
+```
 
 # Couches
 
-Un binaire Go héberge une plateforme réutilisable et un module métier, `amer`, avec son fichier
-SQLite.
-
-La plateforme est une bibliothèque privée de `MyAppLibs`, le module Go `github.com/MyAppLibs/go-pkg`.
-Elle ne connaît aucune application. Le module ne passe que par ses contrats (`starter.Module`,
-`starter.Host`).
+Le paquet racine `amer` est la seule porte d'entrée : la commande `cmd/amer`, un projet et un composant
+métier passent tous par lui. Il assemble l'API et le stockage, qui ne le connaissent pas.
 
 ```mermaid
 flowchart TB
-  classDef platform fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
   classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
-  CMD["cmd/<br/>amer · amer-api"]:::bin
-  A["internal/amer"]:::module
-  subgraph Plateforme
-    PK["github.com/MyAppLibs/go-pkg<br/>starter, database, backup,<br/>events, auth…"]:::platform
-  end
+  CMD["cmd/amer<br/>options, signaux"]:::bin
+  P["Projet en Go<br/>et ses composants"]:::bin
+  A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
+  API["internal/api<br/>routes, erreurs, gardes"]:::module
+  ST["internal/store<br/>migrations, écritures, lectures"]:::module
+  WEB["web<br/>administration embarquée"]:::bin
   CMD --> A
-  CMD --> PK
-  A --> PK
-  PK --> DB[("data/amer.db")]:::storage
+  P --> A
+  A --> API --> ST
+  A --> ST
+  A --> WEB
 ```
 
-Les deux binaires partagent `cmd/internal/boot` (logger, configuration, connexion) et
-`cmd/internal/modules` (la liste des modules, une seule fois). `cmd/amer` sert le contenu de
-`web/dist` (`web/embed.go`) et relaie `/api/` vers l'API ; `cmd/amer-api` sert l'API seule, en
-développement. Sans connexion configurée, tous deux refusent de démarrer hors de la machine locale,
-sauf accord explicite (`-open-admin`).
+`internal/version` porte l'identité de la construction, fixée par `scripts/ldflags.sh`.
 
-# Module amer
+# Écriture
 
-`internal/amer/app.go` implémente `starter.Module` : ni table, ni route. `internal/amer/flags.go` le
-construit, sans option.
+Une seule goroutine écrit. Elle prend tout ce qui attend, jusqu'à cent demandes, et les valide ensemble :
+une seule synchronisation du disque pour tout le groupe.
 
-# Stockage
-
-SQLite en Go pur (`go-pkg/database`), en mode WAL. `amer.db` ne porte aucune table du module et se
-sauvegarde en archive zip avec son manifeste (`go-pkg/backup`).
-
-# Démarrage
-
-Pour chaque module, le starter ouvre sa base, la migre (après une sauvegarde si le fichier existait),
-puis lui passe un `Host` ; il monte ensuite les routes et démarre le serveur et le planificateur de
-sauvegardes.
+Chaque demande a son point de reprise : celle qui échoue n'annule pas les autres. La réponse ne part
+qu'après la validation.
 
 ```mermaid
 flowchart TB
-  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
-  classDef platform fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
   classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
-  M["main.go<br/>flags, boot.Modules"]:::bin
-  S["go-pkg/starter<br/>Setup"]:::platform
-  O["go-pkg/database<br/>ouverture, migration"]:::platform
-  H["internal/amer/app.go<br/>Open(Host)"]:::module
-  R["go-pkg/starter<br/>routes, puis Start"]:::platform
-  M --> S --> O --> H --> R
+  classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  D["Demandes en attente<br/>internal/store/writer.go"]:::module
+  B["Avant : crochets du projet<br/>internal/store/hooks.go"]:::module
+  E["Écriture de l'enregistrement<br/>internal/store/tx.go"]:::module
+  C["Validation du groupe<br/>internal/store/guard.go"]:::module
+  DB[("amer.db")]:::storage
+  AP["Après : crochets, puis réponse"]:::module
+  D --> B --> E --> C --> DB
+  C --> AP
 ```
+
+# Stockage
+
+SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
+interdit une seconde instance (`internal/store/lock.go`), et `backups`, où la base est copiée avant une
+migration.
+
+# Démarrage
+
+Les migrations manquantes s'appliquent toutes dans une transaction : la moindre erreur annule tout et
+l'instance ne démarre pas.
+
+```mermaid
+flowchart TB
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
+  classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  L["Verrou et ouverture<br/>internal/store/open.go"]:::module
+  PL["Migrations manquantes<br/>internal/store/plan.go"]:::module
+  S["Copie de la base<br/>internal/store/backup.go"]:::module
+  M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
+  R["Écoute du port<br/>run.go"]:::root
+  L --> PL --> S --> M --> R
+```
+
+À l'arrêt, les requêtes en cours ont dix secondes pour finir, puis la base se ferme.
+
+# Front
+
+L'administration est une application Vue, dans `web/src`, servie sous `/_/`. `App.vue` porte la
+navigation, le thème et la version ; chaque page a son répertoire dans `web/src/views`.
+
+La page « État » (`web/src/views/state`) relit `/api/status` toutes les cinq secondes tant qu'elle est
+visible. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n/fr.ts`.

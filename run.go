@@ -1,0 +1,105 @@
+package amer
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/web"
+)
+
+const (
+	stopTimeout       = 10 * time.Second
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 2 * time.Minute
+)
+
+// Run opens the storage and serves until ctx is done, then stops: no new connection, up to 10 s for
+// the requests under way, then the storage closes.
+func (a *App) Run(ctx context.Context) (err error) {
+	if err := a.start(); err != nil {
+		return err
+	}
+	if err := a.checkAccess(); err != nil {
+		return err
+	}
+	admin, err := a.adminFiles()
+	if err != nil {
+		return err
+	}
+	storage, err := a.open(ctx)
+	if err != nil {
+		return err
+	}
+	a.storage.Store(storage)
+	defer func() { err = errors.Join(err, storage.Close()) }()
+
+	return a.serve(ctx, api.New(api.Config{
+		State:     storage,
+		Functions: a.functions,
+		Admin:     admin,
+		GuardHost: api.IsLoopback(a.options.Host) && !a.options.OpenAdmin,
+		Logger:    a.options.Logger,
+	}))
+}
+
+func (a *App) adminFiles() (fs.FS, error) {
+	files, err := web.Assets()
+	if err != nil {
+		return nil, fmt.Errorf("load the admin: %w", err)
+	}
+	if !api.HasAdmin(files) {
+		a.options.Logger.Warn("This build holds no admin: /_/ answers 404")
+	}
+	return files, nil
+}
+
+func (a *App) serve(ctx context.Context, handler http.Handler) error {
+	var config net.ListenConfig
+	listener, err := config.Listen(ctx, "tcp", net.JoinHostPort(a.options.Host, strconv.Itoa(a.options.Port)))
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	server := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
+		ErrorLog:          slog.NewLogLogger(a.options.Logger.Handler(), slog.LevelError),
+	}
+	failed := make(chan error, 1)
+	go func() { failed <- server.Serve(listener) }()
+	a.logListening(listener.Addr())
+
+	select {
+	case err := <-failed:
+		return fmt.Errorf("serve: %w", err)
+	case <-ctx.Done():
+		return a.stop(context.WithoutCancel(ctx), server)
+	}
+}
+
+func (a *App) logListening(address net.Addr) {
+	port := a.options.Port
+	if tcp, ok := address.(*net.TCPAddr); ok {
+		port = tcp.Port
+	}
+	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + "/_/"
+	a.options.Logger.Info("Listening", "address", address.String(), "admin", admin)
+}
+
+func (a *App) stop(ctx context.Context, server *http.Server) error {
+	a.options.Logger.Info("Stopping")
+	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		return errors.Join(fmt.Errorf("stop the server: %w", err), server.Close())
+	}
+	return nil
+}

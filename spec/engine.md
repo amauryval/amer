@@ -67,6 +67,7 @@ module.
 - **Start an instance**, with the same options as the binary. It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
+  Until step 2 lets it be opened, a function is the administrator's, like the rest (§0 rule 3).
 - **Write**: create, update and delete records by table and `id`, several at once applying all or none.
   No SQL writes from Go outside a migration (§0 rule 4).
 - **Read**: any SQL query, on the read-only pool.
@@ -249,6 +250,32 @@ One process serves the API and the admin on one port (ADR-0015).
 - Several writes sent together apply all or none: a composed document is never half written.
 - A new or changed table answers without a restart.
 - `amer gen` writes the TypeScript types and client of a project's tables.
+
+### §6.1 What every answer obeys — step 1
+
+A failure answers `{"code": "…", "params": {…}}`, `params` left out when empty; its cause goes to the log
+alone.
+
+| Status | Code                 | When                                                                       |
+| ------ | -------------------- | -------------------------------------------------------------------------- |
+| 400    | `invalid`            | the write names an unknown table or column, or breaks a constraint         |
+| 403    | `host_refused`       | the request names a host the instance does not answer to (`project.md` §4) |
+| 403    | `origin_refused`     | a browser sends a write from another site                                  |
+| 404    | `not_found`          | no such route, function or record                                          |
+| 405    | `method_not_allowed` |                                                                            |
+| 409    | `conflict`           | the version changed; `params.current` is the record in place               |
+| 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
+| 500    | `internal`           | anything else, a panic included                                            |
+| 503    | `unavailable`        | the instance is stopping                                                   |
+
+A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers `version`, `commit`,
+`build_date`. `GET /api/status` answers:
+
+| Object      | Fields                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `version`   | `version`, `commit`, `build_date`, `sqlite`                                                                                |
+| `storage`   | `database_bytes`, `wal_bytes`, `writes`, `groups`, `mean_group_size`, `commit_median_ms`, `commit_p99_ms`                  |
+| `schema`    | `version`, `epoch`, `migrations`: a list, the latest first, of `component` (empty for the project), `number`, `title`, `applied_at` |
 
 ## §7 Identity — step 3
 

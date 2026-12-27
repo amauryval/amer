@@ -89,8 +89,11 @@ front architecture on its own.
 
 ## In this repository
 
-Until step 1 of `spec/ROADMAP.md` replaces the skeleton, the version package is the library's
-`go-pkg/version`, injected by `scripts/ldflags.sh` and the `Dockerfile`, and served at
-`GET /api/v1/version`. Step 1 gives Amer its own package and route, and updates this section; step 2
-brings the display, in the admin's shell. The identity belongs to the core: a module never declares its
-own.
+1. The package is `internal/version`.
+2. `scripts/ldflags.sh` gives the flags to `build-app` and `dev-server`; the `Dockerfile` takes them as build
+   arguments, which `docker_image_registry.yml` computes.
+3. `GET /api/version` serves the three fields (`spec/engine.md` §6.1).
+4. The admin's shell shows the version at all times, `web/src/components/shell/SidebarVersion.vue`.
+
+The identity belongs to the core: a module never declares its own. A project's own binary passes the same
+flags, or shows `dev`.

@@ -1,63 +1,94 @@
+// Command amer is the ready binary: serve runs an instance, migrate applies its migrations.
+//
+//	@title			Amer API
+//	@version		1
+//	@description	The routes of an instance. x-access names who may call an operation: public or admin.
+//	@BasePath		/api
 package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
 
-	"github.com/MyAppLibs/go-pkg/config"
-	"github.com/MyAppLibs/go-pkg/starter"
-
-	"github.com/amauryval/amer/cmd/internal/boot"
-	"github.com/amauryval/amer/cmd/internal/modules"
-	"github.com/amauryval/amer/docs"
-	"github.com/amauryval/amer/web"
+	"github.com/amauryval/amer"
 )
 
 const (
-	apiPortEnv = "API_PORT"
-	apiHost    = "127.0.0.1"
+	commandServe   = "serve"
+	commandMigrate = "migrate"
+
+	exitFailure = 1
+	exitUsage   = 2
+
+	usage = `usage: amer <command> [flags]
+
+commands:
+  serve    serve the API and the admin
+  migrate  apply the missing migrations and exit
+
+amer <command> -h lists its flags.
+`
 )
 
+var errUsage = errors.New("usage")
+
 func main() {
-	boot.Exit(run())
+	os.Exit(exitCode(run(os.Args[1:], os.Stderr)))
 }
 
-func run() error {
-	cliFlags := config.Register(config.Defaults{Host: "127.0.0.1", CORSOrigin: "http://localhost:3000"})
-	apiPort := flag.Int("apiport", config.EnvInt(apiPortEnv, 2999), "Internal API port")
-	authFlags := boot.RegisterAuth()
-	moduleFlags := modules.RegisterFlags()
-	flag.Parse()
+func exitCode(err error) int {
+	switch {
+	case err == nil, errors.Is(err, flag.ErrHelp):
+		return 0
+	case errors.Is(err, errUsage):
+		return exitUsage
+	default:
+		slog.Error("amer failed", "error", err)
+		return exitFailure
+	}
+}
 
-	cfg := cliFlags.Config()
-	hosted, err := boot.Modules(cfg, moduleFlags)
+func run(args []string, output io.Writer) error {
+	command, err := parseCommand(args, output)
 	if err != nil {
 		return err
 	}
-	front, err := web.Assets()
-	if err != nil {
-		return fmt.Errorf("load static files: %w", err)
-	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	slog.Info("Starting", "host", cfg.Host, "appPort", cfg.Port, "apiPort", *apiPort, "workdir", cfg.WorkDir, "auth", authFlags.Mode())
-	app := starter.NewAppStarter(apiHost, *apiPort).WithDocs(docs.Docs())
-	if err := boot.Auth(ctx, app, authFlags, cfg.Host); err != nil {
+	if err := installLogger(output); err != nil {
 		return err
 	}
-	if err := app.Setup(cfg, hosted...); err != nil {
-		return fmt.Errorf("setup app: %w", err)
+	options, err := parseOptions(command, args[1:], output)
+	if err != nil {
+		return err
 	}
 
-	public := starter.StartPublic(ctx, app, starter.Address{Host: apiHost, Port: *apiPort}, starter.Address{Host: cfg.Host, Port: cfg.Port}, front)
-	public.WaitStopped()
-	cancel()
-	public.Wait()
-	slog.Info("All services stopped")
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	context.AfterFunc(ctx, stop)
 
-	return nil
+	app := amer.New(options)
+	if command == commandMigrate {
+		return app.Migrate(ctx)
+	}
+	return app.Run(ctx)
+}
+
+func parseCommand(args []string, output io.Writer) (string, error) {
+	if len(args) > 0 {
+		switch args[0] {
+		case commandServe, commandMigrate:
+			return args[0], nil
+		case "-h", "-help", "--help":
+			_, _ = fmt.Fprint(output, usage)
+			return "", flag.ErrHelp
+		}
+	}
+	_, _ = fmt.Fprint(output, usage)
+	return "", errUsage
 }

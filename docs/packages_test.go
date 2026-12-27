@@ -1,10 +1,12 @@
 package docs
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"go/build"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,16 +21,12 @@ import (
 var update = flag.Bool("update", false, "rewrite packages.md from the code")
 
 const (
-	modulePath   = "github.com/amauryval/amer/"
-	platformPath = "github.com/MyAppLibs/go-pkg/"
-	root         = ".."
+	modulePath = "github.com/amauryval/amer/"
+	rootNode   = "amer"
+	root       = ".."
 )
 
-// goPlatform prefixes the node of a package of the platform's Go module, which the map shows as a
-// target of the application's imports, never with its own imports.
-const goPlatform = "go-pkg/"
-
-var codePath = regexp.MustCompile(`(?:internal|cmd|web|docs)/[A-Za-z0-9_./-]*[A-Za-z0-9_-]`)
+var codePath = regexp.MustCompile(`(?:internal|cmd|web|docs|modules)/[A-Za-z0-9_./-]*[A-Za-z0-9_-]`)
 
 type graph map[string]map[string]bool
 
@@ -41,32 +39,23 @@ func (g graph) add(node, target string, static bool) {
 	}
 }
 
-type section struct {
-	title, intro string
-	owns         func(node string) bool
-}
-
 func setupGoGraph(t *testing.T) graph {
 	t.Helper()
 	g := graph{}
-	for _, top := range []string{"cmd", "internal", "docs"} {
-		require.NoError(t, filepath.WalkDir(filepath.Join(root, top), func(dir string, d fs.DirEntry, err error) error {
+	addPackage(g, rootNode, root)
+	for _, top := range []string{"cmd", "internal", "web", "modules"} {
+		start := filepath.Join(root, top)
+		if _, err := os.Stat(start); errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		require.NoError(t, filepath.WalkDir(start, func(dir string, d fs.DirEntry, err error) error {
 			if err != nil || !d.IsDir() {
 				return err
 			}
-			pkg, err := build.ImportDir(dir, 0)
-			if err != nil {
-				return nil
+			if d.Name() == "node_modules" {
+				return filepath.SkipDir
 			}
-			node := filepath.ToSlash(strings.TrimPrefix(dir, root+string(filepath.Separator)))
-			g.add(node, "", true)
-			for _, imported := range pkg.Imports {
-				if own, ok := strings.CutPrefix(imported, modulePath); ok {
-					g.add(node, own, true)
-				} else if platform, ok := strings.CutPrefix(imported, platformPath); ok {
-					g.add(node, goPlatform+platform, true)
-				}
-			}
+			addPackage(g, filepath.ToSlash(strings.TrimPrefix(dir, root+string(filepath.Separator))), dir)
 
 			return nil
 		}))
@@ -75,11 +64,31 @@ func setupGoGraph(t *testing.T) graph {
 	return g
 }
 
+func addPackage(g graph, node, dir string) {
+	pkg, err := build.ImportDir(dir, 0)
+	if err != nil {
+		return
+	}
+	g.add(node, "", true)
+	for _, imported := range pkg.Imports {
+		if own, ok := ownNode(imported); ok {
+			g.add(node, own, true)
+		}
+	}
+}
+
+func ownNode(imported string) (string, bool) {
+	if imported == strings.TrimSuffix(modulePath, "/") {
+		return rootNode, true
+	}
+	return strings.CutPrefix(imported, modulePath)
+}
+
 func layer(node string) string {
 	switch {
-	case strings.HasPrefix(node, goPlatform):
-		return "platform"
-	case strings.HasPrefix(node, "cmd/"), node == "docs", node == "web":
+	case node == rootNode:
+		return "root"
+	case strings.HasPrefix(node, "cmd/"), node == "web":
 		return "bin"
 	default:
 		return "module"
@@ -90,7 +99,7 @@ func nodeID(node string) string {
 	return "n_" + strings.NewReplacer("/", "_", "-", "_", ".", "_").Replace(node)
 }
 
-func diagram(g graph, s section) string {
+func diagram(g graph) string {
 	var nodes, edges []string
 	seen := map[string]bool{}
 	add := func(node string) {
@@ -99,13 +108,7 @@ func diagram(g graph, s section) string {
 			nodes = append(nodes, fmt.Sprintf("  %s[\"%s\"]:::%s", nodeID(node), node, layer(node)))
 		}
 	}
-	sources := make([]string, 0, len(g))
-	for node := range g {
-		if s.owns(node) {
-			sources = append(sources, node)
-		}
-	}
-	slices.Sort(sources)
+	sources := slices.Sorted(maps.Keys(g))
 	for _, source := range sources {
 		add(source)
 		targets := make([]string, 0, len(g[source]))
@@ -126,56 +129,14 @@ func diagram(g graph, s section) string {
 
 	return strings.Join(append(append([]string{
 		"flowchart TB",
-		"  classDef platform fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130",
+		"  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130",
 		"  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130",
 		"  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130",
 	}, nodes...), edges...), "\n")
 }
 
-func modulesOf(g graph, prefix string) []string {
-	var names []string
-	for node := range g {
-		if rest, ok := strings.CutPrefix(node, prefix); ok {
-			names = append(names, strings.Split(rest, "/")[0])
-		}
-	}
-	slices.Sort(names)
-
-	return slices.Compact(names)
-}
-
-func sections(goGraph graph) []struct {
-	g graph
-	s section
-} {
-	under := func(prefix string) func(string) bool {
-		return func(node string) bool {
-			return node == strings.TrimSuffix(prefix, "/") || strings.HasPrefix(node, prefix)
-		}
-	}
-	out := []struct {
-		g graph
-		s section
-	}{
-		{goGraph, section{title: "Paquets Go : binaires", intro: "Les binaires de `cmd/` et le paquet `docs`, et ce qu'ils importent.", owns: func(n string) bool { return layer(n) == "bin" }}},
-	}
-	for _, name := range modulesOf(goGraph, "internal/") {
-		out = append(out, struct {
-			g graph
-			s section
-		}{goGraph, section{title: "Paquets Go : module " + name, intro: fmt.Sprintf("Les paquets de `internal/%s` et ce qu'ils importent, de leur module ou de la plateforme (`go-pkg`) ; jamais d'un autre module.", name), owns: under("internal/" + name + "/")}})
-	}
-
-	return out
-}
-
 func render(goGraph graph) string {
-	var b strings.Builder
-	for _, entry := range sections(goGraph) {
-		fmt.Fprintf(&b, "\n# %s\n\n%s Vue générée depuis les imports du code.\n\n```mermaid\n%s\n```\n", entry.s.title, entry.s.intro, diagram(entry.g, entry.s))
-	}
-
-	return b.String()
+	return fmt.Sprintf("\n# Paquets Go\n\nLes paquets et ce qu'ils importent les uns des autres. Vue générée depuis les imports du code.\n\n```mermaid\n%s\n```\n", diagram(goGraph))
 }
 
 func Test_PackagesMap(t *testing.T) {
@@ -227,4 +188,55 @@ func Test_graph_twoWay(t *testing.T) {
 
 func Test_PackagesOneWay(t *testing.T) {
 	assert.Empty(t, setupGoGraph(t).twoWay(), "two Go packages import each other's directories")
+}
+
+func moduleOf(node string) string {
+	parts := strings.SplitN(node, "/", 3)
+	if len(parts) < 2 {
+		return node
+	}
+
+	return parts[0] + "/" + parts[1]
+}
+
+func Test_Layers(t *testing.T) {
+	cases := []struct {
+		name      string
+		imports   func(node string) bool
+		forbidden func(node, target string) bool
+	}{
+		{
+			name:      "no package under internal imports the root package or a module",
+			imports:   func(node string) bool { return strings.HasPrefix(node, "internal/") },
+			forbidden: func(_, target string) bool { return target == rootNode || strings.HasPrefix(target, "modules/") },
+		},
+		{
+			name:      "internal/store imports no package of Amer",
+			imports:   func(node string) bool { return node == "internal/store" },
+			forbidden: func(_, _ string) bool { return true },
+		},
+		{
+			name:    "no module imports another module",
+			imports: func(node string) bool { return strings.HasPrefix(node, "modules/") },
+			forbidden: func(node, target string) bool {
+				return strings.HasPrefix(target, "modules/") && moduleOf(target) != moduleOf(node)
+			},
+		},
+	}
+	goGraph := setupGoGraph(t)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var violations []string
+			for node, targets := range goGraph {
+				for target := range targets {
+					if c.imports(node) && c.forbidden(node, target) {
+						violations = append(violations, node+" -> "+target)
+					}
+				}
+			}
+			slices.Sort(violations)
+
+			assert.Empty(t, violations)
+		})
+	}
 }
