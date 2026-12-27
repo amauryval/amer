@@ -46,6 +46,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 
 	return a.serve(ctx, api.New(api.Config{
 		State:     storage,
+		Records:   storage,
 		Functions: a.functions,
 		SignIn:    signIn,
 		Admin:     admin,

@@ -38,7 +38,7 @@ func condition(table *Table, name string, given any) (any, error) {
 	switch {
 	case field == nil:
 		return nil, refusal("", CodeUnknown, nil, "no such field")
-	case !kinds[field.Type].filterable:
+	case !field.Can(TakesEquality):
 		return nil, refusal("", CodeType, map[string]any{"type": string(field.Type)}, "this field cannot be filtered on")
 	}
 	stored, ok := literal(field.Type, given)

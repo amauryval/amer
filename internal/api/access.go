@@ -14,6 +14,7 @@ type Access string
 const (
 	AccessAdmin  Access = "admin"
 	AccessPublic Access = "public"
+	AccessRules  Access = "rules" // the rules of the table decide, by caller
 )
 
 // SignIn tells who sends a request and serves the sign-in.
@@ -25,7 +26,7 @@ type SignIn interface {
 
 // guard applies the access of a route before its handler.
 func (s *server) guard(route Route) http.HandlerFunc {
-	if route.Access == AccessPublic {
+	if route.Access == AccessPublic || route.Access == AccessRules {
 		return route.handle
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -33,16 +34,25 @@ func (s *server) guard(route Route) http.HandlerFunc {
 			route.handle(w, r)
 			return
 		}
-		switch s.signIn.Caller(w, r) {
-		case auth.Administrator:
-			route.handle(w, r)
-		case auth.Visitor:
-			s.fail(w, r, errUnauthenticated)
-		case auth.Stranger:
-			s.fail(w, r, errForbidden)
-		default:
-			s.fail(w, r, errSignInUnavailable)
+		if err := refusalOf(s.signIn.Caller(w, r)); err != nil {
+			s.fail(w, r, err)
+			return
 		}
+		route.handle(w, r)
+	}
+}
+
+// refusalOf is why a caller is not the administrator, nil when they are.
+func refusalOf(caller auth.Caller) error {
+	switch caller {
+	case auth.Administrator:
+		return nil
+	case auth.Visitor:
+		return errUnauthenticated
+	case auth.Stranger:
+		return errForbidden
+	default:
+		return errSignInUnavailable
 	}
 }
 

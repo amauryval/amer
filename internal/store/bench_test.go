@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -76,6 +77,43 @@ func Benchmark_Store_Read(b *testing.B) {
 			}
 		}
 	})
+}
+
+func Benchmark_Store_List(b *testing.B) {
+	const records, group = 100000, 1000
+	s := setupStore(b, setupOptions(setupBenchDir(b), setupSeries(setupTable("items", "title TEXT NOT NULL", "n INTEGER"),
+		"CREATE INDEX items_n ON items(n)")))
+	for start := 0; start < records; start += group {
+		setupWrite(b, s, func(tx *Tx) error {
+			for i := start; i < start+group; i++ {
+				if _, err := tx.Create("items", Record{"title": "short", "n": i}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
+	far := url.Values{"sort": {"n"}, "limit": {"200"}}
+	for range records * 9 / 10 / 200 {
+		page, err := s.List(context.Background(), "items", true, far)
+		require.NoError(b, err)
+		far.Set("cursor", *page.Next)
+	}
+	for _, c := range []struct {
+		name   string
+		params url.Values
+	}{
+		{name: "first page", params: url.Values{}},
+		{name: "sorted, far page", params: far},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			for b.Loop() {
+				if _, err := s.List(context.Background(), "items", true, c.params); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
 }
 
 func setupBenchDir(b *testing.B) string {

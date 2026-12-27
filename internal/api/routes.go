@@ -25,6 +25,8 @@ func (s *server) routes() []Route {
 	return []Route{
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
+		{Method: get, Pattern: "/api/t/{table}", Access: AccessRules, handle: s.listRecords},
+		{Method: get, Pattern: "/api/t/{table}/{id}", Access: AccessRules, handle: s.findRecord},
 		{Method: post, Pattern: "/api/rpc/{name}", Access: AccessAdmin, handle: s.call, opened: s.publicFunction},
 		{Method: get, Pattern: "/api/auth/config", Access: AccessPublic, handle: s.authConfig},
 		{Method: get, Pattern: "/api/auth/session", Access: AccessPublic, handle: s.authSession},

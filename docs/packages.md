@@ -13,6 +13,7 @@ flowchart TB
   n_internal_api["internal/api"]:::module
   n_internal_auth["internal/auth"]:::module
   n_internal_auth_authtest["internal/auth/authtest"]:::module
+  n_internal_rules["internal/rules"]:::module
   n_internal_schema["internal/schema"]:::module
   n_internal_store["internal/store"]:::module
   n_internal_version["internal/version"]:::module
@@ -25,7 +26,11 @@ flowchart TB
   n_cmd_amer --> n_amer
   n_cmd_amer --> n_internal_auth
   n_internal_api --> n_internal_auth
+  n_internal_api --> n_internal_rules
+  n_internal_api --> n_internal_schema
   n_internal_api --> n_internal_store
   n_internal_api --> n_internal_version
+  n_internal_rules --> n_internal_schema
+  n_internal_store --> n_internal_rules
   n_internal_store --> n_internal_schema
 ```

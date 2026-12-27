@@ -193,6 +193,19 @@ func serveJSON(value any) any {
 	return value
 }
 
+// serveList reads a list gathered as a JSON array, as a read of the records does.
+func serveList(value any) any {
+	text, ok := value.(string)
+	if !ok {
+		return value
+	}
+	list := []string{}
+	if json.Unmarshal([]byte(text), &list) != nil {
+		return value
+	}
+	return list
+}
+
 func convertList(value any) (any, bool) {
 	switch v := value.(type) {
 	case nil:

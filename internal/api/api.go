@@ -21,6 +21,7 @@ type State interface {
 // Config is what the handler is built from.
 type Config struct {
 	State     State
+	Records   Records
 	Functions map[string]Function
 	SignIn    SignIn
 	Admin     fs.FS
@@ -30,6 +31,7 @@ type Config struct {
 
 type server struct {
 	state     State
+	records   Records
 	functions map[string]Function
 	signIn    SignIn
 	admin     fs.FS
@@ -41,6 +43,7 @@ type server struct {
 func New(config Config) http.Handler {
 	s := &server{
 		state:     config.State,
+		records:   config.Records,
 		functions: config.Functions,
 		signIn:    config.SignIn,
 		admin:     config.Admin,

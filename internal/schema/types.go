@@ -35,35 +35,53 @@ const (
 	takesTarget
 )
 
+// Ability is what the values of a type may be asked in a read.
+type Ability int
+
+// The abilities of a type.
+const (
+	TakesNull     Ability = 1 << iota // whether it is empty
+	TakesEquality                     // equal or not to another, and sorted on
+	TakesOrder                        // lower or greater than another
+	TakesHas                          // whether a list holds a record
+
+	takesComparisons = TakesNull | TakesEquality | TakesOrder
+)
+
 // kind is what a type does; a new type is one more entry of kinds.
 type kind struct {
-	column     string // the declaration of its column, "" for a list, which has none
-	takes      option
-	filterable bool
-	convert    func(any) (any, bool) // a given value into the value of a record
-	store      func(any) any         // the value of a record into the stored form
-	serve      func(any) any         // the stored form into the value of a record
-	measure    func(any) float64     // what min and max bound
+	column    string // the declaration of its column, "" for a list, which has none
+	takes     option
+	abilities Ability
+	convert   func(any) (any, bool)    // a given value into the value of a record
+	store     func(any) any            // the value of a record into the stored form
+	serve     func(any) any            // the stored form into the value of a record
+	parse     func(string) (any, bool) // a text of a query into the stored form, nil when it takes none
+	measure   func(any) float64        // what min and max bound
 }
 
 func same(value any) any { return value }
 
 var kinds = map[Type]kind{
 	"": {convert: convertRaw, store: storeRaw, serve: same},
-	Text: {column: declaredText, takes: takesPattern | takesBounds | takesValues, filterable: true,
-		convert: convertText, store: same, serve: same,
+	Text: {column: declaredText, takes: takesPattern | takesBounds | takesValues, abilities: takesComparisons,
+		convert: convertText, store: same, serve: same, parse: parseText,
 		measure: func(v any) float64 { return float64(utf8.RuneCountInString(v.(string))) }},
-	Integer: {column: declaredInteger, takes: takesBounds | takesValues, filterable: true,
-		convert: convertInteger, store: same, serve: same,
+	Integer: {column: declaredInteger, takes: takesBounds | takesValues, abilities: takesComparisons,
+		convert: convertInteger, store: same, serve: same, parse: parseInteger,
 		measure: func(v any) float64 { return float64(v.(int64)) }},
-	Decimal: {column: declaredReal, takes: takesBounds, filterable: true,
-		convert: convertDecimal, store: same, serve: same,
+	Decimal: {column: declaredReal, takes: takesBounds, abilities: takesComparisons,
+		convert: convertDecimal, store: same, serve: same, parse: parseDecimal,
 		measure: func(v any) float64 { return v.(float64) }},
-	Boolean: {column: declaredInteger, filterable: true, convert: convertBoolean, store: storeBoolean, serve: serveBoolean},
-	Date:    {column: declaredText, filterable: true, convert: convertDate, store: same, serve: same},
-	Instant: {column: declaredText, filterable: true, convert: convertInstant, store: same, serve: same},
-	JSON:    {column: declaredText, convert: convertJSON, store: storeJSON, serve: serveJSON},
-	Relation: {column: declaredText, takes: takesTarget, filterable: true,
-		convert: convertText, store: same, serve: same},
-	Relations: {takes: takesTarget, convert: convertList, store: same, serve: same},
+	Boolean: {column: declaredInteger, abilities: TakesNull | TakesEquality,
+		convert: convertBoolean, store: storeBoolean, serve: serveBoolean, parse: parseBoolean},
+	Date: {column: declaredText, abilities: takesComparisons,
+		convert: convertDate, store: same, serve: same, parse: parseDate},
+	Instant: {column: declaredText, abilities: takesComparisons,
+		convert: convertInstant, store: same, serve: same, parse: parseInstant},
+	JSON: {column: declaredText, abilities: TakesNull, convert: convertJSON, store: storeJSON, serve: serveJSON},
+	Relation: {column: declaredText, takes: takesTarget, abilities: TakesNull | TakesEquality,
+		convert: convertText, store: same, serve: same, parse: parseText},
+	Relations: {takes: takesTarget, abilities: TakesHas,
+		convert: convertList, store: same, serve: serveList, parse: parseText},
 }

@@ -35,6 +35,27 @@ func (f *Field) Served() bool {
 	return f.Type != ""
 }
 
+// SystemField describes a column every record has, as a read types it; it is never empty.
+func SystemField(name string) *Field {
+	types := map[string]Type{ColumnID: Text, ColumnCreatedAt: Instant, ColumnUpdatedAt: Instant, ColumnVersion: Integer}
+	return &Field{Name: name, Type: types[name], Required: true}
+}
+
+// Can reports whether the type of the field has that ability.
+func (f *Field) Can(ability Ability) bool {
+	return kinds[f.Type].abilities&ability != 0
+}
+
+// Parse turns the text of a query into the stored form of a value of the field.
+func (f *Field) Parse(text string) (any, *Problem) {
+	if parse := kinds[f.Type].parse; parse != nil {
+		if value, ok := parse(text); ok {
+			return value, nil
+		}
+	}
+	return nil, f.problem(CodeType, f.typeParams())
+}
+
 // Convert turns a given value into the value of a record, checking its type alone.
 func (f *Field) Convert(given any) (any, *Problem) {
 	if given == nil && f.Type != Relations {

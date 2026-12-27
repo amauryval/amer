@@ -3,8 +3,9 @@
 Un seul programme, un seul port, une seule base. Une requête passe d'abord les gardes, puis atteint une
 route de l'API ou un fichier de l'administration.
 
-Chaque route de l'API est publique ou réservée à l'administrateur, et un seul endroit l'applique avant son
-traitement (`internal/api/access.go`). Une fonction du projet que le schéma ouvre au public répond à tous.
+Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon les règles de la table, et
+un seul endroit l'applique avant son traitement (`internal/api/access.go`). Une fonction du projet que le
+schéma ouvre au public répond à tous.
 Le visiteur est refusé avec `unauthenticated`, le compte connecté sans le rôle avec `forbidden`.
 
 ```mermaid
@@ -21,6 +22,8 @@ flowchart TB
     AD["Administration /_/<br/>internal/api/admin.go · web"]:::module
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
+    RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
+    RU["Règles en SQL<br/>internal/rules"]:::module
     W["Écrivain unique<br/>internal/store/writer.go"]:::module
     Q["Lectures<br/>internal/store/query.go"]:::module
   end
@@ -32,6 +35,8 @@ flowchart TB
   AC -- non --> E2["401, 403 ou 503"]
   AC -- oui --> R --> Q
   AC -- oui --> F
+  AC -- oui --> RE --> Q
+  Q --> RU
   AC -- oui --> SI
   SI --> OP(["Fournisseur OIDC"])
   F --> W --> DB
@@ -89,6 +94,7 @@ flowchart TB
   A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
   API["internal/api<br/>routes, erreurs, gardes"]:::module
   ST["internal/store<br/>migrations, écritures, lectures"]:::module
+  RU["internal/rules<br/>ce que chacun lit, en SQL"]:::module
   SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
   WEB["web<br/>administration embarquée"]:::bin
   AU["internal/auth<br/>qui demande, connexion"]:::module
@@ -97,6 +103,8 @@ flowchart TB
   A --> API --> ST
   A --> ST
   ST --> SC
+  ST --> RU --> SC
+  API --> RU
   A --> SC
   A --> WEB
   A --> AU
@@ -115,6 +123,33 @@ En développement, la connexion est simulée (`internal/auth/demo.go`) : il faut
 tag `authdemo`, `AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
 
 `internal/auth/authtest` est un faux fournisseur, pour les tests seuls.
+
+# Lecture des enregistrements
+
+L'administrateur lit tout. Un visiteur, comme le compte connecté sans le rôle, lit une table servie dont la
+règle `public` existe : ses champs listés et les enregistrements qui remplissent ses conditions. Toute autre
+table répond comme une table inconnue. `as=visitor` donne à l'administrateur la réponse d'un visiteur.
+
+`internal/rules` ne touche pas la base : il dit ce que l'appelant voit d'une table et traduit la requête en SQL
+paramétré, filtres, tri, curseur et relations à joindre. `internal/store/records.go` l'exécute dans une
+transaction, avec le catalogue du schéma qu'elle voit. Les listes de relations sont lues par la même requête, et
+les enregistrements joints par une requête par table visée.
+
+Les pages sont découpées par les valeurs de tri du dernier enregistrement, jamais par un décalage.
+
+```mermaid
+flowchart TB
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
+  classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  Q["Qui demande<br/>internal/api/records.go"]:::module
+  V["Table et champs visibles<br/>internal/rules/visibility.go"]:::module
+  S["Requête en SQL<br/>internal/rules/select.go · filter.go · sort.go"]:::module
+  E["Exécution<br/>internal/store/records.go"]:::module
+  DB[("amer.db")]:::storage
+  Q --> V --> S --> E --> DB
+```
 
 # Écriture
 

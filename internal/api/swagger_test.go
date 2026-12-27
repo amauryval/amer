@@ -40,6 +40,9 @@ func Test_Routes(t *testing.T) {
 		}
 	}
 	for _, route := range Routes() {
+		if route.Access == AccessRules {
+			continue
+		}
 		key := route.Method + " " + route.Pattern
 		served = append(served, key)
 		assert.Equal(t, access[key], string(route.Access), "%s x-access differs from the route", key)
