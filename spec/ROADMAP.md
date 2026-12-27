@@ -54,8 +54,7 @@ Phase C may change order, and phase D pass before it if a field application come
 ## Step 1 — storage
 
 - **Back:** open SQLite, write, read, migrate; the commands `serve` and `migrate`; the Go package's first
-  shape (`engine.md` §2 to §4.3). The code built on the platform's library is replaced (`findings.md`,
-  `TODO-P1`).
+  shape (`engine.md` §2 to §4.3). The code built on the platform's library is replaced.
 - **Front:** the toolchain of `web/`, the admin's shell at `/_/` and one page, the state of the instance
   (`admin.md` §A1).
 
@@ -82,7 +81,7 @@ To challenge:
 | -------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | How is a version holding the built admin published?      | a project importing the package gets what the tag holds     | CI builds the admin, commits it apart from `main` and tags that commit (ADR-0018)      |
 | How is an unpublished record hidden?                     | a leak from the first day online                            | `public()` with a filter on a column, such as `status = 'published'`                   |
-| How is a record public because another one reaches it?    | MyPortfolio's published profile (`portfolio.md` §P3)        | not in this step; check that nothing closes the door                                   |
+| How is a record public because another one reaches it?    | MyPortfolio's published profile (`portfolio.md` §P3)        | not in this step; check that nothing closes the door, and that a private record stays so (`portfolio.md` §P1.1)                                   |
 | A free rule language, or a closed list of predicates?    | flexibility against the risk of a hole                      | a closed list: public, member, owner, admin; the rest in Go                            |
 | Does every table have a scope?                           | optional, a migration before syncing; compulsory, heavier   | compulsory internally, with an invisible `default`                                     |
 | How is a composed document written?                      | a note and its tags half written                            | several writes in one request, all or none                                             |
@@ -108,6 +107,7 @@ one account; if the provider falls, the administration is out of reach.
 | Fixed roles, or defined by each app?                   | free roles complicate the rules and the editor         | three fixed roles: reader, editor, owner                       |
 | What becomes of a deleted account's content?           | privacy law, and broken relations                      | account made anonymous, content kept unless asked otherwise    |
 | What does a front subscribed to a table receive?       | sending the record means checking each subscriber      | a bare signal, the front reads again through the API           |
+| May a project send its own messages on `/ws`?           | progress of a task, a chat; more names to promise in Go | yes, from Go, on a channel it names and whose readers it declares |
 | Share links: in the engine, and in this step?          | MyPortfolio's two modules use them                     | in the engine, once a real application needs them              |
 
 **Exit:** sign-in, immediate revocation and emergency access tested.

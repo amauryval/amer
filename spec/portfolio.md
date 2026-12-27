@@ -25,10 +25,22 @@ It is drawn from MyPortfolio's own specifications, its modules `portfolio` and `
 | A public page told of the changes that concern it, a private change telling no one                           | signals filtered by what the subscriber may read                                | 3    |
 | Private links: a token opening one record, published or not, until it expires, its openings counted          | share links                                                                     | 3    |
 | Files public or private as their record, replaced in place, cached for good, read by ranges                  | files under the rules of their record                                           | 4    |
+| A private photo (`privateAvatarId`) a published profile points at, never served through it                   | a private file or record stays private whatever points at it (§P1.1)            | 2, 4 |
+| That field takes private images alone, and an image it holds cannot be made public                           | a hook in Go, on both tables                                                    | 2    |
 | Images served at three widths, thumbnails                                                                    | image sizes, if the pilot or this replacement needs them                        | 4    |
 | A webhook to the owner when a link is opened                                                                 | tasks and webhooks                                                              | 4    |
 | Backup and restore from the administration                                                                   | backup, files included                                                          | 4    |
 | Page titles, previews and a sitemap for the public pages                                                     | the project's front served by Amer, with a hook for the page's head             | 4    |
+
+### §P1.1 Private whatever points at it
+
+A guarantee of the engine, never left to a project:
+
+- hiding a field from the visitors (`public_fields`) hides the pointer, not what it points at: the record and
+  its file are refused by their own address too;
+- a record reached by a public one is not made public by it when it is marked private. This bounds the
+  visibility by reach of §P3, whatever form that takes;
+- a private file, its reduced sizes and its thumbnail are never kept by a shared cache.
 
 ## §P2 What stays the project's own code
 
