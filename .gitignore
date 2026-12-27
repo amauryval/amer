@@ -1,0 +1,17 @@
+/data/
+.env
+.env.local
+/bin/
+__debug_*
+.history
+.claude/worktrees/
+.claude/roadmap.md
+
+# Frontend
+/web/dist/*
+!/web/dist/.gitkeep
+.vscode/settings.json
+
+# The local workspace over the platform's checkout (mise run use-local-platform)
+go.work
+go.work.sum

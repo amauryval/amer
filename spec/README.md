@@ -1,0 +1,45 @@
+# Specifications
+
+The target state of Amer, written in English. The specs are the authority on behaviour:
+`docs/architecture.md` maps where it lives in the code. They come from the owner's source
+specification and roadmap; from here on, this directory is the one kept up to date.
+
+| Path           | Specifies                                                                      |
+| -------------- | ------------------------------------------------------------------------------ |
+| `ROADMAP.md`   | the order of the work, the questions of each step, the journal of decisions    |
+| `engine.md`    | the core: storage, schema, rules, API, identity, files, jobs                   |
+| `admin.md`     | the administration interface                                                   |
+| `modules.md`   | the optional parts: geography, DuckDB, geographic services, MCP, CRDT          |
+| `sync.md`      | the offline protocol and its SDK                                               |
+| `pilot.md`     | the first application on Amer, a notes application                             |
+| `portfolio.md` | what Amer must be able to do to replace MyPortfolio's backend one day          |
+| `project.md`   | everything around the code: identity, layout, toolchain, image, CI, docs       |
+| `findings.md`  | the audit findings: blockers, limitations, todo, improvements                  |
+| `adr/`         | the decisions behind the specs, one file each                                  |
+
+## Decisions
+
+Why the specs say what they say. How a spec, a part of a split spec and a record are written is the
+`specs` skill.
+
+| ADR                                                        | Decision                                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [0001](adr/0001-built-on-the-platform.md)                  | superseded by 0011: Amer was an application of the platform's library       |
+| [0002](adr/0002-single-executable-embedded-front.md)       | one executable serving the embedded front, the API on loopback              |
+| [0003](adr/0003-server-writes-no-user-text.md)             | the server writes no text for the user                                      |
+| [0004](adr/0004-sqlite-one-file-per-module.md)             | SQLite in pure Go, one database file per module                             |
+| [0005](adr/0005-known-vulnerabilities-gate-the-build.md)   | a known vulnerability in what ships gates the build; a version waits 14 days |
+| [0006](adr/0006-api-described-by-swag-from-comments.md)    | the API is described by swag from the handlers' comments, and never lags    |
+| [0007](adr/0007-architecture-map-kept-with-the-code.md)    | the architecture map is kept with the code and shown alone                  |
+| [0008](adr/0008-any-tag-builds-the-image.md)               | any tag builds the image, without running the tests again                   |
+| [0009](adr/0009-no-open-administration-by-default.md)      | without sign-in, the application starts on a loopback host only             |
+| [0010](adr/0010-a-spec-says-what-the-code-says-how.md)     | a spec says what the application does, the code says how                    |
+| [0011](adr/0011-amer-is-standalone.md)                     | Amer is standalone and takes on as much as it can itself                    |
+| [0012](adr/0012-a-generic-backend-without-application.md)  | a generic backend, no application; able one day to replace MyPortfolio's    |
+| [0013](adr/0013-the-admin-is-written-in-vue.md)            | the administration is written in Vue 3 and reuses the owner's components    |
+| [0014](adr/0014-a-binary-and-a-go-package.md)              | Amer is a ready binary and an importable Go package                         |
+
+## Reading order
+
+`ROADMAP.md` first, for the current step and its questions; then the sections of `engine.md` that name
+this step, and `pilot.md`. `findings.md` says what is already known to be missing or wrong.

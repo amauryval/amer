@@ -1,0 +1,26 @@
+repos:
+    - repo: https://github.com/pre-commit/pre-commit-hooks
+      rev: v6.0.0
+      hooks:
+          - id: check-yaml
+          - id: end-of-file-fixer
+          - id: trailing-whitespace
+          - id: mixed-line-ending
+
+    - repo: local
+      hooks:
+          - id: check-specs
+            name: check-specs
+            entry: scripts/check-specs.sh
+            language: script
+            files: ^(spec/|scripts/check-specs\.sh$)
+            pass_filenames: false
+          - id: golangci-lint-native
+            name: golangci-lint
+            entry:
+                golangci-lint run --new-from-rev HEAD --fix --fast-only ./cmd/... ./internal/...
+                ./web
+            language: system
+            types: [go]
+            require_serial: true
+            pass_filenames: false

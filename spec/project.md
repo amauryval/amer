@@ -1,0 +1,84 @@
+# Project — Specification
+
+The target state of everything around the code: identity, layout, toolchain, image, CI,
+documentation. What the application does is `engine.md` and the specs beside it. Read-only during an
+audit.
+
+Until step 1 of `ROADMAP.md` lands, the code is still the former skeleton, built on the private library
+`go-pkg`; `findings.md` (`TODO-P1`) lists what goes with it.
+
+## §0 Rules
+
+1. The documentation describes the code as it is. It carries no history and no abandoned choice,
+   except the decision records of `spec/adr/`, which keep why a choice was made.
+2. A command written in the documentation runs as written.
+3. One source per convention: a rule lives in one file and is referenced from the others.
+4. Every operator or contributor task is a `mise` task, named after what it does.
+5. The repository builds from public dependencies alone (ADR-0011).
+
+## §1 Identity
+
+Amer: a generic backend served by a single Go binary, which stores the tables one creates in its
+administration and serves what one chooses of them. It provides no application (ADR-0012).
+
+| Item      | Amer                                |
+| --------- | ----------------------------------- |
+| Go module | `github.com/amauryval/amer`         |
+| Package   | the root, `amer` (ADR-0014)         |
+| Binary    | `cmd/amer`                          |
+| Image     | `ghcr.io/my-ava-portfolio/amer`     |
+| Data      | the work directory, one per project |
+
+## §2 Repository layout
+
+| Path        | Holds                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| the root    | the Go package `amer`, what a project imports                                                 |
+| `cmd/`      | the ready binary                                                                              |
+| `internal/` | the core, one package per subject (`engine.md` §2)                                            |
+| `modules/`  | the optional modules, from step 6                                                             |
+| `web/`      | the administration interface, and `embed.go`, which embeds what is built from it (step 2)     |
+| `data/`     | the development data directory — not tracked                                                  |
+| `bin/`      | the output of `build-app` — not tracked                                                       |
+| `docs/`     | the architecture map, the package views and their tests                                       |
+| `spec/`     | the specifications, indexed by `spec/README.md`                                               |
+| `scripts/`  | `ldflags.sh`, the single source of the build identity; `check-specs.sh`, the limits of a spec |
+| `.claude/`  | the skills, agents and hook driving assisted work                                             |
+| `Caddyfile` | the reverse proxy of the deployment: TLS and headers                                          |
+
+## §3 Toolchain
+
+`mise.toml` pins the tools and holds the tasks. `lint` runs `check-specs`, then `golangci-lint`;
+`build-prod` adds `audit-deps`, the tests and the build. `check-specs` refuses a spec over 700 lines or
+holding a block of code (ADR-0010).
+
+- Dependencies follow ADR-0005: `go` in `mise.toml` and the `golang:` image of the `Dockerfile` name
+  the same patch release.
+- The front toolchain (Node, npm, the bundler) arrives with step 2 (ADR-0013); until then there is none.
+
+## §4 Access
+
+Without a sign-in configured, the binary refuses to start on a host that is not loopback, unless the
+open administration is accepted by name, with a warning in the log (ADR-0009). Step 3 brings the
+sign-in (`engine.md` §7).
+
+## §5 Image and deployment
+
+The `Dockerfile` builds the binary and runs it as uid 10001 over `/data`, on port 3000 and
+`HOST=0.0.0.0`. Every flag has an environment variable of the same name; secrets are passed as
+environment variables, never as flags.
+
+## §6 Continuous integration
+
+`tests.yml` runs `lint`, `audit-deps` then `test-all` on the push of a branch, never of a tag, and on
+demand. `docker_image_registry.yml` builds and pushes the image of any tag (ADR-0008), with `CR_PAT`.
+
+## §7 Documentation
+
+- `README.md` — the requirements, the main `mise` tasks, running the executable, Docker, CI.
+- `docs/architecture.md` — the architecture map (ADR-0007), in French; `docs/swagger.json` — the API
+  description (ADR-0006), whose making step 2 reopens; `docs/packages.md` — the packages and their
+  imports, generated and never served.
+- `CLAUDE.md` — the rules and the map of the repository; `.claude/CLAUDE.md` the generic workflow;
+  `.claude/skills` the conventions; `.claude/agents` the developer and test agents;
+  `.claude/hooks/block-dangerous-bash.sh` the boundary of the Git and server commands.

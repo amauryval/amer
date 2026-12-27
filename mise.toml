@@ -1,0 +1,128 @@
+[env]
+# Local, git-ignored overrides (see .env.example / .env.local.example).
+# Missing files are ignored, and .env.local wins over .env.
+_.file = [".env", ".env.local"]
+ENV = "production"
+GO_PKGS = "./cmd/... ./internal/... ./docs ./web"
+# The platform (github.com/MyAppLibs/go-pkg) and goauth are private modules: never asked of
+# proxy.golang.org nor checked against sum.golang.org.
+GOPRIVATE = "github.com/MyAppLibs/*,github.com/amauryval/*"
+# Every build is pure Go, the SQLite driver included.
+CGO_ENABLED = "0"
+
+[tools]
+go = "1.27.5"
+golangci-lint = "2.15.0"
+pre-commit = "4.6.0"
+sqlite = "3.48.0"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
+"go:github.com/swaggo/swag/cmd/swag" = "1.16.6"
+
+# `go install` (an editor installing its tools) writes to GOPATH/bin, last on the PATH, never beside
+# the pinned go: a binary there would shadow a pinned tool of [tools] for every task and git hook.
+[settings]
+go_set_gobin = false
+
+[hooks]
+enter = ["mise install --quiet", { task = "setup" }]
+
+[tasks.setup]
+alias = "i"
+run = "pre-commit install"
+sources = [".pre-commit-config.yaml"]
+outputs = [".git/hooks/pre-commit"]
+description = "Install the git hooks"
+
+[tasks.lint]
+run = """
+mise run check-specs &&
+golangci-lint run ${GO_PKGS}
+"""
+description = "Lint Go and the specs' limits"
+
+[tasks.check-specs]
+run = "./scripts/check-specs.sh"
+description = "Fail on a spec too long to be read or holding code"
+
+[tasks.test-go]
+depends = ["check-api-doc-generated"]
+run = "go test ${GO_PKGS} -cover"
+description = "Run Go tests with coverage"
+
+[tasks.test-all]
+depends = ["test-go"]
+description = "Run all tests"
+
+[tasks.format]
+run = "go fmt ${GO_PKGS}"
+description = "Format Go code"
+
+[tasks.generate-api-doc]
+# The platform's routes are described in its own packages, read where Go finds the module (its local
+# checkout through go.work). Its document package comes first: swag resolves a document's
+# embedded document.Meta[ID] only when it has parsed that package before the modules'.
+run = """
+platform=$(go list -m -f '{% raw %}{{.Dir}}{% endraw %}' github.com/MyAppLibs/go-pkg) &&
+swag init --quiet --dir ./cmd/amer-api,$platform/document,$platform,./internal --generalInfo main.go --output docs \
+  --outputTypes json --parseInternal
+"""
+description = "Generate docs/swagger.json from the swag comments of the routes (ADR-0006)"
+
+[tasks.generate-architecture]
+# test-go fails on a stale docs/packages.md: this rewrites it from the imports of the code.
+run = "go test ./docs -run Test_PackagesMap -update"
+description = "Generate the package views of the architecture map from the imports (ADR-0007)"
+
+[tasks.check-api-doc-generated]
+# Compares the description to its content before regeneration, not to the git index, so that an
+# uncommitted tree whose file is current passes, and a stale one fails (left regenerated).
+run = """
+before=$(mktemp) && trap 'rm -f "$before"' EXIT &&
+cp docs/swagger.json "$before" &&
+mise run generate-api-doc &&
+diff -u "$before" docs/swagger.json
+"""
+description = "Fail if docs/swagger.json is stale relative to the swag comments of the routes"
+
+[tasks.build-app]
+run = """
+go build -ldflags "$(./scripts/ldflags.sh)" -o bin/amer ./cmd/amer
+"""
+description = "Build executable app"
+
+[tasks.build-prod]
+run = "mise run lint && mise run audit-deps && mise run test-all && mise run build-app"
+description = "Full production build with checks"
+
+# The gate of ADR-0005: a known vulnerability reachable from the binary fails the task.
+[tasks.audit-deps]
+run = "govulncheck ${GO_PKGS}"
+description = "Fail on a known vulnerability in the Go binary"
+
+# Read-only: the shell never writes to the dev data, and reads beside a running app.
+[tasks.db-shell]
+raw = true
+usage = 'arg "[module]" default="amer" help="The module whose database is opened"'
+run = "sqlite3 -readonly data/${usage_module}.db"
+description = "Open a module's database, ./data/<module>.db, read-only in the SQLite shell"
+
+[tasks.dev-server]
+run = """
+go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer-api -workdir=./data
+"""
+description = "Run backend dev server"
+
+[tasks.dev-app]
+run = """
+go run -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer -workdir=./data
+"""
+description = "Run the full app (cmd/amer)"
+
+# Demo mode is only compiled in under the authdemo tag, and refuses to run beside a configured
+# provider, so those settings are cleared here rather than left to whatever .env carries.
+[tasks.dev-server-demo]
+run = """
+AUTH_PROVIDER= AUTH_ISSUER= AUTH_AUDIENCE= AUTH_REDIRECT_URL= AUTH_COOKIE_SECRET= \
+  go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer-api -workdir=./data -auth-demo
+"""
+description = "Run the backend dev server with the simulated sign-in"

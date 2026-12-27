@@ -1,0 +1,123 @@
+# CLAUDE.md
+
+## Purpose
+
+Amer: a generic backend in the spirit of PocketBase, with its own code. One Go binary, SQLite, and an
+administration where one creates tables and rules and chooses what is served; the API follows. It
+provides no application: each project brings its front and runs its own instance (ADR-0012). It is used
+as a ready binary, or imported as a Go package by a project that adds business components in Go
+(ADR-0014). It must
+become able to replace MyPortfolio's backend, later (`spec/portfolio.md`).
+
+It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`.
+
+**Where the work stands: `spec/ROADMAP.md`**, its table of steps and its journal. The code present is
+still the former skeleton on `go-pkg`, which step 1 replaces (`spec/findings.md`, `TODO-P1`).
+
+## Repo map
+
+- `cmd/`, `internal/amer`, `web` (what the binary embeds, empty), `docs` — the skeleton. The target split is `spec/engine.md` §2
+- `docs` — `architecture.md` and `swagger.json`, served by the API, and the generated `packages.md`,
+  checked, never served (the `app-docs` skill)
+- `spec` — the authority on behaviour, indexed by `spec/README.md` (the `specs` skill). Implement what
+  the specs say
+- `data` — the dev data directory (not tracked)
+
+## Rules
+
+- **Generic or not at all.** The engine names no table, field, role or label of an application, not in
+  code, a comment or a test fixture beyond a neutral name (`items`, `a`, `b`). A need only one kind of
+  application has is a module or the project's own code.
+- **The core knows no module.** A module (`modules/<name>`) uses the core through the root package, never
+  another module; the core runs without any.
+- **The public package is small** (ADR-0014). What a project may import is the root package `amer` and
+  the modules; everything else is `internal/`. A name exported there is a promise: it is added on a
+  real need, never by convenience.
+- **Standalone.** Nothing of `MyAppLibs` is imported by new code. `../MyAppLibs/go-pkg` may be read for
+  reference, never copied wholesale nor changed from here. An outside library is added only for a
+  specialised job, and the user agrees first.
+- **MyPortfolio is read only.** Neither it nor any other repository of the owner is changed from here.
+- **The admin is Vue 3, TypeScript, Tailwind and DaisyUI** (ADR-0013), in `web/`, from step 2. Until
+  then no npm package or front toolchain is added. An existing component of
+  `../MyAppLibs/web-platform` is reused before a new one is written: taken in and adapted, never
+  imported, only when a screen uses it. Step 2 brings the front's skill, agent, tasks and CI steps,
+  drawn from MyPortfolio's.
+- The skills by layer: `essentials` for every implementation; `go-implementation`/`go-testing`,
+  `specs`, `app-docs` (with every change of a route, package, module or table), `build-version`,
+  `audit`, `dependencies`.
+- The dev servers are `go run` and `mise run dev*`; the release build is `mise run build-app`.
+
+## Workflow
+
+### A step of the roadmap
+
+**One step, one branch, opened by its questions.** In order:
+
+1. The branch, from `main`: `feat/step-<n>-<topic>`. A step starts once the branch of the previous one
+   is merged.
+2. **Challenge.** The session reads the step in `spec/ROADMAP.md`, the spec sections naming it, the code
+   in place and the needs of `spec/portfolio.md` for this step.
+3. **Questions.** It puts to the user, in French, every question the step needs: those of the roadmap,
+   and those the reading raised. Each has what is at stake and a proposal. Nothing is taken as answered
+   by silence, and no code is written before the answers.
+4. **Decision.** The answers go to the journal of `spec/ROADMAP.md`, an ADR when hard to undo, and the
+   specs are corrected: the first commit of the branch.
+5. **Build**, one commit per intent, each as below. A question met on the way is asked, not guessed.
+6. **Review.** The exit criterion is tested and its result shown; the roadmap's table and what follows
+   are revised with the user; then the branch is pushed and the user merges it.
+
+### A change
+
+Every change, in this order: the session (`opus`) sorts it (`essentials`) and writes or validates its
+spec (`specs`); `go-developer` (`sonnet`) writes the production
+code; the session reviews it; `test-writer` (`haiku`) writes every test; the session runs
+`mise run lint` and `mise run test-all` once. **Done** means both pass, their output shown.
+
+- **Before a feature.** The session tells the user in five lines what they will see, where, what it
+  replaces, what it makes heavier and what it leaves out. No spec, agent or code before their yes.
+  Within a step, the answers to its questions are that yes, for what they cover.
+- **One feature at a time.** A feature is tried by the user in the browser and its branch merged
+  before the next one starts. Asked for another while one waits, the session says which one waits,
+  then follows their answer.
+- **Small fix.** A fix of about twenty lines of production code or fewer, in one module, changing no
+  spec, contract, route, table or wire type: the session writes it itself, with no spec step and no
+  developer agent. Its tests still go to `test-writer`, then lint and test-all.
+- **Briefs.** A developer gets the need, the packages or areas, the spec passages pasted, and the
+  files, symbols and signatures wanted, which the spec leaves to the code (ADR-0010). Its report is
+  `test-writer`'s brief, which gives (1) the changed production files and their symbols; (2) each
+  behaviour to cover, the spec text pasted with the expected values; (3) the test files to adapt or
+  remove and one sibling test to imitate; (4) what stays untested. A behaviour the test-writer finds
+  the code not to honour is fixed in the code, never by bending the test.
+- **Context.** The session reads a spec or a large file by ranges (`grep -n`, then `sed -n`), never
+  re-reads what an agent reported.
+
+## Commands
+
+- `mise run test-all` — all tests (`test-go`)
+- `mise run lint` — lint Go and the specs' limits (`check-specs`)
+- `mise run audit-deps` — fail on a known vulnerability in what ships
+- `mise run generate-architecture` — `docs/packages.md` (`test-go` fails when stale)
+- `mise run generate-api-doc` — `docs/swagger.json` from the `swag` comments (`test-go` fails when
+  stale)
+- `mise run build-app` — the executable
+
+## Generic workflow
+
+The generic workflow in `.claude/CLAUDE.md` applies, adapted as follows. On any conflict, this file
+wins.
+
+- Step 3 is the Workflow above, run once per commit. Validate with `mise run lint` then
+  `mise run test-all` only.
+- A "Small fix" is the approved simplified workflow: no user approval, no roadmap and no council
+  unless the user asks; steps 3 and 4 still apply.
+- ADRs go in `spec/adr/`, one record each, for a choice hard to undo alone (`specs` skill, Decision
+  records).
+- The commit plan of a branch is `.claude/roadmap.md` (git-ignored, the `roadmap` skill), written when
+  the user asks for one; `spec/ROADMAP.md` is the order of the steps. The first never duplicates the
+  second.
+- Council members are fresh `general-purpose` subagents, never the developer or `test-writer`
+  agents. They may run on the session's model (`opus`), even on what the session wrote; only the
+  models of the developer and `test-writer` agents are excluded. The Design lens reads
+  `.claude/skills/essentials/SKILL.md` and the skill of each layer it judges (`go-implementation`,
+  `go-testing`); a generic opinion that conflicts with them is not a finding.
+  Findings left open after a council are recorded through the `audit` skill.

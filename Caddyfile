@@ -1,0 +1,14 @@
+{$DOMAIN:localhost} {
+	encode gzip zstd
+
+	header {
+		Content-Security-Policy "script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		defer
+	}
+
+	reverse_proxy {$APP_UPSTREAM:127.0.0.1:3000}
+}
