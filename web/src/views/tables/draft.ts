@@ -1,0 +1,118 @@
+// A table as it is typed: rows keep a key of their own, whatever their name.
+import type {
+    FieldDefinition,
+    FieldType,
+    OnDelete,
+    PublicDefinition,
+    TableDefinition
+} from '@/api/schema'
+import { toText } from '@/components/fieldValues'
+
+export interface FieldDraft {
+    key: number
+    original: FieldDefinition | null
+    name: string
+    type: FieldType
+    required: boolean
+    unique: boolean
+    defaultText: string
+    pattern: string
+    minText: string
+    maxText: string
+    valuesText: string
+    table: string
+    onDelete: OnDelete
+}
+
+// A column of an index is the key of a field, or the name of a column every record has.
+export interface IndexDraft {
+    key: number
+    columns: (number | string)[]
+    unique: boolean
+}
+
+export interface TableDraft {
+    name: string
+    fields: FieldDraft[]
+    indexes: IndexDraft[]
+    api: boolean
+    public: PublicDefinition | null
+    formerNames: string[]
+}
+
+let lastKey = 0
+const newKey = () => ++lastKey
+
+export const valuesToText = (type: FieldType, values: unknown[] | undefined): string =>
+    (values ?? []).map((value) => toText(type, value)).join('\n')
+
+export const newField = (): FieldDraft => ({
+    key: newKey(),
+    original: null,
+    name: '',
+    type: 'text',
+    required: false,
+    unique: false,
+    defaultText: '',
+    pattern: '',
+    minText: '',
+    maxText: '',
+    valuesText: '',
+    table: '',
+    onDelete: 'refuse'
+})
+
+const fieldDraft = (field: FieldDefinition): FieldDraft => ({
+    ...newField(),
+    original: field,
+    name: field.name,
+    type: field.type,
+    required: field.required ?? false,
+    unique: field.unique ?? false,
+    defaultText: toText(field.type, field.default),
+    pattern: field.pattern ?? '',
+    minText: toText('decimal', field.min),
+    maxText: toText('decimal', field.max),
+    valuesText: valuesToText(field.type, field.values),
+    table: field.table ?? '',
+    onDelete: field.on_delete ?? 'refuse'
+})
+
+export const newIndex = (): IndexDraft => ({ key: newKey(), columns: [], unique: false })
+
+export const emptyDraft = (): TableDraft => ({
+    name: '',
+    fields: [],
+    indexes: [],
+    api: false,
+    public: null,
+    formerNames: []
+})
+
+export const draftOf = (name: string, definition: TableDefinition): TableDraft => {
+    const fields = definition.fields.map(fieldDraft)
+    const column = (named: string) => fields.find((field) => field.name === named)?.key ?? named
+    return {
+        name,
+        fields,
+        indexes: definition.indexes.map((index) => ({
+            key: newKey(),
+            columns: index.fields.map(column),
+            unique: index.unique ?? false
+        })),
+        api: definition.api,
+        public: definition.public,
+        formerNames: definition.fields.map((field) => field.name)
+    }
+}
+
+// A field deleted takes with it the indexes naming it.
+export const removeField = (draft: TableDraft, key: number) => {
+    draft.fields = draft.fields.filter((field) => field.key !== key)
+    draft.indexes = draft.indexes.filter((index) => !index.columns.includes(key))
+}
+
+export const renamedFrom = (draft: TableDraft): string[] =>
+    draft.fields.flatMap(({ original, name }) =>
+        original && original.name !== name ? [original.name] : []
+    )

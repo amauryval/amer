@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ConfirmModal from '../ConfirmModal.vue'
+import ToastContainer from '../ToastContainer.vue'
 import AppHeader from './AppHeader.vue'
 import AppSidebar from './AppSidebar.vue'
 import { useDrawer } from './useDrawer'
@@ -25,4 +27,6 @@ const { isReduced, toggle } = usePanel()
             <RouterView />
         </main>
     </div>
+    <ConfirmModal />
+    <ToastContainer />
 </template>

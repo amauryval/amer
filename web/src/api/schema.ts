@@ -1,0 +1,110 @@
+import { getJson, sendJson } from './http'
+import { readProblems, type Problem } from './problems'
+
+export const FIELD_TYPES = [
+    'text',
+    'integer',
+    'decimal',
+    'boolean',
+    'date',
+    'instant',
+    'json',
+    'relation',
+    'relations'
+] as const
+
+// '' is a column of another kind, shown and left as it is.
+export type FieldType = (typeof FIELD_TYPES)[number] | ''
+
+export const ON_DELETE_CHOICES = ['refuse', 'cascade', 'empty'] as const
+
+export type OnDelete = (typeof ON_DELETE_CHOICES)[number]
+
+export interface FieldDefinition {
+    name: string
+    was?: string
+    type: FieldType
+    required?: boolean
+    unique?: boolean
+    default?: unknown
+    pattern?: string
+    min?: unknown
+    max?: unknown
+    values?: unknown[]
+    table?: string
+    on_delete?: OnDelete
+}
+
+export interface IndexDefinition {
+    fields: string[]
+    unique?: boolean
+}
+
+export interface PublicDefinition {
+    fields: string[]
+    where: Record<string, unknown>
+}
+
+export interface TableDefinition {
+    fields: FieldDefinition[]
+    indexes: IndexDefinition[]
+    api: boolean
+    public: PublicDefinition | null
+}
+
+export interface TableDescription extends TableDefinition {
+    records: number
+    component: string
+}
+
+export interface Schema {
+    version: number
+    read_only: '' | 'no_directory' | 'not_writable'
+    tables: Record<string, TableDescription>
+    functions: Record<string, { public: boolean; missing?: boolean }>
+}
+
+export interface SchemaPlan {
+    sql: string
+    lost: Record<string, number>
+    problems: Problem[]
+}
+
+const tableUrl = (name: string) => `/api/schema/tables/${encodeURIComponent(name)}`
+
+const tableBody = (version: number, { fields, indexes, api, public: rules }: TableDefinition) => ({
+    version,
+    fields,
+    indexes,
+    api,
+    public: rules
+})
+
+const planned = (plan: SchemaPlan): SchemaPlan => ({
+    ...plan,
+    problems: readProblems({ problems: plan.problems })
+})
+
+export const getSchema = (signal?: AbortSignal): Promise<Schema> => getJson('/api/schema', signal)
+
+export const planTable = async (name: string, version: number, definition: TableDefinition) =>
+    planned(
+        await sendJson<SchemaPlan>(
+            'PUT',
+            `${tableUrl(name)}?dry_run=true`,
+            tableBody(version, definition)
+        )
+    )
+
+export const saveTable = (name: string, version: number, definition: TableDefinition) =>
+    sendJson<{ version: number }>('PUT', tableUrl(name), tableBody(version, definition))
+
+export const planDrop = async (name: string, version: number) =>
+    planned(
+        await sendJson<SchemaPlan>('DELETE', `${tableUrl(name)}?version=${version}&dry_run=true`)
+    )
+
+export const dropTable = (name: string, version: number) =>
+    sendJson<{ version: number }>('DELETE', `${tableUrl(name)}?version=${version}`)
+
+export const migrationUrl = (number: number): string => `/api/schema/migrations/${number}`

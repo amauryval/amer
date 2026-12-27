@@ -270,3 +270,7 @@ navigation, le thème et la version ; chaque page a son répertoire dans `web/sr
 
 La page « État » (`web/src/views/state`) relit `/api/status` toutes les cinq secondes tant qu'elle est
 visible. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n/fr.ts`.
+
+La page « Tables » (`web/src/views/tables`) tient ce qui est tapé dans un brouillon (`draft.ts`), en tire la
+définition envoyée (`tableDefinition.ts`) et place chaque refus à côté de sa cause (`placement.ts`). Un changement est
+d'abord décrit par le serveur, relu dans une fenêtre, puis fait (`useTableChange.ts`).

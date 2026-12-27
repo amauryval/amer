@@ -1,11 +1,59 @@
+import type { Problem } from '@/api/problems'
+import { formatNumber } from './formats'
 import { i18n } from './i18n'
 import type { MessageKey } from './keys'
 
-export const t = (key: MessageKey, params: Record<string, string | number> = {}): string =>
-    i18n.global.t(key, params)
+export const t = (
+    key: MessageKey,
+    params: Record<string, string | number> = {},
+    plural?: number
+): string =>
+    plural === undefined ? i18n.global.t(key, params) : i18n.global.t(key, params, plural)
+
+export const countText = (key: MessageKey, count: number): string =>
+    t(key, { count: formatNumber(count) }, count)
+
+const fieldTypeText = (type: unknown): string => {
+    const key = `fieldType.${String(type)}`
+    return i18n.global.te(key) ? i18n.global.t(key) : String(type)
+}
+
+const valueText = (value: unknown): string =>
+    typeof value === 'object' ? JSON.stringify(value) : String(value)
+
+const textParams = (params: Record<string, unknown>): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(params).map(([name, value]) => [
+            name,
+            Array.isArray(value) ? value.map(valueText).join(', ') : valueText(value)
+        ])
+    )
 
 // The message of a code the server sends, or a general one when the catalog does not hold it.
-export const errorText = (code: string): string => {
-    const key = `error.${code}`
-    return i18n.global.te(key) ? i18n.global.t(key) : t('error.unknown')
+export const errorText = (code: string, params: Record<string, unknown> = {}): string => {
+    const named = code === 'by_hand' && params.field ? 'by_hand_field' : code
+    const key = `error.${named}`
+    return i18n.global.te(key) ? i18n.global.t(key, textParams(params)) : t('error.unknown')
+}
+
+// What the engine asks of the name of a table or a field.
+export const NAME_PATTERN = '^[a-z][a-z0-9_]*$'
+
+const problemMessage = ({ path, code, params }: Problem): string => {
+    // Whatever the filter refuses of a change, the filter is changed first.
+    if (path.startsWith('public.where.')) return t('problem.publicWhere')
+    if (code === 'pattern' && params.pattern === NAME_PATTERN) return t('problem.name')
+    const key = `problem.${code}`
+    if (!i18n.global.te(key)) return t('error.unknown')
+    const named = textParams(params)
+    if (params.type !== undefined) named.type = fieldTypeText(params.type)
+    return i18n.global.t(key, named)
+}
+
+// What a problem says, then the number of records in place breaking the constraint.
+export const problemTexts = (problem: Problem): string[] => {
+    const { records } = problem.params
+    const message = problemMessage(problem)
+    if (typeof records !== 'number') return [message]
+    return [message, countText('problem.records', records)]
 }

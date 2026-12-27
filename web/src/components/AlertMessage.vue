@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{
-    type: 'warning' | 'error'
+    type: 'info' | 'warning' | 'error'
     message: string
 }>()
 </script>
@@ -9,7 +9,11 @@ defineProps<{
     <div
         role="alert"
         class="alert alert-soft"
-        :class="type === 'error' ? 'alert-error' : 'alert-warning'"
+        :class="{
+            'alert-info': type === 'info',
+            'alert-warning': type === 'warning',
+            'alert-error': type === 'error'
+        }"
     >
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p class="text-sm text-base-content">{{ message }}</p>

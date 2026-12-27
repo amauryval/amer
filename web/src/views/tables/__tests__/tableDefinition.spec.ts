@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import type { FieldDefinition, TableDefinition } from '@/api/schema'
+import { draftOf, emptyDraft, newField, removeField, type TableDraft } from '../draft'
+import { fingerprint, nameProblems, tableDefinition } from '../tableDefinition'
+
+const everything: TableDefinition = {
+    fields: [
+        {
+            name: 'title',
+            type: 'text',
+            required: true,
+            unique: true,
+            pattern: '[a-z]+',
+            min: 2,
+            max: 9,
+            values: ['a', 'b'],
+            default: 'a'
+        },
+        { name: 'count', type: 'integer', default: 'abs(-1)', values: [1, 2] },
+        { name: 'made_at', type: 'instant', default: 'CURRENT_TIMESTAMP' },
+        { name: 'empty', type: 'text', default: '' },
+        { name: 'extra', type: 'json', default: { a: 1 } },
+        { name: 'parent', type: 'relation', table: 'items', on_delete: 'empty' },
+        { name: 'others', type: 'relations', table: 'items', on_delete: 'refuse' },
+        { name: 'shape', type: '' }
+    ],
+    indexes: [{ fields: ['title', 'count'], unique: true }, { fields: ['created_at'] }],
+    api: true,
+    public: { fields: ['title', 'count'], where: { title: 'a' } }
+}
+
+const fieldOf = (draft: TableDraft, name: string) => {
+    const field = draft.fields.find((candidate) => candidate.name === name)
+    if (!field) throw new Error(`no field ${name}`)
+    return field
+}
+
+const definitionOf = (change: (draft: TableDraft) => void) => {
+    const draft = draftOf('items', everything)
+    change(draft)
+    return tableDefinition(draft)
+}
+
+const fieldDefinitionOf = (field: Partial<ReturnType<typeof newField>>) => {
+    const draft = { ...emptyDraft(), fields: [{ ...newField(), name: 'a', ...field }] }
+    const { definition, problems } = tableDefinition(draft)
+    return { field: definition.fields[0], problems }
+}
+
+describe('tableDefinition', () => {
+    it('gives back what was read when nothing was typed', () => {
+        expect(definitionOf(() => {})).toEqual({ definition: everything, problems: [] })
+    })
+
+    it('renames a field in the indexes and the public rules', () => {
+        const { definition } = definitionOf((draft) => (fieldOf(draft, 'title').name = 'label'))
+
+        expect(definition.fields[0]).toMatchObject({ name: 'label', was: 'title' })
+        expect(definition.indexes[0]).toEqual({ fields: ['label', 'count'], unique: true })
+        expect(definition.public).toEqual({ fields: ['label', 'count'], where: { label: 'a' } })
+    })
+
+    it('follows two fields exchanging their names', () => {
+        const { definition } = definitionOf((draft) => {
+            const [title, count] = [fieldOf(draft, 'title'), fieldOf(draft, 'count')]
+            title.name = 'count'
+            count.name = 'title'
+        })
+
+        expect(definition.public).toEqual({ fields: ['count', 'title'], where: { count: 'a' } })
+    })
+
+    it('withdraws a deleted field from everything but the publication filter', () => {
+        const { definition } = definitionOf((draft) =>
+            removeField(draft, fieldOf(draft, 'title').key)
+        )
+
+        expect(definition.fields.map((field) => field.name)).not.toContain('title')
+        expect(definition.indexes).toEqual([{ fields: ['created_at'] }])
+        expect(definition.public).toEqual({ fields: ['count'], where: { title: 'a' } })
+    })
+
+    it('refuses that another field takes the filter of a deleted one', () => {
+        const { problems } = definitionOf((draft) => {
+            removeField(draft, fieldOf(draft, 'title').key)
+            fieldOf(draft, 'empty').name = 'title'
+        })
+
+        expect(problems).toEqual([{ path: 'public.where.title', code: 'unknown', params: {} }])
+    })
+
+    it('sends only the properties the type takes', () => {
+        const { definition } = definitionOf((draft) => (fieldOf(draft, 'title').type = 'boolean'))
+
+        expect(definition.fields[0]).toEqual({
+            name: 'title',
+            type: 'boolean',
+            required: true,
+            unique: true,
+            default: 'a'
+        })
+    })
+
+    it.each<[string, Partial<ReturnType<typeof newField>>, Partial<FieldDefinition>]>([
+        ['a number', { type: 'integer', defaultText: '3' }, { default: 3 }],
+        ['bounds', { type: 'decimal', minText: '0.5', maxText: '2' }, { min: 0.5, max: 2 }],
+        ['allowed values', { type: 'integer', valuesText: '1\n\n2' }, { values: [1, 2] }],
+        [
+            'a relation',
+            { type: 'relation', table: 'b', onDelete: 'cascade' },
+            { table: 'b', on_delete: 'cascade' }
+        ]
+    ])('reads %s typed', (_name, typed, expected) => {
+        const { field, problems } = fieldDefinitionOf(typed)
+
+        expect(problems).toEqual([])
+        expect(field).toEqual({ name: 'a', type: typed.type, ...expected })
+    })
+
+    it.each<[string, Partial<ReturnType<typeof newField>>]>([
+        ['default', { type: 'integer', defaultText: 'x' }],
+        ['min', { type: 'text', minText: 'x' }],
+        ['max', { type: 'decimal', maxText: 'x' }],
+        ['values', { type: 'integer', valuesText: '1\nx' }],
+        ['default', { type: 'json', defaultText: '{a}' }]
+    ])('tells a %s that is no value', (property, typed) => {
+        expect(fieldDefinitionOf(typed).problems).toMatchObject([
+            { path: `fields.a.${property}`, code: 'type' }
+        ])
+    })
+})
+
+describe('fingerprint', () => {
+    it('is the same again once a change is undone by hand', () => {
+        const draft = draftOf('items', everything)
+        const before = fingerprint(draft)
+        fieldOf(draft, 'title').pattern = 'x'
+
+        expect(fingerprint(draft)).not.toBe(before)
+        fieldOf(draft, 'title').pattern = '[a-z]+'
+        expect(fingerprint(draft)).toBe(before)
+    })
+})
+
+describe('nameProblems', () => {
+    it.each([
+        ['', 'required'],
+        ['Items', 'unique'],
+        ['..', 'pattern']
+    ])('refuses %j', (name, code) => {
+        expect(nameProblems(name, ['items'])).toMatchObject([{ path: 'name', code }])
+    })
+
+    it('takes a new name', () => {
+        expect(nameProblems('b', ['items'])).toEqual([])
+    })
+})

@@ -66,7 +66,7 @@ marked as old. An instance without migration says so rather than showing an empt
 - **Records**: until step 5, the records of a table listed by page, the latest first, and one created, changed or
   deleted in a plain form whose inputs follow the types.
   - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
-    changed alone, so that a value the browser cannot hold exactly (an integer beyond 2⁵³) is shown whole and never altered.
+    changed alone. An integer is shown and saved whole, however large: a browser rounds those beyond 2⁵³.
   - An instant is shown and typed in the time of the device.
   - A relation shows, and is chosen by, the first text field of its table, or its `id` when it has none. The choice lists
     the records in the order of that field, from what is typed on.

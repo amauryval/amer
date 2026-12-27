@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Plus } from '@lucide/vue'
+import IconButton from '@/components/IconButton.vue'
+import { t } from '@/i18n/text'
+import { newField, newIndex, removeField, type TableDraft } from './draft'
+import FieldRow from './FieldRow.vue'
+import IndexRow from './IndexRow.vue'
+import type { Placed } from './placement'
+
+const props = defineProps<{ placed: Placed; tables: string[] }>()
+const draft = defineModel<TableDraft>({ required: true })
+
+const targets = computed(() => [...new Set([...props.tables, draft.value.name].filter(Boolean))])
+
+const columns = computed(() =>
+    draft.value.fields
+        .filter((field) => field.type !== 'relations')
+        .map((field) => ({ value: field.key, label: field.name }))
+)
+
+const removeIndex = (key: number) => {
+    draft.value.indexes = draft.value.indexes.filter((index) => index.key !== key)
+}
+</script>
+
+<template>
+    <section class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="eyebrow">{{ t('tables.fields') }}</h3>
+            <IconButton
+                :icon="Plus"
+                :label="t('tables.addField')"
+                @click="draft.fields.push(newField())"
+            />
+        </div>
+        <p v-if="draft.fields.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
+        <ul v-else class="space-y-2">
+            <FieldRow
+                v-for="field in draft.fields"
+                :key="field.key"
+                :model-value="field"
+                :problems="placed.fields.get(field.key) ?? {}"
+                :tables="targets"
+                @remove="removeField(draft, field.key)"
+            />
+        </ul>
+    </section>
+    <section class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="eyebrow">{{ t('tables.indexes') }}</h3>
+            <IconButton
+                :icon="Plus"
+                :label="t('tables.addIndex')"
+                @click="draft.indexes.push(newIndex())"
+            />
+        </div>
+        <p v-if="draft.indexes.length === 0" class="text-sm">{{ t('tables.noIndexes') }}</p>
+        <ul v-else class="space-y-2">
+            <IndexRow
+                v-for="index in draft.indexes"
+                :key="index.key"
+                :model-value="index"
+                :columns="columns"
+                :problems="placed.indexes.get(index.key) ?? []"
+                @remove="removeIndex(index.key)"
+            />
+        </ul>
+    </section>
+</template>
