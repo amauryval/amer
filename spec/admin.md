@@ -41,8 +41,9 @@ marked as old. An instance without migration says so rather than showing an empt
 
 ## §A2 Tables and rules — step 2
 
-- **Entering**: without a session, every page shows how to get a link (`engine.md` §5.4) and nothing else. The
-  link opens the page asked for; signing out is in the header.
+- **Entering**: signed out, every page shows a button to sign in (`engine.md` §5.4) and nothing else; it comes back
+  to the page asked for. An account that is not the administrator's is told so and may sign out. The header shows
+  who is signed in and signs out; under the simulated sign-in, it says so.
 - **Tables**: the list, with the number of records and whether each is served. A table's page creates, changes
   and deletes its fields, their constraints and its indexes. In production too, on a table already served.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their

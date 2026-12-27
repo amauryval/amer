@@ -41,15 +41,14 @@ The target split. A package appears with the step that needs it, never before.
 | Package             | Holds                                                                   | Step  |
 | ------------------- | ----------------------------------------------------------------------- | ----- |
 | `amer` (the root)   | what a project imports: start an instance, add functions and hooks      | 1     |
-| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `migrate`, `admin-link`, `gen`, then `backup verify` | 1, 2  |
+| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `migrate`, `gen`, then `backup verify` | 1, 2  |
 | `internal/store`    | the single writer, the read pool, the migrations                        | 1     |
 | `internal/schema`   | the tables, fields and rules, read from the migrations and written to them | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
-| `internal/access`   | the administrator's link, the sessions, the tokens                      | 2     |
+| `internal/access`   | who calls: the sign-in, real or simulated, and the tokens               | 2     |
 | `internal/gen`      | the TypeScript types and client                                         | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
-| `internal/auth`     | the OIDC client                                                         | 3     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on disk or S3                                                | 4     |
 | `internal/jobs`     | the persisted queue, the scheduled tasks                                | 4     |
@@ -66,7 +65,7 @@ module.
 
 ### §2.1 What a project may do in Go
 
-- **Start an instance**, with the same options as the binary, and make the administrator's link (§5.4). It stops cleanly when asked: the writes
+- **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4). It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
   It is open to the public only when the block of a migration says so (§5.2).
@@ -225,7 +224,6 @@ What a migration does to offline clients is `sync.md` §S7.
 | `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
 | `_tokens`                     | service tokens, hashed, with expiry and revocation                                                                                         | 2    |
 | `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
-| `_sessions`                   | sessions, hashed, with expiry and revocation                                                                                               | 2    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
 | `_audit`                      | the writes of the administrator and of the assistants                                                                                      | 5, 8 |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | 9    |
@@ -236,7 +234,7 @@ What a migration does to offline clients is `sync.md` §S7.
 
 | Caller            | Known by                              | May                                                                        |
 | ----------------- | ------------------------------------- | -------------------------------------------------------------------------- |
-| the administrator | a session opened by a link (§5.4)     | everything, tables not switched on included                                |
+| the administrator | the sign-in (§5.4)                    | everything, tables not switched on included                                |
 | a program         | a token (§5.5)                        | read the tables switched on, and write them if the token says so           |
 | a visitor         | nothing                               | what `public` opens, in reading (§5.2)                                     |
 
@@ -269,16 +267,22 @@ What this costs: the synchronised tables of a scope all have the same readers, a
 calls for another scope, and a relation between synchronised tables stays inside one scope. Tables
 served by REST alone keep a rule per record.
 
-### §5.4 The administrator's link
+### §5.4 The sign-in
 
-Until the sign-in of step 3, and after it when the provider is down (ADR-0019), the administration opens with a
-link made by `amer admin-link` on the server's machine, on loopback as elsewhere.
+The administrator signs in through an OIDC provider, with the owner's library `goauth` (ADR-0019): Pocket ID or
+Zitadel, named by the settings of `project.md` §5.
 
-- The link works once and for 10 minutes. The command needs the work directory alone, whether the
-  instance runs or not. What proves the link is in the part of the address a browser never sends.
-- It opens a session of 7 days, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` over HTTPS. The database
-  keeps it hashed. Signing out ends it at once.
-- An expired, used or altered link answers `link_refused`, without saying which.
+- **In production**, the instance does not start without a provider, and names the setting that is missing. It does
+  not start either when the provider cannot be reached.
+- The server drives the whole flow; the browser holds a sealed `HttpOnly` cookie and never a token of the provider.
+  The provider is asked whether the session still holds, its answer kept 15 seconds: an account disabled there loses
+  the administration at once.
+- The administrator is who holds, at the provider, the role `AUTH_ADMIN_ROLE` names, `admin` by default. Someone
+  signed in without it is a visitor, and the administration tells them so.
+- **In development**, the sign-in is simulated: signed out, one is a visitor; signing in, without any page nor
+  password, makes one the administrator. A front under development is thus seen as its visitors see it. It takes
+  both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
+  is not loopback, and answers only to a loopback name. The image is never built with that tag.
 
 ### §5.5 The tokens
 
@@ -299,8 +303,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/tokens`       | the tokens, for the administrator                                                 | 2    |
 | `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator and the programs (ADR-0022) | 2 |
 | `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, the tokens that write, and anyone when it is public | 1, 2 |
-| `/api/auth/link`    | opens the administrator's session from a link; `/api/auth/session` tells and ends it | 2 |
-| `/api/auth/…`       | the OIDC redirection and return                                                   | 3    |
+| `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, to anyone        | 2    |
 | `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
 | `/ws`               | change signals, then sync and presence                                            | 3    |
 | `/api/files`        | upload and download, under the same rules as the data                             | 4    |
@@ -321,8 +324,8 @@ alone.
 | ------ | -------------------- | -------------------------------------------------------------------------- |
 | 400    | `invalid`            | the request or the write is wrong: an unknown field, a column the engine sets, a constraint broken; `params.problems` lists them |
 | 401    | `unauthenticated`    | the route or the action needs a session or a token, absent or no longer valid |
-| 401    | `link_refused`       | the administrator's link is not valid (§5.4)                               |
-| 403    | `forbidden`          | the token does not go that far                                             |
+| 403    | `forbidden`          | the token does not go that far, or the account is not the administrator's  |
+| 403    | `host_refused`       | under the simulated sign-in, the request names a host that is not loopback (§5.4) |
 | 403    | `origin_refused`     | a browser sends a write from another site                                  |
 | 404    | `not_found`          | no such route, function or record                                          |
 | 405    | `method_not_allowed` |                                                                            |
@@ -401,25 +404,13 @@ list in `params.problems`.
 
 ## §7 Identity — step 3
 
-The engine is a plain OIDC client and depends on no provider: Pocket ID, Authentik, Keycloak,
-Zitadel, Google or another that follows the standard. A project declares one or several:
+The sign-in of §5.4 knows the administrator alone. This step adds the accounts of the project's own users.
 
-```json
-{ "name": "pocketid", "issuer": "https://id.example.com", "client_id": "my-app", "client_secret_env": "OIDC_SECRET" }
-```
-
-- Authorization Code flow with PKCE, `state` and `nonce` checked. The engine then opens its own
-  session, a random token stored hashed: neither the requests nor a revocation depend on the
-  provider.
-- An account is bound to `issuer` and `sub`. Two identities are never merged on the word of an
-  e-mail: a second one is attached from an open session.
-- The browser is authenticated by an `HttpOnly`, `SameSite=Lax` cookie, and the `Origin` is checked on
-  every write and on the WebSocket; the other clients by the `Authorization` header.
-- Roles and scope members stay in the engine. The first administrator is named on the command line.
-- When the provider is down, the link of §5.4 opens the administration.
-- An account disabled at the provider keeps its local session until it expires: sessions are short,
-  or revoked explicitly.
-- An OAuth2 service without OIDC, such as GitHub, needs an adapter of its own.
+- An account is bound to the provider (`issuer`) and to who it names there (`sub`). Two identities are never merged on
+  the word of an e-mail: a second one is attached from an open session.
+- The `Origin` is checked on every write and on the WebSocket.
+- Roles and scope members stay in the engine; the provider only says who is the administrator.
+- Another provider than those of `goauth` is added there, not here.
 
 ## §8 Files — step 4
 

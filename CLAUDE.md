@@ -34,7 +34,8 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 - **The public package is small** (ADR-0014). What a project may import is the root package `amer` and
   the modules; everything else is `internal/`. A name exported there is a promise: it is added on a
   real need, never by convenience.
-- **Standalone.** Nothing of `MyAppLibs` is imported by new code. `../MyAppLibs/go-pkg` may be read for
+- **Standalone.** Nothing of `MyAppLibs` is imported by new code; `goauth`, the sign-in, is the owner's only library
+  imported (ADR-0019). `../MyAppLibs/go-pkg` may be read for
   reference, never copied wholesale nor changed from here. An outside library is added only for a
   specialised job, and the user agrees first.
 - **MyPortfolio is read only.** Neither it nor any other repository of the owner is changed from here.

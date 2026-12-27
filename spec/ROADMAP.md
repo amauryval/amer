@@ -41,7 +41,7 @@ steps to come is a starting point, like their questions.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | 1    | the admin's shell, the state of the instance                                                   |
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
-| 3    | sign-in, accounts and sessions in the admin; the pilot's own notes, refreshed live             |
+| 3    | accounts and scopes in the admin; the pilot's own notes, refreshed live             |
 | 4    | files, backups and tasks in the admin; the pilot's attachments                                 |
 | 5    | the data table in the admin; the pilot's search                                                |
 | 6    | the map in the admin                                                                           |
@@ -67,8 +67,8 @@ the admin, opened from the binary, shows the version, the state of the storage a
 ## Step 2 — minimal admin, rules, API
 
 Create tables and rules in the admin, choose what is served, find it at once in the REST API, with
-generated TypeScript types. Until step 3 the admin opens with a one-time link made on the command
-line, and programs use a token.
+generated TypeScript types. The administrator signs in through a provider, simulated in development; programs use a
+token.
 
 Its questions are answered in the journal below.
 
@@ -77,7 +77,8 @@ forbidden action has its test, and the pilot shows its data from the API.
 
 ## Step 3 — identity and real time
 
-OIDC sign-in, sessions, roles, then a front subscribed to changes.
+The accounts of a project's users, their roles, then a front subscribed to changes. The administrator's sign-in is
+that of step 2.
 
 To challenge: delegating identity adds a second service to host and back up, for a pilot that may have
 one account; if the provider falls, the administration is out of reach.
@@ -85,7 +86,7 @@ one account; if the provider falls, the administration is out of reach.
 | Question                                               | At stake                                               | Proposal                                                       |
 | ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
 | One provider for all your apps, or one per app?        | single sign-on against isolation                       | one for your personal apps, declared in each                   |
-| How to get in when the provider is down?               | being locked out                                       | a one-time link made on the server's command line              |
+| How to get in when the provider is down?               | being locked out                                       | to be asked again: a one-time link was refused at step 2       |
 | Does every table have a scope?                         | optional, a migration before syncing; compulsory, heavier | compulsory internally, with an invisible `default`          |
 | Is a record public because another one reaches it?     | MyPortfolio's published profile (`portfolio.md` §P3)   | once a real application needs it                               |
 | Fixed roles, or defined by each app?                   | free roles complicate the rules and the editor         | three fixed roles: reader, editor, owner                       |
@@ -252,7 +253,7 @@ hard to undo have a record.
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
 | Read rights by scope                                                  | simpler synchronisation                             | steps 3 and 9             |
 | Reading without an account                                            | no forced registration                              | —                         |
-| Identity by OIDC, the provider being a choice                         | no password nor passkey to code                     | step 3                    |
+| Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | step 3                    |
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
 | An MCP server, no embedded model                                      | the assistant stays outside                         | step 8                    |
@@ -267,7 +268,7 @@ hard to undo have a record.
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
 | The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
 | Tables changed in the running instance, production included (ADR-0021) | asked by the user                                  | —                         |
-| The administration by a one-time link, loopback included (ADR-0019)   | a leak would not show on one's own machine          | step 3, for the accounts  |
+| The administrator signs in by `goauth`, simulated in development (ADR-0019) | asked by the user, as on MyPortfolio          | step 3, for the accounts  |
 | A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
 | A change of a table never copies the database                         | asked by the user; the transaction covers an error  | —                         |
 | Backups: `go-pkg/backup` adapted, not rewritten nor imported          | asked by the user; it exists and is tested          | step 4                    |

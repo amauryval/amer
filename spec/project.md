@@ -56,24 +56,37 @@ holding a block of code (ADR-0010).
 
 ## §4 Access
 
-The administration is closed on every host: it opens with a link made on the server's machine (ADR-0019,
-`engine.md` §5.4). What an instance serves to visitors is what its rules open. Behind a proxy that ends TLS, the
-session's cookie is not marked `Secure`: step 4, which puts the first application online, settles what is
-believed of a proxy.
+The administration needs a sign-in on every host (ADR-0019, `engine.md` §5.4): the provider's in production,
+simulated in development, where the task `dev` turns it on. No option opens it to everyone. What an instance serves
+to visitors is what its rules open.
 
 ## §5 Image and deployment
 
 The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
 `HOST=0.0.0.0`, its migrations in `/data/migrations`. Secrets are passed as environment variables, never as
-flags. The commands `serve`, `migrate`, `admin-link` and `gen` take, each what concerns it:
+flags. The commands `serve`, `migrate` and `gen` take, each what concerns it:
 
 | Flag          | Environment      | Default                                                                  |
 | ------------- | ---------------- | ------------------------------------------------------------------------ |
 | `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
 | `-migrations` | `MIGRATIONS_DIR` | `migrations` in the current directory                                    |
-| `-host`       | `HOST`           | `127.0.0.1` (`serve`; `admin-link` writes it in the link)                |
-| `-port`       | `PORT`           | `3000` (the same)                                                        |
+| `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
+| `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
 | `-out`        |                  | the standard output (`gen` only)                                         |
+
+The sign-in is set under the names MyPortfolio uses, for `serve` alone; the secrets and the address are read from
+the environment only:
+
+| Flag               | Environment                                       | Holds                                                   |
+| ------------------ | ------------------------------------------------- | ------------------------------------------------------- |
+| `-auth-provider`   | `AUTH_PROVIDER`                                   | `pocketid` or `zitadel`                                 |
+| `-auth-issuer`     | `AUTH_ISSUER`                                     | the provider's address                                  |
+| `-auth-audience`   | `AUTH_AUDIENCE`                                   | the client id of this instance at the provider          |
+| `-auth-admin-role` | `AUTH_ADMIN_ROLE`                                 | the role of the administrator there, `admin` by default |
+| `-auth-demo`       | `AUTH_DEMO`                                       | the simulated sign-in, development only                 |
+|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` |
+|                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
+|                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
 
 `LOG_LEVEL` sets the log's level. An absent directory of migrations is a project without any yet: the first
 change made in the admin creates it, and one named by hand is a warning in the log.
