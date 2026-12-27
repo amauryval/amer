@@ -70,13 +70,14 @@ const remove = (key: number) => (rows.value = rows.value.filter((row) => row.key
                 :errors="texts(row.field)"
             />
             <IconButton
+                tone="remove"
                 :icon="X"
                 :label="t('channels.removeFilter', { name: row.field })"
-                variant="ghost"
                 @click="remove(row.key)"
             />
         </div>
         <IconButton
+            tone="create"
             :icon="Plus"
             :label="t('channels.addFilter')"
             :disabled="unused.length === 0"

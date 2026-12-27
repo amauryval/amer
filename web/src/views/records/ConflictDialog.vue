@@ -52,12 +52,17 @@ const rows = computed(() => {
         </div>
         <template #footer>
             <IconButton
+                tone="open"
                 :icon="RefreshCw"
                 :label="t('records.takeInPlace')"
-                variant="ghost"
                 @click="takeInPlace"
             />
-            <IconButton :icon="PenLine" :label="t('records.keepTyped')" @click="keepTyped" />
+            <IconButton
+                tone="save"
+                :icon="PenLine"
+                :label="t('records.keepTyped')"
+                @click="keepTyped"
+            />
         </template>
     </BaseModal>
 </template>

@@ -23,12 +23,7 @@ const lines = computed(() => [
                 <code class="min-w-0 grow break-all rounded-md bg-base-200 p-2 text-xs">{{
                     line.text
                 }}</code>
-                <IconButton
-                    :icon="Copy"
-                    :label="line.label"
-                    variant="ghost"
-                    @click="copy(line.text)"
-                />
+                <IconButton tone="move" :icon="Copy" :label="line.label" @click="copy(line.text)" />
             </dd>
         </div>
     </dl>

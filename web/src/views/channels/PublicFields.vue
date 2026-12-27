@@ -28,15 +28,15 @@ const texts = (name: string) => fresh(name).flatMap(problemTexts)
         <legend class="eyebrow">{{ t('channels.fields') }}</legend>
         <div class="flex gap-2">
             <IconButton
+                tone="move"
                 :icon="CheckCheck"
                 :label="t('channels.allFields')"
-                variant="ghost"
                 @click="checkAll"
             />
             <IconButton
+                tone="move"
                 :icon="Square"
                 :label="t('channels.noFields')"
-                variant="ghost"
                 @click="checked = []"
             />
         </div>

@@ -29,7 +29,12 @@ const query = defineModel<string>('query', { required: true })
     <div class="flex h-full min-h-0 flex-col gap-3 px-3 py-4 sm:px-6">
         <template v-if="data">
             <AlertMessage v-if="errorCode" type="warning" :message="errorText(errorCode)">
-                <IconButton :icon="RotateCw" :label="t('common.retry')" @click="emit('retry')" />
+                <IconButton
+                    tone="open"
+                    :icon="RotateCw"
+                    :label="t('common.retry')"
+                    @click="emit('retry')"
+                />
             </AlertMessage>
             <ListDetailLayout
                 v-model:query="query"
@@ -45,7 +50,12 @@ const query = defineModel<string>('query', { required: true })
             </ListDetailLayout>
         </template>
         <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-            <IconButton :icon="RotateCw" :label="t('common.retry')" @click="emit('retry')" />
+            <IconButton
+                tone="open"
+                :icon="RotateCw"
+                :label="t('common.retry')"
+                @click="emit('retry')"
+            />
         </AlertMessage>
         <LoadingSpinner v-else :message="t('common.loading')" />
     </div>

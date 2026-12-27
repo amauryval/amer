@@ -63,6 +63,7 @@ const sentences = computed(() => {
                     t('schema.dirty')
                 }}</span>
                 <IconLink
+                    tone="open"
                     :icon="Table2"
                     :label="t('channels.table')"
                     :to="{ name: 'table', params: { table: draft.name } }"

@@ -36,16 +36,16 @@ watch(
             <div class="ml-auto flex items-center gap-1 sm:pt-7">
                 <span v-if="isMany" class="badge badge-sm">{{ t('links.manyShort') }}</span>
                 <IconButton
+                    tone="move"
                     :icon="expanded ? ChevronUp : ChevronDown"
                     :label="t('links.details')"
-                    variant="ghost"
                     :aria-expanded="expanded"
                     @click="expanded = !expanded"
                 />
                 <IconButton
+                    tone="remove"
                     :icon="Trash2"
                     :label="t('links.remove')"
-                    variant="ghost"
                     @click="emit('remove')"
                 />
             </div>

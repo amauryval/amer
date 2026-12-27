@@ -19,18 +19,18 @@ const route = useRoute()
 <template>
     <header class="glass-panel relative z-30 flex h-14 shrink-0 items-center gap-3 border-b px-3">
         <IconButton
+            tone="move"
             :icon="Menu"
             :label="t('shell.openMenu')"
-            variant="ghost"
             class="shrink-0 sm:hidden"
             aria-controls="sidebar"
             :aria-expanded="isDrawerOpen"
             @click="emit('openMenu', $event)"
         />
         <IconButton
+            tone="move"
             :icon="isReduced ? PanelLeftOpen : PanelLeftClose"
             :label="t(isReduced ? 'shell.widenPanel' : 'shell.reducePanel')"
-            variant="ghost"
             class="hidden shrink-0 sm:inline-flex"
             aria-controls="sidebar"
             :aria-expanded="!isReduced"

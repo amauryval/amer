@@ -67,6 +67,7 @@ const fresh = useFreshProblems(
                     t('schema.dirty')
                 }}</span>
                 <IconLink
+                    tone="open"
                     :icon="List"
                     :label="t('records.list')"
                     :to="{ name: 'records-table', params: { table } }"
@@ -102,7 +103,12 @@ const fresh = useFreshProblems(
         :message="t('records.missingMessage')"
     />
     <AlertMessage v-else-if="loadError" type="error" :message="errorText(loadError)">
-        <IconButton :icon="RotateCw" :label="t('common.retry')" @click="emit('retry')" />
+        <IconButton
+            tone="open"
+            :icon="RotateCw"
+            :label="t('common.retry')"
+            @click="emit('retry')"
+        />
     </AlertMessage>
     <LoadingSpinner v-else :message="t('common.loading')" />
 </template>

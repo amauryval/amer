@@ -64,12 +64,13 @@ const blocked = computed(
         </div>
         <template #footer>
             <IconButton
+                tone="move"
                 :icon="Undo2"
                 :label="t('action.cancel')"
-                variant="ghost"
                 @click="emit('cancel')"
             />
             <IconButton
+                :tone="drop || losses.length > 0 ? 'danger' : 'save'"
                 :icon="Check"
                 :label="t('action.confirm')"
                 :disabled="blocked"

@@ -16,12 +16,17 @@ onBeforeUnmount(() => answer(false))
         <p>{{ question?.message }}</p>
         <template #footer>
             <IconButton
+                tone="move"
                 :icon="Undo2"
                 :label="t('action.cancel')"
-                variant="ghost"
                 @click="answer(false)"
             />
-            <IconButton :icon="Check" :label="t('action.confirm')" @click="answer(true)" />
+            <IconButton
+                tone="danger"
+                :icon="Check"
+                :label="t('action.confirm')"
+                @click="answer(true)"
+            />
         </template>
     </BaseModal>
 </template>

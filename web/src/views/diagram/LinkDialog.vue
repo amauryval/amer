@@ -32,8 +32,14 @@ const title = computed(() => t('diagram.newKey', { table: source.value ?? '' }))
             </fieldset>
         </div>
         <template #footer>
-            <IconButton :icon="Undo2" :label="t('action.cancel')" variant="ghost" @click="cancel" />
-            <IconButton :icon="Check" :label="t('action.save')" :disabled="busy" @click="save" />
+            <IconButton tone="move" :icon="Undo2" :label="t('action.cancel')" @click="cancel" />
+            <IconButton
+                tone="save"
+                :icon="Check"
+                :label="t('action.save')"
+                :disabled="busy"
+                @click="save"
+            />
         </template>
     </BaseModal>
     <ReviewDialog

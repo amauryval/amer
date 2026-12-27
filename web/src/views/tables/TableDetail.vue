@@ -57,12 +57,14 @@ const freshName = useFreshProblems(
                     t('schema.dirty')
                 }}</span>
                 <IconLink
+                    tone="open"
                     v-if="!isNew"
                     :icon="Rows3"
                     :label="t('tables.data')"
                     :to="{ name: 'records-table', params: { table: draft.name } }"
                 />
                 <IconLink
+                    tone="open"
                     v-if="!isNew"
                     :icon="Share2"
                     :label="t('tables.channels')"

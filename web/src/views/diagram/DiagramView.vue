@@ -27,7 +27,12 @@ const tables = computed(() => Object.keys(schema.value?.tables ?? {}).sort())
         <div class="flex min-h-0 flex-1 flex-col gap-3 px-3 py-4 sm:px-6">
             <template v-if="schema">
                 <AlertMessage v-if="errorCode" type="warning" :message="errorText(errorCode)">
-                    <IconButton :icon="RotateCw" :label="t('common.retry')" @click="read" />
+                    <IconButton
+                        tone="open"
+                        :icon="RotateCw"
+                        :label="t('common.retry')"
+                        @click="read"
+                    />
                 </AlertMessage>
                 <EmptyState
                     v-if="tables.length === 0"
@@ -37,7 +42,7 @@ const tables = computed(() => Object.keys(schema.value?.tables ?? {}).sort())
                 <SchemaDiagram v-else class="min-h-0 flex-1" :schema="schema" @link="link.open" />
             </template>
             <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-                <IconButton :icon="RotateCw" :label="t('common.retry')" @click="read" />
+                <IconButton tone="open" :icon="RotateCw" :label="t('common.retry')" @click="read" />
             </AlertMessage>
             <LoadingSpinner v-else :message="t('common.loading')" />
         </div>

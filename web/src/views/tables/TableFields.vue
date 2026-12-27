@@ -34,6 +34,7 @@ const removeIndex = (key: number) => {
         <div class="flex items-center justify-between gap-2">
             <h3 class="eyebrow">{{ t('tables.fields') }}</h3>
             <IconButton
+                tone="create"
                 :icon="Plus"
                 :label="t('tables.addField')"
                 @click="draft.fields.push(newField())"
@@ -55,6 +56,7 @@ const removeIndex = (key: number) => {
         <div class="flex items-center justify-between gap-2">
             <h3 class="eyebrow">{{ t('links.title') }}</h3>
             <IconButton
+                tone="create"
                 :icon="Plus"
                 :label="t('links.add')"
                 @click="draft.fields.push(newLink())"
@@ -77,6 +79,7 @@ const removeIndex = (key: number) => {
         <div class="flex items-center justify-between gap-2">
             <h3 class="eyebrow">{{ t('tables.indexes') }}</h3>
             <IconButton
+                tone="create"
                 :icon="Plus"
                 :label="t('tables.addIndex')"
                 @click="draft.indexes.push(newIndex())"

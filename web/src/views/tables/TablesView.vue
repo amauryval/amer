@@ -88,7 +88,7 @@ const select = async (name: string) => {
             @retry="readAgain"
         >
             <template #create>
-                <IconButton :icon="Plus" :label="t('tables.add')" @click="create" />
+                <IconButton tone="create" :icon="Plus" :label="t('tables.add')" @click="create" />
             </template>
             <template #list="{ data }">
                 <TableList

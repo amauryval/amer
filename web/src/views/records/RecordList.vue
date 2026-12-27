@@ -54,23 +54,24 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="min-w-0 truncate text-lg font-semibold">{{ table }}</h2>
             <div class="flex gap-2">
-                <IconLink :icon="Plus" :label="t('records.add')" :to="newRecord" />
+                <IconLink tone="create" :icon="Plus" :label="t('records.add')" :to="newRecord" />
                 <IconButton
+                    tone="open"
                     :icon="RotateCw"
                     :label="t('records.refresh')"
-                    variant="ghost"
                     :disabled="loading"
                     @click="emit('refresh')"
                 />
             </div>
         </div>
         <AlertMessage v-if="errorCode" type="error" :message="errorText(errorCode)">
-            <IconButton :icon="RotateCw" :label="t('common.retry')" @click="retry" />
+            <IconButton tone="open" :icon="RotateCw" :label="t('common.retry')" @click="retry" />
         </AlertMessage>
         <template v-if="page">
             <template v-if="rows.length === 0">
                 <EmptyState :title="t('records.emptyTitle')" :message="t('records.emptyMessage')" />
                 <IconLink
+                    tone="create"
                     class="self-center"
                     :icon="Plus"
                     :label="t('records.add')"
@@ -98,6 +99,7 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                         >
                             <td>
                                 <IconLink
+                                    tone="open"
                                     :icon="Pencil"
                                     :label="t('records.open', { name: row.label })"
                                     :to="recordRoute(row.id)"
@@ -113,9 +115,9 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
             </div>
             <div class="flex items-center justify-end gap-2">
                 <IconButton
+                    tone="move"
                     :icon="ChevronLeft"
                     :label="t('records.previous')"
-                    variant="ghost"
                     :disabled="loading || page.index === 0"
                     @click="previous"
                 />
@@ -123,9 +125,9 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                     t('records.page', { number: page.index + 1 })
                 }}</span>
                 <IconButton
+                    tone="move"
                     :icon="ChevronRight"
                     :label="t('records.next')"
-                    variant="ghost"
                     :disabled="loading || page.next === null"
                     @click="next"
                 />

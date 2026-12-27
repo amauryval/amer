@@ -57,28 +57,28 @@ const move = (position: number, step: number) => {
                 <span class="min-w-0 grow truncate text-sm">{{ item.label }}</span>
                 <template v-if="many">
                     <IconButton
+                        tone="move"
                         :icon="ArrowUp"
                         :label="t('records.moveUp', { name: item.label })"
-                        variant="ghost"
                         :disabled="position === 0"
                         @click="move(position, -1)"
                     />
                     <IconButton
+                        tone="move"
                         :icon="ArrowDown"
                         :label="t('records.moveDown', { name: item.label })"
-                        variant="ghost"
                         :disabled="position === items.length - 1"
                         @click="move(position, 1)"
                     />
                 </template>
                 <IconButton
+                    tone="remove"
                     :icon="X"
                     :label="
                         many
                             ? t('records.removeItem', { name: item.label })
                             : t('records.unlink', { name: field.name })
                     "
-                    variant="ghost"
                     @click="remove(item.id)"
                 />
             </li>

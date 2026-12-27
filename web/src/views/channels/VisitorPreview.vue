@@ -13,7 +13,13 @@ const { shown, loading, run } = usePreview(props.state)
 
 <template>
     <section class="space-y-2">
-        <IconButton :icon="Eye" :label="t('channels.preview')" :disabled="loading" @click="run" />
+        <IconButton
+            tone="open"
+            :icon="Eye"
+            :label="t('channels.preview')"
+            :disabled="loading"
+            @click="run"
+        />
         <div v-if="shown" class="space-y-1 text-sm" aria-live="polite">
             <p v-if="draft && !draft.api">{{ t('channels.previewOff') }}</p>
             <p>{{ countText('channels.previewCount', shown.count) }}</p>

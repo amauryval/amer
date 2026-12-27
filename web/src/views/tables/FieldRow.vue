@@ -70,16 +70,16 @@ watch(
                     />
                     <div class="ml-auto flex gap-1">
                         <IconButton
+                            tone="move"
                             :icon="expanded ? ChevronUp : ChevronDown"
                             :label="t('tables.details')"
-                            variant="ghost"
                             :aria-expanded="expanded"
                             @click="expanded = !expanded"
                         />
                         <IconButton
+                            tone="remove"
                             :icon="Trash2"
                             :label="t('tables.removeField')"
-                            variant="ghost"
                             @click="emit('remove')"
                         />
                     </div>

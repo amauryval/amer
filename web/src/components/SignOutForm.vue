@@ -7,6 +7,6 @@ import IconButton from './IconButton.vue'
 
 <template>
     <form method="post" :action="LOGOUT_URL" class="shrink-0">
-        <IconButton type="submit" :icon="LogOut" :label="t('auth.signOut')" variant="ghost" />
+        <IconButton tone="move" type="submit" :icon="LogOut" :label="t('auth.signOut')" />
     </form>
 </template>

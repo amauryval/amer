@@ -58,10 +58,10 @@ const rows = computed(() =>
                 </RouterLink>
             </h3>
             <IconButton
+                tone="create"
                 v-if="!card.table.component"
                 :icon="Spline"
                 :label="t('diagram.handle', { name: card.name })"
-                variant="ghost"
                 class="shrink-0 cursor-crosshair touch-none"
                 @pointerdown="emit('pull', $event)"
                 @click="emit('press')"

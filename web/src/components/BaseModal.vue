@@ -39,9 +39,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
                 >
                     <h2 class="text-lg font-bold">{{ title }}</h2>
                     <IconButton
+                        tone="move"
                         :icon="X"
                         :label="t('action.close')"
-                        variant="ghost"
                         @click="emit('close')"
                     />
                 </div>

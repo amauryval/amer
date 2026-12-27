@@ -42,9 +42,9 @@ const query = defineModel<string>('query', { required: true })
         >
             <div v-if="hasSelection" class="shrink-0 px-3 pt-3 lg:hidden">
                 <IconButton
+                    tone="move"
                     :icon="ChevronLeft"
                     :label="t('action.back')"
-                    variant="ghost"
                     @click="$emit('close')"
                 />
             </div>

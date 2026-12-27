@@ -32,6 +32,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnShortcut))
         </div>
         <div v-if="editable" class="flex shrink-0 gap-2">
             <IconButton
+                tone="save"
                 :icon="Save"
                 :label="t('action.save')"
                 :disabled="saving"
@@ -39,18 +40,18 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnShortcut))
                 @click="emit('save')"
             />
             <IconButton
+                tone="move"
                 v-if="dirty"
                 :icon="Undo2"
                 :label="t('action.undo')"
-                variant="ghost"
                 :disabled="saving"
                 @click="emit('undo')"
             />
             <IconButton
+                tone="remove"
                 v-if="removable"
                 :icon="Trash2"
                 :label="t('action.remove')"
-                variant="ghost"
                 :disabled="saving"
                 @click="emit('remove')"
             />

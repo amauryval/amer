@@ -12,9 +12,9 @@ const { toasts, removeToast } = useToast()
     <div class="toast toast-end toast-bottom z-100" aria-live="polite">
         <AlertMessage v-for="toast in toasts" :key="toast.id" type="info" :message="toast.message">
             <IconButton
+                tone="move"
                 :icon="X"
                 :label="t('action.close')"
-                variant="ghost"
                 @click="removeToast(toast.id)"
             />
         </AlertMessage>

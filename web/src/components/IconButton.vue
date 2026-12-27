@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { TONE_CLASSES, type ButtonTone } from './buttonTone'
 
-withDefaults(defineProps<{ icon: Component; label: string; variant?: 'neutral' | 'ghost' }>(), {
-    variant: 'neutral'
-})
+defineProps<{ icon: Component; label: string; tone: ButtonTone }>()
 </script>
 
 <template>
     <button
         type="button"
         class="btn btn-sm btn-square"
-        :class="variant === 'ghost' ? 'btn-ghost' : 'btn-neutral'"
+        :class="TONE_CLASSES[tone]"
         :title="label"
         :aria-label="label"
     >

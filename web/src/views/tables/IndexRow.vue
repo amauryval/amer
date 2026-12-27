@@ -57,9 +57,9 @@ const fresh = useFreshProblems(
                 </label>
             </fieldset>
             <IconButton
+                tone="remove"
                 :icon="Trash2"
                 :label="t('tables.removeIndex')"
-                variant="ghost"
                 @click="emit('remove')"
             />
         </div>
