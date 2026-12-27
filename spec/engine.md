@@ -45,8 +45,8 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/store`    | the single writer, the read pool, the migrations                        | 1     |
 | `internal/schema`   | the tables, fields, rules and channels, the generated triggers          | 1, 2  |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
-| `internal/api`      | the REST routes and the API description                                 | 2     |
-| `web`               | the administration interface, embedded                                  | 2     |
+| `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
+| `web`               | the administration interface, embedded                                  | 1     |
 | `internal/auth`     | the OIDC client, the sessions                                           | 3     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on disk or S3                                                | 4     |
@@ -56,11 +56,25 @@ The target split. A package appears with the step that needs it, never before.
 
 A project uses Amer in one of two ways (ADR-0014): the ready binary with its files, or its own binary
 importing the package `github.com/amauryval/amer`, to add Go functions, hooks and business components.
-Both behave alike. Only the root package and `modules/` can be imported from outside; the rest is internal and may
-change freely.
+Both behave alike. Only the root package and `modules/` can be imported from outside; the rest is
+internal and may change freely.
 
 A module uses the core through the root package, as a project's component does; the core never imports a
 module.
+
+### §2.1 What a project may do in Go
+
+- **Start an instance**, with the same options as the binary. It stops cleanly when asked: the writes
+  already accepted are answered first.
+- **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
+- **Write**: create, update and delete records by table and `id`, several at once applying all or none.
+  No SQL writes from Go outside a migration (§0 rule 4).
+- **Read**: any SQL query, on the read-only pool.
+- **Hook a write**, on one table. *Before*, inside the transaction: it sees the record before and after,
+  may complete it, write others, or refuse with a code; it calls nothing slow. *After*, once committed: it
+  can no longer refuse, and its failure is logged without undoing the write.
+- **Plug a component**: a name, its migrations (§4.2), and the functions and hooks above. Two components
+  of one name stop the start.
 
 ## §3 Storage — step 1
 
@@ -74,9 +88,15 @@ module.
 - **Reads** go through a separate read-only pool, in short transactions, so that checkpoints proceed.
 - Settings: WAL, `synchronous=FULL`, foreign keys on, recursive triggers on (otherwise a replacing
   insert deletes a row without firing its triggers), a busy timeout of 5 seconds.
+- **One database per instance**, `amer.db` in the work directory, in pure Go (ADR-0016). A second process
+  opening the same work directory to write is refused at its start.
 - **SQLite 3.51.3 at least**: earlier versions may corrupt a database in WAL mode.
-- **Identifiers are UUIDv7**: a client can make them offline, and they sort by date.
-- Every record carries `_version`, from the first table on.
+- **Identifiers are UUIDv7**: a client can make them offline, and they sort by date. The engine makes
+  one when the write gives none; another form is refused.
+- Every record carries `_version`, from the first table on: 1 when created, one more at each update. An
+  update or a delete may name the version it was made from; another one in place is a conflict, and
+  nothing is written.
+- Instants are kept in UTC, as ISO 8601 text to the millisecond.
 
 ## §4 Schema — steps 1 and 2
 
@@ -103,18 +123,36 @@ empty).
 
 ### §4.2 Migrations
 
-A change made in the admin writes a numbered migration, which may also be written by hand. The
-project keeps these files beside its front. At start the engine applies the missing ones and records
-them in `_migrations` with their fingerprint: a file already applied and since modified stops the
-start.
+A change made in the admin (step 2) writes a numbered migration, which may also be written by hand. The
+project keeps these files beside its front, in the directory it names, `migrations` by default. At start
+the engine applies the missing ones and records them in `_migrations` with their fingerprint. The start
+stops, naming the file, when one already applied was modified or has disappeared, when two have the same
+number, or when a missing one comes before the last applied.
+
+**One file per migration** (ADR-0017), `0001_<title>.sql`: SQL, then, when it changes rules or channels,
+a last SQL comment opening with `/* amer` and holding TOML. The whole file stays valid for any SQLite tool.
+Step 2 gives the TOML its content; before it, a file holding that block is refused rather than ignored.
+
+**Each component has its own series**, numbered from 1 and recorded under its name, applied before the
+project's, in the order the components are plugged in. Its tables are named `<component>_…`; a component
+creating another name is refused, and so is a project's table taking a component's prefix. The prefix `_` is
+the engine's.
+
+A table written by hand declares what every record has: `_rowid` (integer primary key), `id` (text,
+required, unique), `created_at`, `updated_at` and `_version`, all required. A table without them is
+refused.
 
 At start, before any connection is accepted:
 
-1. the database is backed up;
+1. when a migration is missing and the database already exists, it is copied to `backups/` in the work
+   directory; the last five of these copies are kept;
 2. in one transaction, the generated triggers are dropped, the migrations applied, the triggers
    generated again;
-3. the files and the tables are compared, and the foreign keys checked;
+3. the foreign keys are checked, and the tables compared with those the last migration left: a table
+   changed by another tool stops the start;
 4. the schema version is recorded. On any error everything is undone and the server does not start.
+
+`amer migrate` does the same and exits, without serving.
 
 A change of type or constraint rebuilds the table, foreign keys switched off before the transaction.
 The internal integer key is kept, since the spatial and full-text indexes use it.
@@ -187,15 +225,19 @@ calls for another scope, and a relation between synchronised tables stays inside
 served by REST alone keep a rule per record. Every table has a scope internally, an invisible
 `default` one when the project declares none (the roadmap's proposal).
 
-## §6 HTTP API — step 2
+## §6 HTTP API — steps 1 and 2
+
+One process serves the API and the admin on one port (ADR-0015).
 
 | Route               | Serves                                                                            | Step |
 | ------------------- | --------------------------------------------------------------------------------- | ---- |
+| `/api/version`      | the version, the commit and its date, to anyone                                   | 1    |
+| `/api/status`       | the state of the storage and the migrations (`admin.md` §A1), for the administrator | 1    |
 | `/api/t/{table}`    | the records: read, create, update, delete, filters, sort, pagination by cursor    | 2    |
 | `/api/schema`       | tables, fields, rules and channels, for the administrator                         | 2    |
 | `/api/tokens`       | revocable tokens for scripts, services and MCP clients                            | 2    |
 | `/api/openapi.json` | the contract, generated from the tables                                           | 2    |
-| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be                           | 2    |
+| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be                           | 1    |
 | `/api/auth/…`       | the OIDC redirection and return, sign-out, the current session                    | 3    |
 | `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
 | `/ws`               | change signals, then sync and presence                                            | 3    |
@@ -257,11 +299,12 @@ Files are backed up with the database, consistently with it.
 - Backup and restore, files included, the restore tested automatically (step 4).
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
-instance). The first is under challenge at step 1:
+instance). The first is set at the review of step 1, from the
+benchmark kept in the repository:
 
 | Measure                          | Target         |
 | -------------------------------- | -------------- |
-| Durable writes per second        | 5 000          |
+| Durable writes per second        | to be set      |
 | Read by id, p99                  | 10 ms          |
 | From a write to its signal, p99  | 100 ms         |
 | Idle WebSocket connections       | 10 000         |

@@ -1,6 +1,6 @@
 # ADR-0004 — SQLite, pure Go, one database file per module
 
-Status: Accepted
+Status: Superseded by ADR-0016
 
 ## Context
 

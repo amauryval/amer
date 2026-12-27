@@ -25,9 +25,9 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | ADR                                                        | Decision                                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [0001](adr/0001-built-on-the-platform.md)                  | superseded by 0011: Amer was an application of the platform's library       |
-| [0002](adr/0002-single-executable-embedded-front.md)       | one executable serving the embedded front, the API on loopback              |
+| [0002](adr/0002-single-executable-embedded-front.md)       | superseded by 0015: the API apart, on loopback                              |
 | [0003](adr/0003-server-writes-no-user-text.md)             | the server writes no text for the user                                      |
-| [0004](adr/0004-sqlite-one-file-per-module.md)             | SQLite in pure Go, one database file per module                             |
+| [0004](adr/0004-sqlite-one-file-per-module.md)             | superseded by 0016: one database file per module                            |
 | [0005](adr/0005-known-vulnerabilities-gate-the-build.md)   | a known vulnerability in what ships gates the build; a version waits 14 days |
 | [0006](adr/0006-api-described-by-swag-from-comments.md)    | the API is described by swag from the handlers' comments, and never lags    |
 | [0007](adr/0007-architecture-map-kept-with-the-code.md)    | the architecture map is kept with the code and shown alone                  |
@@ -38,6 +38,10 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0012](adr/0012-a-generic-backend-without-application.md)  | a generic backend, no application; able one day to replace MyPortfolio's    |
 | [0013](adr/0013-the-admin-is-written-in-vue.md)            | the administration is written in Vue 3 and reuses the owner's components    |
 | [0014](adr/0014-a-binary-and-a-go-package.md)              | Amer is a ready binary and an importable Go package                         |
+| [0015](adr/0015-one-process-one-port.md)                   | one process serves the API and the admin on one port                        |
+| [0016](adr/0016-one-sqlite-database-in-pure-go.md)         | one SQLite database per instance, in pure Go, no confirmed write lost       |
+| [0017](adr/0017-a-migration-is-one-sql-file.md)            | a migration is one SQL file with its rules; a component brings its own      |
+| [0018](adr/0018-the-built-admin-is-not-committed.md)       | the built admin is made at publication, not committed                       |
 
 ## Reading order
 

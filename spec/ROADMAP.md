@@ -14,13 +14,13 @@ One step is one branch, and it opens with questions: no code is written before t
    starting point, completed by what the previous steps taught and by `portfolio.md`.
 3. **Decision**: the answer goes to the journal below, or to a record when it is hard to undo, and the
    spec is corrected before the code.
-4. **Build**: the least that serves the pilot.
+4. **Build**: the least that serves the pilot, back and front.
 5. **Review**: the exit criterion is tested, then what follows is revised. A step may disappear.
 
 | Step | Subject                           | Phase                  | State                    |
 | ---- | --------------------------------- | ---------------------- | ------------------------ |
 | 0    | framing                           | A, foundation          | done                     |
-| 1    | storage                           | A                      | next: its questions      |
+| 1    | storage, the admin's shell        | A                      | in progress              |
 | 2    | minimal admin, rules, API         | A                      |                          |
 | 3    | identity, real time               | B, first app online    |                          |
 | 4    | files, production                 | B                      |                          |
@@ -32,34 +32,38 @@ One step is one branch, and it opens with questions: no code is written before t
 | 10   | offline SDK                       | D                      | only if an app needs it  |
 | 11 + | on demand                         | E                      | nothing scheduled        |
 
+**Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
+it, in the admin or in the pilot; neither is put off to a later step. The front named below for the
+steps to come is a starting point, like their questions.
+
+| Step | Front                                                                                          |
+| ---- | ---------------------------------------------------------------------------------------------- |
+| 1    | the admin's shell, the state of the instance                                                   |
+| 2    | tables, rules and channels in the admin; the pilot's published notes                           |
+| 3    | sign-in, accounts and sessions in the admin; the pilot's own notes, refreshed live             |
+| 4    | files, backups and tasks in the admin; the pilot's attachments                                 |
+| 5    | the data table in the admin; the pilot's search                                                |
+| 6    | the map in the admin                                                                           |
+| 7    | the layers and their services in the admin, with a preview                                     |
+| 8    | the MCP channel in the admin: what is open to it, what an assistant did                        |
+| 9    | the offline channel in the admin: its clients, their delay, their conflicts                    |
+| 10   | the field application: its waiting entries, its conflicts                                      |
+
 Phase C may change order, and phase D pass before it if a field application comes first.
 
 ## Step 1 — storage
 
-Open SQLite, write, read, migrate; the commands `serve` and `migrate`. The code built on the platform's
-library is replaced (`findings.md`, `TODO-P1`).
+- **Back:** open SQLite, write, read, migrate; the commands `serve` and `migrate`; the Go package's first
+  shape (`engine.md` §2 to §4.3). The code built on the platform's library is replaced (`findings.md`,
+  `TODO-P1`).
+- **Front:** the toolchain of `web/`, the admin's shell at `/_/` and one page, the state of the instance
+  (`admin.md` §A1).
 
-To challenge:
+Its questions are answered in the journal below.
 
-- **What the Go package exports.** Amer is a binary and a package (ADR-0014), since a compiled binary
-  cannot load a project's Go code; each name exported is a promise to keep.
-- **The SQLite driver.** The source specification chose a cgo driver to load C extensions; full-text
-  search and spatial indexes are also in the pure Go one, already used here.
-- **5 000 writes per second.** No planned application needs it.
-- **Records of the former shape**: two binaries and an API on loopback (ADR-0002), one database file
-  per module (ADR-0004).
-
-| Question                                                  | At stake                                               | Proposal                                                                                                      |
-| --------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| What does the Go package let a project do at first?       | shapes all the code, very costly to change             | start an instance, add a function route and a hook around a write, plug in a business component; an external program with a token for other languages |
-| Build without cgo, or accept it?                          | without it, building for another machine is simple     | a core without cgo if the benchmark is acceptable, DuckDB apart                                               |
-| What loss is tolerable on a power cut?                    | `FULL` protects each confirmed write, `NORMAL` is faster | `FULL`, with grouped commits                                                                                  |
-| What format for the migrations the admin writes?          | it carries the schema and the rules, readable by hand  | SQL for the tables followed by a TOML block for the rules, in one file                                        |
-| One process and one port, or the API apart on loopback?   | simplicity of the start and of development             | one process, one port, one binary                                                                             |
-
-Set now because hard to add later: UUIDv7 identifiers, the `_version` column, one write path.
-
-**Exit:** the process killed during writes loses no confirmed write; the benchmark is in the repository.
+**Exit:** the process killed during writes loses no confirmed write; the benchmark is in the repository;
+the admin, opened from the binary, shows the version, the state of the storage and the migrations.
+The target for writes is set at the review, from the benchmark.
 
 ## Step 2 — minimal admin, rules, API
 
@@ -76,8 +80,7 @@ To challenge:
 
 | Question                                                 | At stake                                                    | Proposal                                                                               |
 | -------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Are the existing components copied, or imported?         | Amer standalone, against carrying each fix by hand          | copied one by one and adapted, only those a screen uses (ADR-0013)                     |
-| How does a project importing the package get the admin?  | Go builds no front: an uncommitted build is an empty admin  | the built files committed, a check in CI refusing them stale                           |
+| How is a version holding the built admin published?      | a project importing the package gets what the tag holds     | CI builds the admin, commits it apart from `main` and tags that commit (ADR-0018)      |
 | How is an unpublished record hidden?                     | a leak from the first day online                            | `public()` with a filter on a column, such as `status = 'published'`                   |
 | How is a record public because another one reaches it?    | MyPortfolio's published profile (`portfolio.md` §P3)        | not in this step; check that nothing closes the door                                   |
 | A free rule language, or a closed list of predicates?    | flexibility against the risk of a hole                      | a closed list: public, member, owner, admin; the rest in Go                            |
@@ -247,16 +250,16 @@ hard to undo have a record.
 | --------------------------------------------------------------------- | --------------------------------------------------- | ------------------------- |
 | Amer is standalone, without the platform's libraries (ADR-0011)       | Amer takes on as much as it can itself              | —                         |
 | A generic backend, no application provided (ADR-0012)                 | any front can plug in                               | —                         |
-| A ready binary and an importable Go package (ADR-0014)                | applications built from business components in Go   | step 1, for what it exports |
+| A ready binary and an importable Go package (ADR-0014)                | applications built from business components in Go   | —                         |
 | Able one day to replace MyPortfolio's backend (ADR-0012)              | a real and demanding case to measure against        | review of step 4          |
 | The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | review of step 4          |
-| The admin in Vue 3 and DaisyUI, existing components reused (ADR-0013) | the table, forms and map already exist              | step 2, for how they come |
+| The admin in Vue 3 and DaisyUI, existing components reused (ADR-0013) | the table, forms and map already exist              | —                         |
 | One roadmap step, one branch, opened by its questions                 | asked by the user                                   | —                         |
 | No module before the pilot is online (default, not contested)          | the engine must not eat the applications' time      | review of step 4          |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures and migrations isolated                    | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | step 2                    |
-| Go, without PocketBase                                                | an engine of one's own                              | step 1, benchmark in hand |
+| Go, without PocketBase                                                | an engine of one's own                              | review of step 1          |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
 | Read rights by scope                                                  | simpler synchronisation                             | steps 2 and 9             |
 | Reading without an account                                            | no forced registration                              | step 2, for drafts        |
@@ -264,3 +267,13 @@ hard to undo have a record.
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
 | An MCP server, no embedded model                                      | the assistant stays outside                         | step 8                    |
+| Every step delivers a back and a front                                | asked by the user                                   | —                         |
+| The Go package: start an instance, function routes, write hooks, components (ADR-0014) | each exported name is a promise    | on a real need            |
+| A component brings its own tables and migrations (ADR-0017)           | plugged in, it works                                | —                         |
+| SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
+| One process, one port, one binary (ADR-0015)                          | simple to start and to develop                      | —                         |
+| A migration is one SQL file, its rules in a TOML block (ADR-0017)     | readable by hand, schema and rules together         | step 2, for the rules     |
+| The write target is set once measured                                 | no planned application needs 5 000 a second         | review of step 1          |
+| Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
+| The built admin is made at publication, not committed (ADR-0018)      | a repository without generated code                 | step 2, for how           |
+| The admin of step 1 shows the state alone, no data                    | the shortest whole chain, from database to screen   | step 2                    |

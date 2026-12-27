@@ -37,10 +37,9 @@ still the former skeleton on `go-pkg`, which step 1 replaces (`spec/findings.md`
   reference, never copied wholesale nor changed from here. An outside library is added only for a
   specialised job, and the user agrees first.
 - **MyPortfolio is read only.** Neither it nor any other repository of the owner is changed from here.
-- **The admin is Vue 3, TypeScript, Tailwind and DaisyUI** (ADR-0013), in `web/`, from step 2. Until
-  then no npm package or front toolchain is added. An existing component of
+- **The admin is Vue 3, TypeScript, Tailwind and DaisyUI** (ADR-0013), in `web/`. An existing component of
   `../MyAppLibs/web-platform` is reused before a new one is written: taken in and adapted, never
-  imported, only when a screen uses it. Step 2 brings the front's skill, agent, tasks and CI steps,
+  imported, only when a screen uses it. Step 1 brings the front's skill, agent, tasks and CI steps,
   drawn from MyPortfolio's.
 - The skills by layer: `essentials` for every implementation; `go-implementation`/`go-testing`,
   `specs`, `app-docs` (with every change of a route, package, module or table), `build-version`,
@@ -51,7 +50,8 @@ still the former skeleton on `go-pkg`, which step 1 replaces (`spec/findings.md`
 
 ### A step of the roadmap
 
-**One step, one branch, opened by its questions.** In order:
+**One step, one branch, opened by its questions. Every step has a back and a front**: its questions,
+its build and its exit criterion cover both. In order:
 
 1. The branch, from `main`: `feat/step-<n>-<topic>`. A step starts once the branch of the previous one
    is merged.

@@ -12,7 +12,22 @@ here. It configures what an instance stores and serves, then shows and edits its
 3. The administrator's role is apart from the scope roles, and each of their changes is recorded.
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
 
-## §A1 Tables and rules — step 2
+## §A1 State of the instance — step 1
+
+The admin's first page, in a shell whose navigation gains an entry with each step. The shell shows the
+version at all times. The page only reads:
+
+- **version**: Amer's, its commit and date, and SQLite's;
+- **storage**: the size of the database and of its journal, the writes since the start, the mean size of
+  the groups and the commit latency (median and 99th percentile), refreshed every five seconds while the
+  page is visible;
+- **migrations**: the schema version, then each migration, the latest first: its component if any, its number,
+  its title, when it was applied.
+
+It shows no table and no record: step 2 does. When the server no longer answers, the last values stay,
+marked as old. An instance without migration says so rather than showing an empty list.
+
+## §A2 Tables and rules — step 2
 
 - Create, change and delete tables, fields, indexes and access rules. The API follows without a
   restart.
@@ -20,7 +35,7 @@ here. It configures what an instance stores and serves, then shows and edits its
 - Before a destructive change: the number of records touched, a backup, a confirmation.
 - Each change writes its migration (`engine.md` §4.2).
 
-## §A2 Channels — step 2, then one channel per step
+## §A3 Channels — step 2, then one channel per step
 
 One screen shows, table by table, what leaves Amer, by which channel and for whom. Nothing is served
 until it is switched on there.
@@ -37,7 +52,7 @@ A preview shows the exact answer a visitor or a given account receives. The addr
 is copied from this screen with an example of a call. These settings are saved with the schema, in
 the same migrations.
 
-## §A3 Data as a table — step 5
+## §A4 Data as a table — step 5
 
 - Columns and inputs made from the schema: text, number, boolean, date, relation, file.
 - Sort, filter, full-text search and pagination on the server; editing in place.
@@ -47,7 +62,7 @@ the same migrations.
 Until step 5, the admin only lists the records of a table and edits one in a plain form. The table
 and the form inputs are the owner's existing components.
 
-## §A4 Data on a map — step 6
+## §A5 Data on a map — step 6
 
 Points, lines and polygons drawn and edited, with snapping, undo and redo; the selection is shared
 with the table and the attributes edited beside the map. Records are shown as tiles filtered by the

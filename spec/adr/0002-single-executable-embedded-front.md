@@ -1,6 +1,6 @@
 # ADR-0002 — One executable serving the embedded front, the API on loopback
 
-Status: Accepted
+Status: Superseded by ADR-0015
 
 ## Context
 

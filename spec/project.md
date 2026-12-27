@@ -37,7 +37,7 @@ administration and serves what one chooses of them. It provides no application (
 | `cmd/`      | the ready binary                                                                              |
 | `internal/` | the core, one package per subject (`engine.md` §2)                                            |
 | `modules/`  | the optional modules, from step 6                                                             |
-| `web/`      | the administration interface, and `embed.go`, which embeds what is built from it (step 2)     |
+| `web/`      | the administration interface, and `embed.go`, which embeds what is built from it              |
 | `data/`     | the development data directory — not tracked                                                  |
 | `bin/`      | the output of `build-app` — not tracked                                                       |
 | `docs/`     | the architecture map, the package views and their tests                                       |
@@ -54,17 +54,20 @@ holding a block of code (ADR-0010).
 
 - Dependencies follow ADR-0005: `go` in `mise.toml` and the `golang:` image of the `Dockerfile` name
   the same patch release.
-- The front toolchain (Node, npm, the bundler) arrives with step 2 (ADR-0013); until then there is none.
+- The front (ADR-0013) has its part of `lint`, `test-all`, `format` and `audit-deps`; `build-app` builds it
+  before the binary. What is built is not committed (ADR-0018): a binary built without it logs a warning,
+  serves the API and answers 404 at `/_/`.
 
 ## §4 Access
 
 Without a sign-in configured, the binary refuses to start on a host that is not loopback, unless the
-open administration is accepted by name, with a warning in the log (ADR-0009). Step 3 brings the
-sign-in (`engine.md` §7).
+open administration is accepted by name, with a warning in the log (ADR-0009). On a loopback host,
+a request naming another host is refused: neither a site open in the same browser nor a proxy reaches
+an administration without sign-in. Step 3 brings the sign-in (`engine.md` §7).
 
 ## §5 Image and deployment
 
-The `Dockerfile` builds the binary and runs it as uid 10001 over `/data`, on port 3000 and
+The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
 `HOST=0.0.0.0`. Every flag has an environment variable of the same name; secrets are passed as
 environment variables, never as flags.
 
