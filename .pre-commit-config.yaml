@@ -18,8 +18,8 @@ repos:
           - id: golangci-lint-native
             name: golangci-lint
             entry:
-                golangci-lint run --new-from-rev HEAD --fix --fast-only ./cmd/... ./internal/...
-                ./web
+                golangci-lint run --new-from-rev HEAD --fix --fast-only . ./cmd/... ./internal/...
+                ./docs ./web
             language: system
             types: [go]
             require_serial: true
