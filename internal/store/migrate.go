@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 )
 
@@ -22,16 +23,34 @@ func (s *Store) migrate(ctx context.Context, dir string, series []Series) error 
 	if err != nil || len(pending) == 0 {
 		return err
 	}
-	if len(done) > 0 {
-		version, err := readSchemaVersion(ctx, s.writer)
-		if err != nil {
-			return err
-		}
-		if err := backup(ctx, s.writer, dir, version); err != nil {
-			return err
-		}
+	version := len(done) + len(pending)
+	if len(done) == 0 {
+		return s.applyUnchecked(ctx, series, pending, version)
 	}
-	return s.applyUnchecked(ctx, series, pending, len(done)+len(pending))
+	return s.applyBackedUp(ctx, dir, series, pending, version)
+}
+
+// applyBackedUp removes the copy when the migrations are undone: a start failing again and again would
+// otherwise push out the older copies.
+func (s *Store) applyBackedUp(ctx context.Context, dir string, series []Series, pending []migration, version int) error {
+	current, err := readSchemaVersion(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	copied, err := backup(ctx, s.writer, dir, current)
+	if err != nil {
+		return err
+	}
+	err = s.applyUnchecked(ctx, series, pending, version)
+	if err == nil {
+		return nil
+	}
+	// An error may also follow the commit: the copy then stays.
+	left, readErr := readSchemaVersion(context.WithoutCancel(ctx), s.writer)
+	if readErr == nil && left == current {
+		err = errors.Join(err, os.Remove(copied))
+	}
+	return err
 }
 
 // applyUnchecked applies the migrations with the foreign keys off, checked before the commit.
@@ -40,9 +59,7 @@ func (s *Store) applyUnchecked(ctx context.Context, series []Series, pending []m
 		return fmt.Errorf("switch the foreign keys off: %w", err)
 	}
 	defer func() {
-		if _, onErr := s.writer.ExecContext(context.Background(), "PRAGMA foreign_keys = ON"); onErr != nil {
-			err = errors.Join(err, fmt.Errorf("switch the foreign keys on: %w", onErr))
-		}
+		err = errors.Join(err, s.restoreSettings())
 	}()
 	if _, err := s.writer.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
 		return fmt.Errorf("begin the migrations: %w", err)
@@ -55,6 +72,15 @@ func (s *Store) applyUnchecked(ctx context.Context, series []Series, pending []m
 	if err := s.apply(ctx, series, pending, version); err != nil {
 		rollback(s.writer)
 		return err
+	}
+	return nil
+}
+
+func (s *Store) restoreSettings() error {
+	for _, setting := range writerSettings {
+		if _, err := s.writer.ExecContext(context.Background(), "PRAGMA "+setting); err != nil {
+			return fmt.Errorf("set %s again: %w", setting, err)
+		}
 	}
 	return nil
 }

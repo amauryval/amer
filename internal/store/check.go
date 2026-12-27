@@ -20,7 +20,8 @@ func takeSnapshot(ctx context.Context, db querier) (snapshot, error) {
 		return snapshot{}, err
 	}
 	system, err := readStrings(ctx, db, `SELECT type || ' ' || name || ' ' || coalesce(sql, '')
-		FROM sqlite_schema WHERE substr(tbl_name, 1, 1) = '_' ORDER BY type, name`)
+		FROM sqlite_schema WHERE substr(tbl_name, 1, 1) = '_' OR substr(name, 1, 1) = '_'
+		ORDER BY type, name`)
 	if err != nil {
 		return snapshot{}, fmt.Errorf("read the system tables: %w", err)
 	}
@@ -44,7 +45,7 @@ func listTables(ctx context.Context, db querier, kinds ...string) ([]string, err
 
 func checkNames(series []Series, component string, before, after snapshot) error {
 	if !slices.Equal(before.system, after.system) {
-		return errors.New("a migration must not create, change or drop a system table")
+		return errors.New("a migration must not create, change or drop what the engine names with the prefix _")
 	}
 	existing := map[string]bool{}
 	for _, name := range before.tables {
@@ -123,6 +124,9 @@ func checkTable(ctx context.Context, db querier, name string) error {
 		if !found[name].notNull {
 			return fmt.Errorf("column %s must be declared and NOT NULL", name)
 		}
+	}
+	if found[columnVersion].declared != "INTEGER" {
+		return fmt.Errorf("column %s must be declared INTEGER", columnVersion)
 	}
 	return checkUniqueID(ctx, db, name, found[columnID])
 }

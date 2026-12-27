@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -64,6 +65,24 @@ func Test_Migrate_BackupsKept(t *testing.T) {
 		}
 	}
 	assert.Equal(t, []int{2, 3, 4, 5, 6}, versions)
+}
+
+func Test_Migrate_FailedBackupRemoved(t *testing.T) {
+	dir := t.TempDir()
+	first := setupSeries(setupTable("parents", "title TEXT"))
+	second := setupSeries(setupTable("parents", "title TEXT"), setupTable("links"))
+	broken := setupSeries(setupTable("parents", "title TEXT"), setupTable("links"), "CREATE TABLE broken (")
+
+	setupMigrated(t, dir, first)
+	setupMigrated(t, dir, second)
+	before := listBackups(t, dir)
+	require.Len(t, before, 1)
+
+	for i := 0; i < 6; i++ {
+		_, err := Open(context.Background(), setupOptions(dir, broken))
+		assert.Error(t, err)
+	}
+	assert.Equal(t, before, listBackups(t, dir))
 }
 
 func listBackups(t *testing.T, dir string) []string {

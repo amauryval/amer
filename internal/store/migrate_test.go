@@ -62,7 +62,7 @@ func Test_Migrate_Accepted(t *testing.T) {
 func Test_Migrate_Refused(t *testing.T) {
 	parents := setupTable("parents", "title TEXT")
 	items := setupTable("items", "title TEXT")
-	const systemTable = "must not create, change or drop a system table"
+	const systemTable = "must not create, change or drop what the engine names with the prefix _"
 	cases := []struct {
 		name    string
 		applied []Series
@@ -86,6 +86,10 @@ func Test_Migrate_Refused(t *testing.T) {
 		{name: "a migration creating a system table", series: []Series{setupSeries(setupTable("_x"))}, want: systemTable},
 		{name: "a migration altering a system table", series: []Series{setupSeries("ALTER TABLE _meta ADD COLUMN x TEXT")}, want: systemTable},
 		{name: "a migration dropping a system table", series: []Series{setupSeries("DROP TABLE _migrations")}, want: systemTable},
+		{name: "a _version not declared INTEGER", series: []Series{setupSeries("CREATE TABLE typed (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version TEXT NOT NULL)")}, want: "_version must be declared INTEGER"},
+		{name: "an index named with the prefix _", series: []Series{setupSeries(items, "CREATE INDEX _i ON items (title)")}, want: systemTable},
+		{name: "a trigger named with the prefix _", series: []Series{setupSeries(items, "CREATE TRIGGER _t AFTER INSERT ON items BEGIN SELECT 1; END")}, want: systemTable},
+		{name: "a view named with the prefix _", series: []Series{setupSeries(items, "CREATE VIEW _v AS SELECT title FROM items")}, want: systemTable},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -137,7 +137,8 @@ Step 2 gives the TOML its content; before it, a file holding that block is refus
 **Each component has its own series**, numbered from 1 and recorded under its name, applied before the
 project's, in the order the components are plugged in. Its tables are named `<component>_…`; a component
 creating another name is refused, and so is a project's table taking a component's prefix. The prefix `_` is
-the engine's.
+the engine's, for a table, an index, a trigger or a view. A setting of the connection changed by a migration
+is put back after it.
 
 A table written by hand declares what every record has: `_rowid` (integer primary key), `id` (text,
 required, unique), `created_at`, `updated_at` and `_version`, all required. A table without them is
@@ -146,7 +147,7 @@ refused.
 At start, before any connection is accepted:
 
 1. when a migration is missing and the database already exists, it is copied to `backups/` in the work
-   directory; the last five of these copies are kept;
+   directory; the last five of these copies are kept, and a copy whose migrations failed is removed;
 2. in one transaction, the generated triggers are dropped, the migrations applied, the triggers
    generated again;
 3. the foreign keys are checked, and the tables compared with those the last migration left: a table
@@ -258,7 +259,7 @@ alone.
 
 | Status | Code                 | When                                                                       |
 | ------ | -------------------- | -------------------------------------------------------------------------- |
-| 400    | `invalid`            | the write names an unknown table or column, or breaks a constraint         |
+| 400    | `invalid`            | the write names an unknown table or column, gives a column the engine sets or a value it cannot store, or breaks a constraint |
 | 403    | `host_refused`       | the request names a host the instance does not answer to (`project.md` §4) |
 | 403    | `origin_refused`     | a browser sends a write from another site                                  |
 | 404    | `not_found`          | no such route, function or record                                          |

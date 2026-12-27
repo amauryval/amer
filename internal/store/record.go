@@ -82,7 +82,7 @@ func (t *table) normalize(values Record) (Record, error) {
 		}
 		stored, ok := storedValue(value)
 		if !ok {
-			return nil, fmt.Errorf("column %q: unsupported value of type %T", name, value)
+			return nil, fmt.Errorf("%w: column %q: unsupported value of type %T", ErrConstraint, name, value)
 		}
 		record[name] = stored
 	}
@@ -93,7 +93,7 @@ func (t *table) normalize(values Record) (Record, error) {
 func (t *table) input(values Record, allowed ...string) (Record, error) {
 	for _, name := range systemColumns {
 		if _, set := values[name]; set && !slices.Contains(allowed, name) {
-			return nil, fmt.Errorf("column %q is set by the engine", name)
+			return nil, fmt.Errorf("%w: column %q is set by the engine", ErrConstraint, name)
 		}
 	}
 	return t.normalize(values)
@@ -116,7 +116,7 @@ func recordID(values Record) (string, error) {
 	text, isText := given.(string)
 	id, err := uuid.Parse(text)
 	if !isText || err != nil || id.String() != text || id[6]>>4 != 7 || id[8]>>6 != 2 {
-		return "", fmt.Errorf("column %q: a version 7 UUID in lowercase canonical form is expected", columnID)
+		return "", fmt.Errorf("%w: column %q: a version 7 UUID in lowercase canonical form is expected", ErrConstraint, columnID)
 	}
 	return text, nil
 }

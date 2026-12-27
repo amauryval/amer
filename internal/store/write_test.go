@@ -27,20 +27,21 @@ func Test_Tx_Create(t *testing.T) {
 		name    string
 		values  Record
 		wantErr string
+		want    error
 	}{
 		{name: "an absent id is made", values: Record{"title": "a"}},
 		{name: "a version 7 id is kept", values: Record{"title": "a", "id": testUUIDv7}},
-		{name: "an uppercase id is refused", values: Record{"title": "a", "id": strings.ToUpper(testUUIDv7)}, wantErr: "a version 7 UUID"},
-		{name: "a version 4 id is refused", values: Record{"title": "a", "id": "018f0a2e-7c3b-4d4e-8f5a-1b2c3d4e5f60"}, wantErr: "a version 7 UUID"},
-		{name: "an empty id is refused", values: Record{"title": "a", "id": ""}, wantErr: "a version 7 UUID"},
-		{name: "a nil id is refused", values: Record{"title": "a", "id": nil}, wantErr: "a version 7 UUID"},
-		{name: "a numeric id is refused", values: Record{"title": "a", "id": 7}, wantErr: "a version 7 UUID"},
-		{name: "a created_at is set by the engine", values: Record{"title": "a", "created_at": "x"}, wantErr: `column "created_at" is set by the engine`},
-		{name: "an updated_at is set by the engine", values: Record{"title": "a", "updated_at": "x"}, wantErr: `column "updated_at" is set by the engine`},
-		{name: "a _version is set by the engine", values: Record{"title": "a", "_version": 9}, wantErr: `column "_version" is set by the engine`},
-		{name: "a _rowid is set by the engine", values: Record{"title": "a", "_rowid": 9}, wantErr: `column "_rowid" is set by the engine`},
+		{name: "an uppercase id is refused", values: Record{"title": "a", "id": strings.ToUpper(testUUIDv7)}, wantErr: "a version 7 UUID", want: ErrConstraint},
+		{name: "a version 4 id is refused", values: Record{"title": "a", "id": "018f0a2e-7c3b-4d4e-8f5a-1b2c3d4e5f60"}, wantErr: "a version 7 UUID", want: ErrConstraint},
+		{name: "an empty id is refused", values: Record{"title": "a", "id": ""}, wantErr: "a version 7 UUID", want: ErrConstraint},
+		{name: "a nil id is refused", values: Record{"title": "a", "id": nil}, wantErr: "a version 7 UUID", want: ErrConstraint},
+		{name: "a numeric id is refused", values: Record{"title": "a", "id": 7}, wantErr: "a version 7 UUID", want: ErrConstraint},
+		{name: "a created_at is set by the engine", values: Record{"title": "a", "created_at": "x"}, wantErr: `column "created_at" is set by the engine`, want: ErrConstraint},
+		{name: "an updated_at is set by the engine", values: Record{"title": "a", "updated_at": "x"}, wantErr: `column "updated_at" is set by the engine`, want: ErrConstraint},
+		{name: "a _version is set by the engine", values: Record{"title": "a", "_version": 9}, wantErr: `column "_version" is set by the engine`, want: ErrConstraint},
+		{name: "a _rowid is set by the engine", values: Record{"title": "a", "_rowid": 9}, wantErr: `column "_rowid" is set by the engine`, want: ErrConstraint},
 		{name: "an unknown column is refused", values: Record{"title": "a", "nope": 1}, wantErr: "unknown column"},
-		{name: "a struct value is refused", values: Record{"title": "a", "payload": struct{}{}}, wantErr: `column "payload": unsupported value`},
+		{name: "a struct value is refused", values: Record{"title": "a", "payload": struct{}{}}, wantErr: `column "payload": unsupported value`, want: ErrConstraint},
 	}
 	s := setupStore(t, setupOptions(t.TempDir(), setupItemsSeries()))
 	for _, c := range cases {
@@ -54,6 +55,9 @@ func Test_Tx_Create(t *testing.T) {
 				return
 			}
 			assert.ErrorContains(t, err, c.wantErr)
+			if c.want != nil {
+				assert.ErrorIs(t, err, c.want)
+			}
 		})
 	}
 }

@@ -21,6 +21,11 @@ const (
 	sqliteRequired = "3.51.3"
 )
 
+// writerSettings are those a migration may change; the driver applies them at the opening.
+var writerSettings = []string{
+	"synchronous(FULL)", "foreign_keys(1)", "recursive_triggers(1)", "ignore_check_constraints(0)",
+}
+
 func dsn(path string, params url.Values) (string, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
@@ -49,9 +54,7 @@ func openDB(path string, params url.Values) (*sql.DB, error) {
 func (s *Store) openWriter(ctx context.Context) error {
 	db, err := openDB(s.path, url.Values{
 		busyParam: {busyTimeout},
-		"_pragma": {
-			"journal_mode(WAL)", "synchronous(FULL)", "foreign_keys(1)", "recursive_triggers(1)",
-		},
+		"_pragma": append([]string{"journal_mode(WAL)"}, writerSettings...),
 	})
 	if err != nil {
 		return err

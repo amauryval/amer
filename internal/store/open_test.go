@@ -38,16 +38,23 @@ func Test_Open_Directories(t *testing.T) {
 
 func Test_Open_Settings(t *testing.T) {
 	s := setupStore(t, setupOptions(t.TempDir(), setupItemsSeries()))
-	cases := []struct {
-		pragma string
-		want   string
-	}{
+	cases := []pragmaCase{
 		{pragma: "journal_mode", want: "wal"},
 		{pragma: "synchronous", want: "2"},
 		{pragma: "foreign_keys", want: "1"},
 		{pragma: "recursive_triggers", want: "1"},
 		{pragma: "busy_timeout", want: "5000"},
 	}
+	assertPragmas(t, s, cases)
+}
+
+type pragmaCase struct {
+	pragma string
+	want   string
+}
+
+func assertPragmas(t *testing.T, s *Store, cases []pragmaCase) {
+	t.Helper()
 	for _, c := range cases {
 		t.Run(c.pragma, func(t *testing.T) {
 			var got string
@@ -55,6 +62,17 @@ func Test_Open_Settings(t *testing.T) {
 			assert.Equal(t, c.want, got)
 		})
 	}
+}
+
+func Test_Open_SettingsRestored(t *testing.T) {
+	series := setupSeries(setupTable("items", "title TEXT"), "PRAGMA recursive_triggers = OFF; PRAGMA ignore_check_constraints = ON;")
+	s := setupStore(t, setupOptions(t.TempDir(), series))
+	assertPragmas(t, s, []pragmaCase{
+		{pragma: "foreign_keys", want: "1"},
+		{pragma: "synchronous", want: "2"},
+		{pragma: "recursive_triggers", want: "1"},
+		{pragma: "ignore_check_constraints", want: "0"},
+	})
 }
 
 func Test_olderVersion(t *testing.T) {

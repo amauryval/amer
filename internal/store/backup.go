@@ -20,16 +20,18 @@ const (
 
 var backupName = regexp.MustCompile(`^before-migration-\d+-(\d{8}T\d{6}\.\d{9}Z)\.db$`)
 
-func backup(ctx context.Context, conn *sql.Conn, dir string, version int) error {
+// backup copies the database and returns the path of the copy.
+func backup(ctx context.Context, conn *sql.Conn, dir string, version int) (string, error) {
 	target := filepath.Join(dir, backupDir)
 	if err := os.MkdirAll(target, 0o700); err != nil {
-		return fmt.Errorf("create the backup directory: %w", err)
+		return "", fmt.Errorf("create the backup directory: %w", err)
 	}
 	name := fmt.Sprintf("before-migration-%d-%s.db", version, time.Now().UTC().Format(backupLayout))
-	if _, err := conn.ExecContext(ctx, "VACUUM INTO ?", filepath.Join(target, name)); err != nil {
-		return fmt.Errorf("back up the database: %w", err)
+	copied := filepath.Join(target, name)
+	if _, err := conn.ExecContext(ctx, "VACUUM INTO ?", copied); err != nil {
+		return "", fmt.Errorf("back up the database: %w", err)
 	}
-	return pruneBackups(target)
+	return copied, pruneBackups(target)
 }
 
 func pruneBackups(dir string) error {
