@@ -36,12 +36,21 @@ export const errorText = (code: string, params: Record<string, unknown> = {}): s
     return i18n.global.te(key) ? i18n.global.t(key, textParams(params)) : t('error.unknown')
 }
 
+// A hook of the project chooses its own code: one the catalog does not hold is told as it is.
+export const failureText = (code: string, params: Record<string, unknown> = {}): string => {
+    const text = errorText(code, params)
+    return i18n.global.te(`error.${code}`) ? text : t('error.withCode', { message: text, code })
+}
+
 // What the engine asks of the name of a table or a field.
 export const NAME_PATTERN = '^[a-z][a-z0-9_]*$'
+
+const LINK_TARGET = /^fields\..+\.table$/
 
 const problemMessage = ({ path, code, params }: Problem): string => {
     // Whatever the filter refuses of a change, the filter is changed first.
     if (path.startsWith('public.where.')) return t('problem.publicWhere')
+    if (code === 'required' && LINK_TARGET.test(path)) return t('problem.target')
     if (code === 'pattern' && params.pattern === NAME_PATTERN) return t('problem.name')
     const key = `problem.${code}`
     if (!i18n.global.te(key)) return t('error.unknown')

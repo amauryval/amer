@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Plus, X } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
 import type { TableDefinition } from '@/api/schema'
+import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import { toText } from '@/components/fieldValues'
 import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -27,7 +28,11 @@ const allowed = ({ field }: FilterRow) => {
     return values.map((value) => toText(type, value))
 }
 
-const texts = (name: string) => (props.problems.get(name) ?? []).flatMap(problemTexts)
+const fresh = useFreshProblems(
+    () => Object.fromEntries(props.problems),
+    (name) => rows.value.find((row) => row.field === name)?.text
+)
+const texts = (name: string) => fresh(name).flatMap(problemTexts)
 
 const choose = (row: FilterRow, field: string) => {
     row.field = field

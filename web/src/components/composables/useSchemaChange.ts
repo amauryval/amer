@@ -1,9 +1,10 @@
 // A change of the schema: described first, then made once reviewed.
-import { ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
+import { shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import { ApiError } from '@/api/http'
 import { readProblems, type Problem } from '@/api/problems'
 import type { SchemaPlan } from '@/api/schema'
 import { t } from '@/i18n/text'
+import { useAttempt } from './useAttempt'
 import type { Failure } from './useDraft'
 import { useProjectNotice } from './useProjectNotice'
 import { useToast } from './useToast'
@@ -51,30 +52,22 @@ export const tellFailure = (
 export function useSchemaChange(context: Context) {
     const { state, refuse, read, reopen } = context
     const review = shallowRef<Review | null>(null)
-    const busy = ref(false)
     const { recordChange } = useProjectNotice()
     const { pushToast } = useToast()
 
     watch(state.opening, () => (review.value = null))
 
-    // One request at a time; an answer about something no longer opened is left aside.
-    const attempt = async (request: (stillOpen: () => boolean) => Promise<void>) => {
-        if (busy.value) return
-        busy.value = true
-        state.failure.value = null
-        refuse([])
-        const opening = state.opening.value
-        const stillOpen = () => state.opening.value === opening
-        try {
-            await request(stillOpen)
-        } catch (error) {
-            if (stillOpen()) {
-                review.value = null
-                tellFailure(error, context)
-            }
+    const { busy, attempt } = useAttempt({
+        opening: state.opening,
+        clear: () => {
+            state.failure.value = null
+            refuse([])
+        },
+        fail: (error) => {
+            review.value = null
+            tellFailure(error, context)
         }
-        busy.value = false
-    }
+    })
 
     // Null when what is typed was refused before being sent.
     const propose = (build: () => Proposal | null) =>

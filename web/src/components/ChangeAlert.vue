@@ -4,7 +4,7 @@ import { RotateCw } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
 import AlertMessage from './AlertMessage.vue'
 import IconButton from './IconButton.vue'
-import { errorText, problemTexts, t } from '@/i18n/text'
+import { failureText, problemTexts, t } from '@/i18n/text'
 import type { Failure } from './composables/useDraft'
 
 const props = defineProps<{ failure: Failure | null; problems: Problem[] }>()
@@ -21,7 +21,7 @@ const lines = computed(() =>
 </script>
 
 <template>
-    <AlertMessage v-if="failure" type="error" :message="errorText(failure.code, failure.params)">
+    <AlertMessage v-if="failure" type="error" :message="failureText(failure.code, failure.params)">
         <IconButton
             v-if="failure.code === 'conflict'"
             :icon="RotateCw"

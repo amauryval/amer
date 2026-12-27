@@ -2,9 +2,13 @@
 import FieldErrors from './FieldErrors.vue'
 import FormLegend from './FormLegend.vue'
 
-withDefaults(defineProps<{ label: string; errors?: string[]; disabled?: boolean }>(), {
-    errors: () => []
-})
+withDefaults(
+    defineProps<{ label: string; errors?: string[]; disabled?: boolean; rows?: number }>(),
+    {
+        errors: () => [],
+        rows: 3
+    }
+)
 
 const value = defineModel<string>({ required: true })
 </script>
@@ -14,9 +18,9 @@ const value = defineModel<string>({ required: true })
         <FormLegend :text="label" />
         <textarea
             v-model="value"
-            class="textarea textarea-sm w-full"
+            class="textarea textarea-sm field-sizing-content min-h-0 w-full"
             :class="{ 'textarea-error': errors.length > 0 }"
-            rows="3"
+            :rows="rows"
             :disabled="disabled"
             :aria-label="label"
             :aria-invalid="errors.length > 0"

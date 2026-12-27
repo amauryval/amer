@@ -4,12 +4,15 @@ import { Share2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
+import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormInput from '@/components/form/FormInput.vue'
 import IconLink from '@/components/IconLink.vue'
 import ReviewDialog from '@/components/ReviewDialog.vue'
 import { problemTexts, t } from '@/i18n/text'
+import { renameTable } from './draft'
+import LinkedFrom from './LinkedFrom.vue'
 import TableFields from './TableFields.vue'
 import TableStructure from './TableStructure.vue'
 import type { useTableChange } from './useTableChange'
@@ -30,6 +33,11 @@ const { review, busy, save, remove, confirm, cancel } = props.change
 const table = computed(() => (isNew.value ? undefined : props.schema.tables[props.selected]))
 const component = computed(() => table.value?.component ?? '')
 const editable = computed(() => !props.schema.read_only && !component.value)
+
+const freshName = useFreshProblems(
+    () => ({ name: placed.value.name }),
+    () => draft.value?.name
+)
 </script>
 
 <template>
@@ -65,9 +73,10 @@ const editable = computed(() => !props.schema.read_only && !component.value)
         <fieldset v-if="editable" class="contents" :disabled="busy">
             <FormInput
                 v-if="isNew"
-                v-model="draft.name"
+                :model-value="draft.name"
                 :label="t('tables.name')"
-                :errors="placed.name.flatMap(problemTexts)"
+                :errors="freshName('name').flatMap(problemTexts)"
+                @update:model-value="renameTable(draft, $event)"
             />
             <TableFields
                 :model-value="draft"
@@ -76,6 +85,7 @@ const editable = computed(() => !props.schema.read_only && !component.value)
             />
         </fieldset>
         <TableStructure v-else-if="table" :table="table" />
+        <LinkedFrom v-if="table" :schema="schema" :name="selected" />
         <ReviewDialog
             :is-open="review !== null"
             :drop="review?.drop ?? false"

@@ -7,21 +7,25 @@ import FormCheckbox from '@/components/form/FormCheckbox.vue'
 import FormInput from '@/components/form/FormInput.vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
-import { problemTexts, t } from '@/i18n/text'
+import { t } from '@/i18n/text'
 import type { FieldDraft } from './draft'
 import FieldDetails from './FieldDetails.vue'
-import type { FieldProblems, Place } from './placement'
+import type { FieldProblems } from './placement'
 import { takes } from './properties'
+import { useFieldTexts } from './useFieldTexts'
 
-const props = defineProps<{ problems: FieldProblems; tables: string[] }>()
+const props = defineProps<{ problems: FieldProblems }>()
 const emit = defineEmits<{ remove: [] }>()
 const field = defineModel<FieldDraft>({ required: true })
 
 const types = computed(() =>
-    FIELD_TYPES.map((type) => ({ value: type, label: t(`fieldType.${type}`) }))
+    FIELD_TYPES.filter((type) => !takes(type, 'table')).map((type) => ({
+        value: type,
+        label: t(`fieldType.${type}`)
+    }))
 )
 
-const texts = (place: Place) => (props.problems[place] ?? []).flatMap(problemTexts)
+const texts = useFieldTexts(field, () => props.problems)
 
 const expanded = ref(false)
 watch(
@@ -81,12 +85,7 @@ watch(
                     </div>
                 </div>
             </div>
-            <FieldDetails
-                v-if="expanded"
-                :model-value="field"
-                :problems="problems"
-                :tables="tables"
-            />
+            <FieldDetails v-if="expanded" :model-value="field" :texts="texts" />
         </template>
     </li>
 </template>

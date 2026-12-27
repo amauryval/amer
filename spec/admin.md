@@ -54,6 +54,10 @@ marked as old. An instance without migration says so rather than showing an empt
   indexes. In production too, on a table already served. A field renamed is renamed in the indexes and the public rules; one
   deleted leaves the public fields, and takes with it the indexes naming it. It never leaves the publication filter by
   itself, which would open more records: the change is refused, and says to change the filter first.
+- **The links** to other tables are apart from the fields, and optional: to which table, one record or several, and what
+  becomes of the link when the record it points at is deleted. A sentence says what the link means, its name follows the
+  table chosen, and the tables pointing at this one are listed. A field is made a link, or a link a field, by a migration.
+- **An error** goes once what caused it is typed again.
 - **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
   number, the records that break a new constraint, and, on a table served, the fields the API would no longer
   give. A change that loses values, or drops a table that holds records, is confirmed by writing the name of the table.
@@ -70,8 +74,8 @@ marked as old. An instance without migration says so rather than showing an empt
   - An instant is shown and typed in the time of the device.
   - A relation shows, and is chosen by, the first text field of its table, or its `id` when it has none. The choice lists
     the records in the order of that field, from what is typed on.
-  - **A conflict** shows, field by field, the value in place and the one typed where they differ: one keeps what was
-    typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
+  - **A conflict** shows, field by field, the value in place and the one typed, or the one held before where
+    nothing was typed: one keeps what was typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
   - A record still pointed at says by which table and field.
 
 ## §A3 Channels — step 2, then one channel per step

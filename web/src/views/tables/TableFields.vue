@@ -3,15 +3,19 @@ import { computed } from 'vue'
 import { Plus } from '@lucide/vue'
 import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
-import { newField, newIndex, removeField, type TableDraft } from './draft'
+import { isLink, newField, newIndex, newLink, removeField, type TableDraft } from './draft'
 import FieldRow from './FieldRow.vue'
 import IndexRow from './IndexRow.vue'
+import LinkRow from './LinkRow.vue'
 import type { Placed } from './placement'
 
 const props = defineProps<{ placed: Placed; tables: string[] }>()
 const draft = defineModel<TableDraft>({ required: true })
 
 const targets = computed(() => [...new Set([...props.tables, draft.value.name].filter(Boolean))])
+
+const plain = computed(() => draft.value.fields.filter((field) => !isLink(field)))
+const links = computed(() => draft.value.fields.filter(isLink))
 
 const columns = computed(() =>
     draft.value.fields
@@ -34,15 +38,36 @@ const removeIndex = (key: number) => {
                 @click="draft.fields.push(newField())"
             />
         </div>
-        <p v-if="draft.fields.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
+        <p v-if="plain.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
         <ul v-else class="space-y-2">
             <FieldRow
-                v-for="field in draft.fields"
+                v-for="field in plain"
                 :key="field.key"
                 :model-value="field"
                 :problems="placed.fields.get(field.key) ?? {}"
-                :tables="targets"
                 @remove="removeField(draft, field.key)"
+            />
+        </ul>
+    </section>
+    <section class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+            <h3 class="eyebrow">{{ t('links.title') }}</h3>
+            <IconButton
+                :icon="Plus"
+                :label="t('links.add')"
+                @click="draft.fields.push(newLink())"
+            />
+        </div>
+        <p v-if="links.length === 0" class="text-sm">{{ t('links.none') }}</p>
+        <ul v-else class="space-y-2">
+            <LinkRow
+                v-for="link in links"
+                :key="link.key"
+                :model-value="link"
+                :problems="placed.fields.get(link.key) ?? {}"
+                :tables="targets"
+                :table-name="draft.name"
+                @remove="removeField(draft, link.key)"
             />
         </ul>
     </section>

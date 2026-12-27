@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Trash2 } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
+import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import FieldErrors from '@/components/form/FieldErrors.vue'
 import FormCheckbox from '@/components/form/FormCheckbox.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -28,6 +29,11 @@ const order = computed(() =>
     index.value.columns
         .map((column) => offered.value.find((c) => c.value === column)?.label ?? column)
         .join(', ')
+)
+
+const fresh = useFreshProblems(
+    () => ({ index: props.problems }),
+    () => [index.value.columns, index.value.unique]
 )
 </script>
 
@@ -61,6 +67,6 @@ const order = computed(() =>
             {{ t('tables.indexOrder', { names: order }) }}
         </p>
         <FormCheckbox v-model="index.unique" :label="t('tables.uniqueIndex')" />
-        <FieldErrors :errors="problems.flatMap(problemTexts)" />
+        <FieldErrors :errors="fresh('index').flatMap(problemTexts)" />
     </li>
 </template>

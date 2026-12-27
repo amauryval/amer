@@ -1,3 +1,5 @@
+import { error, problem } from './frErrors'
+
 export const fr = {
     app: {
         name: 'Amer',
@@ -37,48 +39,8 @@ export const fr = {
         dark: 'Sombre',
         system: 'Système'
     },
-    error: {
-        unreachable: 'Le serveur ne répond pas.',
-        unavailable: 'Le service ne répond pas pour le moment.',
-        internal: 'Le serveur a rencontré une erreur.',
-        host_refused: 'L’instance ne répond pas à cette adresse.',
-        not_found: 'Le serveur ne connaît pas cette adresse.',
-        unknown: 'Une erreur est survenue.',
-        invalid: 'La demande a été refusée.',
-        unauthenticated: 'Votre session est terminée.',
-        forbidden: 'Ce compte n’est pas celui de l’administrateur.',
-        origin_refused: 'La demande vient d’un autre site : elle a été refusée.',
-        method_not_allowed: 'Le serveur n’accepte pas cette demande.',
-        too_large: 'La demande est trop volumineuse.',
-        conflict: 'La version en place a changé entre-temps.',
-        referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
-        schema_read_only: 'Le schéma est en lecture seule ici.',
-        by_hand: 'Ce changement de la table « {table} » demande une migration écrite à la main.',
-        by_hand_field: 'Ce changement du champ « {field} » demande une migration écrite à la main.',
-        in_use: 'Le programme utilise la table « {table} » : elle ne peut pas être supprimée.',
-        component_table:
-            'La table « {table} » appartient à un composant : seules ses migrations la modifient.',
-        migrations_changed:
-            'Le répertoire des migrations ne correspond plus à la base : voir le fichier « {file} ».'
-    },
-    problem: {
-        required: 'Obligatoire.',
-        type: 'Ce n’est pas une valeur du type « {type} ».',
-        name: 'Des lettres minuscules sans accent, des chiffres et «\u00a0_\u00a0», en commençant par une lettre.',
-        pattern: 'Ne respecte pas le format attendu : {pattern}',
-        min: 'Au minimum {min}.',
-        max: 'Au maximum {max}.',
-        values: 'Valeurs possibles : {values}.',
-        unique: 'Déjà pris : deux fois la même valeur n’est pas permise.',
-        unknown_record: 'Aucun enregistrement de la table « {table} » ne correspond.',
-        duplicate: 'En double.',
-        unknown: 'N’existe pas, ou n’est pas permis ici.',
-        read_only: 'Réservé à Amer.',
-        publicWhere: 'Le filtre de publication utilise ce champ : changez d’abord le filtre.',
-        records:
-            'Aucun enregistrement concerné. | 1 enregistrement ne le respecte pas. | {count} enregistrements ne le respectent pas.',
-        at: '« {name} » : {message}'
-    },
+    error,
+    problem,
     action: {
         save: 'Enregistrer',
         remove: 'Supprimer',
@@ -101,8 +63,8 @@ export const fr = {
         date: 'Date',
         instant: 'Date et heure',
         json: 'Donnée structurée (JSON)',
-        relation: 'Lien vers un enregistrement',
-        relations: 'Liste de liens',
+        relation: 'Lien vers une autre table',
+        relations: 'Plusieurs liens vers une autre table',
         other: 'Type non géré'
     },
     value: {
@@ -117,6 +79,49 @@ export const fr = {
             'Le schéma est en lecture seule : l’instance n’a pas de répertoire de migrations.',
         not_writable:
             'Le schéma est en lecture seule : le répertoire des migrations ne peut pas être modifié.'
+    },
+    records: {
+        title: 'Données',
+        selectOne: 'Choisissez une table dans la liste.',
+        emptyTables: 'Créez d’abord une table sur la page Tables.',
+        emptyTitle: 'Aucun enregistrement',
+        emptyMessage: 'Créez le premier avec le bouton +.',
+        add: 'Créer un enregistrement',
+        refresh: 'Actualiser',
+        previous: 'Page précédente',
+        next: 'Page suivante',
+        page: 'Page {number}',
+        createdAt: 'Créé le',
+        updatedAt: 'Modifié le',
+        id: 'Identifiant (id)',
+        open: 'Ouvrir {name}',
+        list: 'Revenir aux enregistrements',
+        newTitle: 'Nouvel enregistrement',
+        missingTitle: 'Enregistrement introuvable',
+        missingMessage: 'Aucun enregistrement ne porte cet identifiant.',
+        required: '{name} (obligatoire)',
+        created: 'Enregistrement créé.',
+        saved: 'Modifications enregistrées.',
+        removed: 'Enregistrement supprimé.',
+        removeQuestion: 'Supprimer l’enregistrement «\u00a0{name}\u00a0»\u00a0?',
+        gone: 'Cet enregistrement a été supprimé entre-temps\u00a0: ce que vous avez saisi ne peut plus y être enregistré.',
+        changed:
+            'L’enregistrement a changé entre-temps et n’a pas été supprimé\u00a0: le voici tel qu’il est en place.',
+        conflictTitle: 'L’enregistrement a changé entre-temps',
+        conflictNone: 'Ce que vous avez saisi est déjà en place.',
+        inPlace: 'En place',
+        typed: 'Saisi',
+        before: 'Avant',
+        emptyValue: 'Vide',
+        keepTyped: 'Garder ma saisie',
+        takeInPlace: 'Prendre l’enregistrement tel qu’il est',
+        search: 'Chercher pour {name}',
+        results: 'Choix pour {name}',
+        noResult: 'Aucun résultat.',
+        unlink: 'Retirer le lien {name}',
+        moveUp: 'Monter {name}',
+        moveDown: 'Descendre {name}',
+        removeItem: 'Retirer {name}'
     },
     channels: {
         title: 'Diffusion',
@@ -196,6 +201,32 @@ export const fr = {
         indexOrder: 'Ordre : {names}',
         uniqueIndex: 'Valeurs uniques'
     },
+    links: {
+        title: 'Liens avec d’autres tables',
+        none: 'Aucun lien. Une table n’a pas besoin d’en avoir.',
+        add: 'Ajouter un lien',
+        remove: 'Supprimer le lien',
+        target: 'Relier à la table',
+        choose: 'Choisir une table…',
+        itself: '{name} (cette table)',
+        thisTable: 'cette table',
+        count: 'Combien d’enregistrements\u00a0?',
+        one: 'Un seul',
+        many: 'Plusieurs',
+        oneSentence:
+            'Chaque enregistrement de «\u00a0{from}\u00a0» pointe vers un seul enregistrement de «\u00a0{to}\u00a0».',
+        manySentence:
+            'Chaque enregistrement de «\u00a0{from}\u00a0» pointe vers une liste d’enregistrements de «\u00a0{to}\u00a0».',
+        linked: 'la table liée',
+        onDelete: 'Si on supprime l’enregistrement lié ({name})',
+        refuse: 'Empêcher cette suppression',
+        empty: 'Retirer seulement le lien',
+        cascade: 'Supprimer aussi l’enregistrement qui pointe vers lui',
+        required: 'Le lien est obligatoire',
+        unique: 'Un même enregistrement ne peut être lié qu’une fois',
+        from: 'Tables qui pointent vers celle-ci',
+        byField: 'par le champ «\u00a0{name}\u00a0»'
+    },
     fieldProp: {
         name: 'Nom du champ',
         type: 'Type',
@@ -208,11 +239,8 @@ export const fr = {
         minLength: 'Longueur minimale',
         maxLength: 'Longueur maximale',
         values: 'Valeurs autorisées, une par ligne',
-        table: 'Table liée',
-        onDelete: 'Si l’enregistrement lié est supprimé',
-        refuse: 'Refuser la suppression',
-        cascade: 'Supprimer aussi',
-        empty: 'Retirer le lien'
+        table: 'Vers quelle table\u00a0?',
+        onDelete: 'Si l’enregistrement lié est supprimé'
     },
     review: {
         saveTitle: 'Vérifier les changements',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CheckCheck, Square } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
+import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import FieldErrors from '@/components/form/FieldErrors.vue'
 import IconButton from '@/components/IconButton.vue'
 import { problemTexts, t } from '@/i18n/text'
@@ -15,7 +16,11 @@ const toggle = (name: string) =>
 
 const checkAll = () => (checked.value = [...new Set([...checked.value, ...props.choices])])
 
-const texts = (name: string) => (props.problems.get(name) ?? []).flatMap(problemTexts)
+const fresh = useFreshProblems(
+    () => Object.fromEntries(props.problems),
+    (name) => checked.value.includes(name)
+)
+const texts = (name: string) => fresh(name).flatMap(problemTexts)
 </script>
 
 <template>

@@ -7,6 +7,7 @@ import type {
     TableDefinition
 } from '@/api/schema'
 import { toText } from '@/components/fieldValues'
+import type { Property } from './properties'
 
 export interface FieldDraft {
     key: number
@@ -116,3 +117,36 @@ export const renamedFrom = (draft: TableDraft): string[] =>
     draft.fields.flatMap(({ original, name }) =>
         original && original.name !== name ? [original.name] : []
     )
+
+const TYPED_AS = {
+    required: 'required',
+    unique: 'unique',
+    default: 'defaultText',
+    pattern: 'pattern',
+    min: 'minText',
+    max: 'maxText',
+    values: 'valuesText',
+    table: 'table',
+    on_delete: 'onDelete'
+} satisfies Record<Property, keyof FieldDraft>
+
+// What is typed of a property.
+export const typedProperty = (field: FieldDraft, property: Property) => field[TYPED_AS[property]]
+
+export const isLink = ({ type }: FieldDraft): boolean => type === 'relation' || type === 'relations'
+
+export const newLink = (): FieldDraft => ({ ...newField(), type: 'relation' })
+
+// A link takes the name of its table until it is given another one.
+export const linkTo = (link: FieldDraft, table: string) => {
+    if (link.name === '' || (!link.original && link.name === link.table)) link.name = table
+    link.table = table
+}
+
+// A new table linked to itself is still so under another name.
+export const renameTable = (draft: TableDraft, name: string) => {
+    for (const field of draft.fields) {
+        if (isLink(field) && field.table !== '' && field.table === draft.name) linkTo(field, name)
+    }
+    draft.name = name
+}

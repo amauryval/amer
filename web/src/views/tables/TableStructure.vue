@@ -15,7 +15,7 @@ const properties = (field: FieldDefinition): [string, string][] => {
         [t('fieldProp.max'), toText('decimal', field.max)],
         [t('fieldProp.values'), (field.values ?? []).map((v) => toText(field.type, v)).join(', ')],
         [t('fieldProp.table'), field.table ?? ''],
-        [t('fieldProp.onDelete'), field.on_delete ? t(`fieldProp.${field.on_delete}`) : '']
+        [t('fieldProp.onDelete'), field.on_delete ? t(`links.${field.on_delete}`) : '']
     ]
     return all.filter(([, value]) => value !== '')
 }
