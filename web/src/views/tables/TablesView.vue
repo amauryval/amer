@@ -7,6 +7,7 @@ import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import IconButton from '@/components/IconButton.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
+import TablesTabs from '@/components/TablesTabs.vue'
 import { t } from '@/i18n/text'
 import TableDetail from './TableDetail.vue'
 import { useTableChange } from './useTableChange'
@@ -73,37 +74,41 @@ const select = async (name: string) => {
 </script>
 
 <template>
-    <SchemaFrame
-        v-model:query="query"
-        :data="schema"
-        :error-code="errorCode"
-        :has-selection="creating || selected !== ''"
-        :search-placeholder="t('tables.search')"
-        :empty-detail-message="t('tables.selectOne')"
-        @close="close"
-        @retry="readAgain"
-    >
-        <template #create>
-            <IconButton :icon="Plus" :label="t('tables.add')" @click="create" />
-        </template>
-        <template #list="{ data }">
-            <TableList
-                :schema="data"
-                :query="query"
-                :selected="selected"
-                :empty-message="t('tables.emptyMessage')"
-                @select="select"
-            />
-        </template>
-        <template #detail="{ data }">
-            <TableDetail
-                :schema="data"
-                :state="state"
-                :change="change"
-                :selected="selected"
-                @undo="reopen"
-                @read-again="readAgain"
-            />
-        </template>
-    </SchemaFrame>
+    <div class="flex h-full min-h-0 flex-col">
+        <TablesTabs class="shrink-0 px-3 pt-3 sm:px-6" />
+        <SchemaFrame
+            class="min-h-0 flex-1"
+            v-model:query="query"
+            :data="schema"
+            :error-code="errorCode"
+            :has-selection="creating || selected !== ''"
+            :search-placeholder="t('tables.search')"
+            :empty-detail-message="t('tables.selectOne')"
+            @close="close"
+            @retry="readAgain"
+        >
+            <template #create>
+                <IconButton :icon="Plus" :label="t('tables.add')" @click="create" />
+            </template>
+            <template #list="{ data }">
+                <TableList
+                    :schema="data"
+                    :query="query"
+                    :selected="selected"
+                    :empty-message="t('tables.emptyMessage')"
+                    @select="select"
+                />
+            </template>
+            <template #detail="{ data }">
+                <TableDetail
+                    :schema="data"
+                    :state="state"
+                    :change="change"
+                    :selected="selected"
+                    @undo="reopen"
+                    @read-again="readAgain"
+                />
+            </template>
+        </SchemaFrame>
+    </div>
 </template>

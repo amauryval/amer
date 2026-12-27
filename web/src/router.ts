@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ChannelsView from './views/channels/ChannelsView.vue'
+import DiagramView from './views/diagram/DiagramView.vue'
 import NotFoundView from './views/not-found/NotFoundView.vue'
 import RecordsView from './views/records/RecordsView.vue'
 import StateView from './views/state/StateView.vue'
@@ -36,6 +37,13 @@ const routes: RouteRecordRaw[] = [
             { path: '', name: 'tables', component: Nothing },
             { path: ':table', name: 'table', component: Nothing }
         ]
+    },
+    // Not under /tables/, where a table could be named "diagram".
+    {
+        path: '/diagram',
+        name: 'diagram',
+        component: DiagramView,
+        meta: { titleKey: 'tables.title', section: 'tables' }
     },
     {
         path: '/records',

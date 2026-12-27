@@ -273,6 +273,10 @@ La page « Tables » (`web/src/views/tables`) tient ce qui est tapé dans un bro
 définition envoyée (`tableDefinition.ts`) et place chaque refus à côté de sa cause (`placement.ts`). Un changement est
 d'abord essayé par le serveur, puis fait ; une fenêtre ne demande confirmation que s'il retire quelque chose.
 
+Son second onglet, « Schéma » (`web/src/views/diagram`, adresse `/diagram`), dessine une carte par table et un trait
+par clé étrangère ; la place des cartes est calculée (`layout.ts`), jamais gardée. Une clé ajoutée depuis le schéma
+passe par le même brouillon et le même enregistrement que la page d'une table (`useNewLink.ts`).
+
 La page « Diffusion » (`web/src/views/channels`) règle ce qui est servi de chaque table et de chaque fonction. Elle
 partage avec la page « Tables » le cadre (`components/SchemaFrame.vue`) et le déroulé d'un changement du schéma
 (`components/composables/useSchemaChange.ts`).

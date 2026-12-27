@@ -4,6 +4,7 @@ import type { Schema } from '@/api/schema'
 import { countText, t } from '@/i18n/text'
 import EmptyState from './EmptyState.vue'
 import ListRow from './ListRow.vue'
+import { referencedTables } from './references'
 
 const props = defineProps<{
     schema: Schema
@@ -21,7 +22,7 @@ const rows = computed(() => {
         .filter((name) => name.toLowerCase().includes(wanted))
         .flatMap((name) => {
             const table = props.schema.tables[name]
-            return table ? [{ name, table }] : []
+            return table ? [{ name, table, references: referencedTables(table).join(', ') }] : []
         })
 })
 </script>
@@ -46,6 +47,14 @@ const rows = computed(() => {
             <span v-if="row.table.component" class="badge badge-sm badge-outline">{{
                 t('tables.component', { name: row.table.component })
             }}</span>
+            <template v-if="row.references">
+                <span aria-hidden="true">{{
+                    t('tables.references', { names: row.references })
+                }}</span>
+                <span class="sr-only">{{
+                    t('tables.referencesLabel', { names: row.references })
+                }}</span>
+            </template>
         </span>
     </ListRow>
 </template>

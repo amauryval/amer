@@ -166,6 +166,11 @@ export const fr = {
     },
     tables: {
         title: 'Tables',
+        views: 'Vues des tables',
+        list: 'Liste',
+        diagram: 'Schéma',
+        references: '→ {names}',
+        referencesLabel: 'Référence\u00a0: {names}',
         search: 'Chercher une table',
         add: 'Créer une table',
         selectOne: 'Choisissez une table dans la liste.',
@@ -198,6 +203,11 @@ export const fr = {
         indexColumns: 'Champs de l’index',
         indexOrder: 'Ordre : {names}',
         uniqueIndex: 'Valeurs uniques'
+    },
+    diagram: {
+        emptyMessage: 'Créez la première depuis l’onglet Liste.',
+        handle: 'Créer une clé étrangère depuis {name}',
+        newKey: 'Nouvelle clé étrangère de {table}'
     },
     links: {
         title: 'Clés étrangères',
