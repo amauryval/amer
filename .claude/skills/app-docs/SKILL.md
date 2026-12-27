@@ -10,8 +10,8 @@ description:
 
 # Application documentation
 
-These files are part of the change that makes them stale, never a follow-up. Step 2 reopens how the API is
-described (ADR-0006) and where the admin shows them.
+These files are part of the change that makes them stale, never a follow-up. The API of the tables
+is described by the instance from its schema (ADR-0022): no comment, no file.
 
 | File                   | Written by                                      | Kept true by                                                                 |
 | ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |

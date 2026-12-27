@@ -56,38 +56,43 @@ holding a block of code (ADR-0010).
 
 ## §4 Access
 
-Without a sign-in configured, the binary refuses to start on a host that is not loopback, unless the
-open administration is accepted by name, with a warning in the log (ADR-0009). On a loopback host,
-a request naming another host is refused: neither a site open in the same browser nor a proxy reaches
-an administration without sign-in. Step 3 brings the sign-in (`engine.md` §7).
+The administration is closed on every host: it opens with a link made on the server's machine (ADR-0019,
+`engine.md` §5.4). What an instance serves to visitors is what its rules open. Behind a proxy that ends TLS, the
+session's cookie is not marked `Secure`: step 4, which puts the first application online, settles what is
+believed of a proxy.
 
 ## §5 Image and deployment
 
 The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
-`HOST=0.0.0.0`. Secrets are passed as environment variables, never as flags. The two commands, `serve` and `migrate`,
-take:
+`HOST=0.0.0.0`, its migrations in `/data/migrations`. Secrets are passed as environment variables, never as
+flags. The commands `serve`, `migrate`, `admin-link` and `gen` take, each what concerns it:
 
 | Flag          | Environment      | Default                                                                  |
 | ------------- | ---------------- | ------------------------------------------------------------------------ |
 | `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
-| `-migrations` | `MIGRATIONS_DIR` | `migrations` in the current directory; absent, the project has none      |
-| `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
-| `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
-| `-open-admin` | `OPEN_ADMIN`     | `false` (`serve` only, §4)                                               |
+| `-migrations` | `MIGRATIONS_DIR` | `migrations` in the current directory                                    |
+| `-host`       | `HOST`           | `127.0.0.1` (`serve`; `admin-link` writes it in the link)                |
+| `-port`       | `PORT`           | `3000` (the same)                                                        |
+| `-out`        |                  | the standard output (`gen` only)                                         |
 
-`LOG_LEVEL` sets the log's level. A directory named by hand and absent is an error.
+`LOG_LEVEL` sets the log's level. An absent directory of migrations is a project without any yet: the first
+change made in the admin creates it, and one named by hand is a warning in the log.
 
 ## §6 Continuous integration
 
 `tests.yml` runs `lint`, `audit-deps` then `test-all` on the push of a branch, never of a tag, and on
 demand. `docker_image_registry.yml` builds and pushes the image of any tag (ADR-0008), with `CR_PAT`.
 
+`publish_module.yml`, on demand and given a version, publishes the Go package: it builds the admin, commits it apart
+from any branch over the chosen commit, and tags that commit `vX.Y.Z`, the form Go asks for (ADR-0018). A tag of that
+form builds no image.
+
 ## §7 Documentation
 
 - `README.md` — the requirements, the main `mise` tasks, running the executable, Docker, CI.
 - `docs/architecture.md` — the architecture map (ADR-0007), in French; `docs/swagger.json` — the API
-  description (ADR-0006), whose making step 2 reopens; `docs/packages.md` — the packages and their
-  imports, generated and never served.
+  description of the fixed routes (ADR-0006), that of the tables being served by the instance (ADR-0022);
+  `docs/packages.md` — the packages and their imports, generated and never served.
 - `CLAUDE.md` — the rules and the map of the repository; `.claude/CLAUDE.md` the generic workflow;
   `.claude/skills` the conventions; `.claude/agents` the developer and test agents;
   `.claude/hooks/block-dangerous-bash.sh` the boundary of the Git and server commands.

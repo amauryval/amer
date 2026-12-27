@@ -41,13 +41,15 @@ The target split. A package appears with the step that needs it, never before.
 | Package             | Holds                                                                   | Step  |
 | ------------------- | ----------------------------------------------------------------------- | ----- |
 | `amer` (the root)   | what a project imports: start an instance, add functions and hooks      | 1     |
-| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `migrate`, then `gen` and `backup verify` | 1     |
+| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `migrate`, `admin-link`, `gen`, then `backup verify` | 1, 2  |
 | `internal/store`    | the single writer, the read pool, the migrations                        | 1     |
-| `internal/schema`   | the tables, fields, rules and channels, the generated triggers          | 1, 2  |
+| `internal/schema`   | the tables, fields and rules, read from the migrations and written to them | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
+| `internal/access`   | the administrator's link, the sessions, the tokens                      | 2     |
+| `internal/gen`      | the TypeScript types and client                                         | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
-| `internal/auth`     | the OIDC client, the sessions                                           | 3     |
+| `internal/auth`     | the OIDC client                                                         | 3     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on disk or S3                                                | 4     |
 | `internal/jobs`     | the persisted queue, the scheduled tasks                                | 4     |
@@ -64,10 +66,10 @@ module.
 
 ### §2.1 What a project may do in Go
 
-- **Start an instance**, with the same options as the binary. It stops cleanly when asked: the writes
+- **Start an instance**, with the same options as the binary, and make the administrator's link (§5.4). It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`. Two functions of one name stop the start.
-  Until step 2 lets it be opened, a function is the administrator's, like the rest (§0 rule 3).
+  It is open to the public only when the block of a migration says so (§5.2).
 - **Write**: create, update and delete records by table and `id`, several at once applying all or none.
   No SQL writes from Go outside a migration (§0 rule 4).
 - **Read**: any SQL query, on the read-only pool.
@@ -106,33 +108,67 @@ module.
 A table is created in the admin or written by hand in a migration, never both required. A record
 always has an `id`, its instants of creation and update, and its `_version`. Its fields:
 
-| Type       | Holds                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------- |
-| text       | with an optional pattern, length bounds, list of allowed values                         |
-| number     | integer or decimal, with optional bounds                                                |
-| boolean    |                                                                                        |
-| date       | a day, or an instant with its zone                                                      |
-| structured | a JSON value that is part of the record, such as a list of `{ label, value }`           |
-| relation   | one record of a table, or an ordered list of them; what a delete does to it is declared |
-| file       | step 4                                                                                 |
-| geometry   | step 6                                                                                 |
+| Type         | Holds                                                               | Column                        |
+| ------------ | ------------------------------------------------------------------- | ----------------------------- |
+| `text`       | with an optional pattern, length bounds, list of allowed values     | `TEXT`                        |
+| `integer`    | with optional bounds or allowed values                              | `INTEGER`                     |
+| `decimal`    | with optional bounds                                                | `REAL`                        |
+| `boolean`    |                                                                     | `INTEGER`, 0 or 1             |
+| `date`       | a day, `2026-01-31`                                                 | `TEXT`                        |
+| `instant`    | in UTC, as in §3; a zone given is converted                         | `TEXT`                        |
+| `json`       | a structured value, part of the record                              | `TEXT`                        |
+| `relation`   | one record of a table                                               | `TEXT`, referencing its `id`  |
+| `relations`  | an ordered list of records of a table, each once                    | none: a link table            |
+| file         | step 4                                                              |                               |
+| geometry     | step 6                                                              |                               |
 
-A field may be required, unique, and have a default. A write is refused with every problem found, one
-per field path, each a code with its parameters. A relation to an unknown record is refused, and a
-record still pointed at is not deleted unless its relation says so (refuse, delete with it, or
-empty).
+- **Required, unique, default** and the reference of a relation are in the SQL of the table. The rest
+  (pattern, bounds, allowed values, what a delete does) is in the block of the migration (§4.2). A pattern
+  matches the whole value.
+- **A column the block does not describe** takes its type from its declaration: `TEXT`, `INTEGER`, `REAL`,
+  or a relation when it references an `id`. Of another kind, it is left out of the API.
+- **A list of relations** is kept in a table the engine makes, `_rel_<table>_<field>`, holding `record`,
+  `position` and `target`; SQL reads of a project may join it. A list is always given whole.
+- **A write is refused with every problem found**, one per field, each a code with its parameters (§6.1).
+  The constraints hold for every write, after the hooks have completed it.
+- **A record still pointed at** is not deleted: `on_delete` says `refuse` (the default), `cascade` (delete
+  what points at it) or `empty` (withdraw the pointer; refused for a required field). The engine does it
+  through the write path, hooks and versions included; a foreign key with an action of its own (`ON DELETE`)
+  is refused in a migration.
 
 ### §4.2 Migrations
 
-A change made in the admin (step 2) writes a numbered migration, which may also be written by hand. The
+A change made in the admin writes a numbered migration, which may also be written by hand. The
 project keeps these files beside its front, in the directory it names, `migrations` by default. At start
 the engine applies the missing ones and records them in `_migrations` with their fingerprint. The start
 stops, naming the file, when one already applied was modified or has disappeared, when two have the same
 number, or when a missing one comes before the last applied.
 
-**One file per migration** (ADR-0017), `0001_<title>.sql`: SQL, then, when it changes rules or channels,
-a last SQL comment opening with `/* amer` and holding TOML. The whole file stays valid for any SQLite tool.
-Step 2 gives the TOML its content; before it, a file holding that block is refused rather than ignored.
+**One file per migration** (ADR-0020), `0001_<title>.sql`: SQL, then, when it says more than SQL can, a last
+SQL comment opening with `/* amer` and holding JSON. The whole file stays valid for any SQLite tool. The
+comment is the last thing of the file, and only one is accepted. For example:
+
+```json
+{
+  "tables": {
+    "notes": {
+      "fields": {
+        "status": { "type": "text", "values": ["draft", "published"] },
+        "tags": { "type": "relations", "table": "tags", "on_delete": "empty" }
+      },
+      "api": true,
+      "public": { "fields": ["title", "body", "tags"], "where": { "status": "published" } }
+    }
+  },
+  "functions": { "contact": { "public": true } }
+}
+```
+
+- Each key of a table (`fields`, `api`, `public`) replaces what an earlier migration said under that key; one
+  left out keeps it, `null` withdraws it. A table dropped loses all of it. The project's blocks apply after those
+  of the components, and may name their tables.
+- An unknown key, an unknown field or table, a type that does not fit its column stops the migration, naming
+  it. A function named there and absent from the binary is a warning.
 
 **Each component has its own series**, numbered from 1 and recorded under its name, applied before the
 project's, in the order the components are plugged in. Its tables are named `<component>_…`; a component
@@ -159,9 +195,23 @@ At start, before any connection is accepted:
 A change of type or constraint rebuilds the table, foreign keys switched off before the transaction.
 The internal integer key is kept, since the spatial and full-text indexes use it.
 
+**A change made in the running instance** (ADR-0021), in production as elsewhere and on a table already served:
+
+- it is written as the project's next migration, in the directory of the migrations, then applied by the
+  writer between two groups of writes, in one transaction. The new tables and rules serve the next request, without
+  a restart. On any error nothing is changed and no file is left;
+- a change of the tables first makes the backup of step 1; a change of the block alone makes none;
+- it names the schema version it was made from: another one in place is a conflict;
+- without a directory, or in one that cannot be written, the schema is read only: the change is refused
+  (`schema_read_only`). A project that embeds its migrations is in that case;
+- a table is changed by rebuilding it. One whose SQL holds what the engine would not write back (a check, a
+  trigger, a generated column) is changed by a migration written by hand (`hand_written`); its block may
+  still be changed. A table a Go hook names cannot be dropped (`in_use`);
+- a deployment that brings back older files stops at the start, naming the missing one: the files made in
+  production are brought back into the project, from the admin (`admin.md` §A2) or the server's directory.
+
 There is no backward migration: a mistake is corrected by a new one. Restoring the backup is the last
-resort, and changes the epoch (`sync.md` §S8). In production the schema is locked by default; an
-option unlocks it for small projects.
+resort, and changes the epoch (`sync.md` §S8).
 
 What a migration does to offline clients is `sync.md` §S7.
 
@@ -170,53 +220,45 @@ What a migration does to offline clients is `sync.md` §S7.
 | Table                         | Holds                                                                                                                                      | Step |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | `_meta`, `_migrations`        | the epoch, the schema version, the migrations applied                                                                                      | 1    |
-| `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 2, 3 |
+| `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
+| `_scopes`, `_members`         | the scopes, their public visibility, the roles                                                                                             | 3    |
 | `_tokens`                     | service tokens, hashed, with expiry and revocation                                                                                         | 2    |
 | `_users`, `_identities`       | local profiles, bound to a provider by `issuer` and `sub`                                                                                  | 3    |
-| `_sessions`                   | sessions, hashed, with expiry and revocation                                                                                               | 3    |
+| `_sessions`                   | sessions, hashed, with expiry and revocation                                                                                               | 2    |
 | `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
 | `_audit`                      | the writes of the administrator and of the assistants                                                                                      | 5, 8 |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | 9    |
 
 ## §5 Rules — step 2
 
-### §5.1 Access rules
+### §5.1 Who may do what
 
-A table has one rule per action: `read`, `create`, `update`, `delete`. The project's files hold them
-as the admin saves them; writing them by hand stays possible. For example:
+| Caller            | Known by                              | May                                                                        |
+| ----------------- | ------------------------------------- | -------------------------------------------------------------------------- |
+| the administrator | a session opened by a link (§5.4)     | everything, tables not switched on included                                |
+| a program         | a token (§5.5)                        | read the tables switched on, and write them if the token says so           |
+| a visitor         | nothing                               | what `public` opens, in reading (§5.2)                                     |
 
-```toml
-[tables.notes]
-scope = "space_id"
-
-[tables.notes.rules]
-read   = "member(scope)"
-create = "member(scope, 'editor')"
-update = "member(scope, 'editor')"
-delete = "member(scope, 'owner')"
-```
-
-- A missing rule forbids the action.
-- A rule is one of a closed list of predicates (`public`, `member`, `owner`, `admin`), turned into
-  parameterised SQL; anything else is written in Go. This closed list is the roadmap's proposal.
-- `update` is checked on the state before and the state after.
-- Moving a record to another scope needs the right to delete in the former and to create in the
-  latter.
+- A table is served to programs and visitors once its `api` is true. A table not served answers as if it did
+  not exist.
+- The rules are a closed list, turned into parameterised SQL; anything else is written in Go. Step 2
+  knows `public`. Step 3 adds the members of a scope and the owner, with the accounts.
 
 ### §5.2 Public reads
 
 A visitor reads public data without an account; an account serves only what a rule reserves.
 
-- `public()` opens a table, with a filter on a column, such as `status = 'published'`: a draft is
-  never served to a visitor.
-- A visitor receives only the columns of `public_fields`, on every channel. Without that list,
-  nothing is exposed.
-- Anonymous access has a rate limit per IP and a maximum number of connections. Behind a proxy, the
-  forwarded IP is believed only when the proxy is declared.
-- An anonymous write (a contact form) goes through a dedicated function, validated and strictly
-  limited.
+- `public.where` names the value one or several columns must have, all of them: a draft is never
+  served to a visitor. Empty, it opens every record, which the admin says in words.
+- A visitor receives the `id` and the fields of `public.fields`, on every channel. They filter, sort and
+  include by these fields alone: another one is refused as unknown, so that nothing hidden is guessed.
+- A record that is not public answers as absent, whatever public record points at it; its `id` may show in a
+  public field pointing at it.
+- A page holds 200 records at most. The rate limit per IP comes with production (step 4).
+- An anonymous write (a contact form) goes through a function opened to the public in the block, which
+  checks what it receives.
 
-### §5.3 The scope
+### §5.3 The scope — step 3
 
 A synchronised table puts each record in a scope: a personal space, a project, a team. The right to
 read is decided for the whole scope, so the server does not evaluate a rule per record and per
@@ -224,8 +266,23 @@ subscriber, and a change of rights is one clear event.
 
 What this costs: the synchronised tables of a scope all have the same readers, a different right
 calls for another scope, and a relation between synchronised tables stays inside one scope. Tables
-served by REST alone keep a rule per record. Every table has a scope internally, an invisible
-`default` one when the project declares none (the roadmap's proposal).
+served by REST alone keep a rule per record.
+
+### §5.4 The administrator's link
+
+Until the sign-in of step 3, and after it when the provider is down (ADR-0019), the administration opens with a
+link made by `amer admin-link` on the server's machine, on loopback as elsewhere.
+
+- The link works once and for 10 minutes. The command needs the work directory alone, whether the
+  instance runs or not. What proves the link is in the part of the address a browser never sends.
+- It opens a session of 7 days, in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` over HTTPS. The database
+  keeps it hashed. Signing out ends it at once.
+- An expired, used or altered link answers `link_refused`, without saying which.
+
+### §5.5 The tokens
+
+A token has a name, reads or reads and writes, and may expire. It is shown once, when made, then kept hashed;
+revoked, it is refused at once. It gives no access to the schema, the tokens nor the state of the instance.
 
 ## §6 HTTP API — steps 1 and 2
 
@@ -235,22 +292,24 @@ One process serves the API and the admin on one port (ADR-0015).
 | ------------------- | --------------------------------------------------------------------------------- | ---- |
 | `/api/version`      | the version, the commit and its date, to anyone                                   | 1    |
 | `/api/status`       | the state of the storage and the migrations (`admin.md` §A1), for the administrator | 1    |
-| `/api/t/{table}`    | the records: read, create, update, delete, filters, sort, pagination by cursor    | 2    |
-| `/api/schema`       | tables, fields, rules and channels, for the administrator                         | 2    |
-| `/api/tokens`       | revocable tokens for scripts, services and MCP clients                            | 2    |
-| `/api/openapi.json` | the contract, generated from the tables                                           | 2    |
-| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be                           | 1    |
-| `/api/auth/…`       | the OIDC redirection and return, sign-out, the current session                    | 3    |
+| `/api/t/{table}`    | the records (§6.2)                                                                | 2    |
+| `/api/batch`        | several writes, all or none (§6.2)                                                | 2    |
+| `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
+| `/api/tokens`       | the tokens, for the administrator                                                 | 2    |
+| `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator and the programs (ADR-0022) | 2 |
+| `/api/rpc/{name}`   | the functions a project adds in Go, streamed if need be: for the administrator, the tokens that write, and anyone when it is public | 1, 2 |
+| `/api/auth/link`    | opens the administrator's session from a link; `/api/auth/session` tells and ends it | 2 |
+| `/api/auth/…`       | the OIDC redirection and return                                                   | 3    |
 | `/api/scopes`       | creation, members, invitations, visibility                                        | 3    |
 | `/ws`               | change signals, then sync and presence                                            | 3    |
 | `/api/files`        | upload and download, under the same rules as the data                             | 4    |
 | `/mcp`              | the MCP server (`modules.md` §M4)                                                 | 8    |
 
-- An update carries the version it was made from: a record changed since answers a conflict with the
-  current one.
-- Several writes sent together apply all or none: a composed document is never half written.
-- A new or changed table answers without a restart.
-- `amer gen` writes the TypeScript types and client of a project's tables.
+No answer allows another site to read it: a front is served from the same origin, or through its development
+server's proxy.
+
+`amer gen` writes one TypeScript file from the project's migrations, without a running instance: the types of
+the tables switched on, and a client without dependency.
 
 ### §6.1 What every answer obeys — step 1
 
@@ -259,15 +318,33 @@ alone.
 
 | Status | Code                 | When                                                                       |
 | ------ | -------------------- | -------------------------------------------------------------------------- |
-| 400    | `invalid`            | the write names an unknown table or column, gives a column the engine sets or a value it cannot store, or breaks a constraint |
-| 403    | `host_refused`       | the request names a host the instance does not answer to (`project.md` §4) |
+| 400    | `invalid`            | the request or the write is wrong: an unknown field, a column the engine sets, a constraint broken; `params.problems` lists them |
+| 401    | `unauthenticated`    | the route or the action needs a session or a token, absent or no longer valid |
+| 401    | `link_refused`       | the administrator's link is not valid (§5.4)                               |
+| 403    | `forbidden`          | the token does not go that far                                             |
 | 403    | `origin_refused`     | a browser sends a write from another site                                  |
 | 404    | `not_found`          | no such route, function or record                                          |
 | 405    | `method_not_allowed` |                                                                            |
-| 409    | `conflict`           | the version changed; `params.current` is the record in place               |
+| 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
+| 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
+| 409    | `schema_read_only`, `hand_written`, `in_use` | a change of the schema that cannot be made there (§4.2) |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
 | 503    | `unavailable`        | the instance is stopping                                                   |
+
+A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch:
+
+| Code                  | Params                | When                                                      |
+| --------------------- | --------------------- | --------------------------------------------------------- |
+| `required`            |                       | empty, or left out without a default                      |
+| `type`                | `type`                | not a value of the field's type                           |
+| `pattern`             | `pattern`             |                                                           |
+| `min`, `max`          | `min`, `max`          | the length of a text, the value of a number               |
+| `values`              | `values`              | not one of the allowed values                             |
+| `unique`              |                       | another record has it                                     |
+| `unknown_record`      | `table`               | a relation points at nothing                              |
+| `duplicate`           |                       | a list of relations names a record twice                  |
+| `unknown`, `read_only`|                       | no such field; a field the engine sets                    |
 
 A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers `version`, `commit`,
 `build_date`. `GET /api/status` answers:
@@ -278,17 +355,56 @@ A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers 
 | `storage`   | `database_bytes`, `wal_bytes`, `writes`, `groups`, `mean_group_size`, `commit_median_ms`, `commit_p99_ms`                  |
 | `schema`    | `version`, `epoch`, `migrations`: a list, the latest first, of `component` (empty for the project), `number`, `title`, `applied_at` |
 
+### §6.2 The records — step 2
+
+A record is an object of its fields: the system ones (`id`, `created_at`, `updated_at`, `_version`), then the
+table's, a boolean as `true` or `false`, a structured value as itself, a relation as an `id`, a list as an array of `id`.
+
+| Request                                | Body                                         | Answers                              |
+| -------------------------------------- | -------------------------------------------- | ------------------------------------ |
+| `GET /api/t/{table}`                   |                                              | `{"items": […], "next": "…"}`, `next` null on the last page |
+| `GET /api/t/{table}/{id}`              |                                              | `{"item": {…}}`                      |
+| `POST /api/t/{table}`                  | the fields, an `id` if the client made one   | 201, `{"item": {…}}`                 |
+| `PATCH /api/t/{table}/{id}`            | the fields to change and the `_version` read | `{"item": {…}}`                      |
+| `DELETE /api/t/{table}/{id}?_version=` |                                              | 204                                  |
+| `POST /api/batch`                      | `{"writes": [{"op", "table", "id", "_version", "values"}, …]}`, 100 at most, `op` being `create`, `update` or `delete` | `{"items": […]}`, one per write, null for a delete |
+
+- **The version is compulsory** on an update and a delete: a record changed since answers a conflict.
+- **A batch applies all or none**, in the order given: a composed document is never half written. A write may
+  name a record created earlier in the batch, by the `id` the client made.
+- **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
+  apply together. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in` (repeated), `null` (`true` or
+  `false`), `has` for a list of relations: who points at a record is read so.
+- **Sort**: `sort=-published_at,title`, `-` for descending; by creation, the latest first, when absent.
+- **Pages**: `limit`, 50 by default and 200 at most, then `cursor` with the `next` received, the same filters and
+  sort; another combination is refused.
+- **Include**: `include=tags,author` adds `"included": {"tags": {"<id>": {…}}}`, by table then `id`: the records
+  the relations of the answer point at, one level deep, those alone the caller may read.
+- `as=visitor` gives the administrator the exact answer a visitor receives.
+
+### §6.3 The schema — step 2
+
+| Request                                   | Does                                                                          |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /api/schema`                         | the schema version, whether it can be changed here, the tables with their number of records, fields, indexes and rules, the functions |
+| `PUT /api/schema/tables/{table}`          | creates the table, or brings it to the definition given; a field renamed names its former name in `was` |
+| `DELETE /api/schema/tables/{table}`       | drops it; refused while another table points at it                            |
+| `PUT /api/schema/functions/{name}`        | opens a function to the public, or closes it                                  |
+| `GET /api/schema/migrations/{number}`     | the file of a migration of the project, to download                           |
+| `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |
+
+Each change carries the schema `version` it was made from. With `dry_run=true` it is only described: `sql`, the
+migration that would be written; `lost`, by field or table, the number of records holding a value that would
+go; `problems`, by field, the number of records breaking a new constraint. A change with problems is refused, the same
+list in `params.problems`.
+
 ## §7 Identity — step 3
 
 The engine is a plain OIDC client and depends on no provider: Pocket ID, Authentik, Keycloak,
 Zitadel, Google or another that follows the standard. A project declares one or several:
 
-```toml
-[[auth.providers]]
-name              = "pocketid"
-issuer            = "https://id.example.com"
-client_id         = "my-app"
-client_secret_env = "OIDC_SECRET"
+```json
+{ "name": "pocketid", "issuer": "https://id.example.com", "client_id": "my-app", "client_secret_env": "OIDC_SECRET" }
 ```
 
 - Authorization Code flow with PKCE, `state` and `nonce` checked. The engine then opens its own
@@ -299,8 +415,7 @@ client_secret_env = "OIDC_SECRET"
 - The browser is authenticated by an `HttpOnly`, `SameSite=Lax` cookie, and the `Origin` is checked on
   every write and on the WebSocket; the other clients by the `Authorization` header.
 - Roles and scope members stay in the engine. The first administrator is named on the command line.
-- When the provider is down, a one-time link made on the command line opens the administration. The
-  same link opens it before step 3.
+- When the provider is down, the link of §5.4 opens the administration.
 - An account disabled at the provider keeps its local session until it expires: sessions are short,
   or revoked explicitly.
 - An OAuth2 service without OIDC, such as GitHub, needs an adapter of its own.

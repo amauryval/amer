@@ -32,7 +32,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0006](adr/0006-api-described-by-swag-from-comments.md)    | the API is described by swag from the handlers' comments, and never lags    |
 | [0007](adr/0007-architecture-map-kept-with-the-code.md)    | the architecture map is kept with the code and shown alone                  |
 | [0008](adr/0008-any-tag-builds-the-image.md)               | any tag builds the image, without running the tests again                   |
-| [0009](adr/0009-no-open-administration-by-default.md)      | without sign-in, the application starts on a loopback host only             |
+| [0009](adr/0009-no-open-administration-by-default.md)      | superseded by 0019: without sign-in, a loopback host only                   |
 | [0010](adr/0010-a-spec-says-what-the-code-says-how.md)     | a spec says what the application does, the code says how                    |
 | [0011](adr/0011-amer-is-standalone.md)                     | Amer is standalone and takes on as much as it can itself                    |
 | [0012](adr/0012-a-generic-backend-without-application.md)  | a generic backend, no application; able one day to replace MyPortfolio's    |
@@ -40,8 +40,12 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0014](adr/0014-a-binary-and-a-go-package.md)              | Amer is a ready binary and an importable Go package                         |
 | [0015](adr/0015-one-process-one-port.md)                   | one process serves the API and the admin on one port                        |
 | [0016](adr/0016-one-sqlite-database-in-pure-go.md)         | one SQLite database per instance, in pure Go, no confirmed write lost       |
-| [0017](adr/0017-a-migration-is-one-sql-file.md)            | a migration is one SQL file with its rules; a component brings its own      |
+| [0017](adr/0017-a-migration-is-one-sql-file.md)            | superseded by 0020: the rules of a migration in TOML                        |
 | [0018](adr/0018-the-built-admin-is-not-committed.md)       | the built admin is made at publication, not committed                       |
+| [0019](adr/0019-the-administration-opens-by-a-link.md)     | the administration opens by a one-time link, on every host                  |
+| [0020](adr/0020-a-migration-carries-its-rules-in-json.md)  | a migration is one SQL file with its rules in JSON; a component brings its own |
+| [0021](adr/0021-the-schema-changes-in-the-running-instance.md) | the tables are changed in the running instance, production included     |
+| [0022](adr/0022-the-tables-are-described-from-the-schema.md) | the tables' API is described from the schema, the fixed routes by swag    |
 
 ## Reading order
 

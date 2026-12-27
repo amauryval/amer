@@ -22,7 +22,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | ---- | --------------------------------- | ---------------------- | ------------------------ |
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
-| 2    | minimal admin, rules, API         | A                      |                          |
+| 2    | minimal admin, rules, API         | A                      | under way                |
 | 3    | identity, real time               | B, first app online    |                          |
 | 4    | files, production                 | B                      |                          |
 | 5    | data as a table                   | C, data tools          |                          |
@@ -70,25 +70,7 @@ Create tables and rules in the admin, choose what is served, find it at once in 
 generated TypeScript types. Until step 3 the admin opens with a one-time link made on the command
 line, and programs use a token.
 
-To challenge:
-
-- **Drafts.** A bare `public()` opens every record of a table.
-- **The rule language.** A home-made expression parser is long to secure for four or five real cases.
-- **The scope.** Is it useful to an application with one administrator?
-- **The API description from comments** (ADR-0006): tables made at run time have no handler to comment.
-
-| Question                                                 | At stake                                                    | Proposal                                                                               |
-| -------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| How is a version holding the built admin published?      | a project importing the package gets what the tag holds     | CI builds the admin, commits it apart from `main` and tags that commit (ADR-0018)      |
-| How is an unpublished record hidden?                     | a leak from the first day online                            | `public()` with a filter on a column, such as `status = 'published'`                   |
-| How is a record public because another one reaches it?    | MyPortfolio's published profile (`portfolio.md` §P3)        | not in this step; check that nothing closes the door, and that a private record stays so (`portfolio.md` §P1.1)                                   |
-| A free rule language, or a closed list of predicates?    | flexibility against the risk of a hole                      | a closed list: public, member, owner, admin; the rest in Go                            |
-| Does every table have a scope?                           | optional, a migration before syncing; compulsory, heavier   | compulsory internally, with an invisible `default`                                     |
-| How is a composed document written?                      | a note and its tags half written                            | several writes in one request, all or none                                             |
-| Is the OpenAPI description generated, or written first?  | the contract the fronts rely on                             | generated for the tables, by hand for the functions                                    |
-| May tables be changed directly in production?            | quick, but the server and the files diverge                 | not by default, with an option for small projects                                      |
-| Is a new table served as soon as it is created?          | start quickly, or expose data by oversight                  | no: visible in the admin alone until switched on                                       |
-| Where does the pilot's front live?                       | Amer provides no application                                | a repository of its own                                                                |
+Its questions are answered in the journal below.
 
 **Exit:** a table created then switched on in the admin answers in the API without a restart, every
 forbidden action has its test, and the pilot shows its data from the API.
@@ -104,6 +86,8 @@ one account; if the provider falls, the administration is out of reach.
 | ------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------- |
 | One provider for all your apps, or one per app?        | single sign-on against isolation                       | one for your personal apps, declared in each                   |
 | How to get in when the provider is down?               | being locked out                                       | a one-time link made on the server's command line              |
+| Does every table have a scope?                         | optional, a migration before syncing; compulsory, heavier | compulsory internally, with an invisible `default`          |
+| Is a record public because another one reaches it?     | MyPortfolio's published profile (`portfolio.md` §P3)   | once a real application needs it                               |
 | Fixed roles, or defined by each app?                   | free roles complicate the rules and the editor         | three fixed roles: reader, editor, owner                       |
 | What becomes of a deleted account's content?           | privacy law, and broken relations                      | account made anonymous, content kept unless asked otherwise    |
 | What does a front subscribed to a table receive?       | sending the record means checking each subscriber      | a bare signal, the front reads again through the API           |
@@ -124,6 +108,7 @@ provider beside it.
 | --------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Files on disk or in S3?                                   | the disk is simple, S3 eases backup and moving servers      | the disk, copied to an S3 storage                                         |
 | How much data may be lost, and how long may it be down?   | sets the kind and cost of the backup                        | a few seconds of data, one hour down                                      |
+| What is believed of the proxy in front?                   | the visitor's IP for the rate limits, HTTPS for the cookie  | only a proxy declared by its address                                      |
 | Backup written in Amer, or a separate tool?               | Amer takes on as much as it can (ADR-0011)                  | decided from the answer above: archives in Amer, replication by a tool    |
 | Is the front served by Amer or by the proxy?              | one deployment against separate updates                     | by Amer                                                                   |
 | Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | only if the pilot needs them                                              |
@@ -258,23 +243,36 @@ hard to undo have a record.
 | No module before the pilot is online (default, not contested)          | the engine must not eat the applications' time      | review of step 4          |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures and migrations isolated                    | step 4                    |
-| Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | step 2                    |
+| Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
-| Read rights by scope                                                  | simpler synchronisation                             | steps 2 and 9             |
-| Reading without an account                                            | no forced registration                              | step 2, for drafts        |
+| Read rights by scope                                                  | simpler synchronisation                             | steps 3 and 9             |
+| Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, the provider being a choice                         | no password nor passkey to code                     | step 3                    |
 | Editing as a table and on a map                                       | manage data without SQL                             | steps 5 and 6             |
 | DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
 | An MCP server, no embedded model                                      | the assistant stays outside                         | step 8                    |
 | Every step delivers a back and a front                                | asked by the user                                   | —                         |
 | The Go package: start an instance, function routes, write hooks, components (ADR-0014) | each exported name is a promise    | on a real need            |
-| A component brings its own tables and migrations (ADR-0017)           | plugged in, it works                                | —                         |
+| A component brings its own tables and migrations (ADR-0020)           | plugged in, it works                                | —                         |
 | SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
 | One process, one port, one binary (ADR-0015)                          | simple to start and to develop                      | —                         |
-| A migration is one SQL file, its rules in a TOML block (ADR-0017)     | readable by hand, schema and rules together         | step 2, for the rules     |
+| A migration is one SQL file, its rules in a JSON block (ADR-0020)     | together, and read without a library                | —                         |
 | The write target: 2 000 a second with 16 clients (`engine.md` §10)     | a third of what was measured, for a small server    | on the reference machine  |
 | TLS and the proxy belong to each deployment, no `Caddyfile` here      | asked by the user                                   | —                         |
 | Existing components copied one by one, never imported (ADR-0013)      | Amer stays standalone                               | —                         |
-| The built admin is made at publication, not committed (ADR-0018)      | a repository without generated code                 | step 2, for how           |
-| The admin of step 1 shows the state alone, no data                    | the shortest whole chain, from database to screen   | step 2                    |
+| The built admin is made at publication, on a tag apart from `main` (ADR-0018) | a repository without generated code         | —                         |
+| Tables changed in the running instance, production included (ADR-0021) | asked by the user                                  | —                         |
+| The administration by a one-time link, loopback included (ADR-0019)   | a leak would not show on one's own machine          | step 3, for the accounts  |
+| A closed list of rules; at step 2, `public` with a filter and its fields | a language is long to secure                     | step 3, members and owner |
+| No scope and no reach from one record to another at step 2            | of no use without accounts, or without an application | step 3                  |
+| A new table is served once switched on                                | no exposure by oversight                            | —                         |
+| Tokens read, or read and write, on every table served                 | enough for a program of one's own                   | step 8                    |
+| Constraints checked by Amer, every problem at once                    | a form shows them together                          | —                         |
+| Lists of relations in a link table, deletes done by Amer              | integrity, hooks and versions kept                  | —                         |
+| Several writes in one request; relations included one level deep      | a note and its tags, written and read together      | on a real need            |
+| The tables' API described from the schema (ADR-0022)                  | a table made at run time has no comment             | —                         |
+| `amer gen`: one TypeScript file, types and client                     | no package to publish                               | step 10                   |
+| Rate limits left to production                                        | they depend on the proxy                            | step 4                    |
+| `web-platform`'s fields, lists, dialogs and pager taken now, not its table | no dependency added                            | step 5                    |
+| The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |

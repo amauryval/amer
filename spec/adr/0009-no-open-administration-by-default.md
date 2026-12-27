@@ -1,6 +1,6 @@
 # ADR-0009 — Without sign-in, the application starts on a loopback host only
 
-Status: Accepted
+Status: Superseded by ADR-0019
 
 ## Context
 

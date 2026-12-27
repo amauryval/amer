@@ -36,33 +36,43 @@ here. It configures what an instance stores and serves, then shows and edits its
 - **migrations**: the schema version, then each migration, the latest first: its component if any, its number,
   its title, when it was applied.
 
-It shows no table and no record: step 2 does. When the server no longer answers, the last values stay,
+When the server no longer answers, the last values stay,
 marked as old. An instance without migration says so rather than showing an empty list.
 
 ## §A2 Tables and rules — step 2
 
-- Create, change and delete tables, fields, indexes and access rules. The API follows without a
-  restart.
-- Try a rule as a visitor or as a given account before saving it.
-- Before a destructive change: the number of records touched, a backup, a confirmation.
-- Each change writes its migration (`engine.md` §4.2).
+- **Entering**: without a session, every page shows how to get a link (`engine.md` §5.4) and nothing else. The
+  link opens the page asked for; signing out is in the header.
+- **Tables**: the list, with the number of records and whether each is served. A table's page creates, changes
+  and deletes its fields, their constraints and its indexes. In production too, on a table already served.
+- **Before saving**, the screen shows what the change does: the migration it writes, the values lost with their
+  number, the records that break a new constraint, and, on a table served, the fields the API would no longer
+  give. A change that loses values is confirmed by writing the name of the table.
+- **The project's files**: the page says when a change made here is not yet in the project, that is, always
+  after one, and each migration is downloaded from the list of §A1. A schema that is read only says why, and
+  shows no editing control.
+- **Records**: until step 5, the records of a table listed by page, and one edited in a plain form whose inputs
+  follow the types; a conflict shows both versions. A relation is chosen among the records of its table, by
+  its first text field.
 
 ## §A3 Channels — step 2, then one channel per step
 
-One screen shows, table by table, what leaves Amer, by which channel and for whom. Nothing is served
-until it is switched on there.
+One screen shows, table by table and function by function, what leaves Amer, by which channel and for whom.
+Nothing is served until it is switched on there.
 
 | Channel                              | Settings                                                    | Step |
 | ------------------------------------ | ----------------------------------------------------------- | ---- |
-| REST API                             | visible fields, rules, public access and publication filter | 2    |
+| REST API                             | on or off, public fields, publication filter, public functions | 2 |
 | Real time                            | on or off                                                   | 3    |
 | Geographic layers                    | attributes, zoom levels, services                           | 7    |
 | MCP                                  | tables readable, tables writable, functions                 | 8    |
 | Offline                              | on or off, scope, conflict policy                           | 9    |
 
-A preview shows the exact answer a visitor or a given account receives. The address of each channel
-is copied from this screen with an example of a call. These settings are saved with the schema, in
-the same migrations.
+- A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
+  the public, without a filter, is said in words beside it.
+- The address of each channel is copied from this screen with an example of a call. These settings are
+  saved with the schema, in the same migrations.
+- **Tokens** (`engine.md` §5.5) are made and revoked on a page of their own; the token is shown once, to be copied.
 
 ## §A4 Data as a table — step 5
 

@@ -1,6 +1,6 @@
 # ADR-0017 — A migration is one SQL file with its rules, and a component brings its own
 
-Status: Accepted
+Status: Superseded by ADR-0020
 
 ## Context
 

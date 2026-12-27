@@ -18,5 +18,4 @@ a commit apart from `main`.
 
 - The ready binary and the image always have the admin.
 - A project importing an ordinary commit gets the API without the admin, and a warning at the start.
-- Publishing a version for import needs its own CI step. Step 2 settles it, with
-  ADR-0008, under which any tag builds the image; until then no version is published for import.
+- Publishing a version for import has its own CI step, `project.md` §6.
