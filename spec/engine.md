@@ -427,11 +427,24 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 | `GET /api/schema/migrations/{number}`     | the file of a migration of the project, to download                           |
 | `POST /api/schema/tables/{table}/visitor` | the first page a visitor would receive under the `public` given, not saved    |
 
-Each change carries the schema `version` it was made from. With `dry_run=true` it is only described: `sql`, the
-migration that would be written; `lost`, by field or table, the number of records holding a value that would
-go; `problems`, the constraints that records in place break (§6.1). A definition gives all its fields: one left out is
-dropped, and a body without `fields` is refused. A change with problems is refused, the same
-list in `params.problems`.
+Each change carries the schema `version` it was made from, 0 for an instance without migration: in the body beside
+`fields`, `indexes`, `api` and `public`, beside `public` for a function, as the parameter `version` for a drop. It answers
+`{"version": …}`, the new one, or the same when nothing changes.
+
+With `dry_run=true` it is only described, where the schema is read only too: `sql`, the migration that would be
+written; `lost`, by field or table, the number of records holding a value that would go; `problems`, the constraints that
+records in place break (§6.1). A definition gives all its fields: one left out is dropped, and a body without `fields` is
+refused. A change with problems is refused, the same list in `params.problems`.
+
+- **`GET /api/schema`** answers `version`; `read_only`, empty when the schema can be changed, else why, `no_directory` or
+  `not_writable`; `tables`, by name, each as it is put, with its `records` and its `component`, empty for the project's;
+  `functions`, by name, each with `public`, and `missing` when the schema opens one this binary does not have.
+- A table that does not exist answers 404 to a drop. So does a function this binary does not have, unless it is public
+  and is being closed.
+- A refusal names what it is about: `params.table` for `component_table` and `in_use`, and `params.field` too for
+  `by_hand`; `params.file` for `migrations_changed`; `params.version`, the one in place, for `conflict`.
+- **The preview** takes `{"public": {…}}` and answers as `GET /api/t/{table}?as=visitor` would once these rules are saved
+  and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
 
 ## §7 Identity — step 3
 
