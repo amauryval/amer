@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | questions answered       |
+| 3    | identity, real time               | B, first app online    | under way: rights done, real time to build |
 | 4    | files, production                 | B                      |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
@@ -78,6 +78,18 @@ Its questions are answered in the journal below.
 
 **Exit:** sign-in, revocation at the provider and a provider out of reach tested; a user whose role writes a table is told
 of another's change, and one without a role neither reads nor hears of what is not public.
+
+**Where it stands**, on the branch `feat/step-3-identity-realtime`, not merged:
+
+| Part                                                                                       | State   |
+| ------------------------------------------------------------------------------------------ | ------- |
+| The rights of the roles, reads and writes, by table (§5.3); the roles in the admin          | done    |
+| The sign-in: the provider's roles, its outage, the return paths, the simulated users (§5.4) | done    |
+| `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | to do   |
+| The generated client for the users: types, writes, session, subscription (§6.4)             | to do   |
+| The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
+
+Next is `/ws`. The switch `realtime` of a table is already in the admin and saved, and does nothing until then.
 
 ## Step 4 — files and production
 

@@ -65,7 +65,7 @@ An MCP client reads an application's data and, if allowed, changes them. The eng
 
 - Over HTTP on `/mcp`, and over standard input and output locally.
 - The rules apply as in REST.
-- Never exposed: free SQL, system tables and members.
+- Never exposed: free SQL and system tables.
 - Writes are recorded in `_audit`.
 - **Stored text is not trusted**: what a third party typed may hold instructions aimed at the
   assistant. Hence read-only by default, narrow rights and bounded answers.
