@@ -12,6 +12,7 @@ const props = defineProps<{
     lost: Record<string, number>
     hidden: string[]
     name: string
+    moved?: { from: string; to: string }
     busy: boolean
 }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
@@ -21,6 +22,12 @@ watch(
     () => props.isOpen,
     () => (typed.value = '')
 )
+
+const addresses = computed(() => {
+    if (!props.moved) return ''
+    const { from, to } = props.moved
+    return t('review.movedAddress', { from: `/api/t/${from}`, to: `/api/t/${to}` })
+})
 
 const losses = computed(() => Object.entries(props.lost).filter(([, count]) => count > 0))
 const blocked = computed(
@@ -50,6 +57,11 @@ const blocked = computed(
                 </ul>
             </section>
             <p v-else-if="drop">{{ t('review.dropEmpty', { name }) }}</p>
+            <section v-if="addresses">
+                <h3 class="eyebrow text-error">{{ t('review.moved') }}</h3>
+                <p class="break-all">{{ addresses }}</p>
+                <p>{{ t('review.movedWarning') }}</p>
+            </section>
             <section v-if="hidden.length > 0">
                 <h3 class="eyebrow">{{ t('review.hidden') }}</h3>
                 <ul class="list-inside list-disc">
@@ -70,7 +82,7 @@ const blocked = computed(
                 @click="emit('cancel')"
             />
             <IconButton
-                :tone="drop || losses.length > 0 ? 'danger' : 'save'"
+                :tone="drop || moved || losses.length > 0 ? 'danger' : 'save'"
                 :icon="Check"
                 :label="t('action.confirm')"
                 :disabled="blocked"

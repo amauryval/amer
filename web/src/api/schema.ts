@@ -71,8 +71,14 @@ export interface SchemaPlan {
 
 const tableUrl = (name: string) => `/api/schema/tables/${encodeURIComponent(name)}`
 
-const tableBody = (version: number, { fields, indexes, api, public: rules }: TableDefinition) => ({
+// `was` is the former name of a table renamed.
+const tableBody = (
+    version: number,
+    { fields, indexes, api, public: rules }: TableDefinition,
+    was?: string
+) => ({
     version,
+    ...(was && { was }),
     fields,
     indexes,
     api,
@@ -86,17 +92,26 @@ const planned = (plan: SchemaPlan): SchemaPlan => ({
 
 export const getSchema = (signal?: AbortSignal): Promise<Schema> => getJson('/api/schema', signal)
 
-export const planTable = async (name: string, version: number, definition: TableDefinition) =>
+export const planTable = async (
+    name: string,
+    version: number,
+    definition: TableDefinition,
+    was?: string
+) =>
     planned(
         await sendJson<SchemaPlan>(
             'PUT',
             `${tableUrl(name)}?dry_run=true`,
-            tableBody(version, definition)
+            tableBody(version, definition, was)
         )
     )
 
-export const saveTable = (name: string, version: number, definition: TableDefinition) =>
-    sendJson<{ version: number }>('PUT', tableUrl(name), tableBody(version, definition))
+export const saveTable = (
+    name: string,
+    version: number,
+    definition: TableDefinition,
+    was?: string
+) => sendJson<{ version: number }>('PUT', tableUrl(name), tableBody(version, definition, was))
 
 export const planDrop = async (name: string, version: number) =>
     planned(

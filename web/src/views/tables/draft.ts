@@ -22,6 +22,8 @@ export interface FieldDraft {
     minText: string
     maxText: string
     valuesText: string
+    // A key to its own table, whatever its name: table is then empty.
+    own: boolean
     table: string
     onDelete: OnDelete
 }
@@ -35,6 +37,8 @@ export interface IndexDraft {
 
 export interface TableDraft {
     name: string
+    // The name in place, '' for a new table.
+    was: string
     fields: FieldDraft[]
     indexes: IndexDraft[]
     api: boolean
@@ -60,11 +64,12 @@ export const newField = (): FieldDraft => ({
     minText: '',
     maxText: '',
     valuesText: '',
+    own: false,
     table: '',
     onDelete: 'refuse'
 })
 
-const fieldDraft = (field: FieldDefinition): FieldDraft => ({
+const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
     ...newField(),
     original: field,
     name: field.name,
@@ -76,7 +81,8 @@ const fieldDraft = (field: FieldDefinition): FieldDraft => ({
     minText: toText('decimal', field.min),
     maxText: toText('decimal', field.max),
     valuesText: valuesToText(field.type, field.values),
-    table: field.table ?? '',
+    own: field.table === tableName,
+    table: field.table === tableName ? '' : (field.table ?? ''),
     onDelete: field.on_delete ?? 'refuse'
 })
 
@@ -84,6 +90,7 @@ export const newIndex = (): IndexDraft => ({ key: newKey(), columns: [], unique:
 
 export const emptyDraft = (): TableDraft => ({
     name: '',
+    was: '',
     fields: [],
     indexes: [],
     api: false,
@@ -92,10 +99,11 @@ export const emptyDraft = (): TableDraft => ({
 })
 
 export const draftOf = (name: string, definition: TableDefinition): TableDraft => {
-    const fields = definition.fields.map(fieldDraft)
+    const fields = definition.fields.map((field) => fieldDraft(field, name))
     const column = (named: string) => fields.find((field) => field.name === named)?.key ?? named
     return {
         name,
+        was: name,
         fields,
         indexes: definition.indexes.map((index) => ({
             key: newKey(),
@@ -121,16 +129,14 @@ const copyName = (name: string, component: string, taken: string[]) => {
 
 // A new table filled from one as it is read: not served, and linked to itself where that one was.
 export const copyOf = (name: string, table: TableDescription, taken: string[]): TableDraft => {
-    const draft: TableDraft = {
+    return {
         ...draftOf(name, table),
+        name: copyName(name, table.component, taken),
+        was: '',
         api: false,
         public: null,
         formerNames: []
     }
-    // Renamed while its fields are still those read, which keep their own name.
-    renameTable(draft, copyName(name, table.component, taken))
-    for (const field of draft.fields) field.original = null
-    return draft
 }
 
 // A field deleted takes with it the indexes naming it.
@@ -157,22 +163,33 @@ const TYPED_AS = {
 } satisfies Record<Property, keyof FieldDraft>
 
 // What is typed of a property.
-export const typedProperty = (field: FieldDraft, property: Property) => field[TYPED_AS[property]]
+export const typedProperty = (field: FieldDraft, property: Property) =>
+    property === 'table' ? [field.own, field.table] : field[TYPED_AS[property]]
 
 export const isLink = ({ type }: FieldDraft): boolean => type === 'relation' || type === 'relations'
 
 export const newLink = (): FieldDraft => ({ ...newField(), type: 'relation' })
 
+// The choice of the table itself, which no table can be named.
+export const OWN_TABLE = '(self)'
+
 // A link takes the name of its table until it is given another one.
-export const linkTo = (link: FieldDraft, table: string) => {
-    if (link.name === '' || (!link.original && link.name === link.table)) link.name = table
-    link.table = table
+export const linkTo = (link: FieldDraft, choice: string, tableName: string) => {
+    const own = choice === OWN_TABLE
+    const proposed = link.own ? tableName : link.table
+    if (link.name === '' || (!link.original && link.name === proposed)) {
+        link.name = own ? tableName : choice
+    }
+    link.own = own
+    link.table = own ? '' : choice
 }
 
-// A new table linked to itself is still so under another name.
+// A link to the table itself that nobody named follows the name of a new table.
 export const renameTable = (draft: TableDraft, name: string) => {
     for (const field of draft.fields) {
-        if (isLink(field) && field.table !== '' && field.table === draft.name) linkTo(field, name)
+        if (isLink(field) && field.own && !field.original && field.name === draft.name) {
+            field.name = name
+        }
     }
     draft.name = name
 }

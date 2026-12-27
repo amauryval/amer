@@ -3,7 +3,7 @@
 import type { Problem } from '@/api/problems'
 import type { FieldDefinition, FieldType } from '@/api/schema'
 import { parseValue, toText } from '@/components/fieldValues'
-import { valuesToText, type FieldDraft } from './draft'
+import { valuesToText, type FieldDraft, type TableDraft } from './draft'
 import { takes } from './properties'
 
 interface Built {
@@ -59,13 +59,14 @@ const addValues = (built: Built, field: FieldDraft) => {
     })
 }
 
-export const fieldDefinition = (field: FieldDraft): Built => {
+// The fields of a copy keep those they were read from, and have no former name in the new table.
+export const fieldDefinition = (field: FieldDraft, table: TableDraft): Built => {
     const { original, name, type } = field
     // A column of another kind is left as it is.
     if (type === '' && original) return { definition: original, problems: [] }
     const built: Built = { definition: { name, type }, problems: [] }
     const { definition } = built
-    if (original && original.name !== name) definition.was = original.name
+    if (table.was !== '' && original && original.name !== name) definition.was = original.name
     if (field.required && takes(type, 'required')) definition.required = true
     if (field.unique && takes(type, 'unique')) definition.unique = true
     addDefault(built, field)
@@ -74,7 +75,7 @@ export const fieldDefinition = (field: FieldDraft): Built => {
     addBound(built, field, 'max')
     addValues(built, field)
     if (takes(type, 'table')) {
-        definition.table = field.table
+        definition.table = field.own ? table.name : field.table
         definition.on_delete = field.onDelete
     }
     return built

@@ -13,7 +13,8 @@ import PrimaryKey from './PrimaryKey.vue'
 const props = defineProps<{ placed: Placed; tables: string[] }>()
 const draft = defineModel<TableDraft>({ required: true })
 
-const targets = computed(() => [...new Set([...props.tables, draft.value.name].filter(Boolean))])
+// The table itself is a choice of its own.
+const targets = computed(() => props.tables.filter((name) => name !== draft.value.was))
 
 const plain = computed(() => draft.value.fields.filter((field) => !isLink(field)))
 const links = computed(() => draft.value.fields.filter(isLink))

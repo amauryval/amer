@@ -14,6 +14,8 @@ export interface Proposal {
     drop: boolean
     // The fields the API would no longer give.
     hidden: string[]
+    // The API address a table served leaves.
+    moved?: { from: string; to: string }
     savedMessage: string
     plan: () => Promise<SchemaPlan>
     apply: () => Promise<unknown>
@@ -48,8 +50,8 @@ export const tellFailure = (
     else state.failure.value = { code, params }
 }
 
-const takesAway = ({ drop, hidden, lost }: Review): boolean =>
-    drop || hidden.length > 0 || Object.values(lost).some((count) => count > 0)
+const takesAway = ({ drop, hidden, moved, lost }: Review): boolean =>
+    drop || hidden.length > 0 || !!moved || Object.values(lost).some((count) => count > 0)
 
 export function useSchemaChange(context: Context) {
     const { state, refuse, read, reopen } = context

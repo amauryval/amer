@@ -71,7 +71,7 @@ describe('the links of a table', () => {
 
     it('keep the name of a link in place when its table changes', async () => {
         const server = await open('/tables/items')
-        await type('Table référencée', 'items')
+        await type('Table référencée', '(self)')
         await press('Enregistrer')
 
         expect(sentFields(server)).toMatchObject([{}, { name: 'tag', table: 'items' }])
@@ -82,7 +82,9 @@ describe('the links of a table', () => {
         await press('Créer une table')
         await type('Nom de la table', 'a')
         await press('Ajouter une clé étrangère')
-        await type('Table référencée', 'a')
+        await type('Table référencée', '(self)')
+        await type('Nom de la table', 'tags')
+        await type('Nom de la table', '')
         await type('Nom de la table', 'ab')
         await press('Enregistrer')
 

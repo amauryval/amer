@@ -62,14 +62,14 @@ const freshName = useFreshProblems(
                     v-if="!isNew"
                     :icon="Rows3"
                     :label="t('tables.data')"
-                    :to="{ name: 'records-table', params: { table: draft.name } }"
+                    :to="{ name: 'records-table', params: { table: draft.was } }"
                 />
                 <IconLink
                     tone="open"
                     v-if="!isNew"
                     :icon="Share2"
                     :label="t('tables.channels')"
-                    :to="{ name: 'channel-table', params: { table: draft.name } }"
+                    :to="{ name: 'channel-table', params: { table: draft.was } }"
                 />
                 <IconButton
                     tone="create"
@@ -89,7 +89,6 @@ const freshName = useFreshProblems(
         <ChangeAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
         <fieldset v-if="editable" class="contents" :disabled="busy">
             <FormInput
-                v-if="isNew"
                 :model-value="draft.name"
                 :label="t('tables.name')"
                 :errors="freshName('name').flatMap(problemTexts)"
@@ -109,6 +108,7 @@ const freshName = useFreshProblems(
             :lost="review?.lost ?? {}"
             :hidden="review?.hidden ?? []"
             :name="review?.name ?? ''"
+            :moved="review?.moved"
             :busy="busy"
             @confirm="confirm"
             @cancel="cancel"

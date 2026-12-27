@@ -26,7 +26,7 @@ const title = computed(() => t('diagram.newKey', { table: source.value ?? '' }))
                 <LinkFields
                     :model-value="field"
                     :problems="problems"
-                    :tables="tables"
+                    :tables="tables.filter((name) => name !== source)"
                     :table-name="source ?? ''"
                 />
             </fieldset>
@@ -48,6 +48,7 @@ const title = computed(() => t('diagram.newKey', { table: source.value ?? '' }))
         :lost="review?.lost ?? {}"
         :hidden="review?.hidden ?? []"
         :name="review?.name ?? ''"
+        :moved="review?.moved"
         :busy="busy"
         @confirm="confirm"
         @cancel="cancelReview"

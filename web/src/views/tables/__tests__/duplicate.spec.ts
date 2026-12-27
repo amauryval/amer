@@ -18,7 +18,7 @@ import { tableDefinition } from '../tableDefinition'
 
 const items = makeTable({
     fields: [
-        { name: 'title', type: 'text', required: true, unique: true, pattern: 'a+' },
+        { name: 'title', type: 'text', required: true, unique: true, pattern: 'a+', default: '' },
         { name: 'items', type: 'relation', table: 'items', on_delete: 'empty' },
         { name: 'tag', type: 'relation', table: 'tags', on_delete: 'refuse' }
     ],
@@ -87,6 +87,16 @@ describe('the duplication of a table', () => {
         await press('Enregistrer')
 
         expect(server.changes().at(-1)?.url).toBe('/api/schema/tables/items_copie')
+    })
+
+    it('names no former field when one is renamed in the copy', async () => {
+        const server = await open('/tables/tags')
+        await press('Dupliquer la table')
+        await type('Nom du champ', 'label')
+        await press('Enregistrer')
+
+        expect(server.changes().at(-1)?.body).toMatchObject({ fields: [{ name: 'label' }] })
+        expect(JSON.stringify(server.changes())).not.toContain('"was"')
     })
 
     it('gives the copy back when what is typed is undone', async () => {

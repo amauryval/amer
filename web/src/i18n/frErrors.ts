@@ -17,7 +17,7 @@ export const error = {
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
     unsupported:
         'Le champ « {field} » ne peut pas changer ainsi : créez-en un nouveau, puis supprimez celui-ci.',
-    in_use: 'Le programme utilise la table « {table} » : elle ne peut pas être supprimée.',
+    in_use: 'La table « {table} » est utilisée par le programme ou référencée par un composant\u00a0: elle ne peut être ni supprimée ni renommée.',
     component_table: 'La table « {table} » appartient à un composant : lui seul la modifie.'
 }
 

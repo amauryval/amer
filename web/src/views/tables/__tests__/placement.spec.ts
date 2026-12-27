@@ -14,10 +14,10 @@ const draft = () =>
         public: null
     })
 
-const place = (path: string, isNew = false) => {
+const place = (path: string) => {
     const table = draft()
     const problem = { path, code: 'required', params: {} }
-    const placed = placeProblems([problem], table, isNew)
+    const placed = placeProblems([problem], table)
     return {
         name: placed.name.length,
         fields: table.fields.map((field) => Object.keys(placed.fields.get(field.key) ?? {})),
@@ -40,13 +40,10 @@ describe('placeProblems', () => {
         ['indexes.0', { indexes: [1] }],
         ['indexes.4', { other: 1 }],
         ['public.where.gone', { other: 1 }],
-        ['name', { other: 1 }],
+        ['name', { name: 1 }],
+        ['was', { name: 1 }],
         ['', { other: 1 }]
     ])('shows %j where it belongs', (path, expected) => {
         expect(place(path)).toEqual({ ...nowhere, ...expected })
-    })
-
-    it('shows the name on the input of a new table', () => {
-        expect(place('name', true)).toEqual({ ...nowhere, name: 1 })
     })
 })

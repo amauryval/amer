@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Problem } from '@/api/problems'
 import type { Schema } from '@/api/schema'
-import { linkTo, newLink } from '@/views/tables/draft'
+import { linkTo, newLink, OWN_TABLE } from '@/views/tables/draft'
 import { fingerprint } from '@/views/tables/tableDefinition'
 import { useTableChange } from '@/views/tables/useTableChange'
 import { useTableDraft } from '@/views/tables/useTableDraft'
@@ -23,8 +23,9 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
 
     // What is told of anything but the key: none is left out.
     const elsewhere = computed((): Problem[] => {
-        const { fields, indexes, other } = state.placed.value
+        const { name, fields, indexes, other } = state.placed.value
         const all = [
+            ...name,
             ...other,
             ...[...fields.values()].flatMap((places) =>
                 Object.values(places).flatMap((list) => list ?? [])
@@ -41,12 +42,13 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
         state.open(null)
     }
 
-    const start = (name: string, target: string) => {
+    // The choice is a table, OWN_TABLE or ''.
+    const start = (name: string, choice: string) => {
         state.open({ isNew: false, name })
         const draft = state.draft.value
         if (!draft) return cancel()
         const link = newLink()
-        linkTo(link, target)
+        linkTo(link, choice, name)
         draft.fields.push(link)
         source.value = name
         key.value = link.key
@@ -60,7 +62,8 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
     const reopen = () => {
         if (source.value === null) return
         const target = field.value?.table ?? ''
-        start(source.value, schema()?.tables[target] ? target : '')
+        const kept = schema()?.tables[target] ? target : ''
+        start(source.value, field.value?.own ? OWN_TABLE : kept)
     }
 
     const readAgain = async () => {

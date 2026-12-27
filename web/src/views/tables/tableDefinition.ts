@@ -35,7 +35,7 @@ const publicDefinition = (draft: TableDraft, problems: Problem[]): PublicDefinit
 }
 
 export const tableDefinition = (draft: TableDraft): BuiltTable => {
-    const built = draft.fields.map(fieldDefinition)
+    const built = draft.fields.map((field) => fieldDefinition(field, draft))
     const problems = built.flatMap((field) => field.problems)
     const nameOf = (column: number | string) =>
         typeof column === 'string'
@@ -61,7 +61,7 @@ export const fingerprint = (draft: TableDraft): string => {
     return JSON.stringify([draft.name, definition, problems.length])
 }
 
-// A new table is not sent under a name that would change another one, or no address.
+// A table is not created nor renamed under a name that would change another one, or no address.
 export const nameProblems = (name: string, taken: string[]): Problem[] => {
     const problem = (code: string): Problem[] => [{ path: 'name', code, params: {} }]
     if (name === '') return problem('required')

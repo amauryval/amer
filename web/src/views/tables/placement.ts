@@ -55,10 +55,10 @@ const placeOnIndex = (placed: Placed, draft: TableDraft, problem: Problem): bool
     return true
 }
 
-export const placeProblems = (problems: Problem[], draft: TableDraft, isNew: boolean): Placed => {
+export const placeProblems = (problems: Problem[], draft: TableDraft): Placed => {
     const placed = nothingPlaced()
     for (const problem of problems) {
-        if (problem.path === 'name' && isNew) placed.name.push(problem)
+        if (problem.path === 'name' || problem.path === 'was') placed.name.push(problem)
         else if (!placeOnFields(placed, draft, problem) && !placeOnIndex(placed, draft, problem)) {
             placed.other.push(problem)
         }

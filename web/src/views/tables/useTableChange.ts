@@ -27,48 +27,52 @@ interface Context {
 export function useTableChange({ state, schema, read, reopen, show }: Context) {
     const refuse = (problems: Parameters<typeof placeProblems>[0]) => {
         const draft = state.draft.value
-        state.placed.value = draft
-            ? placeProblems(problems, draft, state.isNew.value)
-            : nothingPlaced()
+        state.placed.value = draft ? placeProblems(problems, draft) : nothingPlaced()
     }
 
     const change = useSchemaChange({ state, refuse, read, reopen })
 
-    const before = (name: string) => (state.isNew.value ? undefined : schema()?.tables[name])
+    // The table in place, none for a new one.
+    const before = (was: string) => (was === '' ? undefined : schema()?.tables[was])
 
-    const hidden = (name: string, definition: TableDefinition | null) => {
+    const hidden = (was: string, definition: TableDefinition | null) => {
         const renamed = state.draft.value ? renamedFrom(state.draft.value) : []
-        return hiddenFields(before(name), definition, renamed)
+        return hiddenFields(before(was), definition, renamed)
     }
 
     const save = () =>
         change.propose(() => {
             const draft = state.draft.value
             if (!draft) return null
-            const { name } = draft
+            const { name, was } = draft
+            const former = was !== '' && was !== name ? was : undefined
             const version = state.version.value
             const { definition, problems } = tableDefinition(draft)
-            const taken = Object.keys(schema()?.tables ?? {})
-            const local = [...(state.isNew.value ? nameProblems(name, taken) : []), ...problems]
+            const taken = Object.keys(schema()?.tables ?? {}).filter((other) => other !== was)
+            // A name left as it is in place is not judged again.
+            const named = was !== '' && name === was ? [] : nameProblems(name, taken)
+            const local = [...named, ...problems]
             if (local.length > 0) {
                 refuse(local)
                 return null
             }
             return {
-                name,
+                // The name written to confirm is the one in place.
+                name: was || name,
                 drop: false,
-                hidden: hidden(name, definition),
+                hidden: hidden(was, definition),
+                moved: former && before(former)?.api ? { from: former, to: name } : undefined,
                 savedMessage: t('tables.saved'),
-                plan: () => planTable(name, version, definition),
-                apply: () => saveTable(name, version, definition),
+                plan: () => planTable(name, version, definition, former),
+                apply: () => saveTable(name, version, definition, former),
                 show: () => show(name)
             }
         })
 
     const remove = () =>
         change.propose(() => {
-            const name = state.draft.value?.name
-            if (name === undefined) return null
+            const name = state.draft.value?.was
+            if (!name) return null
             const version = state.version.value
             return {
                 name,

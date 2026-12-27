@@ -218,6 +218,7 @@ export const fr = {
         target: 'Table référencée',
         choose: 'Choisir une table…',
         itself: '{name} (cette table)',
+        itselfUnnamed: 'Cette table',
         count: 'Cardinalité',
         one: 'N → 1',
         many: 'N → N (table de liaison)',
@@ -257,6 +258,9 @@ export const fr = {
         droppedLine:
             '« {name} » : aucun enregistrement supprimé | « {name} » : 1 enregistrement supprimé | « {name} » : {count} enregistrements supprimés',
         hidden: 'L’API ne donnera plus ces champs au public',
+        moved: 'Nouvelle adresse dans l’API',
+        movedAddress: '{from} → {to}',
+        movedWarning: 'Ce qui lit l’ancienne adresse cessera de fonctionner.',
         typeName: 'Pour confirmer, écrivez le nom de la table : {name}'
     },
     state: {
