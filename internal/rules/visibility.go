@@ -48,6 +48,11 @@ func (v *View) add(field *schema.Field) {
 	v.byName[field.Name] = field
 }
 
+// Fields returns the fields the view shows, in order.
+func (v *View) Fields() []*schema.Field {
+	return slices.Clone(v.fields)
+}
+
 // Has reports whether the view shows the field.
 func (v *View) Has(name string) bool {
 	_, shown := v.byName[name]

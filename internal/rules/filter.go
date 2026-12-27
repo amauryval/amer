@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/amauryval/amer/internal/schema"
 )
@@ -17,21 +18,54 @@ var filterParam = regexp.MustCompile(`^filter\[([^\[\]]*)\](?:\[([^\[\]]*)\])?$`
 
 // operator is what a filter may ask of a field.
 type operator struct {
+	name   string
 	needs  schema.Ability
 	typed  *schema.Field // what types its values, nil for the field itself
 	clause func(table string, field *schema.Field, values []any) []clause
 }
 
-var operators = map[string]operator{
-	"eq":   {needs: schema.TakesEquality, clause: compared("=")},
-	"ne":   {needs: schema.TakesEquality, clause: compared("IS NOT")},
-	"lt":   {needs: schema.TakesOrder, clause: compared("<")},
-	"lte":  {needs: schema.TakesOrder, clause: compared("<=")},
-	"gt":   {needs: schema.TakesOrder, clause: compared(">")},
-	"gte":  {needs: schema.TakesOrder, clause: compared(">=")},
-	"in":   {needs: schema.TakesEquality, clause: among},
-	"null": {needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
-	"has":  {needs: schema.TakesHas, clause: holding},
+const (
+	opEquals = "eq" // the operator of a filter naming none
+	opAmong  = "in"
+)
+
+var operators = []operator{
+	{name: opEquals, needs: schema.TakesEquality, clause: compared("=")},
+	{name: "ne", needs: schema.TakesEquality, clause: compared("IS NOT")},
+	{name: "lt", needs: schema.TakesOrder, clause: compared("<")},
+	{name: "lte", needs: schema.TakesOrder, clause: compared("<=")},
+	{name: "gt", needs: schema.TakesOrder, clause: compared(">")},
+	{name: "gte", needs: schema.TakesOrder, clause: compared(">=")},
+	{name: opAmong, needs: schema.TakesEquality, clause: among},
+	{name: "null", needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
+	{name: "has", needs: schema.TakesHas, typed: &schema.Field{Type: schema.Text}, clause: holding},
+}
+
+// Filter is one filter a field accepts: its parameter, what types its values, and whether it names
+// one among several.
+type Filter struct {
+	Param   string
+	Value   *schema.Field
+	Several bool
+}
+
+// Filters lists the filters of a field; a name holding a bracket cannot be asked.
+func Filters(field *schema.Field) []Filter {
+	if strings.ContainsAny(field.Name, "[]") {
+		return nil
+	}
+	var filters []Filter
+	for _, op := range operators {
+		if !field.Can(op.needs) {
+			continue
+		}
+		param := "filter[" + field.Name + "]"
+		if op.name != opEquals {
+			param += "[" + op.name + "]"
+		}
+		filters = append(filters, Filter{Param: param, Value: cmp.Or(op.typed, field), Several: op.name == opAmong})
+	}
+	return filters
 }
 
 func compared(comparison string) func(string, *schema.Field, []any) []clause {
@@ -85,11 +119,13 @@ func (v *View) filter(param string, texts []string, p *schema.Problems) []clause
 		return nil
 	}
 	field := v.byName[parts[1]]
-	op, known := operators[cmp.Or(parts[2], "eq")]
-	if field == nil || !known || !field.Can(op.needs) {
+	name := cmp.Or(parts[2], opEquals)
+	at := slices.IndexFunc(operators, func(op operator) bool { return op.name == name })
+	if field == nil || at < 0 || !field.Can(operators[at].needs) {
 		p.Unknown(param)
 		return nil
 	}
+	op := operators[at]
 	typed := cmp.Or(op.typed, field)
 	values := make([]any, 0, len(texts))
 	for _, text := range texts {

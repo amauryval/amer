@@ -17,14 +17,19 @@ const (
 	AsVisitor = "visitor"
 )
 
+// The parameters of a read.
 const (
-	paramCursor  = "cursor"
-	paramInclude = "include"
-	paramLimit   = "limit"
-	paramSort    = "sort"
+	ParamCursor  = "cursor"
+	ParamInclude = "include"
+	ParamLimit   = "limit"
+	ParamSort    = "sort"
+)
 
-	defaultLimit = 50
-	maxLimit     = 200
+// The limits of a request: the records of a page, and the writes of a batch.
+const (
+	DefaultLimit   = 50
+	MaxLimit       = 200
+	MaxBatchWrites = 100
 )
 
 // asked is a request sorted by parameter.
@@ -72,17 +77,17 @@ func (v *View) filters(asked map[string][]string, p *schema.Problems) []clause {
 
 func limit(texts []string, p *schema.Problems) int {
 	if len(texts) == 0 {
-		return defaultLimit
+		return DefaultLimit
 	}
 	// Out of range, the number parsed is the furthest one of its sign.
 	n, err := strconv.ParseInt(texts[0], 10, 64)
 	switch {
 	case err != nil && !errors.Is(err, strconv.ErrRange):
-		p.Add(paramLimit, schema.CodeType, map[string]any{"type": string(schema.Integer)})
+		p.Add(ParamLimit, schema.CodeType, map[string]any{"type": string(schema.Integer)})
 	case n < 1:
-		p.Add(paramLimit, schema.CodeMin, map[string]any{"min": 1})
-	case n > maxLimit:
-		p.Add(paramLimit, schema.CodeMax, map[string]any{"max": maxLimit})
+		p.Add(ParamLimit, schema.CodeMin, map[string]any{"min": 1})
+	case n > MaxLimit:
+		p.Add(ParamLimit, schema.CodeMax, map[string]any{"max": MaxLimit})
 	}
 	return int(n)
 }

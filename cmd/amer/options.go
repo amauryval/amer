@@ -29,24 +29,16 @@ const (
 
 func parseOptions(command string, args []string, output io.Writer) (amer.Options, error) {
 	var options amer.Options
-	flags := flag.NewFlagSet("amer "+command, flag.ContinueOnError)
-	flags.SetOutput(output)
+	flags := newFlags(command, output)
 	workDir := flags.String("workdir", os.Getenv(workDirEnv), "Data directory (WORK_DIR; default \"data\" beside the executable)")
-	migrations := flags.String("migrations", os.Getenv(migrationsEnv), "Migrations directory (MIGRATIONS_DIR; default \"migrations\")")
+	migrations := migrationsFlag(flags)
 	if command == commandServe {
 		if err := serveFlags(flags, &options); err != nil {
 			return options, err
 		}
 	}
-	if err := flags.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return options, err
-		}
-		return options, errUsage
-	}
-	if flags.NArg() > 0 {
-		_, _ = fmt.Fprintf(output, "unexpected argument %q\n", flags.Arg(0))
-		return options, errUsage
+	if err := parseFlags(flags, args, output); err != nil {
+		return options, err
 	}
 
 	var err error
@@ -55,6 +47,52 @@ func parseOptions(command string, args []string, output io.Writer) (amer.Options
 	}
 	options.MigrationsDir, err = migrationsDirectory(*migrations)
 	return options, err
+}
+
+// parseGenOptions reads the flags of gen: the migrations, and where to write, "" for the standard
+// output.
+func parseGenOptions(args []string, output io.Writer) (amer.Options, string, error) {
+	var options amer.Options
+	flags := newFlags(commandGen, output)
+	migrations := migrationsFlag(flags)
+	out := flags.String("out", "", "File to write (default the standard output)")
+	if err := parseFlags(flags, args, output); err != nil {
+		return options, "", err
+	}
+	var err error
+	if options.MigrationsDir, err = migrationsDirectory(*migrations); err != nil {
+		return options, "", err
+	}
+	// Without migrations the client would be empty, and written over the former one.
+	if _, err := os.Stat(options.MigrationsDir); err != nil {
+		return options, "", fmt.Errorf("migrations directory: %w", err)
+	}
+	return options, *out, nil
+}
+
+func newFlags(command string, output io.Writer) *flag.FlagSet {
+	flags := flag.NewFlagSet("amer "+command, flag.ContinueOnError)
+	flags.SetOutput(output)
+	return flags
+}
+
+func migrationsFlag(flags *flag.FlagSet) *string {
+	return flags.String("migrations", os.Getenv(migrationsEnv), "Migrations directory (MIGRATIONS_DIR; default \"migrations\")")
+}
+
+// parseFlags takes flags alone, a mistake being of usage.
+func parseFlags(flags *flag.FlagSet, args []string, output io.Writer) error {
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return err
+		}
+		return errUsage
+	}
+	if flags.NArg() > 0 {
+		_, _ = fmt.Fprintf(output, "unexpected argument %q\n", flags.Arg(0))
+		return errUsage
+	}
+	return nil
 }
 
 func serveFlags(flags *flag.FlagSet, options *amer.Options) error {

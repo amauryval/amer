@@ -36,7 +36,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	storage, err := a.open(ctx)
+	storage, err := a.open(ctx, a.options.WorkDir)
 	if err != nil {
 		return err
 	}

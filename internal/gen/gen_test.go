@@ -1,0 +1,222 @@
+package gen_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"io"
+	"log/slog"
+	"net/url"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/gen"
+	"github.com/amauryval/amer/internal/rules"
+	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
+)
+
+const golden = "testdata/client.gen.ts"
+
+var update = flag.Bool("update", false, "write the client the front's tests read")
+
+func setupSample(t *testing.T) *schema.Schema {
+	t.Helper()
+	s, err := store.Open(t.Context(), store.Options{Dir: t.TempDir(), Series: []store.Series{{Files: os.DirFS("testdata")}},
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close() })
+	current, _ := s.Current()
+	return current
+}
+
+func setupDocument(t *testing.T, s *schema.Schema) map[string]any {
+	t.Helper()
+	content, err := gen.OpenAPI(s, 3)
+	require.NoError(t, err)
+	again, err := gen.OpenAPI(s, 3)
+	require.NoError(t, err)
+	require.Equal(t, string(content), string(again))
+	var document map[string]any
+	require.NoError(t, json.Unmarshal(content, &document))
+	return document
+}
+
+func dig(t *testing.T, value any, path ...string) any {
+	t.Helper()
+	for _, name := range path {
+		object, ok := value.(map[string]any)
+		require.True(t, ok, "%s is in no object", name)
+		require.Contains(t, object, name)
+		value = object[name]
+	}
+	return value
+}
+
+func Test_TypeScript(t *testing.T) {
+	written := gen.TypeScript(setupSample(t))
+	if *update {
+		require.NoError(t, os.WriteFile(golden, written, 0o644))
+	}
+	want, err := os.ReadFile(golden)
+	require.NoError(t, err)
+
+	assert.Equal(t, string(want), string(written), "run go test ./internal/gen -update")
+}
+
+func Test_TypeScript_names(t *testing.T) {
+	name := `it's "a\b"` + "\n*/"
+	s := &schema.Schema{
+		Tables: map[string]*schema.Table{name: {Name: name, API: true,
+			Fields: []*schema.Field{{Name: "a-b", Type: schema.Text, Values: []any{"it's"}, Required: true}},
+			Public: &schema.Public{Fields: []string{"a-b"}}}},
+		PublicFunctions: map[string]bool{"b": true, "a": true},
+	}
+
+	written := string(gen.TypeScript(s))
+
+	assert.Contains(t, written, `    'it\'s "a\\b"\n*/': {`)
+	assert.Contains(t, written, `'a-b': 'it\'s'`+"\n")
+	assert.Contains(t, written, "export type PublicFunction = 'a' | 'b'\n")
+}
+
+func Test_TypeScript_empty(t *testing.T) {
+	written := gen.TypeScript(&schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}})
+
+	for _, want := range []string{"export interface Tables {}\n", "export interface Filters {}\n", "export type PublicFunction = never\n"} {
+		assert.True(t, bytes.Contains(written, []byte(want)), want)
+	}
+}
+
+func Test_OpenAPI_paths(t *testing.T) {
+	s := setupSample(t)
+	s.Tables["tags"].API = false
+	document := setupDocument(t, s)
+
+	got := map[string]string{}
+	for path, operations := range dig(t, document, "paths").(map[string]any) {
+		for method, operation := range operations.(map[string]any) {
+			got[method+" "+path] = dig(t, operation, "x-access").(string)
+		}
+	}
+
+	assert.Equal(t, map[string]string{
+		"get /api/t/notes": "rules", "post /api/t/notes": "admin",
+		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "admin", "delete /api/t/notes/{id}": "admin",
+		"get /api/t/private": "rules", "post /api/t/private": "admin",
+		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
+		"post /api/batch": "admin", "post /api/rpc/contact": "public",
+	}, got)
+	assert.Equal(t, "3", dig(t, document, "info", "version"))
+}
+
+func Test_OpenAPI_schemas(t *testing.T) {
+	document := setupDocument(t, setupSample(t))
+	cases := []struct {
+		component string
+		field     string
+		want      string
+	}{
+		{component: "record.notes", field: "title", want: `{"type":"string","minLength":1,"maxLength":80,"pattern":"^(?:[a-z ]+)$"}`},
+		{component: "record.notes", field: "status", want: `{"type":["string","null"],"enum":["draft","published",null]}`},
+		{component: "record.notes", field: "n", want: `{"type":["integer","null"],"minimum":0,"maximum":10,"enum":[1,2,3,null]}`},
+		{component: "record.notes", field: "done", want: `{"type":["boolean","null"]}`},
+		{component: "record.notes", field: "day", want: `{"type":["string","null"],"format":"date"}`},
+		{component: "record.notes", field: "at", want: `{"type":["string","null"],"format":"date-time"}`},
+		{component: "record.notes", field: "data", want: `{}`},
+		{component: "record.notes", field: "tags", want: `{"type":"array","items":{"type":"string"},"uniqueItems":true}`},
+		{component: "record.notes", field: "_version", want: `{"type":"integer","readOnly":true}`},
+		{component: "record.notes", field: "secret", want: `{"type":["string","null"]}`},
+		{component: "record.notes", field: "raw"},
+		{component: "visitor.notes", field: "score", want: `{"type":["number","null"]}`},
+		{component: "visitor.notes", field: "secret"},
+		{component: "create.notes", field: "id", want: `{"type":"string"}`},
+		{component: "create.notes", field: "created_at"},
+		{component: "update.notes", field: "_version", want: `{"type":"integer","minimum":1}`},
+		{component: "update.notes", field: "id"},
+	}
+	for _, c := range cases {
+		t.Run(c.component+" "+c.field, func(t *testing.T) {
+			properties := dig(t, document, "components", "schemas", c.component, "properties").(map[string]any)
+			if c.want == "" {
+				assert.NotContains(t, properties, c.field)
+				return
+			}
+			got, err := json.Marshal(dig(t, properties, c.field))
+			require.NoError(t, err)
+			assert.JSONEq(t, c.want, string(got))
+		})
+	}
+	schemas := dig(t, document, "components", "schemas")
+	assert.Equal(t, []any{"title"}, dig(t, schemas, "create.notes", "required"))
+	assert.Equal(t, []any{"_version"}, dig(t, schemas, "update.notes", "required"))
+	assert.Equal(t, false, dig(t, schemas, "create.notes", "additionalProperties"))
+	assert.NotContains(t, schemas, "visitor.private")
+}
+
+func Test_OpenAPI_parameters(t *testing.T) {
+	s := setupSample(t)
+	document := setupDocument(t, s)
+	view, ok := rules.Read(s, "notes", true)
+	require.True(t, ok)
+	samples := map[string]string{"_version": "1", "n": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
+	var filters []string
+	for _, parameter := range dig(t, document, "paths", "/api/t/notes", "get", "parameters").([]any) {
+		name := dig(t, parameter, "name").(string)
+		field, isFilter := strings.CutPrefix(name, "filter[")
+		if !isFilter {
+			continue
+		}
+		filters = append(filters, name)
+		field, _, _ = strings.Cut(field, "]")
+		value, typed := samples[field]
+		if strings.HasSuffix(name, "[null]") {
+			value = "true"
+		} else if !typed {
+			value = "2026-01-01"
+		}
+		_, problems := view.List(url.Values{name: {value}})
+		assert.Empty(t, problems, name)
+	}
+
+	for _, want := range []string{"filter[n]", "filter[n][gte]", "filter[n][in]", "filter[tags][has]", "filter[data][null]", "filter[secret]"} {
+		assert.Contains(t, filters, want)
+	}
+	for _, refused := range []string{"filter[done][gt]", "filter[data]", "filter[tags]", "filter[raw]"} {
+		assert.False(t, slices.Contains(filters, refused), refused)
+	}
+}
+
+func Test_OpenAPI_references(t *testing.T) {
+	odd := func(name string) *schema.Table { return &schema.Table{Name: name, API: true} }
+	s := &schema.Schema{Tables: map[string]*schema.Table{"a b": odd("a b"), "a.20b": odd("a.20b"), "é/{x}": odd("é/{x}")},
+		PublicFunctions: map[string]bool{"f/g": true}}
+	document := setupDocument(t, s)
+	var follow func(value any)
+	follow = func(value any) {
+		switch v := value.(type) {
+		case []any:
+			for _, element := range v {
+				follow(element)
+			}
+		case map[string]any:
+			if reference, ok := v["$ref"].(string); ok {
+				dig(t, document, strings.Split(strings.TrimPrefix(reference, "#/"), "/")...)
+			}
+			for _, member := range v {
+				follow(member)
+			}
+		}
+	}
+
+	follow(document)
+
+	assert.Len(t, dig(t, document, "components", "schemas"), 1+3*len(s.Tables))
+	assert.Contains(t, dig(t, document, "paths"), "/api/rpc/f%2Fg")
+	assert.Contains(t, dig(t, document, "paths"), "/api/t/a%20b")
+}

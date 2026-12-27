@@ -1,0 +1,30 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/amauryval/amer/internal/gen"
+)
+
+// openAPI serves the description of the tables switched on, made from the schema in place.
+//
+//	@Summary	The OpenAPI description of the tables switched on and of the public functions
+//	@Tags		amer
+//	@Produce	json
+//	@Success	200	{object}	object	"OpenAPI 3.1"
+//	@Failure	401	{object}	Problem
+//	@Failure	403	{object}	Problem
+//	@Failure	405	{object}	Problem
+//	@Failure	500	{object}	Problem
+//	@Failure	503	{object}	Problem
+//	@x-access	"admin"
+//	@Router		/openapi.json [get]
+func (s *server) openAPI(w http.ResponseWriter, r *http.Request) {
+	described, err := gen.OpenAPI(s.schema.Current())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.writeJSON(w, r, http.StatusOK, json.RawMessage(described))
+}

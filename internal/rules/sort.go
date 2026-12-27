@@ -13,6 +13,11 @@ type key struct {
 	descending bool
 }
 
+// Sortable reports whether the records can be sorted on the field.
+func Sortable(field *schema.Field) bool {
+	return field.Can(schema.TakesEquality)
+}
+
 // order reads a sort, ending with the id, which settles what is equal.
 func (v *View) order(texts []string, p *schema.Problems) []key {
 	byID := key{field: v.byName[schema.ColumnID], descending: true}
@@ -23,8 +28,8 @@ func (v *View) order(texts []string, p *schema.Problems) []key {
 	for _, part := range strings.Split(texts[0], ",") {
 		name, descending := strings.CutPrefix(part, "-")
 		field := v.byName[name]
-		if field == nil || !field.Can(schema.TakesEquality) {
-			p.Unknown(paramSort)
+		if field == nil || !Sortable(field) {
+			p.Unknown(ParamSort)
 			continue
 		}
 		if !slices.ContainsFunc(keys, func(k key) bool { return k.field == field }) {

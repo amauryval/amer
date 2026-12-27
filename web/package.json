@@ -6,10 +6,10 @@
     "scripts": {
         "start-dev": "vite",
         "build-only": "vite build",
-        "type-check": "vue-tsc --build",
+        "type-check": "vue-tsc --build && tsc -p ../internal/gen/testdata",
         "test:unit": "vitest run",
         "lint": "eslint .",
-        "format": "prettier --write src/"
+        "format": "prettier --write --config .prettierrc.json src/ ../internal/gen"
     },
     "dependencies": {
         "@lucide/vue": "1.24.0",

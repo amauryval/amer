@@ -27,18 +27,18 @@ type Query struct {
 // List turns a request into the read of one page, or returns all that is wrong with it.
 func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 	var p schema.Problems
-	a := split(params, &p, true, ParamAs, paramCursor, paramInclude, paramLimit, paramSort)
+	a := split(params, &p, true, ParamAs, ParamCursor, ParamInclude, ParamLimit, ParamSort)
 	found := len(p)
-	filters, keys := v.filters(a.filters, &p), v.order(a.single[paramSort], &p)
+	filters, keys := v.filters(a.filters, &p), v.order(a.single[ParamSort], &p)
 	sameList := len(p) == found
 	q := &Query{view: v, keys: keys, fingerprint: v.fingerprint(filters, keys),
-		limit: limit(a.single[paramLimit], &p), Include: v.included(a.single[paramInclude], &p)}
+		limit: limit(a.single[ParamLimit], &p), Include: v.included(a.single[ParamInclude], &p)}
 	conditions := slices.Concat(v.where, filters)
-	if texts := a.single[paramCursor]; len(texts) > 0 {
+	if texts := a.single[ParamCursor]; len(texts) > 0 {
 		c, ok := decodeCursor(texts[0])
 		switch {
 		case !ok || sameList && (c.List != q.fingerprint || len(c.Values) != len(keys)):
-			p.Unknown(paramCursor)
+			p.Unknown(ParamCursor)
 		case sameList:
 			conditions = append(conditions, after(keys, c.Values))
 		}
@@ -53,8 +53,8 @@ func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 // One turns a request into the read of one record, or returns all that is wrong with it.
 func (v *View) One(id string, params url.Values) (*Query, []schema.Problem) {
 	var p schema.Problems
-	a := split(params, &p, false, ParamAs, paramInclude)
-	q := &Query{view: v, Include: v.included(a.single[paramInclude], &p)}
+	a := split(params, &p, false, ParamAs, ParamInclude)
+	q := &Query{view: v, Include: v.included(a.single[ParamInclude], &p)}
 	if len(p) > 0 {
 		return nil, sorted(p)
 	}

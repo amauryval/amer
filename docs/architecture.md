@@ -110,6 +110,10 @@ flowchart TB
   ST --> RU --> SC
   API --> RU
   A --> SC
+  A --> GEN["internal/gen<br/>OpenAPI et client TypeScript"]:::module
+  API --> GEN
+  GEN --> RU
+  GEN --> SC
   A --> WEB
   A --> AU
   API --> AU
@@ -154,6 +158,13 @@ flowchart TB
   DB[("amer.db")]:::storage
   Q --> V --> S --> E --> DB
 ```
+
+# Contrat des tables
+
+`internal/gen` écrit, depuis le schéma seul, la description OpenAPI des tables servies, donnée par
+`/api/openapi.json` (`internal/api/openapi.go`), et le client TypeScript de ce qu'un visiteur lit, dont la
+partie fixe est `internal/gen/client.ts`. `amer gen` (`generate.go`) applique les migrations à une base
+temporaire, supprimée ensuite : ni le répertoire de travail ni le projet n'est écrit.
 
 # Écriture
 

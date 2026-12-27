@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 func setupDescribed(tb testing.TB, s *Store) Description {
@@ -13,6 +15,11 @@ func setupDescribed(tb testing.TB, s *Store) Description {
 	described, err := s.Describe(context.Background())
 	require.NoError(tb, err)
 	return described
+}
+
+func setupSchema(s *Store) *schema.Schema {
+	current, _ := s.Current()
+	return current
 }
 
 func setupDescribeStore(tb testing.TB) (Options, *Store) {

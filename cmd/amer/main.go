@@ -1,4 +1,5 @@
-// Command amer is the ready binary: serve runs an instance, migrate applies its migrations.
+// Command amer is the ready binary: serve runs an instance, migrate applies its migrations, gen
+// writes the TypeScript client of its tables.
 //
 //	@title			Amer API
 //	@version		1
@@ -23,6 +24,7 @@ import (
 const (
 	commandServe   = "serve"
 	commandMigrate = "migrate"
+	commandGen     = "gen"
 
 	exitFailure = 1
 	exitUsage   = 2
@@ -32,6 +34,7 @@ const (
 commands:
   serve    serve the API and the admin
   migrate  apply the missing migrations and exit
+  gen      write the TypeScript client of the tables and exit
 
 amer <command> -h lists its flags.
 `
@@ -63,7 +66,13 @@ func run(args []string, output io.Writer) error {
 	if err := installLogger(output); err != nil {
 		return err
 	}
-	options, err := parseOptions(command, args[1:], output)
+	var options amer.Options
+	var out string
+	if command == commandGen {
+		options, out, err = parseGenOptions(args[1:], output)
+	} else {
+		options, err = parseOptions(command, args[1:], output)
+	}
 	if err != nil {
 		return err
 	}
@@ -73,16 +82,20 @@ func run(args []string, output io.Writer) error {
 	context.AfterFunc(ctx, stop)
 
 	app := amer.New(options)
-	if command == commandMigrate {
+	switch command {
+	case commandMigrate:
 		return app.Migrate(ctx)
+	case commandGen:
+		return generate(ctx, app, out, os.Stdout)
+	default:
+		return app.Run(ctx)
 	}
-	return app.Run(ctx)
 }
 
 func parseCommand(args []string, output io.Writer) (string, error) {
 	if len(args) > 0 {
 		switch args[0] {
-		case commandServe, commandMigrate:
+		case commandServe, commandMigrate, commandGen:
 			return args[0], nil
 		case "-h", "-help", "--help":
 			_, _ = fmt.Fprint(output, usage)

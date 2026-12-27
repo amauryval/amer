@@ -136,9 +136,10 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 	return s.guard.install(s.writer)
 }
 
-// Schema returns the description of the tables, which is never changed once returned.
-func (s *Store) Schema() *schema.Schema {
-	return s.catalog.Load().schema
+// Current returns the schema and its version, read together.
+func (s *Store) Current() (*schema.Schema, int) {
+	current := s.catalog.Load()
+	return current.schema, current.version
 }
 
 // PublicFunctions names the functions the migrations open to the public.

@@ -19,10 +19,10 @@ func Test_Store_Schema_Restart(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			first := setupStore(t, setupOptions(dir, setupTreeSeries()))
-			want := first.Schema()
+			want := setupSchema(first)
 			require.NoError(t, first.Close())
 			second := setupStore(t, setupOptions(dir, setupTreeSeries()))
-			assert.Equal(t, want, second.Schema())
+			assert.Equal(t, want, setupSchema(second))
 		})
 	}
 }
@@ -45,12 +45,12 @@ func Test_Store_Schema_Dropped(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()
 			first := setupStore(t, setupOptions(dir, series))
-			require.NotNil(t, first.Schema().Tables["items"])
+			require.NotNil(t, setupSchema(first).Tables["items"])
 			if c.restart {
 				require.NoError(t, first.Close())
 				first = setupStore(t, setupOptions(dir, series))
 			}
-			items := first.Schema().Tables["items"]
+			items := setupSchema(first).Tables["items"]
 			assert.False(t, items.API)
 			assert.Nil(t, items.Field("title").Max)
 		})
@@ -73,7 +73,7 @@ func Test_Store_Schema_Component(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := setupStore(t, setupOptions(t.TempDir(), c.series...))
-			table := s.Schema().Tables["lib_items"]
+			table := setupSchema(s).Tables["lib_items"]
 			require.NotNil(t, table)
 			assert.True(t, table.API)
 			assert.Equal(t, 3.0, *table.Field("title").Max)

@@ -16,7 +16,7 @@ func (v *View) included(texts []string, p *schema.Problems) []*schema.Field {
 	for _, name := range strings.Split(texts[0], ",") {
 		field := v.byName[name]
 		if field == nil || field.Type != schema.Relation && field.Type != schema.Relations {
-			p.Unknown(paramInclude)
+			p.Unknown(ParamInclude)
 			continue
 		}
 		if !slices.Contains(fields, field) {

@@ -6,11 +6,10 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
-
-const maxBatchWrites = 100
 
 const (
 	keyWrites = "writes"
@@ -52,8 +51,8 @@ func batchWrites(body map[string]any) ([]store.Write, error) {
 		p.wrongType(keyWrites, "list")
 	case len(list) == 0:
 		p.Add(keyWrites, schema.CodeMin, map[string]any{"min": 1})
-	case len(list) > maxBatchWrites:
-		p.Add(keyWrites, schema.CodeMax, map[string]any{"max": maxBatchWrites})
+	case len(list) > rules.MaxBatchWrites:
+		p.Add(keyWrites, schema.CodeMax, map[string]any{"max": rules.MaxBatchWrites})
 	default:
 		for i, element := range list {
 			writes = append(writes, p.write(writePath(i), element))

@@ -30,6 +30,14 @@ type Field struct {
 	pattern    *regexp.Regexp
 }
 
+// Regexp is the expression a value matches whole, "" when the field has no pattern.
+func (f *Field) Regexp() string {
+	if f.pattern == nil {
+		return ""
+	}
+	return f.pattern.String()
+}
+
 // Served reports whether the field is part of the API.
 func (f *Field) Served() bool {
 	return f.Type != ""

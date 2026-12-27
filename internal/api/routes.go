@@ -28,6 +28,7 @@ func (s *server) routes() []Route {
 	return append(append(s.recordRoutes(), s.schemaRoutes()...), []Route{
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
+		{Method: get, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.openAPI},
 		{Method: post, Pattern: "/api/rpc/{name}", Access: AccessAdmin, handle: s.call, opened: s.publicFunction},
 		{Method: get, Pattern: "/api/auth/config", Access: AccessPublic, handle: s.authConfig},
 		{Method: get, Pattern: "/api/auth/session", Access: AccessPublic, handle: s.authSession},

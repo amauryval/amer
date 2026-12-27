@@ -39,7 +39,7 @@ description = "Install the front's dependencies and the git hooks"
 run = """
 mise run check-specs &&
 golangci-lint run ${GO_PKGS} &&
-cd ${WEB_DIR} && npm run lint && npx prettier --check src/ && npm run type-check
+cd ${WEB_DIR} && npm run lint && npx prettier --check --config .prettierrc.json src/ ../internal/gen && npm run type-check
 """
 description = "Lint Go, the front and the specs' limits"
 

@@ -36,6 +36,7 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 ./bin/amer serve                                        # data in bin/data/, http://127.0.0.1:3000/_/
 ./bin/amer serve -workdir /srv/app -migrations ./migrations
 ./bin/amer migrate -workdir /srv/app -migrations ./migrations
+./bin/amer gen -migrations ./migrations -out client.ts   # the TypeScript client of the tables
 ```
 
 | Flag          | Environment      | Default                                 |

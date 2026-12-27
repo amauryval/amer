@@ -23,6 +23,11 @@ type fakeSchema struct {
 	calls     int
 }
 
+func (f *fakeSchema) Current() (*schema.Schema, int) {
+	f.calls++
+	return &schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}}, 7
+}
+
 func (f *fakeSchema) Describe(context.Context) (store.Description, error) {
 	f.calls++
 	return f.described, f.err
@@ -171,6 +176,25 @@ func Test_server_changeSchema_failure(t *testing.T) {
 	}
 }
 
+func Test_server_openAPI(t *testing.T) {
+	handler, _ := setupAPI(t, Config{Schema: &fakeSchema{}})
+
+	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/openapi.json", "", nil))
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	var document struct {
+		OpenAPI string                    `json:"openapi"`
+		Info    struct{ Version string }  `json:"info"`
+		Paths   map[string]map[string]any `json:"paths"`
+	}
+	assert.NoError(t, json.Unmarshal(rec.Body.Bytes(), &document))
+	assert.Equal(t, "3.1.0", document.OpenAPI)
+	assert.Equal(t, "7", document.Info.Version)
+	assert.Contains(t, document.Paths, "/api/t/items")
+}
+
 func Test_server_downloadMigration(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -235,7 +259,8 @@ func Test_server_previewVisitor(t *testing.T) {
 }
 
 func Test_server_schema_access(t *testing.T) {
-	for _, route := range (&server{}).schemaRoutes() {
+	routes := append((&server{}).schemaRoutes(), Route{Method: http.MethodGet, Pattern: "/api/openapi.json"})
+	for _, route := range routes {
 		for caller, want := range map[auth.Caller]int{
 			auth.Visitor: http.StatusUnauthorized, auth.Stranger: http.StatusForbidden, auth.Unavailable: http.StatusServiceUnavailable,
 		} {

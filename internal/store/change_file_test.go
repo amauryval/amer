@@ -98,7 +98,7 @@ func Test_Store_Change_Failed(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, leftovers)
 	assert.Equal(t, []string{"0001_create_items.sql", "0002_change_items.sql"}, setupFiles(t, opts.MigrationsDir))
-	assert.Nil(t, s.Schema().Tables["items"].Field("n"))
+	assert.Nil(t, setupSchema(s).Tables["items"].Field("n"))
 	id := setupCreatedID(t, s, "items", Record{"title": "x"})
 	assert.Equal(t, "x", setupGet(t, s, "items", id)["title"])
 }
@@ -170,7 +170,7 @@ func Test_Store_Change_Uncommitted(t *testing.T) {
 			s := setupStore(t, opts)
 
 			assert.Equal(t, c.wantVers, setupVersion(t, s))
-			assert.NotNil(t, s.Schema().Tables[c.wantTable])
+			assert.NotNil(t, setupSchema(s).Tables[c.wantTable])
 		})
 	}
 }

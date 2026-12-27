@@ -13,6 +13,7 @@ import (
 
 // Schema reads and changes the tables of the instance, for the administrator.
 type Schema interface {
+	Current() (*schema.Schema, int)
 	Describe(ctx context.Context) (store.Description, error)
 	Plan(ctx context.Context, change store.SchemaChange) (store.SchemaPlan, error)
 	Change(ctx context.Context, change store.SchemaChange) (int, error)

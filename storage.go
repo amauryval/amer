@@ -13,7 +13,7 @@ func (a *App) Migrate(ctx context.Context) error {
 	if err := a.start(); err != nil {
 		return err
 	}
-	storage, err := a.open(ctx)
+	storage, err := a.open(ctx, a.options.WorkDir)
 	if err != nil {
 		return err
 	}
@@ -40,10 +40,10 @@ func (a *App) Query(ctx context.Context, query string, args ...any) (*sql.Rows, 
 	return storage.Query(ctx, query, args...)
 }
 
-func (a *App) open(ctx context.Context) (*store.Store, error) {
+func (a *App) open(ctx context.Context, dir string) (*store.Store, error) {
 	project := store.Series{Files: a.options.Migrations}
 	return store.Open(ctx, store.Options{
-		Dir:           a.options.WorkDir,
+		Dir:           dir,
 		Series:        append(slices.Clone(a.series), project),
 		MigrationsDir: a.options.MigrationsDir,
 		Hooks:         a.hooks,
