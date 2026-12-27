@@ -47,7 +47,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
 | `internal/api`      | the HTTP routes and the API description                                 | 1, 2  |
 | `internal/auth`     | who calls: the sign-in, real or simulated                               | 2     |
-| `internal/gen`      | the TypeScript types and client                                         | 2     |
+| `internal/gen`      | the contract of the tables: its OpenAPI, the TypeScript types and client | 2     |
 | `web`               | the administration interface, embedded                                  | 1     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on the disk                                                  | 4     |
@@ -322,8 +322,7 @@ One process serves the API and the admin on one port (ADR-0015).
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
 
-`amer gen` writes one TypeScript file from the project's migrations, without a running instance: the types of
-the tables switched on, and a client without dependency.
+The contract of the tables, for a front, is §6.4.
 
 ### §6.1 What every answer obeys — step 1
 
@@ -445,6 +444,28 @@ refused. A change with problems is refused, the same list in `params.problems`.
   `by_hand`; `params.file` for `migrations_changed`; `params.version`, the one in place, for `conflict`.
 - **The preview** takes `{"public": {…}}` and answers as `GET /api/t/{table}?as=visitor` would once these rules are saved
   and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
+
+### §6.4 The contract of the tables — step 2
+
+Both are made from the schema, never from each other, and are the same text for the same schema.
+
+**`GET /api/openapi.json`** describes, in OpenAPI 3.1, the routes of the tables switched on, `/api/batch` and the
+functions open to the public. Of each table: the record the administrator reads, the one a visitor reads when `public`
+opens it, what a create and an update take, and each filter its fields accept. Every constraint OpenAPI can say is said:
+the type, what is required, the allowed values, the pattern, the bounds. Who may call an operation is in `x-access`:
+`admin`, or `rules` when the rules of the table decide.
+
+**`amer gen`** writes one TypeScript file from the project's migrations, without a running instance nor touching its
+database; a project with its own binary calls the same from Go. The file depends on nothing and holds:
+
+- the types of the records a visitor reads, by table: the public fields of the tables switched on, an empty value being
+  `null` unless the field is required, the allowed values as a union. A table no visitor reads is not in it;
+- a client: the list of a table, with its filters, sort, limit, cursor and included relations; one record; the call of a
+  public function. A table, a field, an operator or a relation that does not exist does not compile;
+- the failure it throws, with the status, the `code` and the `params` of §6.1. A network failure is left as it is.
+
+The client reads as a visitor (`as=visitor`), whoever is signed in: a public page shows its administrator what everyone
+sees. What an account reads and writes joins it with the accounts (step 3).
 
 ## §7 Identity — step 3
 
