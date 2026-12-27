@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useSchema } from '@/components/composables/useSchema'
+import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
+import EmptyState from '@/components/EmptyState.vue'
+import SchemaFrame from '@/components/SchemaFrame.vue'
+import TableList from '@/components/TableList.vue'
+import { t } from '@/i18n/text'
+import RecordDetail from './RecordDetail.vue'
+import RecordList from './RecordList.vue'
+import { relationNames } from './recordText'
+import { useRecordChange } from './useRecordChange'
+import { useRecordForm } from './useRecordForm'
+import { useRecordPages } from './useRecordPages'
+
+const route = useRoute()
+const router = useRouter()
+const { schema, errorCode, read } = useSchema()
+const form = useRecordForm(() => schema.value)
+const pages = useRecordPages((name) => relationNames(schema.value?.tables[name]))
+
+const query = ref('')
+const param = (value: unknown) => (typeof value === 'string' ? value : '')
+const table = computed(() => param(route.params.table))
+const id = computed(() => param(route.params.id))
+const isNew = computed(() => route.name === 'record-new')
+const isForm = computed(() => isNew.value || id.value !== '')
+
+const open = () => {
+    if (!schema.value?.tables[table.value]) form.close()
+    else if (isNew.value) form.show(table.value, null)
+    else if (id.value) void form.load(table.value, id.value)
+    else {
+        form.close()
+        void pages.open(table.value)
+    }
+}
+
+useUnsavedGuard(form.dirty)
+
+watch([table, id, isNew], open)
+watch(schema, (now, before) => {
+    if (now && !before) open()
+})
+
+const showList = async () => {
+    // What was typed is saved or deleted: the form left is not asked about.
+    const name = form.table.value
+    form.close()
+    await router.replace({ name: 'records-table', params: { table: name } })
+}
+
+const showCreated = async (created: string) => {
+    const name = form.table.value
+    form.close()
+    await router.replace({ name: 'record', params: { table: name, id: created } })
+}
+
+const change = useRecordChange({ form, read, showCreated, showList })
+
+const readAgain = async () => {
+    await read()
+    open()
+}
+
+const refresh = () => {
+    void read()
+    void pages.retry()
+}
+
+const undo = () => form.show(form.table.value, form.record.value)
+
+const close = () =>
+    router.push(
+        isForm.value
+            ? { name: 'records-table', params: { table: table.value } }
+            : { name: 'records' }
+    )
+
+const select = (name: string) => router.push({ name: 'records-table', params: { table: name } })
+</script>
+
+<template>
+    <SchemaFrame
+        v-model:query="query"
+        :data="schema"
+        :error-code="errorCode"
+        :has-selection="table !== ''"
+        :search-placeholder="t('tables.search')"
+        :empty-detail-message="t('records.selectOne')"
+        @close="close"
+        @retry="readAgain"
+    >
+        <template #list="{ data }">
+            <TableList
+                :schema="data"
+                :query="query"
+                :selected="table"
+                :empty-message="t('records.emptyTables')"
+                @select="select"
+            />
+        </template>
+        <template #detail="{ data }">
+            <EmptyState
+                v-if="!data.tables[table]"
+                :title="t('tables.missingTitle')"
+                :message="t('tables.missingMessage')"
+            />
+            <RecordDetail
+                v-else-if="isForm"
+                :schema="data"
+                :form="form"
+                :change="change"
+                @undo="undo"
+                @retry="open"
+            />
+            <RecordList v-else :schema="data" :table="table" :pages="pages" @refresh="refresh" />
+        </template>
+    </SchemaFrame>
+</template>

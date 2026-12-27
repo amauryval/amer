@@ -1,0 +1,73 @@
+import { getJson, sendJson } from './http'
+
+export type RecordData = Record<string, unknown>
+
+// The records pointed at, by table then id.
+export type Included = Record<string, Record<string, RecordData>>
+
+export interface RecordPage {
+    items: RecordData[]
+    next: string | null
+    included?: Included
+}
+
+export interface RecordAnswer {
+    item: RecordData
+    included?: Included
+}
+
+export interface ListParams {
+    limit: number
+    include?: string[]
+    cursor?: string
+    sort?: string
+    filter?: { field: string; operator?: 'gte'; value: string }
+}
+
+export const idOf = (record: RecordData): string => (typeof record.id === 'string' ? record.id : '')
+
+export const versionOf = (record: RecordData | null): number =>
+    typeof record?._version === 'number' ? record._version : 0
+
+const tableUrl = (table: string) => `/api/t/${encodeURIComponent(table)}`
+
+const recordUrl = (table: string, id: string) => `${tableUrl(table)}/${encodeURIComponent(id)}`
+
+// The administration reads as such, so that it learns that its session ended.
+const readQuery = (include: string[] = []) => {
+    const query = new URLSearchParams({ as: 'admin' })
+    if (include.length > 0) query.set('include', include.join(','))
+    return query
+}
+
+export const listRecords = (
+    table: string,
+    { limit, include, cursor, sort, filter }: ListParams,
+    signal?: AbortSignal
+): Promise<RecordPage> => {
+    const query = readQuery(include)
+    query.set('limit', String(limit))
+    if (cursor) query.set('cursor', cursor)
+    if (sort) query.set('sort', sort)
+    if (filter) {
+        const operator = filter.operator ? `[${filter.operator}]` : ''
+        query.set(`filter[${filter.field}]${operator}`, filter.value)
+    }
+    return getJson(`${tableUrl(table)}?${query}`, signal)
+}
+
+export const readRecord = (
+    table: string,
+    id: string,
+    include: string[],
+    signal?: AbortSignal
+): Promise<RecordAnswer> => getJson(`${recordUrl(table, id)}?${readQuery(include)}`, signal)
+
+export const createRecord = (table: string, values: RecordData) =>
+    sendJson<RecordAnswer>('POST', tableUrl(table), values)
+
+export const updateRecord = (table: string, id: string, version: number, values: RecordData) =>
+    sendJson<RecordAnswer>('PATCH', recordUrl(table, id), { ...values, _version: version })
+
+export const removeRecord = (table: string, id: string, version: number) =>
+    sendJson('DELETE', `${recordUrl(table, id)}?_version=${version}`)

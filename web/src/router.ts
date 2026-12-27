@@ -1,9 +1,10 @@
-import { Activity, Share2, Table2 } from '@lucide/vue'
+import { Activity, Rows3, Share2, Table2 } from '@lucide/vue'
 import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory } from 'vue-router'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ChannelsView from './views/channels/ChannelsView.vue'
 import NotFoundView from './views/not-found/NotFoundView.vue'
+import RecordsView from './views/records/RecordsView.vue'
 import StateView from './views/state/StateView.vue'
 import TablesView from './views/tables/TablesView.vue'
 
@@ -18,10 +19,11 @@ declare module 'vue-router' {
 export const NAV_ENTRIES = [
     { name: 'state', labelKey: 'state.title', icon: Activity },
     { name: 'tables', labelKey: 'tables.title', icon: Table2 },
+    { name: 'records', labelKey: 'records.title', icon: Rows3 },
     { name: 'channels', labelKey: 'channels.title', icon: Share2 }
 ] as const
 
-// The pages of the tables and of the channels stay mounted from one address to the other: its children show nothing.
+// The pages of the tables, records and channels stay mounted from one address to the other: its children show nothing.
 const Nothing = { render: () => null }
 
 const routes: RouteRecordRaw[] = [
@@ -33,6 +35,18 @@ const routes: RouteRecordRaw[] = [
         children: [
             { path: '', name: 'tables', component: Nothing },
             { path: ':table', name: 'table', component: Nothing }
+        ]
+    },
+    {
+        path: '/records',
+        component: RecordsView,
+        meta: { titleKey: 'records.title', section: 'records' },
+        children: [
+            { path: '', name: 'records', component: Nothing },
+            { path: ':table', name: 'records-table', component: Nothing },
+            { path: ':table/:id', name: 'record', component: Nothing },
+            // Apart from the records: an id is free text.
+            { path: '/new-record/:table', name: 'record-new', component: Nothing }
         ]
     },
     {

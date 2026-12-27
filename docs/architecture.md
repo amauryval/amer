@@ -278,3 +278,6 @@ d'abord décrit par le serveur, relu dans une fenêtre, puis fait.
 La page « Diffusion » (`web/src/views/channels`) règle ce qui est servi de chaque table et de chaque fonction. Elle
 partage avec la page « Tables » le cadre (`components/SchemaFrame.vue`) et le déroulé d'un changement du schéma
 (`components/composables/useSchemaChange.ts`).
+
+La page « Données » (`web/src/views/records`) liste les enregistrements par page (`useRecordPages.ts`) et en modifie un.
+Seuls les champs modifiés partent (`recordValues.ts`), et un conflit montre les deux versions (`ConflictDialog.vue`).
