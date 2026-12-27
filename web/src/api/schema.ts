@@ -107,4 +107,26 @@ export const planDrop = async (name: string, version: number) =>
 export const dropTable = (name: string, version: number) =>
     sendJson<{ version: number }>('DELETE', `${tableUrl(name)}?version=${version}`)
 
+// A visitor's first page, as GET /api/t/{table} answers it.
+export interface VisitorPage {
+    items: unknown[]
+    next: string | null
+}
+
+export const previewVisitor = (name: string, rules: PublicDefinition) =>
+    sendJson<VisitorPage>('POST', `${tableUrl(name)}/visitor`, { public: rules })
+
+const functionUrl = (name: string) => `/api/schema/functions/${encodeURIComponent(name)}`
+
+export const planFunction = async (name: string, version: number, open: boolean) =>
+    planned(
+        await sendJson<SchemaPlan>('PUT', `${functionUrl(name)}?dry_run=true`, {
+            version,
+            public: open
+        })
+    )
+
+export const saveFunction = (name: string, version: number, open: boolean) =>
+    sendJson<{ version: number }>('PUT', functionUrl(name), { version, public: open })
+
 export const migrationUrl = (number: number): string => `/api/schema/migrations/${number}`

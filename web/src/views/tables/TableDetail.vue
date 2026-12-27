@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Share2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
+import ChangeAlert from '@/components/ChangeAlert.vue'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormInput from '@/components/form/FormInput.vue'
+import IconLink from '@/components/IconLink.vue'
 import ReviewDialog from '@/components/ReviewDialog.vue'
 import { problemTexts, t } from '@/i18n/text'
-import TableAlert from './TableAlert.vue'
 import TableFields from './TableFields.vue'
 import TableStructure from './TableStructure.vue'
 import type { useTableChange } from './useTableChange'
@@ -44,8 +46,14 @@ const editable = computed(() => !props.schema.read_only && !component.value)
         >
             <template #badges>
                 <span v-if="dirty" class="badge badge-sm badge-warning">{{
-                    t('tables.dirty')
+                    t('schema.dirty')
                 }}</span>
+                <IconLink
+                    v-if="!isNew"
+                    :icon="Share2"
+                    :label="t('tables.channels')"
+                    :to="{ name: 'channel-table', params: { table: draft.name } }"
+                />
             </template>
         </DetailHeader>
         <AlertMessage
@@ -53,7 +61,7 @@ const editable = computed(() => !props.schema.read_only && !component.value)
             type="info"
             :message="t('tables.componentOwned', { name: component })"
         />
-        <TableAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
+        <ChangeAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
         <fieldset v-if="editable" class="contents" :disabled="busy">
             <FormInput
                 v-if="isNew"
@@ -70,9 +78,9 @@ const editable = computed(() => !props.schema.read_only && !component.value)
         <TableStructure v-else-if="table" :table="table" />
         <ReviewDialog
             :is-open="review !== null"
-            :drop="review !== null && review.definition === null"
-            :sql="review?.plan.sql ?? ''"
-            :lost="review?.plan.lost ?? {}"
+            :drop="review?.drop ?? false"
+            :sql="review?.sql ?? ''"
+            :lost="review?.lost ?? {}"
             :hidden="review?.hidden ?? []"
             :name="review?.name ?? ''"
             :busy="busy"

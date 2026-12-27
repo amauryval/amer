@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { RotateCw } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
-import AlertMessage from '@/components/AlertMessage.vue'
-import IconButton from '@/components/IconButton.vue'
+import AlertMessage from './AlertMessage.vue'
+import IconButton from './IconButton.vue'
 import { errorText, problemTexts, t } from '@/i18n/text'
-import type { Failure } from './useTableDraft'
+import type { Failure } from './composables/useDraft'
 
 const props = defineProps<{ failure: Failure | null; problems: Problem[] }>()
 const emit = defineEmits<{ readAgain: [] }>()

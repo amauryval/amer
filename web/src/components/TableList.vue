@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Schema } from '@/api/schema'
-import EmptyState from '@/components/EmptyState.vue'
-import ListRow from '@/components/ListRow.vue'
 import { countText, t } from '@/i18n/text'
+import EmptyState from './EmptyState.vue'
+import ListRow from './ListRow.vue'
 
-const props = defineProps<{ schema: Schema; query: string; selected: string }>()
+const props = defineProps<{
+    schema: Schema
+    query: string
+    selected: string
+    emptyMessage: string
+}>()
 defineEmits<{ select: [name: string] }>()
 
 const names = computed(() => Object.keys(props.schema.tables).sort())
@@ -25,7 +30,7 @@ const rows = computed(() => {
     <EmptyState
         v-if="names.length === 0"
         :title="t('tables.emptyTitle')"
-        :message="t(schema.read_only ? `tables.${schema.read_only}` : 'tables.emptyMessage')"
+        :message="schema.read_only ? t(`schema.${schema.read_only}`) : emptyMessage"
     />
     <p v-else-if="rows.length === 0" class="text-sm">{{ t('tables.noMatch') }}</p>
     <ListRow

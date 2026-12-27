@@ -273,4 +273,8 @@ visible. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `we
 
 La page « Tables » (`web/src/views/tables`) tient ce qui est tapé dans un brouillon (`draft.ts`), en tire la
 définition envoyée (`tableDefinition.ts`) et place chaque refus à côté de sa cause (`placement.ts`). Un changement est
-d'abord décrit par le serveur, relu dans une fenêtre, puis fait (`useTableChange.ts`).
+d'abord décrit par le serveur, relu dans une fenêtre, puis fait.
+
+La page « Diffusion » (`web/src/views/channels`) règle ce qui est servi de chaque table et de chaque fonction. Elle
+partage avec la page « Tables » le cadre (`components/SchemaFrame.vue`) et le déroulé d'un changement du schéma
+(`components/composables/useSchemaChange.ts`).

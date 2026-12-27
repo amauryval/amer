@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { Eye } from '@lucide/vue'
+import IconButton from '@/components/IconButton.vue'
+import { countText, t } from '@/i18n/text'
+import { usePreview } from './usePreview'
+import type { TableChannelState } from './useChannelDrafts'
+
+const props = defineProps<{ state: TableChannelState }>()
+
+const { draft } = props.state
+const { shown, loading, run } = usePreview(props.state)
+</script>
+
+<template>
+    <section class="space-y-2">
+        <IconButton :icon="Eye" :label="t('channels.preview')" :disabled="loading" @click="run" />
+        <div v-if="shown" class="space-y-1 text-sm" aria-live="polite">
+            <p v-if="draft && !draft.api">{{ t('channels.previewOff') }}</p>
+            <p>{{ countText('channels.previewCount', shown.count) }}</p>
+            <p v-if="shown.more">{{ t('channels.previewMore') }}</p>
+            <pre
+                class="max-h-80 overflow-auto rounded-lg bg-base-200 p-3 text-xs"
+                tabindex="0"
+                :aria-label="t('channels.previewAnswer')"
+                >{{ shown.json }}</pre
+            >
+        </div>
+    </section>
+</template>

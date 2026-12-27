@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus, RotateCw } from '@lucide/vue'
-import AlertMessage from '@/components/AlertMessage.vue'
+import { Plus } from '@lucide/vue'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import IconButton from '@/components/IconButton.vue'
-import ListDetailLayout from '@/components/ListDetailLayout.vue'
-import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import ProjectNotice from '@/components/ProjectNotice.vue'
-import { errorText, t } from '@/i18n/text'
+import SchemaFrame from '@/components/SchemaFrame.vue'
+import SchemaNotices from '@/components/SchemaNotices.vue'
+import TableList from '@/components/TableList.vue'
+import { t } from '@/i18n/text'
 import TableDetail from './TableDetail.vue'
-import TableList from './TableList.vue'
 import { useTableChange } from './useTableChange'
 import { useTableDraft, type Target } from './useTableDraft'
 
@@ -45,12 +43,7 @@ const readAgain = async () => {
     reopen()
 }
 
-const done = async (name: string | null, stillOpen: () => boolean) => {
-    await read()
-    if (!stillOpen()) {
-        if (!state.dirty.value) reopen()
-        return
-    }
+const show = async (name: string | null) => {
     // What was typed is saved: the draft left is not asked about.
     state.open(name === null ? null : { isNew: false, name })
     await router.replace(
@@ -58,7 +51,7 @@ const done = async (name: string | null, stillOpen: () => boolean) => {
     )
 }
 
-const change = useTableChange({ state, schema: () => schema.value, done })
+const change = useTableChange({ state, schema: () => schema.value, read, reopen, show })
 
 const create = async () => {
     if (selected.value) await router.push({ name: 'tables' })
@@ -81,56 +74,45 @@ const select = async (name: string) => {
 </script>
 
 <template>
-    <div class="flex h-full min-h-0 flex-col gap-3 px-3 py-4 sm:px-6">
-        <template v-if="schema">
-            <AlertMessage
-                v-if="schema.read_only"
-                type="warning"
-                :message="t(`tables.${schema.read_only}`)"
-            />
-            <ProjectNotice />
-            <AlertMessage v-if="errorCode" type="warning" :message="errorText(errorCode)">
-                <IconButton :icon="RotateCw" :label="t('common.retry')" @click="readAgain" />
-            </AlertMessage>
-            <ListDetailLayout
-                v-model:query="query"
-                class="flex-1"
-                :has-selection="creating || selected !== ''"
-                :search-placeholder="t('tables.search')"
-                :empty-detail-message="t('tables.selectOne')"
-                @close="close"
-            >
-                <template #create>
-                    <IconButton
-                        v-if="!schema.read_only"
-                        :icon="Plus"
-                        :label="t('tables.add')"
-                        @click="create"
-                    />
-                </template>
-                <template #list>
-                    <TableList
-                        :schema="schema"
-                        :query="query"
-                        :selected="selected"
-                        @select="select"
-                    />
-                </template>
-                <template #detail>
-                    <TableDetail
-                        :schema="schema"
-                        :state="state"
-                        :change="change"
-                        :selected="selected"
-                        @undo="reopen"
-                        @read-again="readAgain"
-                    />
-                </template>
-            </ListDetailLayout>
+    <SchemaFrame
+        v-model:query="query"
+        :data="schema"
+        :error-code="errorCode"
+        :has-selection="creating || selected !== ''"
+        :search-placeholder="t('tables.search')"
+        :empty-detail-message="t('tables.selectOne')"
+        @close="close"
+        @retry="readAgain"
+    >
+        <template #notices="{ data }">
+            <SchemaNotices :read-only="data.read_only" />
         </template>
-        <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-            <IconButton :icon="RotateCw" :label="t('common.retry')" @click="read" />
-        </AlertMessage>
-        <LoadingSpinner v-else :message="t('common.loading')" />
-    </div>
+        <template #create="{ data }">
+            <IconButton
+                v-if="!data.read_only"
+                :icon="Plus"
+                :label="t('tables.add')"
+                @click="create"
+            />
+        </template>
+        <template #list="{ data }">
+            <TableList
+                :schema="data"
+                :query="query"
+                :selected="selected"
+                :empty-message="t('tables.emptyMessage')"
+                @select="select"
+            />
+        </template>
+        <template #detail="{ data }">
+            <TableDetail
+                :schema="data"
+                :state="state"
+                :change="change"
+                :selected="selected"
+                @undo="reopen"
+                @read-again="readAgain"
+            />
+        </template>
+    </SchemaFrame>
 </template>
