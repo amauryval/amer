@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | under way: rights done, the base for a Go project next |
+| 3    | identity, real time               | B, first app online    | under way: rights and the base for a Go project done, real time next |
 | 4    | files, production                 | B                      |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
@@ -88,7 +88,7 @@ its own the records of its caller alone.
 | ------------------------------------------------------------------------------------------ | ------- |
 | The rights of the roles, reads and writes, by table (§5.3); the roles in the admin          | done    |
 | The sign-in: the provider's roles, its outage, the return paths, the simulated users (§5.4) | done    |
-| The base for a Go project: addresses, access of the functions, who calls (§2.1, §5.5), the example | to do   |
+| The base for a Go project: addresses, access of the functions, who calls (§2.1, §5.5), the example | done    |
 | `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | to do   |
 | The generated client for the users: types, writes, session, subscription (§6.4)             | to do   |
 | The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
@@ -246,4 +246,5 @@ hard to undo have a record.
 | Who may call a function is set in the admin: the administrator, roles, users, anyone | one place for every access; the roles are those of the provider | on a real need |
 | Of two addresses of a project, the more precise serves; without one, the start stops | asked by the user: the rule of Go | — |
 | A write that has a hook fails when the provider cannot say who writes | asked by the user: a hook is never misled on the author | — |
+| A project reads the sign-in's settings by `amer.AuthFromEnv` | asked by the user: the variables are named in one place | — |
 | A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |

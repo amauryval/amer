@@ -64,7 +64,7 @@ module.
 
 ### §2.1 What a project may do in Go
 
-- **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4). It stops cleanly when asked: the writes
+- **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4), which it may read from the same variables. It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`, or at an address of its own instead (step 3): a method
   and a path, which may hold parameters, `GET /orders/{id}`. Of two addresses that take one request, the more precise
@@ -485,7 +485,7 @@ Both are made from the schema, never from each other, and are the same text for 
 functions open to the public. Of each table: the record the administrator reads, the one a visitor reads when `public`
 opens it, what a create and an update take, and each filter its fields accept. Every constraint OpenAPI can say is said:
 the type, what is required, the allowed values, the pattern, the bounds. A function open to the public is
-described at its address. Who may call an operation is in `x-access`: `admin`, or `rules` when the rules of the table decide.
+described at its address; of two addresses OpenAPI cannot tell apart, the first by name. Who may call an operation is in `x-access`: `admin`, or `rules` when the rules of the table decide.
 
 **`amer gen`** writes one TypeScript file from the database of the work directory, which it only reads, whether the
 instance runs or not; without a database it fails and leaves the former file. A project with its own binary calls the same from Go. The file depends on nothing and holds:
