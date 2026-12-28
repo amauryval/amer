@@ -35,6 +35,8 @@ func (s *server) fileRoutes() []Route {
 		{Method: get, Pattern: files, Access: AccessAdmin, handle: s.listFiles},
 		{Method: http.MethodPost, Pattern: files, Access: AccessRules, handle: s.signedIn(s.createFile),
 			maxBody: s.maxFileBytes},
+		{Method: http.MethodPost, Pattern: "/api/files/links", Access: AccessRules, handle: s.signedIn(s.createLink),
+			sharesAddress: true},
 		{Method: get, Pattern: file, Access: AccessRules, handle: s.fileContent},
 		{Method: http.MethodPut, Pattern: file, Access: AccessRules, handle: s.signedIn(s.replaceFile),
 			maxBody: s.maxFileBytes},
@@ -103,13 +105,50 @@ func (s *server) createFile(w http.ResponseWriter, r *http.Request, by rules.Who
 		s.fail(w, r, err)
 		return
 	}
-	if file.Data, err = s.keep(r, file.Name); err != nil {
+	data, err := s.keep(r, file.Name)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	file.Source = data
+	created, err := s.files.CreateFile(r.Context(), by, file)
+	if err != nil {
+		s.drop(r, data.Content)
+		s.fail(w, r, err)
+		return
+	}
+	s.writeJSON(w, r, http.StatusCreated, store.Item{Item: created})
+}
+
+// createLink records the address of a page or of a video as a file.
+//
+//	@Summary	Send a link, the address of a page or a video elsewhere
+//	@Tags		amer
+//	@Param		body	body	NewLink	true	"The url, the name, and private"
+//	@Accept		json
+//	@Produce	json
+//	@Success	201	{object}	store.Item
+//	@Failure	400	{object}	Problem
+//	@Failure	401	{object}	Problem
+//	@Failure	403	{object}	Problem
+//	@Failure	405	{object}	Problem
+//	@Failure	413	{object}	Problem
+//	@Failure	500	{object}	Problem
+//	@Failure	503	{object}	Problem
+//	@x-access	"rules"
+//	@Router		/files/links [post]
+func (s *server) createLink(w http.ResponseWriter, r *http.Request, by rules.Who) {
+	if !s.files.MaySendFiles(by) {
+		s.fail(w, r, store.ErrForbidden)
+		return
+	}
+	file, err := newLink(r)
+	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 	created, err := s.files.CreateFile(r.Context(), by, file)
 	if err != nil {
-		s.drop(r, file.Data.Content)
 		s.fail(w, r, err)
 		return
 	}
@@ -153,13 +192,17 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 		s.fail(w, r, err)
 		return
 	}
+	if found.Link {
+		s.fail(w, r, store.RefusedKind())
+		return
+	}
 	name, _ := found.Record[schema.FileName].(string)
 	data, err := s.keep(r, name)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	updated, err := s.files.UpdateFile(r.Context(), by, id, version, store.FileEdit{Data: &data})
+	updated, err := s.files.UpdateFile(r.Context(), by, id, version, store.FileEdit{Source: data})
 	if err != nil {
 		s.drop(r, data.Content)
 		s.fail(w, r, err)
@@ -168,12 +211,12 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 	s.writeJSON(w, r, http.StatusOK, store.Item{Item: updated})
 }
 
-// updateFile renames a file, or changes whether it is private.
+// updateFile renames a file, changes whether it is private, or the address of a link.
 //
-//	@Summary	Change the name of a file, or whether it is private
+//	@Summary	Change the name of a file, whether it is private, or the url of a link
 //	@Tags		amer
 //	@Param		id		path	string		true	"File id"
-//	@Param		body	body	FileChange	true	"The version, then the name or private"
+//	@Param		body	body	FileChange	true	"The version, then the name, private or url"
 //	@Accept		json
 //	@Produce	json
 //	@Success	200	{object}	store.Item

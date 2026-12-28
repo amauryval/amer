@@ -17,7 +17,16 @@ const filesRules = `/* amer {"tables":{` +
 	`"roles":{"editor":"write","viewer":"read"},"public":{"fields":["title","cover"],"where":{"title":"open"}}},` +
 	`"parents":{"api":true,"fields":{"title":{"type":"text"},"doc":{"type":"file"}},"roles":{"editor":"read"}},` +
 	`"notes":{"api":true,"fields":{"doc":{"type":"file"}},"roles":{"sender":"write"}},` +
-	`"archive":{"api":false,"fields":{"doc":{"type":"file"}},"public":{"fields":["doc"]}}}} */`
+	`"archive":{"api":false,"fields":{"doc":{"type":"file"}},"public":{"fields":["doc"]}},` +
+	`"clips":{"api":true,"fields":{"title":{"type":"text"},"any":{"type":"file","accept":["*"]},` +
+	`"video":{"type":"file","accept":["link/video"]},"links":{"type":"files","accept":["link/*"]},` +
+	`"gallery":{"type":"files","accept":["*"]}},"roles":{"editor":"read"},` +
+	`"public":{"fields":["title","any"],"where":{"title":"open"}}}}} */`
+
+const (
+	linkPage  = "link/page"
+	linkVideo = "link/video"
+)
 
 var (
 	sender = rules.Who{ID: "u1", Roles: []string{"sender"}}
@@ -31,6 +40,7 @@ func setupFilesOptions(tb testing.TB) Options {
 		setupTable("parents", "title TEXT", "doc TEXT REFERENCES _files(id)"),
 		setupTable("notes", "doc TEXT REFERENCES _files(id)"),
 		setupTable("archive", "doc TEXT REFERENCES _files(id)"),
+		setupTable("clips", "title TEXT", "any TEXT REFERENCES _files(id)", "video TEXT REFERENCES _files(id)"),
 		filesRules))
 }
 
@@ -40,12 +50,21 @@ func setupFilesStore(tb testing.TB) *Store {
 }
 
 func setupNewFile(name string, private bool) NewFile {
-	return NewFile{Name: name, Private: private, Data: FileData{Content: "content-" + name, Type: "image/png", Digest: "digest", Size: 3}}
+	return NewFile{Name: name, Private: private, Source: FileData{Content: "content-" + name, Type: "image/png", Digest: "digest", Size: 3}}
+}
+
+func setupNewLink(name string, private bool) NewFile {
+	return NewFile{Name: name, Private: private, Source: Link{URL: "https://a.test/a.html", Type: linkPage}}
 }
 
 func setupFile(tb testing.TB, s *Store, by rules.Who, private bool) string {
 	tb.Helper()
-	record, err := s.CreateFile(context.Background(), by, setupNewFile("a.png", private))
+	return setupSent(tb, s, by, setupNewFile("a.png", private))
+}
+
+func setupSent(tb testing.TB, s *Store, by rules.Who, file NewFile) string {
+	tb.Helper()
+	record, err := s.CreateFile(context.Background(), by, file)
 	require.NoError(tb, err)
 	return record[columnID].(string)
 }
@@ -58,6 +77,10 @@ func setupHeld(tb testing.TB, s *Store, holder, id string) string {
 		"open secret":  {Op: Create, Table: "items", Values: Record{"title": "open", "secret": id}},
 		"parent doc":   {Op: Create, Table: "parents", Values: Record{"title": "p", "doc": id}},
 		"archive doc":  {Op: Create, Table: "archive", Values: Record{"doc": id}},
+		"open any":     {Op: Create, Table: "clips", Values: Record{"title": "open", "any": id}},
+		"closed any":   {Op: Create, Table: "clips", Values: Record{"title": "closed", "any": id}},
+		"open gallery": {Op: Create, Table: "clips", Values: Record{"title": "open", "gallery": []string{id}}},
+		"video":        {Op: Create, Table: "clips", Values: Record{"title": "v", "video": id}},
 	}
 	return setupApplied(tb, s, holds[holder])[0][columnID].(string)
 }
@@ -69,6 +92,7 @@ func Test_Store_FindFile(t *testing.T) {
 		private    bool
 		holds      []string
 		who        rules.Who
+		link       bool
 		wantFound  bool
 		wantPublic bool
 	}{
@@ -89,6 +113,13 @@ func Test_Store_FindFile(t *testing.T) {
 		{name: "the sender opens a held file through a shown field", sender: sender, holds: []string{"open cover"}, who: sender,
 			wantFound: true, wantPublic: true},
 		{name: "another sender opens no unheld file", sender: rules.Who{ID: "u2", Roles: []string{"sender"}}, private: true, who: sender},
+		{name: "the administrator opens an unheld private link", who: admin, private: true, link: true, wantFound: true},
+		{name: "a visitor opens a link through a shown field", holds: []string{"open any"}, link: true, wantFound: true, wantPublic: true},
+		{name: "a visitor opens no link through a hidden field", holds: []string{"open gallery"}, link: true},
+		{name: "a visitor opens no link of a record failing the where", holds: []string{"closed any"}, link: true},
+		{name: "a visitor opens no private link", private: true, holds: []string{"open any"}, link: true},
+		{name: "a role reading the table opens its private link", who: editor, private: true, holds: []string{"open gallery"},
+			link: true, wantFound: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -97,7 +128,11 @@ func Test_Store_FindFile(t *testing.T) {
 			if c.sender.SignedIn() {
 				by = c.sender
 			}
-			id := setupFile(t, s, by, c.private)
+			file := setupNewFile("a.png", c.private)
+			if c.link {
+				file = setupNewLink("a.html", c.private)
+			}
+			id := setupSent(t, s, by, file)
 			for _, holder := range c.holds {
 				setupHeld(t, s, holder, id)
 			}
@@ -111,6 +146,7 @@ func Test_Store_FindFile(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, id, found.Record[columnID])
 			assert.Equal(t, c.wantPublic, found.Public)
+			assert.Equal(t, c.link, found.Link)
 		})
 	}
 }
@@ -202,7 +238,7 @@ func Test_Store_UpdateFile(t *testing.T) {
 			}
 			edit := FileEdit{Name: ptr(renamed)}
 			if c.mediaType != "" {
-				edit = FileEdit{Data: &FileData{Content: "other", Type: c.mediaType, Digest: "other", Size: 4}}
+				edit = FileEdit{Source: FileData{Content: "other", Type: c.mediaType, Digest: "other", Size: 4}}
 			}
 
 			updated, err := s.UpdateFile(context.Background(), c.by, id, c.base, edit)

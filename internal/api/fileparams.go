@@ -7,6 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -14,15 +15,27 @@ import (
 const (
 	paramName    = "name"
 	paramPrivate = "private"
+	paramURL     = "url"
+
+	wantedString  = "string"
+	wantedBoolean = "boolean"
 
 	maxNameLength = 255
 )
 
-// FileChange is what changes of a file, one of name and private at least.
+// FileChange is what changes of a file, one of name, private and url at least.
 type FileChange struct {
 	Version int     `json:"_version"`
 	Name    *string `json:"name,omitempty"`
 	Private *bool   `json:"private,omitempty"`
+	URL     *string `json:"url,omitempty"`
+}
+
+// NewLink is the address of a page or of a video to record as a file.
+type NewLink struct {
+	URL     string `json:"url"`
+	Name    string `json:"name"`
+	Private bool   `json:"private,omitempty"`
 }
 
 // newFile reads the query of a file sent.
@@ -42,6 +55,37 @@ func newFile(r *http.Request) (store.NewFile, error) {
 	return store.NewFile{Name: name, Private: private}, p.err()
 }
 
+// newLink reads the body of a link sent.
+func newLink(r *http.Request) (store.NewFile, error) {
+	var file store.NewFile
+	values, err := writtenBody(r)
+	if err != nil {
+		return file, err
+	}
+	var p problems
+	for _, key := range slices.Sorted(maps.Keys(values)) {
+		if key != paramURL && key != paramName && key != paramPrivate {
+			p.Unknown(key)
+		}
+	}
+	for _, key := range []string{paramURL, paramName} {
+		if _, present := values[key]; !present {
+			p.Add(key, schema.CodeRequired, nil)
+		}
+	}
+	if address := bodyValue[string](&p, values, paramURL, wantedString); address != nil {
+		file.Source = p.link(*address)
+	}
+	if name := bodyValue[string](&p, values, paramName, wantedString); name != nil {
+		p.fileName(*name)
+		file.Name = *name
+	}
+	if private := bodyValue[bool](&p, values, paramPrivate, wantedBoolean); private != nil {
+		file.Private = *private
+	}
+	return file, p.err()
+}
+
 // fileEdit reads the body of a change of a file.
 func fileEdit(r *http.Request) (int64, store.FileEdit, error) {
 	var edit store.FileEdit
@@ -52,31 +96,55 @@ func fileEdit(r *http.Request) (int64, store.FileEdit, error) {
 	var p problems
 	given, present := values[paramVersion]
 	version := p.version(paramVersion, given, present, 1)
+	changed := false
 	for _, key := range slices.Sorted(maps.Keys(values)) {
 		switch key {
 		case paramVersion:
+			continue
 		case paramName:
-			if name, ok := values[key].(string); ok {
-				p.fileName(name)
-				edit.Name = &name
-			} else {
-				p.wrongType(key, "string")
+			if edit.Name = bodyValue[string](&p, values, key, wantedString); edit.Name != nil {
+				p.fileName(*edit.Name)
 			}
 		case paramPrivate:
-			if private, ok := values[key].(bool); ok {
-				edit.Private = &private
-			} else {
-				p.wrongType(key, "boolean")
+			edit.Private = bodyValue[bool](&p, values, key, wantedBoolean)
+		case paramURL:
+			if address := bodyValue[string](&p, values, key, wantedString); address != nil {
+				edit.Source = p.link(*address)
 			}
 		default:
 			p.Unknown(key)
+			continue
 		}
+		changed = true
 	}
-	_, named := values[paramName]
-	if _, marked := values[paramPrivate]; !named && !marked {
+	if !changed {
 		p.Add(paramName, schema.CodeRequired, nil)
 	}
 	return version, edit, p.err()
+}
+
+// bodyValue reads a key of a body, nil when it is absent or, noted, of another type.
+func bodyValue[T any](p *problems, values map[string]any, key, wanted string) *T {
+	given, present := values[key]
+	if !present {
+		return nil
+	}
+	value, ok := given.(T)
+	if !ok {
+		p.wrongType(key, wanted)
+		return nil
+	}
+	return &value
+}
+
+// link reads an address, nil when, noted, it is none.
+func (p *problems) link(address string) store.FileSource {
+	link, problem := files.ReadLink(address)
+	if problem != nil {
+		p.Add(problem.Path, problem.Code, problem.Params)
+		return nil
+	}
+	return link
 }
 
 func (p *problems) fileName(name string) {

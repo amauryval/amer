@@ -81,11 +81,11 @@ the reuse and the removal after a day are the same for both (§8.1, §8.2).
 
 - A link has a `url`, null for a content; its `size`, `digest`, `width` and `height` are null. The address is `http` or
   `https`, 2048 characters at most, without a user nor a password.
-- **Its type is told from the address**: `link/video` for YouTube, Vimeo and Dailymotion, or an address ending as a video
-  or a stream does; `link/image` for one ending as an image does; `link/page` for any other. So `accept` says what a field takes:
-  `link/video`, `link/*`, `image/*`, or `*/*` for anything. Without it, a field takes any content and no link.
+- **Its type is told from the address**: `link/video` for that of one video at YouTube, Vimeo or Dailymotion, a channel or a
+  playlist being a page, or for one ending as a video or a stream does; `link/image` for one ending as an image does; `link/page` for any other. So `accept` says what a field takes:
+  `link/video`, `link/*`, `image/*`, or `*` for anything. Without it, a field takes any content and no link.
 - `POST /api/files/links` takes `url`, `name` and `private`, and answers 201 with `item`. `PATCH` takes `url` for a link, and
-  a new type has to be taken by every field that holds it. To ask the content of a link, or to replace it by one, is refused (`invalid`).
+  a new type has to be taken by every field that holds it. To ask the content of a link, to replace it by one, or to give a `url` to a content is refused (`invalid`, `url` being `read_only`).
 - **Amer never calls the address**: it neither checks that it answers nor reads its title. A project that needs it does it in Go (§9).
 - The mark `private` hides the address from the visitors; it does not protect what is at the address.
-- The generated client gives the address of the player of a `link/video` of a known host.
+- The generated client does all this for a front (`engine.md` §6.4).

@@ -7,10 +7,15 @@ import (
 	"strings"
 )
 
-// mediaKind is a type of file as accept names it: one type/subtype, or every subtype of a type.
-var mediaKind = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]*/(\*|[a-z0-9][a-z0-9.+-]*)$`)
+// mediaKind is a type of file as accept names it: one type/subtype, every subtype of a type, or any.
+var mediaKind = regexp.MustCompile(`^(\*|[a-z0-9][a-z0-9.+-]*/(\*|[a-z0-9][a-z0-9.+-]*))$`)
 
-const anySubtype = "*"
+const (
+	// every ends what stands for every subtype of a type and, alone, for any file.
+	every = "*"
+	// LinkFamily starts the types of the links, which a field without accept does not take.
+	LinkFamily = "link/"
+)
 
 func accept(field *Field, kinds []string) error {
 	field.Target, field.OnDelete = FilesTable, Refuse
@@ -35,25 +40,32 @@ func accept(field *Field, kinds []string) error {
 
 // Takes reports whether a file field takes a file of that type.
 func (f *Field) Takes(mediaType string) bool {
-	return f.Accept == nil || slices.ContainsFunc(f.Accept, func(kind string) bool {
-		if family, whole := strings.CutSuffix(kind, anySubtype); whole {
+	if f.Accept == nil {
+		return !strings.HasPrefix(mediaType, LinkFamily)
+	}
+	return slices.ContainsFunc(f.Accept, func(kind string) bool {
+		if family, whole := strings.CutSuffix(kind, every); whole {
 			return strings.HasPrefix(mediaType, family)
 		}
 		return mediaType == kind
 	})
 }
 
-// AcceptProblem is the refusal of a file of a type the field does not take.
-func (f *Field) AcceptProblem(path string) Problem {
-	return Problem{Path: path, Code: CodeAccept, Params: map[string]any{"accept": f.Accept}}
-}
-
 // refusedFile is Takes told in SQL of the type of a file, negated.
 func refusedFile(column string, kinds []string) string {
+	ofFamily := func(operator, family string) string {
+		return fmt.Sprintf("substr(%s, 1, %d) %s %s", column, len(family), operator, sqlLiteral(family))
+	}
+	switch {
+	case kinds == nil:
+		return ofFamily("=", LinkFamily)
+	case slices.Contains(kinds, every):
+		return "FALSE"
+	}
 	conditions := make([]string, len(kinds))
 	for i, kind := range kinds {
-		if family, whole := strings.CutSuffix(kind, anySubtype); whole {
-			conditions[i] = fmt.Sprintf("substr(%s, 1, %d) <> %s", column, len(family), sqlLiteral(family))
+		if family, whole := strings.CutSuffix(kind, every); whole {
+			conditions[i] = ofFamily("<>", family)
 			continue
 		}
 		conditions[i] = column + " <> " + sqlLiteral(kind)
@@ -61,10 +73,24 @@ func refusedFile(column string, kinds []string) string {
 	return strings.Join(conditions, " AND ")
 }
 
-// acceptCheck counts the records holding a file that a tightened accept no longer takes.
+// AcceptProblem is the refusal of a file of a type the field does not take.
+func (f *Field) AcceptProblem(path string) Problem {
+	return Problem{Path: path, Code: CodeAccept, Params: acceptParams(f.Accept)}
+}
+
+// acceptParams tells the accept of a field, nothing when it has none.
+func acceptParams(kinds []string) map[string]any {
+	if kinds == nil {
+		return nil
+	}
+	return map[string]any{"accept": kinds}
+}
+
+// acceptCheck counts the records holding a file that the accept of a field, new or changed, does
+// not take.
 func (p *plan) acceptCheck(pair *pair) (Check, bool) {
 	kinds := pair.field.Accept
-	if kinds == nil || sameJSON(pair.old.Accept, pair.wanted.Accept) {
+	if !pair.field.Type.HoldsFiles() || pair.old.Type.HoldsFiles() && sameJSON(pair.old.Accept, pair.wanted.Accept) {
 		return Check{}, false
 	}
 	file := Quote(FilesTable)
@@ -83,5 +109,5 @@ func (p *plan) acceptCheck(pair *pair) (Check, bool) {
 			" IN (" + refused + ")"
 	}
 	return Check{Path: "fields." + pair.wanted.Name, Code: CodeAccept, Query: query,
-		Params: map[string]any{"accept": kinds}}, true
+		Params: acceptParams(kinds)}, true
 }

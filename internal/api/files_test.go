@@ -203,10 +203,10 @@ func Test_server_createFile_stored(t *testing.T) {
 	assert.Equal(t, rules.Who{Administrator: true, Roles: []string{"admin"}}, fake.by)
 	assert.Equal(t, "a.png", fake.file.Name)
 	assert.True(t, fake.file.Private)
-	assert.Equal(t, int64(len("hello")), fake.file.Data.Size)
-	assert.Equal(t, digestOf("hello"), fake.file.Data.Digest)
-	assert.Equal(t, "text/plain", fake.file.Data.Type)
-	kept, err := os.ReadFile(filepath.Join(dir, fake.file.Data.Content))
+	assert.Equal(t, int64(len("hello")), fake.file.Source.(store.FileData).Size)
+	assert.Equal(t, digestOf("hello"), fake.file.Source.(store.FileData).Digest)
+	assert.Equal(t, "text/plain", fake.file.Source.(store.FileData).Type)
+	kept, err := os.ReadFile(filepath.Join(dir, fake.file.Source.(store.FileData).Content))
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(kept))
 }
@@ -256,9 +256,9 @@ func Test_server_replaceFile_stored(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "a", fake.id)
 	assert.Equal(t, int64(2), fake.base)
-	require.NotNil(t, fake.edit.Data)
-	assert.Equal(t, digestOf("hello"), fake.edit.Data.Digest)
-	kept, err := os.ReadFile(filepath.Join(dir, fake.edit.Data.Content))
+	require.NotNil(t, fake.edit.Source)
+	assert.Equal(t, digestOf("hello"), fake.edit.Source.(store.FileData).Digest)
+	kept, err := os.ReadFile(filepath.Join(dir, fake.edit.Source.(store.FileData).Content))
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(kept))
 }
@@ -275,6 +275,11 @@ func Test_server_updateFile(t *testing.T) {
 			wantStatus: http.StatusOK, wantBody: `{"item":{"id":"a"}}`, want: &store.FileEdit{Name: pointerTo("b")}},
 		{name: "private", body: `{"_version":1,"private":true}`,
 			wantStatus: http.StatusOK, wantBody: `{"item":{"id":"a"}}`, want: &store.FileEdit{Private: pointerTo(true)}},
+		{name: "a new url", body: `{"_version":1,"url":"https://youtu.be/dQw4w9WgXcQ"}`,
+			wantStatus: http.StatusOK, wantBody: `{"item":{"id":"a"}}`,
+			want: &store.FileEdit{Source: store.Link{URL: "https://youtu.be/dQw4w9WgXcQ", Type: "link/video"}}},
+		{name: "a url refused", body: `{"_version":1,"url":"ftp://a.b"}`,
+			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"url","code":"pattern"}`)},
 		{name: "name not a text", body: `{"_version":1,"name":5}`,
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"name","code":"type","params":{"type":"string"}}`)},
 		{name: "private not a boolean", body: `{"_version":1,"private":"yes"}`,

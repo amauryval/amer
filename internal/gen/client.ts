@@ -221,6 +221,7 @@ export function createClient(options: ClientOptions = {}) {
     const send = sender(options)
     return {
         ...reader<VisitorView>(send, 'visitor'),
+        ...fileAddresses(options.base ?? ''),
         call: caller<PublicFunction>(send),
         follow: follower<LiveTable, PublicChannel>(options.base ?? '', '?as=visitor')
     }

@@ -91,7 +91,7 @@ func (t *Tx) checkTargets(tbl *table, field *schema.Field, id string, targets []
 func (t *Tx) checkTarget(field *schema.Field, id string) (*schema.Problem, error) {
 	unknown := &schema.Problem{Path: field.Name, Code: schema.CodeUnknownRecord,
 		Params: map[string]any{"table": field.Target}}
-	if field.Accept == nil {
+	if !field.Type.HoldsFiles() {
 		found, err := t.exists("SELECT 1 FROM "+quote(field.Target)+" WHERE id = ?", id)
 		if found {
 			unknown = nil

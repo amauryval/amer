@@ -18,6 +18,8 @@ type Route struct {
 	Records bool
 	handle  http.HandlerFunc
 	maxBody int64 // 0 is maxBodyBytes
+	// sharesAddress marks a fixed address a wildcard one covers, which answers its other methods.
+	sharesAddress bool
 }
 
 // Routes lists the served routes of the API, and /ws.
@@ -75,6 +77,9 @@ func (s *server) register(mux *http.ServeMux, routes []Route) {
 	for _, route := range routes {
 		mux.HandleFunc(route.Method+" "+route.Pattern,
 			limitBody(cmp.Or(route.maxBody, maxBodyBytes), s.guard(route)))
+		if route.sharesAddress {
+			continue
+		}
 		allowed[route.Pattern] = append(allowed[route.Pattern], route.Method)
 		if route.Method == http.MethodGet {
 			allowed[route.Pattern] = append(allowed[route.Pattern], http.MethodHead)

@@ -37,7 +37,7 @@ func setupSweep(t *testing.T) sweepSetup {
 	t.Cleanup(func() { assert.NoError(t, contents.Close()) })
 	data, err := contents.Keep(strings.NewReader("hello"), "a.txt")
 	require.NoError(t, err)
-	created, err := storage.CreateFile(t.Context(), rules.Who{Administrator: true}, store.NewFile{Name: "a.txt", Data: data})
+	created, err := storage.CreateFile(t.Context(), rules.Who{Administrator: true}, store.NewFile{Name: "a.txt", Source: data})
 	require.NoError(t, err)
 	return sweepSetup{storage: storage, contents: contents, dir: filepath.Join(workDir, "files"),
 		id: created["id"].(string), data: data}

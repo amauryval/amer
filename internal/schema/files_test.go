@@ -16,6 +16,8 @@ func Test_Generate_FileAccepted(t *testing.T) {
 		{name: "a file taking any type", put: `{"fields":[{"name":"a","type":"file"}]}`},
 		{name: "a file taking a family of types", put: `{"fields":[{"name":"a","type":"file","accept":["image/*"]}]}`},
 		{name: "files taking two types", put: `{"fields":[{"name":"a","type":"files","accept":["image/png","application/pdf"]}]}`},
+		{name: "a file taking any type", put: `{"fields":[{"name":"a","type":"file","accept":["*"]}]}`},
+		{name: "files taking a family of links", put: `{"fields":[{"name":"a","type":"files","accept":["link/*"]}]}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -43,6 +45,8 @@ func Test_Generate_FileProblems(t *testing.T) {
 			want: []Problem{{Path: "fields.a.accept", Code: CodePattern, Params: map[string]any{"pattern": mediaKind.String()}}}},
 		{name: "an accept type named twice", put: `{"fields":[{"name":"a","type":"file","accept":["image/png","image/png"]}]}`,
 			want: []Problem{{Path: "fields.a.accept", Code: CodeDuplicate}}},
+		{name: "an accept with a wildcard type", put: `{"fields":[{"name":"a","type":"file","accept":["*/image"]}]}`,
+			want: []Problem{{Path: "fields.a.accept", Code: CodePattern, Params: map[string]any{"pattern": mediaKind.String()}}}},
 		{name: "an accept on a text", put: `{"fields":[{"name":"a","type":"text","accept":["image/png"]}]}`,
 			want: []Problem{{Path: "fields.a.accept", Code: CodeUnknown}}},
 		{name: "a table on a file", put: `{"fields":[{"name":"a","type":"file","table":"parents"}]}`,
@@ -132,6 +136,12 @@ func Test_Field_Takes(t *testing.T) {
 		{name: "any subtype of a family", accept: []string{"image/*"}, mediaType: "image/jpeg", want: true},
 		{name: "a type starting like a family", accept: []string{"image/*"}, mediaType: "imagex/png"},
 		{name: "one of several types", accept: []string{"application/pdf", "image/*"}, mediaType: "image/gif", want: true},
+		{name: "no link when none is named", mediaType: "link/page"},
+		{name: "any type of content", accept: []string{"*"}, mediaType: "image/png", want: true},
+		{name: "any type of link", accept: []string{"*"}, mediaType: "link/page", want: true},
+		{name: "a family of links", accept: []string{"link/*"}, mediaType: "link/video", want: true},
+		{name: "a content in a family of links", accept: []string{"link/*"}, mediaType: "image/png"},
+		{name: "a link in a family of images", accept: []string{"image/*"}, mediaType: "link/image"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

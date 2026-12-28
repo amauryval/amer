@@ -2,6 +2,8 @@ import {
     AmerError,
     createClient,
     createUserClient,
+    playerUrl,
+    type FileRecord,
     type Session,
     type UserTables
 } from './client.gen'
@@ -60,9 +62,12 @@ export async function files() {
     const covers = Object.values(page.included?._files ?? {})
     const names: string[] = covers.map((f) => f.name)
     const widths: (number | null)[] = covers.map((f) => f.width)
+    const urls: (string | null)[] = covers.map((f) => f.url)
+    const player: string | null = playerUrl(covers[0])
+    const address: string = client.fileUrl(covers[0], { download: true })
     // @ts-expect-error the content of a file is not served
     covers[0].content
-    return [names, widths]
+    return [names, widths, urls, player, address]
 }
 
 export async function useUser() {
@@ -105,7 +110,24 @@ export async function useUser() {
         { tables: ['notes'], channels: ['news'] },
         { changed: (table) => seen.push(table) }
     )
-    return [readable.items, owned.item, made, changed, gone, session, seen, stopUser, stopVisitor]
+    const sent: FileRecord = await user.sendFile(new Blob(['a']), 'a.png', { private: true })
+    const linked: FileRecord = await user.sendLink('https://youtu.be/dQw4w9WgXcQ', 'a')
+    const retargeted: FileRecord = await user.updateFile('a', 1, { url: 'https://a.test/b.html' })
+    await user.deleteFile('a', 1)
+    return [
+        readable.items,
+        owned.item,
+        made,
+        changed,
+        gone,
+        session,
+        seen,
+        stopUser,
+        stopVisitor,
+        sent,
+        linked,
+        retargeted
+    ]
 }
 
 export async function refuse() {
@@ -123,4 +145,6 @@ export async function refuse() {
     client.follow({ channels: ['team'] }, { changed() {} })
     // @ts-expect-error hidden to users
     await user.call('hidden')
+    // @ts-expect-error a visitor sends no file
+    client.sendFile(new Blob(['a']), 'a.png')
 }

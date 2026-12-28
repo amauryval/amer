@@ -11,46 +11,6 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-// FileData is a content kept on the disk, under its identifier, and what was found in it. Width and
-// Height are 0 for what is no image read.
-type FileData struct {
-	Content, Type, Digest string
-	Size, Width, Height   int64
-}
-
-// NewFile is a file sent.
-type NewFile struct {
-	Name    string
-	Private bool
-	Data    FileData
-}
-
-// FileEdit is what changes of a file, nil being kept.
-type FileEdit struct {
-	Name    *string
-	Private *bool
-	Data    *FileData
-}
-
-// FoundFile is a file someone may open: its served fields, the identifier of its content, and
-// whether a visitor may open it too.
-type FoundFile struct {
-	Record  Record
-	Content string
-	Public  bool
-}
-
-func (d FileData) record() Record {
-	orNull := func(size int64) any {
-		if size == 0 {
-			return nil
-		}
-		return size
-	}
-	return Record{schema.FileContent: d.Content, schema.FileType: d.Type, schema.FileDigest: d.Digest,
-		schema.FileSize: d.Size, schema.FileWidth: orNull(d.Width), schema.FileHeight: orNull(d.Height)}
-}
-
 // MaySendFiles reports whether who may send files.
 func (s *Store) MaySendFiles(who rules.Who) bool {
 	current, _ := s.Current()
@@ -80,8 +40,11 @@ func (s *Store) FindFile(ctx context.Context, id string, who rules.Who) (FoundFi
 			return err
 		}
 		found.Public = len(open) > 0
-		return tx.QueryRowContext(ctx, "SELECT content FROM "+quote(schema.FilesTable)+" WHERE id = ?", id).
-			Scan(&found.Content)
+		var content sql.NullString
+		err = tx.QueryRowContext(ctx, "SELECT content FROM "+quote(schema.FilesTable)+" WHERE id = ?", id).
+			Scan(&content)
+		found.Content, found.Link = content.String, !content.Valid
+		return err
 	})
 	return found, err
 }
@@ -124,7 +87,8 @@ func (s *Store) FileContents(ctx context.Context) ([]string, error) {
 	var contents []string
 	err := s.read(ctx, func(ctx context.Context, tx *sql.Tx, _ *catalog) error {
 		var err error
-		contents, err = readStrings(ctx, tx, "SELECT content FROM "+quote(schema.FilesTable))
+		contents, err = readStrings(ctx, tx,
+			"SELECT content FROM "+quote(schema.FilesTable)+" WHERE content IS NOT NULL")
 		return err
 	})
 	return contents, err
@@ -137,7 +101,7 @@ func (s *Store) CreateFile(ctx context.Context, by rules.Who, file NewFile) (Rec
 		if !rules.SendsFiles(tx.catalog.schema, by) {
 			return ErrForbidden
 		}
-		record := file.Data.record()
+		record := file.Source.record()
 		record[schema.FileName], record[schema.FilePrivate] = file.Name, file.Private
 		record[schema.FileSender] = nil
 		if by.ID != "" {
@@ -180,11 +144,15 @@ func (t *Tx) updateFile(by rules.Who, id string, base int64, edit FileEdit) (Rec
 		return nil, err
 	}
 	record := Record{}
-	if edit.Data != nil {
-		if err := t.takenByHolders(id, edit.Data.Type); err != nil {
+	if edit.Source != nil {
+		if _, link := edit.Source.(Link); link != (current[schema.FileURL] != nil) {
+			return nil, RefusedKind()
+		}
+		record = edit.Source.record()
+		mediaType, _ := record[schema.FileType].(string)
+		if err := t.takenByHolders(id, mediaType); err != nil {
 			return nil, err
 		}
-		record = edit.Data.record()
 	}
 	if edit.Name != nil {
 		record[schema.FileName] = *edit.Name

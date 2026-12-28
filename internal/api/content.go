@@ -70,6 +70,10 @@ func (s *server) fileContent(w http.ResponseWriter, r *http.Request) {
 		s.failKept(w, r, err, keptAskAgain)
 		return
 	}
+	if found.Link {
+		s.failKept(w, r, store.RefusedKind(), keptAskAgain)
+		return
+	}
 	content, err := s.contents.Open(found.Content)
 	if errors.Is(err, fs.ErrNotExist) {
 		s.logFailure(r, slog.LevelError, "the content of a file is gone", err, "file", id, "content", found.Content)

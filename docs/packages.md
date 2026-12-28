@@ -39,6 +39,7 @@ flowchart TB
   n_internal_api --> n_internal_schema
   n_internal_api --> n_internal_store
   n_internal_api --> n_internal_version
+  n_internal_files --> n_internal_schema
   n_internal_files --> n_internal_store
   n_internal_gen --> n_internal_realtime
   n_internal_gen --> n_internal_rules

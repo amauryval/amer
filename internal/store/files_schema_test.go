@@ -120,6 +120,50 @@ func Test_Store_Change_FileAccept(t *testing.T) {
 	}, invalid.Problems)
 }
 
+func Test_Store_Change_LinkAccept(t *testing.T) {
+	cases := []struct {
+		name   string
+		fields string
+		want   map[string]any
+	}{
+		{name: "an accept withdrawn", fields: `{"name":"cover","type":"file"},{"name":"docs","type":"files"}`,
+			want: map[string]any{"records": 1}},
+		{name: "an accept narrowed to a family", fields: `{"name":"cover","type":"file","accept":["image/*"]},` +
+			`{"name":"docs","type":"files","accept":["image/*"]}`, want: map[string]any{"accept": []string{"image/*"}, "records": 1}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := setupStore(t, setupChangeOptions(t))
+			setupApply(t, s, "items", fieldTitle, `{"name":"cover","type":"file","accept":["*"]}`,
+				`{"name":"docs","type":"files","accept":["*"]}`)
+			link := setupSent(t, s, admin, setupNewLink("a.html", false))
+			setupCreate(t, s, "items", Record{"title": "a", "cover": link, "docs": []string{link}})
+			change := setupPutJSON(t, setupVersion(t, s), "items", `{"fields":[`+fieldTitle+`,`+c.fields+`]}`)
+
+			_, err := s.Change(context.Background(), change)
+
+			var invalid *InvalidError
+			require.ErrorAs(t, err, &invalid)
+			assert.ElementsMatch(t, []schema.Problem{
+				{Path: "fields.cover", Code: schema.CodeAccept, Params: c.want},
+				{Path: "fields.docs", Code: schema.CodeAccept, Params: c.want},
+			}, invalid.Problems)
+		})
+	}
+}
+
+func Test_Store_Change_FileWidened(t *testing.T) {
+	s := setupStore(t, setupChangeOptions(t))
+	setupApply(t, s, "items", fieldTitle, `{"name":"cover","type":"file","accept":["image/*"]}`)
+	file := setupFile(t, s, admin, false)
+	setupCreate(t, s, "items", Record{"title": "a", "cover": file})
+	change := setupPutJSON(t, setupVersion(t, s), "items", `{"fields":[`+fieldTitle+`,{"name":"cover","type":"file","accept":["*"]}]}`)
+
+	_, err := s.Change(context.Background(), change)
+
+	require.NoError(t, err)
+}
+
 func Test_Store_Change_FileComponent(t *testing.T) {
 	opts := setupChangeOptions(t)
 	opts.Series = []Series{setupComponent("lib", setupTable("lib_items", "title TEXT", "cover TEXT REFERENCES _files(id)"),

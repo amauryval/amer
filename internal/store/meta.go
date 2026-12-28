@@ -43,9 +43,9 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 			PRIMARY KEY (component, number))`,
 		`CREATE TABLE IF NOT EXISTS _files (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
 			created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version INTEGER NOT NULL,
-			name TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, digest TEXT NOT NULL,
-			private INTEGER NOT NULL, width INTEGER, height INTEGER, content TEXT NOT NULL UNIQUE,
-			sender TEXT, unheld_since TEXT)`,
+			name TEXT NOT NULL, type TEXT NOT NULL, url TEXT, size INTEGER, digest TEXT,
+			private INTEGER NOT NULL, width INTEGER, height INTEGER, content TEXT UNIQUE,
+			sender TEXT, unheld_since TEXT, CHECK ((content IS NULL) <> (url IS NULL)))`,
 	} {
 		if _, err := conn.ExecContext(ctx, statement); err != nil {
 			return fmt.Errorf("create the system tables: %w", err)

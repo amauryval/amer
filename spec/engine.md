@@ -510,6 +510,10 @@ For the users (step 3), the file also holds a second client and its types:
   failure says which write; the call of a function open to the users or to a role, without an address of its own;
 - who is signed in, the sign-in and the sign-out, which leave the page and come back to it.
 
+**When a table a user reads has a file field**, both clients give the address of a file: a content at its own with `v=`, as a download when
+asked, a link at its `url`. The file also gives the address of the player of a video at YouTube, Vimeo or Dailymotion. The users' client sends a
+file or a link, changes it and deletes it.
+
 **Both clients subscribe** to `/ws`, the first as a visitor, to the tables whose real time is on for its reader and to the
 channels the project's binary declares for them. The front gives what to do when a table changed: it is told so for each
 table at every subscription too, the first included, so that reading there misses nothing. A connection lost is opened again

@@ -85,6 +85,7 @@ classDiagram
     id
     name
     type
+    url
     size
     digest
     private
@@ -115,6 +116,10 @@ les descriptions et un changement du schéma l'ignorent. Elle est lue et écrite
 (`internal/store/files.go`), avec les versions et le signal du temps réel des autres écritures. Un fichier s'ouvre
 par les enregistrements qui le tiennent, en une requête (`internal/rules/files.go`) ; le moteur indexe pour cela
 chaque colonne de fichier (`internal/store/fileindex.go`). `content` et `sender` ne sont jamais servis.
+
+Un fichier est un contenu ou un lien, l'adresse d'une page ou d'une vidéo ailleurs (`internal/store/filesource.go`).
+Le type d'un lien se lit dans son adresse, qui n'est jamais appelée (`internal/files/link.go`) ; il est envoyé par
+`POST /api/files/links`.
 
 Les contenus sont sur le disque (`internal/files`), sous un identifiant à eux : chacun est écrit en entier et
 synchronisé avant que la base le nomme ; son type, sa taille, son empreinte et les dimensions d'une image sont

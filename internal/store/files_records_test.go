@@ -15,7 +15,7 @@ import (
 func setupPdf(tb testing.TB, s *Store) string {
 	tb.Helper()
 	record, err := s.CreateFile(context.Background(), admin, NewFile{Name: "a.pdf",
-		Data: FileData{Content: "content-pdf", Type: "application/pdf", Digest: "digest", Size: 3}})
+		Source: FileData{Content: "content-pdf", Type: "application/pdf", Digest: "digest", Size: 3}})
 	require.NoError(tb, err)
 	return record[columnID].(string)
 }
