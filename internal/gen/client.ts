@@ -55,7 +55,10 @@ export type Order<N extends Table<V>, V extends View = VisitorView> =
     | `-${Sortable<V['filters'][N]>}`
 
 export type Included<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> = {
-    [T in V['relations'][N][I] & Table<V>]?: Record<string, V['tables'][T]>
+    [T in V['relations'][N][I] & (Table<V> | keyof Files)]?: Record<
+        string,
+        T extends keyof Files ? Files[T] : V['tables'][T & Table<V>]
+    >
 }
 
 export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {

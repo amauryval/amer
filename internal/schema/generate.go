@@ -61,10 +61,11 @@ func (e *Effect) Empty() bool {
 // Check looks for the records breaking a new constraint. With a Probe, Query lists the values it
 // checks; without, Query counts the records breaking Code.
 type Check struct {
-	Path  string
-	Code  string
-	Query string
-	Probe *Field
+	Path   string
+	Code   string
+	Params map[string]any // told with the number of records
+	Query  string
+	Probe  *Field
 }
 
 // UnsupportedError is a change the engine does not make.

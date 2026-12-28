@@ -31,6 +31,7 @@ export const problem = {
     values: 'Valeurs possibles : {values}.',
     unique: 'Déjà pris : deux fois la même valeur n’est pas permise.',
     unknown_record: 'Aucun enregistrement de la table « {table} » ne correspond.',
+    accept: 'Types de fichiers acceptés : {accept}.',
     duplicate: 'En double.',
     unknown: 'N’existe pas, ou n’est pas permis ici.',
     read_only: 'Réservé à Amer.',

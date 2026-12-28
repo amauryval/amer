@@ -25,7 +25,7 @@ func declaredLinks(s *schema.Schema) []link {
 	var links []link
 	for _, name := range slices.Sorted(maps.Keys(s.Tables)) {
 		for _, field := range s.Tables[name].Fields {
-			if field.Type == schema.Relations {
+			if field.Type.IsList() {
 				links = append(links, link{schema.LinkTable(name, field.Name), name, field.Name, field.Target})
 			}
 		}

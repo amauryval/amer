@@ -25,15 +25,25 @@ func sortClauses(clauses []clause) {
 	slices.SortFunc(clauses, func(a, b clause) int { return cmp.Compare(a.canonical(), b.canonical()) })
 }
 
-// every joins conditions as a balanced tree, SQLite limiting the depth of an expression.
+// every is true when all the conditions are.
 func every(clauses []clause) clause {
+	return joined(clauses, " AND ", "1")
+}
+
+// some is true when one of the conditions is.
+func some(clauses []clause) clause {
+	return joined(clauses, " OR ", "0")
+}
+
+// joined joins conditions as a balanced tree, SQLite limiting the depth of an expression.
+func joined(clauses []clause, operator, none string) clause {
 	switch len(clauses) {
 	case 0:
-		return clause{sql: "1"}
+		return clause{sql: none}
 	case 1:
 		return clauses[0]
 	}
 	half := len(clauses) / 2
-	left, right := every(clauses[:half]), every(clauses[half:])
-	return clause{sql: "(" + left.sql + " AND " + right.sql + ")", args: slices.Concat(left.args, right.args)}
+	left, right := joined(clauses[:half], operator, none), joined(clauses[half:], operator, none)
+	return clause{sql: "(" + left.sql + operator + right.sql + ")", args: slices.Concat(left.args, right.args)}
 }

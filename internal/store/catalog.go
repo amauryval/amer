@@ -13,6 +13,7 @@ import (
 type catalog struct {
 	schema  *schema.Schema
 	tables  map[string]*table
+	files   *table // the engine's, which no write by name reaches
 	version int
 	// existing describes each table as a change of the schema starts from it.
 	existing map[string]schema.Existing
@@ -64,6 +65,7 @@ func newCatalog(current *schema.Schema, columns map[string][]schema.Column) *cat
 	for name, def := range current.Tables {
 		c.tables[name] = newTable(def, columns[name])
 	}
+	c.files = newFilesTable()
 	for _, name := range slices.Sorted(maps.Keys(c.tables)) {
 		c.point(c.tables[name])
 	}
@@ -82,7 +84,7 @@ func newTable(def *schema.Table, columns []schema.Column) *table {
 	}
 	t.query = "SELECT " + strings.Join(selected, ", ") + " FROM " + quote(t.name) + " WHERE id = ?"
 	for _, field := range def.Fields {
-		if field.Type == schema.Relations {
+		if field.Type.IsList() {
 			link := quote(schema.LinkTable(t.name, field.Name))
 			t.lists = append(t.lists, &list{
 				field:       field,
@@ -95,19 +97,37 @@ func newTable(def *schema.Table, columns []schema.Column) *table {
 	return t
 }
 
+func newFilesTable() *table {
+	def := schema.FileRecords()
+	var columns []schema.Column
+	for _, name := range schema.SystemColumns {
+		columns = append(columns, schema.Column{Name: name})
+	}
+	for _, field := range def.Fields {
+		columns = append(columns, schema.Column{Name: field.Name})
+	}
+	return newTable(def, columns)
+}
+
+// target is the table a field points at.
+func (c *catalog) target(name string) *table {
+	if name == schema.FilesTable {
+		return c.files
+	}
+	return c.tables[name]
+}
+
 // point registers the relations of a table on the tables they point at.
 func (c *catalog) point(from *table) {
 	for _, field := range from.def.Fields {
-		var query string
-		switch field.Type {
-		case schema.Relation:
-			query = "SELECT id FROM " + quote(from.name) + " WHERE " + quote(field.Name) + " = ?"
-		case schema.Relations:
-			query = "SELECT record FROM " + quote(schema.LinkTable(from.name, field.Name)) + " WHERE target = ?"
-		default:
+		if field.Target == "" {
 			continue
 		}
-		if target := c.tables[field.Target]; target != nil {
+		query := "SELECT id FROM " + quote(from.name) + " WHERE " + quote(field.Name) + " = ?"
+		if field.Type.IsList() {
+			query = "SELECT record FROM " + quote(schema.LinkTable(from.name, field.Name)) + " WHERE target = ?"
+		}
+		if target := c.target(field.Target); target != nil {
 			target.pointers = append(target.pointers, pointer{from: from, field: field, query: query})
 		}
 	}

@@ -17,7 +17,10 @@
     },
     {
         "table": "logs",
-        "definition": { "fields": [{ "name": "message", "type": "text" }], "api": true }
+        "definition": {
+            "fields": [{ "name": "message", "type": "text" }],
+            "api": true
+        }
     },
     {
         "table": "notes",
@@ -32,7 +35,13 @@
                     "pattern": "[a-z ]+"
                 },
                 { "name": "status", "type": "text", "values": ["draft", "published"] },
-                { "name": "n", "type": "integer", "min": 0, "max": 10, "values": [1, 2, 3] },
+                {
+                    "name": "n",
+                    "type": "integer",
+                    "min": 0,
+                    "max": 10,
+                    "values": [1, 2, 3]
+                },
                 { "name": "rank", "type": "integer", "required": true, "default": 1 },
                 { "name": "score", "type": "decimal" },
                 { "name": "done", "type": "boolean" },
@@ -64,6 +73,18 @@
             },
             "roles": { "editor": "write", "reader": "read" },
             "realtime": true
+        }
+    },
+    {
+        "table": "albums",
+        "definition": {
+            "fields": [
+                { "name": "title", "type": "text" },
+                { "name": "cover", "type": "file", "accept": ["image/*"] },
+                { "name": "docs", "type": "files" }
+            ],
+            "api": true,
+            "public": { "fields": ["title", "cover", "docs"], "where": {} }
         }
     }
 ]

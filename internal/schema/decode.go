@@ -57,13 +57,14 @@ func decodeRoles(data json.RawMessage) (map[string]Right, error) {
 
 func decodeField(data json.RawMessage) (fieldBlock, error) {
 	var field fieldBlock
-	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete", "was")
+	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete", "accept", "was")
 	if err != nil {
 		return field, err
 	}
 	targets := map[string]any{
 		"type": &field.typ, "pattern": &field.pattern, "min": &field.min, "max": &field.max,
-		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete, "was": &field.was,
+		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete, "accept": &field.accept,
+		"was": &field.was,
 	}
 	for key, target := range targets {
 		if err := value(keys, key, target); err != nil {
@@ -73,7 +74,7 @@ func decodeField(data json.RawMessage) (fieldBlock, error) {
 	if _, known := kinds[field.typ]; !known || field.typ == "" {
 		return field, fmt.Errorf("unknown type %q", field.typ)
 	}
-	if field.was != nil && field.typ != Relations {
+	if field.was != nil && !field.typ.IsList() {
 		return field, errors.New("only a list says its former name: a column is renamed in SQL")
 	}
 	return field, nil

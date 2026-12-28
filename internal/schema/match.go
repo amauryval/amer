@@ -18,12 +18,12 @@ func (p *pair) retyped() bool {
 
 // listed reports a list made a relation, the only way in or out of a list.
 func (p *pair) listed() bool {
-	return p.old != nil && p.old.Type == Relations && p.wanted.Type == Relation
+	return p.old != nil && p.old.Type.IsList() && p.wanted.Type.IsReference()
 }
 
 // listing reports a relation made a list.
 func (p *pair) listing() bool {
-	return p.old != nil && p.old.Type == Relation && p.wanted.Type == Relations
+	return p.old != nil && p.old.Type.IsReference() && p.wanted.Type.IsList()
 }
 
 // match pairs the fields wanted with those in place, by their former name then by their name, and

@@ -160,7 +160,7 @@ func (t *Tx) hiddenTargets(tbl *table, by rules.Who, write Write, record Record,
 
 // readable reports whether by reads all the records of the table named.
 func (t *Tx) readable(by rules.Who, table string, ids []string) (bool, error) {
-	view, open := rules.Read(t.catalog.schema, table, by)
+	view, open := rules.Target(t.catalog.schema, table, by)
 	for _, id := range ids {
 		if !open {
 			return false, nil

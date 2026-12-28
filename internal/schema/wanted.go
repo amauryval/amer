@@ -57,7 +57,7 @@ func checkWanted(c *checker, in Instance, name, as string, given *Definition) (*
 func (w *wantedTable) removed() []string {
 	var names []string
 	for _, field := range w.dropped {
-		if field.Type != Relations {
+		if !field.Type.IsList() {
 			names = append(names, field.Name)
 		}
 	}
@@ -79,7 +79,7 @@ func (w *wantedTable) claimLinks(c *checker, in Instance) {
 	for _, field := range w.table.Fields {
 		taken := func(table string) bool { return links[strings.ToLower(LinkTable(table, field.Name))] }
 		// A table renamed takes its new lists under its former name before moving them.
-		if field.Type == Relations && (taken(w.name) || taken(w.as)) {
+		if field.Type.IsList() && (taken(w.name) || taken(w.as)) {
 			c.add("fields."+field.Name, CodeUnique, nil)
 		}
 	}
@@ -95,7 +95,7 @@ func (w *wantedTable) indexes(c *checker, given []IndexDefinition) {
 		}
 		for _, name := range index.Fields {
 			field := w.table.Field(name)
-			if !slices.Contains(SystemColumns, name) && (field == nil || field.Type == Relations) {
+			if !slices.Contains(SystemColumns, name) && (field == nil || field.Type.IsList()) {
 				c.add(path, CodeUnknown, nil)
 			}
 		}

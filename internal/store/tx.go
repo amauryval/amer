@@ -190,15 +190,23 @@ func (t *Tx) record(change Change) {
 	}
 }
 
-// touch notes the table written for the listener, without keeping anything of the record.
+// touch notes the table written for the listener, without keeping anything of the record. A file
+// is told of by the tables holding it.
 func (t *Tx) touch(change Change) {
-	if t.store.listener == nil || t.touched[change.Table] {
+	if t.store.listener == nil || change.Table == schema.FilesTable || t.touched[change.Table] {
+		return
+	}
+	t.signal(change.Table, rules.VisitorSees(t.catalog.schema.Tables[change.Table], change.Before, change.After))
+}
+
+func (t *Tx) signal(table string, visitorSees bool) {
+	if t.store.listener == nil {
 		return
 	}
 	if t.touched == nil {
 		t.touched = map[string]bool{}
 	}
-	t.touched[change.Table] = rules.VisitorSees(t.catalog.schema.Tables[change.Table], change.Before, change.After)
+	t.touched[table] = t.touched[table] || visitorSees
 }
 
 func (t *Tx) close() {

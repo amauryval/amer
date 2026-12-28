@@ -49,6 +49,7 @@ func TypeScript(s *schema.Schema, added Added) []byte {
 	out := bytes.NewBufferString(header)
 	writeRecords(out, "", s, visitor)
 	writeRecords(out, "User", s, user)
+	writeFiles(out, s, user)
 	writeInterface(out, "Creates", writableTables(s, user), createMembers)
 	writeUnion(out, "PublicFunction", callableFunctions(s, visitor, added.Addressed))
 	writeUnion(out, "UserFunction", callableFunctions(s, user, added.Addressed))
@@ -71,17 +72,40 @@ func widestUser(s *schema.Schema, channels map[string]realtime.Channel) rules.Wh
 
 // writeRecords writes the records, the filters and the relations of the tables who reads.
 func writeRecords(out *bytes.Buffer, prefix string, s *schema.Schema, who rules.Who) {
-	var tables []visible
-	open := map[string]bool{}
-	for _, name := range tableNames(s) {
-		if view, ok := rules.Read(s, name, who); ok {
-			tables = append(tables, visible{name, view.Fields()})
-			open[name] = true
-		}
+	tables := readTables(s, who)
+	open := map[string]bool{schema.FilesTable: true}
+	for _, table := range tables {
+		open[table.name] = true
 	}
 	writeInterface(out, prefix+"Tables", tables, recordMembers)
 	writeInterface(out, prefix+"Filters", tables, filterMembers)
 	writeInterface(out, prefix+"Relations", tables, func(t visible) []string { return relationMembers(t, open) })
+}
+
+func readTables(s *schema.Schema, who rules.Who) []visible {
+	var tables []visible
+	for _, name := range tableNames(s) {
+		if view, ok := rules.Read(s, name, who); ok {
+			tables = append(tables, visible{name, view.Fields()})
+		}
+	}
+	return tables
+}
+
+// writeFiles writes the record of a file, when a table who reads has a file field, and what
+// includes it.
+func writeFiles(out *bytes.Buffer, s *schema.Schema, who rules.Who) {
+	holds := func(table visible) bool {
+		return slices.ContainsFunc(table.fields, func(field *schema.Field) bool { return field.Type.HoldsFiles() })
+	}
+	if !slices.ContainsFunc(readTables(s, who), holds) {
+		out.WriteString("export interface Files {}\n\n")
+		return
+	}
+	record := visible{schema.FilesTable, rules.Files(s, who).Fields()}
+	fmt.Fprintf(out, "export interface FileRecord {\n    %s\n}\n\n",
+		strings.Join(recordMembers(record), "\n    "))
+	fmt.Fprintf(out, "export interface Files {\n    %s: FileRecord\n}\n\n", schema.FilesTable)
 }
 
 // writableTables are the tables who may write, with the fields a write gives.
@@ -229,7 +253,7 @@ func valueType(field *schema.Field) string {
 		return "boolean"
 	case schema.JSON:
 		return "unknown"
-	case schema.Relations:
+	case schema.Relations, schema.Files:
 		return "string[]"
 	default:
 		return "string"

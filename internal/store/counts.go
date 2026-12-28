@@ -30,8 +30,7 @@ func count(ctx context.Context, db querier, effect *schema.Effect, planned *Sche
 			return err
 		}
 		if n > 0 {
-			planned.Problems = append(planned.Problems,
-				schema.Problem{Path: check.Path, Code: check.Code, Params: map[string]any{"records": n}})
+			planned.Problems = append(planned.Problems, counted(check.Path, check.Code, check.Params, n))
 		}
 	}
 	return nil
@@ -65,12 +64,14 @@ func probe(ctx context.Context, db querier, check schema.Check, planned *SchemaP
 		}
 	}
 	for _, code := range slices.Sorted(maps.Keys(broken)) {
-		params := maps.Clone(broken[code].Params)
-		if params == nil {
-			params = map[string]any{}
-		}
-		params["records"] = counts[code]
-		planned.Problems = append(planned.Problems, schema.Problem{Path: check.Path, Code: code, Params: params})
+		planned.Problems = append(planned.Problems, counted(check.Path, code, broken[code].Params, counts[code]))
 	}
 	return rows.Err()
+}
+
+// counted is a problem told with the number of records that have it.
+func counted(path, code string, params map[string]any, records int) schema.Problem {
+	told := map[string]any{"records": records}
+	maps.Copy(told, params)
+	return schema.Problem{Path: path, Code: code, Params: told}
 }

@@ -51,8 +51,8 @@ func (w *wantedTable) supported(p *pair) error {
 	unserved := old.Type == "" && (p.renamed() || given.Type != "" || given.Required != old.Required ||
 		given.Unique != old.Unique || !sameJSON(given.Default, old.Default))
 	list := given.Type != old.Type && !p.listed() && !p.listing() &&
-		(old.Type == Relations || given.Type == Relations)
-	if unserved || list {
+		(old.Type.IsList() || given.Type.IsList())
+	if unserved || list || old.Type.HoldsFiles() != given.Type.HoldsFiles() {
 		return &UnsupportedError{Table: w.name, Field: old.Name}
 	}
 	return nil
@@ -70,7 +70,7 @@ func (w *wantedTable) rules(c *checker, in Instance, path string, field *Field, 
 		}
 	}
 	c.rule(path, constrain(field, said(given)))
-	if given.Type == Relations && (given.Required || given.Unique || given.Default != nil) {
+	if given.Type.IsList() && (given.Required || given.Unique || given.Default != nil) {
 		c.add(path, CodeUnknown, nil)
 	}
 }
@@ -78,17 +78,17 @@ func (w *wantedTable) rules(c *checker, in Instance, path string, field *Field, 
 // fallback checks the default, and what a required field added to a table needs.
 func (w *wantedTable) fallback(c *checker, path string, p *pair, field *Field, value any) {
 	kept := p.old != nil && p.old.Type == field.Type && sameJSON(value, p.old.Default)
-	if _, readable := literal(field.Type, value); value != nil && field.Type != Relations && (readable || !kept) {
+	if _, readable := literal(field.Type, value); value != nil && !field.Type.IsList() && (readable || !kept) {
 		if _, problem := field.Check(value); problem != nil {
 			c.add(path+".default", problem.Code, problem.Params)
-		} else if field.Type == Relation && !kept {
+		} else if field.Type.IsReference() && !kept {
 			c.add(path+".default", CodeUnknown, nil)
 		}
 	}
 	if w.existing == nil || p.old != nil || !field.Required {
 		return
 	}
-	if field.Type == Relation {
+	if field.Type.IsReference() {
 		c.add(path+".required", CodeRequired, nil)
 	} else if value == nil {
 		c.add(path+".default", CodeRequired, nil)
@@ -96,7 +96,8 @@ func (w *wantedTable) fallback(c *checker, path string, p *pair, field *Field, v
 }
 
 func said(given FieldDefinition) fieldBlock {
-	said := fieldBlock{typ: given.Type, min: given.Min, max: given.Max, values: given.Values}
+	said := fieldBlock{typ: given.Type, min: given.Min, max: given.Max, values: given.Values,
+		accept: given.Accept}
 	if given.Pattern != "" {
 		said.pattern = &given.Pattern
 	}

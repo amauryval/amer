@@ -36,6 +36,7 @@ type fieldBlock struct {
 	values   []any
 	target   *string
 	onDelete *OnDelete
+	accept   []string
 	was      *string // the former name of a list renamed, read once as it is applied
 }
 

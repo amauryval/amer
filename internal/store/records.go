@@ -137,7 +137,7 @@ func (r records) included(ctx context.Context, fields []*schema.Field, items []R
 	pointed := rules.Pointed(fields, pointing)
 	included := Included{}
 	for _, table := range slices.Sorted(maps.Keys(pointed)) {
-		view, ok := rules.Read(r.schema, table, r.who)
+		view, ok := rules.Target(r.schema, table, r.who)
 		if !ok {
 			continue
 		}

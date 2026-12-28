@@ -15,8 +15,12 @@ func constrain(field *Field, said fieldBlock) error {
 		return refusal("min", CodeUnknown, nil, "the type %s takes no bounds", field.Type)
 	case said.values != nil && takes&takesValues == 0:
 		return refusal("values", CodeUnknown, nil, "the type %s takes no values", field.Type)
-	case (said.target != nil || said.onDelete != nil) && takes&takesTarget == 0:
-		return refusal("table", CodeUnknown, nil, "the type %s takes no table nor on_delete", field.Type)
+	case said.target != nil && takes&takesTarget == 0:
+		return refusal("table", CodeUnknown, nil, "the type %s takes no table", field.Type)
+	case said.onDelete != nil && takes&takesTarget == 0:
+		return refusal("on_delete", CodeUnknown, nil, "the type %s takes no on_delete", field.Type)
+	case said.accept != nil && takes&takesAccept == 0:
+		return refusal("accept", CodeUnknown, nil, "the type %s takes no accept", field.Type)
 	case said.min != nil && said.max != nil && *said.min > *said.max:
 		return refusal("max", CodeMin, map[string]any{"min": *said.min}, "min is greater than max")
 	}
@@ -28,6 +32,11 @@ func constrain(field *Field, said fieldBlock) error {
 	}
 	if takes&takesTarget != 0 {
 		if err := point(field, said); err != nil {
+			return err
+		}
+	}
+	if takes&takesAccept != 0 {
+		if err := accept(field, said.accept); err != nil {
 			return err
 		}
 	}

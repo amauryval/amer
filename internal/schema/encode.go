@@ -76,6 +76,9 @@ func (f fieldBlock) encoded() map[string]any {
 	setSaid(keys, "max", f.max)
 	setSaid(keys, "table", f.target)
 	setSaid(keys, "on_delete", f.onDelete)
+	if f.accept != nil {
+		keys["accept"] = f.accept
+	}
 	if f.values != nil {
 		keys["values"] = f.values
 	}

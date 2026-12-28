@@ -41,7 +41,7 @@ func Resolve(rules *Rules, columns map[string][]Column) (*Schema, error) {
 // claimLinks refuses two lists whose link tables would have one name.
 func claimLinks(links map[string]bool, table *Table) error {
 	for _, field := range table.Fields {
-		if field.Type != Relations {
+		if !field.Type.IsList() {
 			continue
 		}
 		link := strings.ToLower(LinkTable(table.Name, field.Name))
@@ -104,7 +104,7 @@ func resolveColumn(column Column, described map[string]fieldBlock, tables map[st
 	said, isDescribed := described[column.Name]
 	if !isDescribed {
 		field.Type = typeOfColumn(column, target)
-		if field.Type == Relation {
+		if field.Type.IsReference() {
 			field.Target, field.OnDelete = target, Refuse
 		}
 		return field, nil
@@ -113,7 +113,10 @@ func resolveColumn(column Column, described map[string]fieldBlock, tables map[st
 	if kinds[said.typ].column != column.Declared {
 		return nil, fmt.Errorf("the type %s does not fit a column declared %q", said.typ, column.Declared)
 	}
-	if (said.typ == Relation) != (target != "") {
+	if said.typ.HoldsFiles() != (target == FilesTable) {
+		return nil, errors.New("a file is a column referencing the id of _files, and such a column is a file")
+	}
+	if (said.typ == Relation) != (target != "" && target != FilesTable) {
 		return nil, errors.New("a relation is a column referencing the id of a table, and such a column is a relation")
 	}
 	if said.typ == Relation && (said.target == nil || *said.target != target) {
@@ -125,6 +128,9 @@ func resolveColumn(column Column, described map[string]fieldBlock, tables map[st
 func typeOfColumn(column Column, target string) Type {
 	switch column.Declared {
 	case declaredText:
+		if target == FilesTable {
+			return File
+		}
 		if target != "" {
 			return Relation
 		}
@@ -140,8 +146,11 @@ func typeOfColumn(column Column, target string) Type {
 
 // tableNamed finds a table as SQLite does, without regard to case.
 func tableNamed(tables map[string][]Column, name string) string {
-	if name == "" {
+	switch {
+	case name == "":
 		return ""
+	case strings.EqualFold(name, FilesTable):
+		return FilesTable
 	}
 	for existing := range tables {
 		if strings.EqualFold(existing, name) {
@@ -154,18 +163,20 @@ func tableNamed(tables map[string][]Column, name string) string {
 // resolveList builds a described field having no column, which only a list may be.
 func resolveList(name string, said fieldBlock, columns []Column, tables map[string][]Column) (*Field, error) {
 	switch {
-	case said.typ != Relations:
+	case !said.typ.IsList():
 		return nil, errors.New("no such column")
 	case !listName.MatchString(name):
 		return nil, errors.New("invalid name of a list")
 	case slices.ContainsFunc(columns, func(c Column) bool { return strings.EqualFold(c.Name, name) }):
 		return nil, errors.New("a list has no column")
-	case said.target == nil:
+	case said.typ == Relations && said.target == nil:
 		return nil, errors.New("a list names its table")
 	}
-	if _, known := tables[*said.target]; !known {
-		return nil, fmt.Errorf("no such table %q", *said.target)
+	if said.typ == Relations {
+		if _, known := tables[*said.target]; !known {
+			return nil, fmt.Errorf("no such table %q", *said.target)
+		}
 	}
-	field := &Field{Name: name, Type: Relations}
+	field := &Field{Name: name, Type: said.typ}
 	return field, constrain(field, said)
 }

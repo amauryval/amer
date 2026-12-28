@@ -95,6 +95,8 @@ func Test_OpenAPI_paths(t *testing.T) {
 		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
 		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
 		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
+		"get /api/t/albums": "rules", "post /api/t/albums": "admin",
+		"get /api/t/albums/{id}": "rules", "patch /api/t/albums/{id}": "admin", "delete /api/t/albums/{id}": "admin",
 		"post /api/batch": "admin", "post /api/rpc/contact": "public",
 	}, got)
 	assert.Equal(t, "3", dig(t, document, "info", "version"))
@@ -181,6 +183,8 @@ func Test_OpenAPI_paths_roles(t *testing.T) {
 		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
 		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
 		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
+		"get /api/t/albums": "rules", "post /api/t/albums": "admin",
+		"get /api/t/albums/{id}": "rules", "patch /api/t/albums/{id}": "admin", "delete /api/t/albums/{id}": "admin",
 		"post /api/batch": "rules", "post /api/rpc/contact": "public",
 	}, got)
 }

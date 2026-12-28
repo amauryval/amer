@@ -63,6 +63,10 @@ func (s *Store) restoreSettings() error {
 
 // applyStep runs one step, keeps its rules, then brings the lists to the tables it leaves.
 func (s *Store) applyStep(ctx context.Context, next step) error {
+	// The indexes of the file columns stand in the way of a column dropped or a table rebuilt.
+	if err := dropFileIndexes(ctx, s.writer); err != nil {
+		return err
+	}
 	before, err := takeSnapshot(ctx, s.writer)
 	if err != nil {
 		return err
@@ -97,7 +101,10 @@ func (s *Store) applyStep(ctx context.Context, next step) error {
 	if err := syncLists(ctx, s.writer, current, gone); err != nil {
 		return err
 	}
-	return fillLists(ctx, s.writer, current, moved)
+	if err := fillLists(ctx, s.writer, current, moved); err != nil {
+		return err
+	}
+	return indexFileColumns(ctx, s.writer, current)
 }
 
 // keepRules writes the rules the step leaves and returns the schema they make of the tables.

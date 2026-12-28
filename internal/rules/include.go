@@ -15,7 +15,7 @@ func (v *View) included(texts []string, p *schema.Problems) []*schema.Field {
 	var fields []*schema.Field
 	for _, name := range strings.Split(texts[0], ",") {
 		field := v.byName[name]
-		if field == nil || field.Type != schema.Relation && field.Type != schema.Relations {
+		if field == nil || field.Target == "" {
 			p.Unknown(ParamInclude)
 			continue
 		}

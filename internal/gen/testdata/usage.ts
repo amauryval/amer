@@ -55,15 +55,36 @@ export async function use() {
     return [labels, status, title, AmerError]
 }
 
+export async function files() {
+    const page = await client.list('albums', { include: ['cover'] })
+    const covers = Object.values(page.included?._files ?? {})
+    const names: string[] = covers.map((f) => f.name)
+    const widths: (number | null)[] = covers.map((f) => f.width)
+    // @ts-expect-error the content of a file is not served
+    covers[0].content
+    return [names, widths]
+}
+
 export async function useUser() {
     const readable = await user.list('private', { limit: 1 })
     const owned = await user.get('private', 'a')
-    const created: UserTables['notes'] = await user.create('notes', { title: 'a', rank: 2 })
-    const updated = await user.update('notes', created.id, created._version, { title: 'b' })
+    const created: UserTables['notes'] = await user.create('notes', {
+        title: 'a',
+        rank: 2
+    })
+    const updated = await user.update('notes', created.id, created._version, {
+        title: 'b'
+    })
     await user.delete('notes', updated.id, updated._version)
     const batched = await user.batch([
         { op: 'create', table: 'notes', values: { title: 'c' } },
-        { op: 'update', table: 'notes', id: 'a', _version: 1, values: { status: 'draft' } },
+        {
+            op: 'update',
+            table: 'notes',
+            id: 'a',
+            _version: 1,
+            values: { status: 'draft' }
+        },
         { op: 'delete', table: 'notes', id: 'b', _version: 2 }
     ])
     const made: UserTables['notes'] = batched[0]

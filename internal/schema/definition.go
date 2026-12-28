@@ -34,6 +34,7 @@ type FieldDefinition struct {
 	Values   []any    `json:"values,omitempty"`
 	Table    string   `json:"table,omitempty"`
 	OnDelete OnDelete `json:"on_delete,omitempty"`
+	Accept   []string `json:"accept,omitempty"`
 }
 
 // IndexDefinition is one index of a table, over one or several fields.

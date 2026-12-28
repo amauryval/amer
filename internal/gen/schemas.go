@@ -26,7 +26,7 @@ func typeSchema(field *schema.Field) object {
 		return object{"type": typeString, "format": "date-time"}
 	case schema.JSON:
 		return object{}
-	case schema.Relations:
+	case schema.Relations, schema.Files:
 		return object{"type": "array", "items": object{"type": typeString}, "uniqueItems": true}
 	default:
 		return object{"type": typeString}
@@ -35,7 +35,7 @@ func typeSchema(field *schema.Field) object {
 
 // nullable reports whether a record may hold no value of the field; a list is empty instead.
 func nullable(field *schema.Field) bool {
-	return !field.Required && field.Type != schema.Relations && field.Type != schema.JSON
+	return !field.Required && !field.Type.IsList() && field.Type != schema.JSON
 }
 
 // valueSchema says of a value of a field all OpenAPI can.

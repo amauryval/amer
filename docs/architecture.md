@@ -62,7 +62,7 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
-possède que `_meta`, `_migrations` et une table de liaison par liste de relations. Il ne garde aucun compte :
+possède que `_meta`, `_migrations`, `_files` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -81,6 +81,18 @@ classDiagram
     fingerprint
     applied_at
   }
+  class _files {
+    id
+    name
+    type
+    size
+    digest
+    private
+    width
+    height
+    content
+    sender
+  }
   class _rel_table_champ {
     record
     position
@@ -96,6 +108,13 @@ La base est la seule trace des tables d'un projet. Les types des champs, leurs c
 en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
 `internal/schema` lit ces règles et les confronte aux colonnes ; le stockage en garde une valeur immuable
 (`internal/store/catalog.go`), remplacée d'un bloc quand le schéma change.
+
+Un fichier est un enregistrement de `_files`, que les champs `file` et `files` visent comme une relation et une liste.
+La table est créée à l'ouverture (`internal/store/meta.go`) et n'appartient à aucun schéma : les routes des tables,
+les descriptions et un changement du schéma l'ignorent. Elle est lue et écrite par les opérations des fichiers
+(`internal/store/files.go`), avec les versions et le signal du temps réel des autres écritures. Un fichier s'ouvre
+par les enregistrements qui le tiennent, en une requête (`internal/rules/files.go`) ; le moteur indexe pour cela
+chaque colonne de fichier (`internal/store/fileindex.go`). `content` et `sender` ne sont jamais servis.
 
 # Couches
 

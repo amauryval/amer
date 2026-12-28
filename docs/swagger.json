@@ -1091,6 +1091,12 @@
         "schema.FieldDefinition": {
             "type": "object",
             "properties": {
+                "accept": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "default": {},
                 "max": {
                     "type": "number"
@@ -1192,7 +1198,9 @@
                 "instant",
                 "json",
                 "relation",
-                "relations"
+                "relations",
+                "file",
+                "files"
             ],
             "x-enum-varnames": [
                 "Text",
@@ -1203,7 +1211,9 @@
                 "Instant",
                 "JSON",
                 "Relation",
-                "Relations"
+                "Relations",
+                "File",
+                "Files"
             ]
         },
         "store.Included": {

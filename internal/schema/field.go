@@ -27,6 +27,7 @@ type Field struct {
 	Values     []any // in stored form
 	Target     string
 	OnDelete   OnDelete
+	Accept     []string // the types of files a file field takes, nil for any
 	pattern    *regexp.Regexp
 }
 
@@ -66,7 +67,7 @@ func (f *Field) Parse(text string) (any, *Problem) {
 
 // Convert turns a given value into the value of a record, checking its type alone.
 func (f *Field) Convert(given any) (any, *Problem) {
-	if given == nil && f.Type != Relations {
+	if given == nil && !f.Type.IsList() {
 		return nil, nil
 	}
 	value, ok := kinds[f.Type].convert(given)

@@ -88,7 +88,8 @@ func describeTable(ctx context.Context, db querier, name string) ([]schema.Colum
 func readIndexes(ctx context.Context, db querier, name string) ([]schema.Index, error) {
 	rows, err := db.QueryContext(ctx, `SELECT l.name, l."unique", l.partial, l.origin = 'c', coalesce(i.name, ''),
 		i."desc" <> 0 OR upper(i.coll) <> 'BINARY'
-		FROM pragma_index_list(?) AS l, pragma_index_xinfo(l.name) AS i WHERE i."key" = 1
+		FROM pragma_index_list(?) AS l, pragma_index_xinfo(l.name) AS i
+		WHERE i."key" = 1 AND substr(l.name, 1, 1) <> '_'
 		ORDER BY l.name, i.seqno`, name)
 	if err != nil {
 		return nil, fmt.Errorf("read the indexes: %w", err)

@@ -55,7 +55,7 @@ func (p *plan) planColumns() []columnPlan {
 		switch {
 		case pair.listed():
 			columns = append(columns, p.fromList(pair))
-		case pair.old == nil && pair.wanted.Type != Relations:
+		case pair.old == nil && !pair.wanted.Type.IsList():
 			columns = append(columns, newColumn(pair, pair.wanted.Name))
 		}
 	}
@@ -97,7 +97,7 @@ func (p *plan) fromList(pair *pair) columnPlan {
 	first := fmt.Sprintf("(SELECT target FROM %s WHERE record = %s.id ORDER BY position LIMIT 1)",
 		Quote(LinkTable(p.w.name, pair.old.Name)), Quote(p.w.name))
 	c.source = first
-	if pair.old.Table != pair.field.Target {
+	if pair.old.Table != pair.wanted.Table {
 		c.source = converted(Relation, Relation, first, pair.field.Target)
 	}
 	return c
@@ -109,7 +109,7 @@ func (p *plan) rebuildFor() string {
 		switch {
 		case pair.listed() && (pair.field.Required || pair.wanted.Default != nil):
 			return pair.wanted.Name
-		case pair.old == nil || pair.listed() || pair.listing() || pair.old.Type == Relations:
+		case pair.old == nil || pair.listed() || pair.listing() || pair.old.Type.IsList():
 			continue
 		case pair.retyped() || pair.old.Required != pair.wanted.Required ||
 			!sameJSON(pair.old.Default, pair.wanted.Default):

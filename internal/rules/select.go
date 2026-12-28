@@ -94,7 +94,7 @@ func (v *View) statement(conditions []clause, tail string, args ...any) Statemen
 
 func (v *View) column(field *schema.Field) string {
 	table := schema.Quote(v.table)
-	if field.Type != schema.Relations {
+	if !field.Type.IsList() {
 		// The unary plus keeps the driver from converting by declared type.
 		return "+" + table + "." + schema.Quote(field.Name)
 	}

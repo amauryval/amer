@@ -48,7 +48,7 @@ func (w *wantedTable) stale(described []string) bool {
 // saidFields adds to the fields their former names where a list follows them, nil when there is none.
 func (w *wantedTable) saidFields(fields map[string]map[string]any) any {
 	for _, p := range w.pairs {
-		if p.listing() || p.renamed() && p.wanted.Type == Relations {
+		if p.listing() || p.renamed() && p.wanted.Type.IsList() {
 			fields[p.wanted.Name]["was"] = p.old.Name
 		}
 	}
@@ -79,33 +79,42 @@ func blockOf(said map[string]any) (*Block, error) {
 func blockFields(fields []FieldDefinition) map[string]map[string]any {
 	said := map[string]map[string]any{}
 	for _, field := range fields {
-		entry := map[string]any{"type": field.Type}
-		if field.Pattern != "" {
-			entry["pattern"] = field.Pattern
-		}
-		if field.Min != nil {
-			entry["min"] = *field.Min
-		}
-		if field.Max != nil {
-			entry["max"] = *field.Max
-		}
-		if field.Values != nil {
-			entry["values"] = field.Values
-		}
-		if field.Table != "" {
-			entry["table"] = field.Table
-		}
-		if field.OnDelete != "" && field.OnDelete != Refuse {
-			entry["on_delete"] = field.OnDelete
-		}
+		entry := blockEntry(field)
 		inferred := field.Type == "" || field.Type == Text || field.Type == Integer || field.Type == Decimal ||
-			(field.Type == Relation && entry["on_delete"] == nil)
-		bare := field.Pattern == "" && field.Min == nil && field.Max == nil && field.Values == nil
+			(field.Type.IsReference() && entry["on_delete"] == nil)
+		bare := field.Pattern == "" && field.Min == nil && field.Max == nil && field.Values == nil &&
+			field.Accept == nil
 		if !inferred || !bare {
 			said[field.Name] = entry
 		}
 	}
 	return said
+}
+
+func blockEntry(field FieldDefinition) map[string]any {
+	entry := map[string]any{"type": field.Type}
+	if field.Pattern != "" {
+		entry["pattern"] = field.Pattern
+	}
+	if field.Min != nil {
+		entry["min"] = *field.Min
+	}
+	if field.Max != nil {
+		entry["max"] = *field.Max
+	}
+	if field.Values != nil {
+		entry["values"] = field.Values
+	}
+	if field.Table != "" {
+		entry["table"] = field.Table
+	}
+	if field.OnDelete != "" && field.OnDelete != Refuse {
+		entry["on_delete"] = field.OnDelete
+	}
+	if field.Accept != nil {
+		entry["accept"] = field.Accept
+	}
+	return entry
 }
 
 // sameJSON compares two values as the JSON they are written in, whatever the order of the keys.

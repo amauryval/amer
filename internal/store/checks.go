@@ -28,7 +28,7 @@ func (t *Tx) verify(tbl *table, id string, w *writing) error {
 				return err
 			}
 		}
-		if field.Type == schema.Relation {
+		if field.Type.IsReference() {
 			if err := t.checkTargets(tbl, field, id, []string{w.columns[name].(string)}, w); err != nil {
 				return err
 			}
@@ -75,16 +75,39 @@ func (t *Tx) checkTargets(tbl *table, field *schema.Field, id string, targets []
 		if field.Target == tbl.name && target == id {
 			continue
 		}
-		found, err := t.exists("SELECT 1 FROM "+quote(field.Target)+" WHERE id = ?", target)
+		problem, err := t.checkTarget(field, target)
 		if err != nil {
 			return err
 		}
-		if !found {
-			w.add(field.Name, schema.CodeUnknownRecord, map[string]any{"table": field.Target})
+		if problem != nil {
+			w.add(problem.Path, problem.Code, problem.Params)
 			return nil
 		}
 	}
 	return nil
+}
+
+// checkTarget tells what is wrong with pointing at a record, nil when nothing.
+func (t *Tx) checkTarget(field *schema.Field, id string) (*schema.Problem, error) {
+	unknown := &schema.Problem{Path: field.Name, Code: schema.CodeUnknownRecord,
+		Params: map[string]any{"table": field.Target}}
+	if field.Accept == nil {
+		found, err := t.exists("SELECT 1 FROM "+quote(field.Target)+" WHERE id = ?", id)
+		if found {
+			unknown = nil
+		}
+		return unknown, err
+	}
+	types, err := t.ids("SELECT "+quote(schema.FileType)+" FROM "+quote(schema.FilesTable)+" WHERE id = ?", id)
+	switch {
+	case err != nil || len(types) == 0:
+		return unknown, err
+	case !field.Takes(types[0]):
+		refused := field.AcceptProblem(field.Name)
+		return &refused, nil
+	default:
+		return nil, nil
+	}
 }
 
 func (t *Tx) exists(query string, args ...any) (bool, error) {

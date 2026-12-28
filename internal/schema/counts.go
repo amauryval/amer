@@ -12,7 +12,7 @@ func (p *plan) lost() map[string]string {
 	table := Quote(p.w.name)
 	for _, field := range p.w.dropped {
 		lost[field.Name] = "SELECT count(*) FROM " + table + " WHERE " + Quote(field.Name) + " IS NOT NULL"
-		if field.Type == Relations {
+		if field.Type.IsList() {
 			lost[field.Name] = "SELECT count(DISTINCT record) FROM " + Quote(LinkTable(p.w.name, field.Name))
 		}
 	}
@@ -30,7 +30,7 @@ func (p *plan) lost() map[string]string {
 		case pair.listing():
 			lost[name] = fmt.Sprintf("SELECT count(*) FROM %[1]s WHERE %[2]s IS NOT NULL AND %[2]s NOT IN (SELECT id FROM %[3]s)",
 				table, Quote(pair.old.Name), Quote(pair.field.Target))
-		case pair.old.Type == Relations:
+		case pair.old.Type.IsList():
 			lost[name] = "SELECT count(DISTINCT record) FROM " + Quote(LinkTable(p.w.name, pair.old.Name)) +
 				" WHERE target NOT IN (SELECT id FROM " + Quote(pair.field.Target) + ")"
 		default:
@@ -53,7 +53,13 @@ func (p *plan) checks() []Check {
 	var checks []Check
 	table := Quote(p.w.name)
 	for _, pair := range p.w.pairs {
-		if pair.old == nil || pair.old.Type == "" || pair.field.Type == Relations {
+		if pair.old == nil || pair.old.Type == "" {
+			continue
+		}
+		if check, tightened := p.acceptCheck(pair); tightened {
+			checks = append(checks, check)
+		}
+		if pair.field.Type.IsList() {
 			continue
 		}
 		path, value := "fields."+pair.wanted.Name, p.column(pair.wanted.Name).value()

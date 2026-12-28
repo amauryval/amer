@@ -16,6 +16,8 @@ const (
 	JSON      Type = "json"
 	Relation  Type = "relation"
 	Relations Type = "relations"
+	File      Type = "file"
+	Files     Type = "files"
 )
 
 // The declarations of a column a field may be kept in.
@@ -33,6 +35,7 @@ const (
 	takesBounds
 	takesValues
 	takesTarget
+	takesAccept
 )
 
 // Ability is what the values of a type may be asked in a read.
@@ -53,6 +56,7 @@ type kind struct {
 	column    string // the declaration of its column, "" for a list, which has none
 	takes     option
 	abilities Ability
+	list      bool                     // whether it holds several records, in a link table
 	convert   func(any) (any, bool)    // a given value into the value of a record
 	store     func(any) any            // the value of a record into the stored form
 	serve     func(any) any            // the stored form into the value of a record
@@ -82,6 +86,25 @@ var kinds = map[Type]kind{
 	JSON: {column: declaredText, abilities: TakesNull, convert: convertJSON, store: storeJSON, serve: serveJSON},
 	Relation: {column: declaredText, takes: takesTarget, abilities: TakesNull | TakesEquality,
 		convert: convertText, store: same, serve: same, parse: parseText},
-	Relations: {takes: takesTarget, abilities: TakesHas,
+	Relations: {takes: takesTarget, abilities: TakesHas, list: true,
 		convert: convertList, store: same, serve: serveList, parse: parseText},
+	File: {column: declaredText, takes: takesAccept, abilities: TakesNull | TakesEquality,
+		convert: convertText, store: same, serve: same, parse: parseText},
+	Files: {takes: takesAccept, abilities: TakesHas, list: true,
+		convert: convertList, store: same, serve: serveList, parse: parseText},
+}
+
+// IsList reports whether a field of the type holds several records.
+func (t Type) IsList() bool {
+	return kinds[t].list
+}
+
+// IsReference reports whether a field of the type is a column holding the id of one record.
+func (t Type) IsReference() bool {
+	return kinds[t].takes&(takesTarget|takesAccept) != 0 && !kinds[t].list
+}
+
+// HoldsFiles reports whether a field of the type points at files.
+func (t Type) HoldsFiles() bool {
+	return kinds[t].takes&takesAccept != 0
 }

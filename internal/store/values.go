@@ -72,7 +72,7 @@ func (t *table) encode(record Record, names []string, w *writing) {
 			switch {
 			case problem != nil:
 				w.add(name, problem.Code, problem.Params)
-			case field.Type == schema.Relations:
+			case field.Type.IsList():
 				w.lists[name] = stored.([]string)
 			default:
 				w.columns[name] = stored
