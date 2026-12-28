@@ -12,7 +12,9 @@ package (ADR-0014), never another module, and brings its data through the same w
 
 - A geometry field is a point, a line or a polygon, simple or multiple, stored in WGS 84 with its
   bounding box indexed. The server checks the type, the bounds of the coordinates and the closing of
-  the rings. Self-intersections need a check of their own.
+  the rings, and nothing more.
+- Editing is the front's work: snapping, borders shared by two records, a polygon crossing itself. The engine stores what
+  it is sent, as any write: rights, version, several records at once applying all or none.
 - A search by extent uses the index; `near` and `within` are then computed exactly.
 - The antimeridian is tested.
 
@@ -33,8 +35,8 @@ SQLite stays the only database of the core and of the synchronisation.
 
 ## §M3 Geographic services — step 7
 
-A layer is declared once, then exposed by the services chosen. Editable data come from SQLite, read-only
-layers from DuckDB.
+A layer is a table with a geometry field, nothing more: there is no layer to declare. The services are switched on by table,
+beside its API, and serve its public fields, its filter and its roles.
 
 | Order | Service                                      | For                                      |
 | ----- | -------------------------------------------- | ---------------------------------------- |
@@ -47,7 +49,7 @@ layers from DuckDB.
   are: 1, core; 2, coordinate systems; 3, filters, written in CQL2. Part 4, writing, is taken up once approved. The parts
   and their versions are checked again when step 7 opens.
 - The services apply the same rights as the API; a write goes through the rules and the versions.
-- The tile cache is keyed by the layer, the tile, the version of the data and the access perimeter:
+- The tile cache is keyed by the table, the tile, the version of the data and the access perimeter:
   otherwise a user would receive another's tiles.
 - At low zooms, geometries are simplified and their number bounded.
 

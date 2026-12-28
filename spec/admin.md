@@ -109,7 +109,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 | Functions                            | who may call each: the administrator, roles, users, anyone  | 3    |
 | Roles                                | by the role's name at the provider: read, or read and write | 3    |
 | Real time                            | on or off                                                   | 3    |
-| Geographic layers                    | attributes, zoom levels, services                           | 7    |
+| Geographic services                  | for a table with a geometry field: services, zoom levels    | 7    |
 
 - A preview shows the exact answer a visitor receives, before the settings are saved. Opening every record to
   the public, without a filter, is said in words beside it. A table switched on without public reading serves
