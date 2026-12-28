@@ -34,6 +34,10 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err := a.start(); err != nil {
 		return err
 	}
+	maxFileBytes, err := a.options.maxFileBytes()
+	if err != nil {
+		return err
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.roleNames, a.options.Logger)
@@ -55,18 +59,26 @@ func (a *App) Run(ctx context.Context) (err error) {
 	defer func() { err = errors.Join(err, storage.Close()) }()
 	current, _ := storage.Current()
 	a.warnMissingFunctions(current.Functions)
+	contents, stopSweeping, err := keepFiles(ctx, storage, a.options.WorkDir, a.options.Logger)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, stopSweeping()) }() // run before the storage closes
 
 	return a.serve(ctx, api.New(api.Config{
-		State:     storage,
-		Records:   storage,
-		Writes:    storage,
-		Schema:    storage,
-		Functions: a.functions,
-		SignIn:    signIn,
-		Hub:       hub,
-		Admin:     admin,
-		GuardHost: a.options.Auth.Demo,
-		Logger:    a.options.Logger,
+		State:        storage,
+		Records:      storage,
+		Writes:       storage,
+		Files:        storage,
+		Contents:     contents,
+		Schema:       storage,
+		MaxFileBytes: maxFileBytes,
+		Functions:    a.functions,
+		SignIn:       signIn,
+		Hub:          hub,
+		Admin:        admin,
+		GuardHost:    a.options.Auth.Demo,
+		Logger:       a.options.Logger,
 	}), hub)
 }
 

@@ -48,6 +48,7 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-workdir`    | `WORK_DIR`       | `data/` beside the executable           |
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
+| `-max-file-size` | `MAX_FILE_SIZE` | `50`, the largest file sent, in MiB  |
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
 

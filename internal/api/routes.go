@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"net/http"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ type Route struct {
 	// Records marks the routes of the tables, which the instance describes and swag does not.
 	Records bool
 	handle  http.HandlerFunc
+	maxBody int64 // 0 is maxBodyBytes
 }
 
 // Routes lists the served routes of the API, and /ws.
@@ -25,7 +27,7 @@ func Routes() []Route {
 
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
-	return append(slices.Concat(s.recordRoutes(), s.schemaRoutes()), []Route{
+	return append(slices.Concat(s.recordRoutes(), s.fileRoutes(), s.schemaRoutes()), []Route{
 		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
@@ -63,7 +65,7 @@ func (s *server) mux() *http.ServeMux {
 	s.register(mux, append(s.routes(), admin))
 	mux.HandleFunc("/api/", s.notFound)
 	mux.HandleFunc("/ws/", s.notFound)
-	mux.HandleFunc("/", s.addressed())
+	mux.HandleFunc("/", limitBody(maxBodyBytes, s.addressed()))
 	return mux
 }
 
@@ -71,7 +73,8 @@ func (s *server) mux() *http.ServeMux {
 func (s *server) register(mux *http.ServeMux, routes []Route) {
 	allowed := map[string][]string{}
 	for _, route := range routes {
-		mux.HandleFunc(route.Method+" "+route.Pattern, s.guard(route))
+		mux.HandleFunc(route.Method+" "+route.Pattern,
+			limitBody(cmp.Or(route.maxBody, maxBodyBytes), s.guard(route)))
 		allowed[route.Pattern] = append(allowed[route.Pattern], route.Method)
 		if route.Method == http.MethodGet {
 			allowed[route.Pattern] = append(allowed[route.Pattern], http.MethodHead)

@@ -106,7 +106,7 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 
 | Part                                                                                           | State   |
 | ---------------------------------------------------------------------------------------------- | ------- |
-| The files and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | to do   |
+| The files, the links and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | to do   |
 | The records filtered and sorted in the admin (`admin.md` §A4)                                   | to do   |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | to do   |
 | The archives and the restore, on the disk and on a storage (`engine.md` §10); their screen      | to do   |
@@ -261,6 +261,7 @@ hard to undo have a record.
 | The answer of a function kept until its data change                   | asked by the user: heavy readings asked again and again | end of step 6         |
 | A file is a record the fields point at, reusable, opened by who reads one of them; a private one never by a visitor (ADR-0028) | chosen by the user | — |
 | A field holds one file, or an ordered list of them                   | chosen by the user, as the relations                | —                         |
+| A link to a page or a video is a file record without a content (ADR-0028) | chosen by the user: a gallery mixes photos and videos | —                    |
 | Images reduced to three widths, with `golang.org/x/image`             | chosen by the user: the weight of the pages         | —                         |
 | A file is 50 MiB at most, a setting                                   | chosen by the user                                  | —                         |
 | A day of data may be lost: an archive a night, no replication (ADR-0029) | chosen by the user: nothing more to install      | a real need               |

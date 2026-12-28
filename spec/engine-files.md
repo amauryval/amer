@@ -18,8 +18,10 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 - One file may be held by several records.
 - A record gives the `id` of its files; `include` adds them, under `_files`: `id`, `created_at`, `updated_at`, `_version`,
   `name`, `type`, `size`, `digest`, `private`, and `width` and `height` for an image it can read.
-- **The type is found in the content**, never taken from the sender. A text that is none of the known ones is `text/plain`,
-  anything else `application/octet-stream`.
+- **The type is found in the content**, never taken from what the sender declares. Office documents (Word, Excel, PowerPoint,
+  OpenDocument) and EPUB are told from a plain archive by what they contain. Where the content only tells a family, the extension
+  of the name says which one: a text is CSV, Markdown or JSON, an old Office document is Word, Excel or PowerPoint. The extension never
+  contradicts the content. A text of no known kind is `text/plain`, anything else `application/octet-stream`.
 
 ### §8.2 Who may open a file
 
@@ -49,7 +51,7 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 - **The content** is served by ranges, with `nosniff`, its digest as `ETag`, and a policy that forbids it to run anything. Images but
   SVG, sounds, videos, PDF and plain text are shown by the browser; everything else is a download, and so is any file with `download=true`.
 - **Kept by the browser**: at the address with `v=` followed by its digest, a file a visitor may open is kept a year by anyone.
-  Without it, or when only some may open it, it is asked again each time and no shared cache keeps it. A `v` that is no longer the
+  Without it, or when only some may open it, it is asked again each time and no shared cache keeps it. An answer that renews a session is not kept either. A `v` that is no longer the
   digest is answered as if absent from the address.
 - `as=visitor` answers as to a visitor, as for the records.
 
@@ -71,3 +73,19 @@ reduced: it is given as it is. Its rights and its caching are those of the file.
 - **Every hour**, what nothing holds is removed: a file no record holds since a day, and a content no file names. The delay leaves the time to
   save the record a file was sent for. Nothing is removed while an archive is made.
 - A content that has disappeared from the disk answers `not_found`, and the log says which.
+
+### §8.6 Links
+
+A record of `_files` is a content, or a **link**: the address of a page or of a video elsewhere. The fields, the order of a list, the rights,
+the reuse and the removal after a day are the same for both (§8.1, §8.2).
+
+- A link has a `url`, null for a content; its `size`, `digest`, `width` and `height` are null. The address is `http` or
+  `https`, 2048 characters at most, without a user nor a password.
+- **Its type is told from the address**: `link/video` for YouTube, Vimeo and Dailymotion, or an address ending as a video
+  or a stream does; `link/image` for one ending as an image does; `link/page` for any other. So `accept` says what a field takes:
+  `link/video`, `link/*`, `image/*`, or `*/*` for anything. Without it, a field takes any content and no link.
+- `POST /api/files/links` takes `url`, `name` and `private`, and answers 201 with `item`. `PATCH` takes `url` for a link, and
+  a new type has to be taken by every field that holds it. To ask the content of a link, or to replace it by one, is refused (`invalid`).
+- **Amer never calls the address**: it neither checks that it answers nor reads its title. A project that needs it does it in Go (§9).
+- The mark `private` hides the address from the visitors; it does not protect what is at the address.
+- The generated client gives the address of the player of a `link/video` of a known host.

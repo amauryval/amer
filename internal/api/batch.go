@@ -15,6 +15,7 @@ const (
 	keyWrites = "writes"
 	keyOp     = "op"
 	keyTable  = "table"
+	keyMin    = "min"
 	keyID     = "id"
 	keyValues = "values"
 )
@@ -50,7 +51,7 @@ func batchWrites(body map[string]any) ([]store.Write, error) {
 	case !isList:
 		p.wrongType(keyWrites, "list")
 	case len(list) == 0:
-		p.Add(keyWrites, schema.CodeMin, map[string]any{"min": 1})
+		p.Add(keyWrites, schema.CodeMin, map[string]any{keyMin: 1})
 	case len(list) > rules.MaxBatchWrites:
 		p.Add(keyWrites, schema.CodeMax, map[string]any{"max": rules.MaxBatchWrites})
 	default:

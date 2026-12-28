@@ -19,6 +19,9 @@ it to the visitors whatever points at it.
 
 The contents stay on the disk, beside the database.
 
+A link to a page or a video elsewhere is a record of `_files` too, with an address in place of a content: one list mixes photos
+and videos in the order wanted. Amer never calls the address.
+
 ## Consequences
 
 - One rule to understand: who reads the record opens its files. Nothing is opened by oversight, and withdrawing a

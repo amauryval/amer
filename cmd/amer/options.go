@@ -18,9 +18,14 @@ const (
 	hostEnv    = "HOST"
 	portEnv    = "PORT"
 
+	maxFileSizeEnv  = "MAX_FILE_SIZE"
+	maxFileSizeFlag = "max-file-size"
+
 	defaultWorkDir = "data"
 	defaultHost    = "127.0.0.1"
 	defaultPort    = 3000
+
+	defaultMaxFileSize = 50
 )
 
 // parseOptions reads the flags of serve.
@@ -33,6 +38,10 @@ func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	}
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, err
+	}
+	if options.MaxFileSize < 1 {
+		_, _ = fmt.Fprintf(output, "-%s=%d: below 1\n", maxFileSizeFlag, options.MaxFileSize)
+		return options, errUsage
 	}
 	var err error
 	options.WorkDir, err = workDirectory(*workDir)
@@ -84,13 +93,30 @@ func serveFlags(flags *flag.FlagSet, options *amer.Options) error {
 	if err != nil {
 		return err
 	}
+	maxFileSize, err := envMaxFileSize()
+	if err != nil {
+		return err
+	}
 	if err := authFlags(flags, &options.Auth); err != nil {
 		return err
 	}
 	host := cmp.Or(os.Getenv(hostEnv), defaultHost)
 	flags.StringVar(&options.Host, "host", host, "Host to listen on (HOST)")
 	flags.IntVar(&options.Port, "port", port, "Port to listen on (PORT)")
+	flags.IntVar(&options.MaxFileSize, maxFileSizeFlag, maxFileSize, "Largest file sent, in MiB (MAX_FILE_SIZE)")
 	return nil
+}
+
+func envMaxFileSize() (int, error) {
+	value := os.Getenv(maxFileSizeEnv)
+	if value == "" {
+		return defaultMaxFileSize, nil
+	}
+	size, err := strconv.Atoi(value)
+	if err != nil || size < 1 {
+		return 0, fmt.Errorf("%s=%q: not a size in MiB, 1 at least", maxFileSizeEnv, value)
+	}
+	return size, nil
 }
 
 func envPort() (int, error) {

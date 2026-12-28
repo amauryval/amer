@@ -19,22 +19,28 @@ type State interface {
 
 // Config is what the handler is built from.
 type Config struct {
-	State     State
-	Records   Records
-	Writes    Writes
-	Schema    Schema
-	Functions map[string]Function
-	SignIn    SignIn
-	Hub       Hub
-	Admin     fs.FS
-	GuardHost bool
-	Logger    *slog.Logger
+	State    State
+	Records  Records
+	Writes   Writes
+	Files    Files
+	Contents Contents
+	// MaxFileBytes is the largest content sent; the other requests keep 10 MiB.
+	MaxFileBytes int64
+	Schema       Schema
+	Functions    map[string]Function
+	SignIn       SignIn
+	Hub          Hub
+	Admin        fs.FS
+	GuardHost    bool
+	Logger       *slog.Logger
 }
 
 type server struct {
 	state     State
 	records   Records
 	writes    Writes
+	files     Files
+	contents  Contents
 	schema    Schema
 	functions map[string]Function
 	signIn    SignIn
@@ -43,24 +49,29 @@ type server struct {
 	admin     fs.FS
 	policy    string
 	logger    *slog.Logger
+
+	maxFileBytes int64
 }
 
 // New builds the handler of the API and of the admin, behind its guards.
 func New(config Config) http.Handler {
 	s := &server{
-		state:     config.State,
-		records:   config.Records,
-		writes:    config.Writes,
-		schema:    config.Schema,
-		functions: config.Functions,
-		signIn:    config.SignIn,
-		hub:       config.Hub,
-		origins:   http.NewCrossOriginProtection(),
-		admin:     config.Admin,
-		policy:    adminPolicy(config.SignIn),
-		logger:    config.Logger,
+		files:        config.Files,
+		contents:     config.Contents,
+		maxFileBytes: config.MaxFileBytes,
+		state:        config.State,
+		records:      config.Records,
+		writes:       config.Writes,
+		schema:       config.Schema,
+		functions:    config.Functions,
+		signIn:       config.SignIn,
+		hub:          config.Hub,
+		origins:      http.NewCrossOriginProtection(),
+		admin:        config.Admin,
+		policy:       adminPolicy(config.SignIn),
+		logger:       config.Logger,
 	}
-	handler := s.originGuard(limitBody(s.withCaller(s.mux())))
+	handler := s.originGuard(s.withCaller(s.mux()))
 	if config.GuardHost {
 		handler = s.hostGuard(handler)
 	}
@@ -77,9 +88,10 @@ func secureHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func limitBody(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-		next.ServeHTTP(w, r)
-	})
+// limitBody refuses to read more of a body than limit.
+func limitBody(limit int64, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		next(w, r)
+	}
 }

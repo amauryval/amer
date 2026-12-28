@@ -94,7 +94,7 @@ func (s *server) dropTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	version := p.versionParam(params, keyVersion, 0)
-	dryRun := p.dryRun(params)
+	dryRun := p.boolParam(params, paramDryRun)
 	if err := p.err(); err != nil {
 		s.fail(w, r, err)
 		return
@@ -127,7 +127,7 @@ func changeBody(r *http.Request) (map[string]any, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
-	dryRun := p.dryRun(params)
+	dryRun := p.boolParam(params, paramDryRun)
 	if err := p.err(); err != nil {
 		return nil, false, err
 	}

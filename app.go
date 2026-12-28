@@ -1,7 +1,10 @@
 package amer
 
 import (
+	"cmp"
+	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -12,16 +15,30 @@ import (
 	"github.com/amauryval/amer/internal/store"
 )
 
-const defaultHost = "127.0.0.1"
+const (
+	defaultHost        = "127.0.0.1"
+	defaultMaxFileSize = 50
+	mebibyte           = 1 << 20
+)
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
-// nil Logger slog.Default(). Auth is needed by Run alone.
+// nil Logger slog.Default(). Auth is needed by Run alone. MaxFileSize is the largest file sent, in
+// MiB, 0 being 50.
 type Options struct {
-	WorkDir string
-	Host    string
-	Port    int
-	Auth    Auth
-	Logger  *slog.Logger
+	WorkDir     string
+	Host        string
+	Port        int
+	Auth        Auth
+	Logger      *slog.Logger
+	MaxFileSize int
+}
+
+func (o Options) maxFileBytes() (int64, error) {
+	size := int64(cmp.Or(o.MaxFileSize, defaultMaxFileSize))
+	if size < 1 || size > math.MaxInt64/mebibyte {
+		return 0, fmt.Errorf("MaxFileSize %d: not a size in MiB", o.MaxFileSize)
+	}
+	return size * mebibyte, nil
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary

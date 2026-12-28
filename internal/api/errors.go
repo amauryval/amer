@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -103,7 +104,7 @@ func answerOf(err error) (int, Problem) {
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}
 	case errors.Is(err, errForbidden), errors.Is(err, store.ErrForbidden):
 		return http.StatusForbidden, Problem{Code: codeForbidden}
-	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint), errors.Is(err, errNotUpgrade):
+	case errors.Is(err, files.ErrContent), errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint), errors.Is(err, errNotUpgrade):
 		return http.StatusBadRequest, Problem{Code: codeInvalid}
 	case errors.Is(err, store.ErrNotFound):
 		return http.StatusNotFound, Problem{Code: codeNotFound}
@@ -123,6 +124,10 @@ func clientGone(r *http.Request, err error) bool {
 }
 
 func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
+	s.failKept(w, r, err, "no-store")
+}
+
+func (s *server) failKept(w http.ResponseWriter, r *http.Request, err error, kept string) {
 	if clientGone(r, err) {
 		return
 	}
@@ -132,7 +137,7 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		level = slog.LevelError
 	}
 	s.logFailure(r, level, "request failed", err)
-	s.writeJSON(w, r, status, problem)
+	s.writeKept(w, r, status, problem, kept)
 }
 
 func (s *server) logFailure(r *http.Request, level slog.Level, message string, err error, attrs ...any) {

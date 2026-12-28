@@ -116,6 +116,12 @@ les descriptions et un changement du schéma l'ignorent. Elle est lue et écrite
 par les enregistrements qui le tiennent, en une requête (`internal/rules/files.go`) ; le moteur indexe pour cela
 chaque colonne de fichier (`internal/store/fileindex.go`). `content` et `sender` ne sont jamais servis.
 
+Les contenus sont sur le disque (`internal/files`), sous un identifiant à eux : chacun est écrit en entier et
+synchronisé avant que la base le nomme ; son type, sa taille, son empreinte et les dimensions d'une image sont
+lus de lui ; quand il ne dit qu'une famille, l'extension du nom la précise (`internal/files/family.go`).
+`internal/api/files.go` les reçoit et `internal/api/content.go` les sert, avec leurs en-têtes.
+Au démarrage puis toutes les heures, ce que rien ne tient depuis un jour est retiré (`sweep.go`).
+
 # Couches
 
 Le paquet racine `amer` est la seule porte d'entrée : la commande `cmd/amer`, un projet et un composant
@@ -142,6 +148,9 @@ flowchart TB
   P --> A
   A --> API --> ST
   A --> ST
+  A --> FI["internal/files<br/>contenus sur le disque"]:::module
+  API --> FI
+  FI --> ST
   ST --> SC
   ST --> RU --> SC
   API --> RU
@@ -309,8 +318,9 @@ flowchart TB
 # Stockage
 
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
-interdit une seconde instance (`internal/store/lock.go`), et `backups`, où la base est copiée avant que
-les fichiers d'un composant soient appliqués.
+interdit une seconde instance (`internal/store/lock.go`), `backups`, où la base est copiée avant que
+les fichiers d'un composant soient appliqués, et `files`, les contenus des fichiers
+(`internal/files/files.go`), jamais servi comme un répertoire.
 
 # Démarrage
 
@@ -327,11 +337,13 @@ flowchart TB
   PL["Fichiers manquants des composants<br/>internal/store/plan.go"]:::module
   S["Copie de la base<br/>internal/store/backup.go"]:::module
   M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
+  F["Contenus et passe horaire<br/>sweep.go"]:::root
   R["Écoute du port<br/>run.go"]:::root
-  L --> PL --> S --> M --> R
+  L --> PL --> S --> M --> F --> R
 ```
 
-À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer, puis la
+À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer, la passe
+horaire est attendue, puis la
 base se ferme.
 
 # Front

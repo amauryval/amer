@@ -48,7 +48,7 @@ func (p *problems) version(path string, given any, present bool, floor int64) in
 	case !isNumber || err != nil && !errors.Is(err, strconv.ErrRange):
 		p.wrongType(path, string(schema.Integer))
 	case version < floor:
-		p.Add(path, schema.CodeMin, map[string]any{"min": floor})
+		p.Add(path, schema.CodeMin, map[string]any{keyMin: floor})
 	}
 	return version
 }
@@ -88,12 +88,13 @@ func (p *problems) versionParam(params url.Values, name string, floor int64) int
 	return p.version(name, json.Number(text), present, floor)
 }
 
-func (p *problems) dryRun(params url.Values) bool {
-	text, present := p.single(params, paramDryRun)
-	if present && text != "true" && text != "false" {
-		p.wrongType(paramDryRun, "boolean")
+// boolParam reads a parameter that is true or false, false when absent.
+func (p *problems) boolParam(params map[string][]string, name string) bool {
+	text, present := p.single(params, name)
+	if present && text != strconv.FormatBool(true) && text != strconv.FormatBool(false) {
+		p.wrongType(name, "boolean")
 	}
-	return text == "true"
+	return text == strconv.FormatBool(true)
 }
 
 // writtenBody reads the body of a write, a JSON object alone, on a route taking no parameter.
