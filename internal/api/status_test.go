@@ -12,6 +12,8 @@ import (
 	"github.com/amauryval/amer/internal/version"
 )
 
+const statusMaxBytes = 1 << 20
+
 func setupStatus() store.Status {
 	return store.Status{
 		SQLiteVersion: "3.50.0",
@@ -31,8 +33,9 @@ func setupStatusDocument() string {
 	return fmt.Sprintf(`{
 		"version": {"version": %q, "commit": %q, "build_date": %q, "sqlite": "3.50.0"},
 		"storage": {"database_bytes": 4096, "wal_bytes": 512, "writes": 7, "groups": 3, "mean_group_size": 2.5, "commit_median_ms": 1.5, "commit_p99_ms": 9},
-		"schema": {"version": 1, "epoch": "e1"}
-	}`, version.Version, version.Commit, version.BuildDate)
+		"schema": {"version": 1, "epoch": "e1"},
+		"files": {"max_bytes": %d}
+	}`, version.Version, version.Commit, version.BuildDate, statusMaxBytes)
 }
 
 func Test_server_version(t *testing.T) {
@@ -46,7 +49,7 @@ func Test_server_version(t *testing.T) {
 }
 
 func Test_server_status(t *testing.T) {
-	handler, _ := setupAPI(t, Config{State: fakeState{status: setupStatus()}})
+	handler, _ := setupAPI(t, Config{State: fakeState{status: setupStatus()}, MaxFileBytes: statusMaxBytes})
 
 	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/status", "", nil))
 

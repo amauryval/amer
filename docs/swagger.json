@@ -491,6 +491,12 @@
                         "in": "query"
                     },
                     {
+                        "type": "integer",
+                        "description": "Reduce a JPEG, PNG or WebP image: 256, 512 or 1024",
+                        "name": "width",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Answer as to visitor, user or admin",
                         "name": "as",
@@ -1499,6 +1505,14 @@
                 }
             }
         },
+        "api.FilesInfo": {
+            "type": "object",
+            "properties": {
+                "max_bytes": {
+                    "type": "integer"
+                }
+            }
+        },
         "api.FunctionDescription": {
             "type": "object",
             "properties": {
@@ -1617,6 +1631,9 @@
         "api.StatusInfo": {
             "type": "object",
             "properties": {
+                "files": {
+                    "$ref": "#/definitions/api.FilesInfo"
+                },
                 "schema": {
                     "$ref": "#/definitions/api.SchemaInfo"
                 },

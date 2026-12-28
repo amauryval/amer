@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -26,6 +27,7 @@ type Files interface {
 type Contents interface {
 	Keep(content io.Reader, name string) (store.FileData, error)
 	Open(id string) (io.ReadSeekCloser, error)
+	Reduce(ctx context.Context, id string, width int) (files.Image, bool, error)
 	Remove(id string) error
 }
 

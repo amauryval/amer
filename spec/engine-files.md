@@ -59,10 +59,10 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 
 `width=` with `256`, `512` or `1024` gives an image sent as JPEG, PNG or WebP no wider than that, turned as its camera says, without the
 data it carried (place, camera). It is a JPEG when nothing of it is transparent, a PNG otherwise; an image already narrower is given as it is. Another width, or
-a file that is no such image, is refused (`invalid`).
+a file of another type, is refused (`invalid`).
 
-It is made when first asked, two at a time at most, and kept in a cache. An image over 50 million pixels is not
-reduced: it is given as it is. Its rights and its caching are those of the file.
+It is made when first asked, two at a time at most, and kept in a cache. An image over 50 million pixels, or 10,000 on a side, and
+one that cannot be read here, as an animated WebP, are given as they are. Its rights and its caching are those of the file.
 
 ### §8.5 On the disk
 

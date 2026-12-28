@@ -43,12 +43,22 @@ export function playerUrl(file: FileRecord): string | null {
     return null
 }
 
+// The contents the server reduces.
+const reducible = ['image/jpeg', 'image/png', 'image/webp']
+
 function fileAddresses(base: string) {
     return {
         // A content is addressed with its digest, so that a public one is kept; a link is its url.
-        fileUrl(file: FileRecord, options: { download?: boolean } = {}): string {
+        // The width reduces an image the server can reduce, and is left out for any other file.
+        fileUrl(
+            file: FileRecord,
+            options: { width?: 256 | 512 | 1024; download?: boolean } = {}
+        ): string {
             if (file.url !== null) return file.url
             const search = new URLSearchParams({ v: file.digest ?? '' })
+            if (options.width && reducible.includes(file.type)) {
+                search.set('width', String(options.width))
+            }
             if (options.download) search.set('download', 'true')
             return `${base}${filePath(file.id)}?${search.toString()}`
         }

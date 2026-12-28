@@ -39,7 +39,12 @@ func foundFile(public bool, mediaType, name string) store.FoundFile {
 
 func keepContent(t *testing.T, dir string) {
 	t.Helper()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, contentID), []byte(contentText), 0o600))
+	keepBody(t, dir, []byte(contentText))
+}
+
+func keepBody(t *testing.T, dir string, body []byte) {
+	t.Helper()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, contentID), body, 0o600))
 }
 
 func Test_server_fileContent(t *testing.T) {

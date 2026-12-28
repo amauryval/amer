@@ -112,10 +112,32 @@ describe('fileUrl', () => {
         )
     })
 
+    it.each(['image/jpeg', 'image/png', 'image/webp'])('asks a %s reduced to a width', (type) => {
+        expect(client.fileUrl(setupFile({ type }), { width: 512 })).toBe(
+            '/api/files/a?v=d&width=512'
+        )
+    })
+
+    it('asks the download of a reduced image after its width', () => {
+        expect(client.fileUrl(setupFile(), { width: 512, download: true })).toBe(
+            '/api/files/a?v=d&width=512&download=true'
+        )
+    })
+
+    it.each(['application/pdf', 'image/gif'])('is not reduced for a %s', (type) => {
+        expect(client.fileUrl(setupFile({ type }), { width: 512 })).toBe('/api/files/a?v=d')
+    })
+
     it('is the address of a link', () => {
         expect(client.fileUrl(setupLink('https://a.test/a.html', 'link/page'))).toBe(
             'https://a.test/a.html'
         )
+    })
+
+    it('is the address of a link whatever the width', () => {
+        expect(
+            client.fileUrl(setupLink('https://a.test/a.html', 'link/page'), { width: 512 })
+        ).toBe('https://a.test/a.html')
     })
 })
 

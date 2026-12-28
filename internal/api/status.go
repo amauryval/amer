@@ -20,6 +20,7 @@ type StatusInfo struct {
 	Version StatusVersion `json:"version"`
 	Storage StorageInfo   `json:"storage"`
 	Schema  SchemaInfo    `json:"schema"`
+	Files   FilesInfo     `json:"files"`
 }
 
 // StatusVersion is the build identity and the version of SQLite.
@@ -45,6 +46,11 @@ type SchemaInfo struct {
 	Epoch   string `json:"epoch"`
 }
 
+// FilesInfo is what the instance takes of the files.
+type FilesInfo struct {
+	MaxBytes int64 `json:"max_bytes"`
+}
+
 func currentVersion() VersionInfo {
 	return VersionInfo{Version: version.Version, Commit: version.Commit, BuildDate: version.BuildDate}
 }
@@ -63,7 +69,7 @@ func (s *server) version(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, r, http.StatusOK, currentVersion())
 }
 
-// status serves the state of the storage and of the schema.
+// status serves the state of the storage and of the schema, and the largest file taken.
 //
 //	@Summary	The state of the storage and the schema
 //	@Tags		amer
@@ -82,10 +88,10 @@ func (s *server) status(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.writeJSON(w, r, http.StatusOK, statusInfo(status))
+	s.writeJSON(w, r, http.StatusOK, s.statusInfo(status))
 }
 
-func statusInfo(status store.Status) StatusInfo {
+func (s *server) statusInfo(status store.Status) StatusInfo {
 	return StatusInfo{
 		Version: StatusVersion{VersionInfo: currentVersion(), SQLite: status.SQLiteVersion},
 		Storage: StorageInfo{
@@ -98,6 +104,7 @@ func statusInfo(status store.Status) StatusInfo {
 			CommitP99MS:    milliseconds(status.CommitP99),
 		},
 		Schema: SchemaInfo{Version: status.SchemaVersion, Epoch: status.Epoch},
+		Files:  FilesInfo{MaxBytes: s.maxFileBytes},
 	}
 }
 

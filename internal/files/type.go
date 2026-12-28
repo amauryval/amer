@@ -24,6 +24,10 @@ const (
 	// prologLimit bounds what is read before the root element of an XML.
 	prologLimit = 1 << 20
 
+	typeJPEG = "image/jpeg"
+	typePNG  = "image/png"
+	typeGIF  = "image/gif"
+	typeWebP = "image/webp"
 	typeSVG  = "image/svg+xml"
 	typeHEIC = "image/heic"
 )
@@ -93,14 +97,18 @@ func isSVG(content io.Reader) bool {
 	}
 }
 
-// dimensions are 0 and 0 for what is no image read.
-func dimensions(mediaType string, content io.Reader) (width, height int64) {
+// dimensions are those of the image turned upright, 0 and 0 for what is no image read.
+func dimensions(mediaType string, content *io.SectionReader) (width, height int64) {
 	switch mediaType {
-	case "image/jpeg", "image/png", "image/gif", "image/webp":
+	case typeJPEG, typePNG, typeGIF, typeWebP:
 		config, _, err := image.DecodeConfig(content)
-		if err == nil {
-			return int64(config.Width), int64(config.Height)
+		if err != nil {
+			break
 		}
+		if sideways(orientation(mediaType, content)) {
+			return int64(config.Height), int64(config.Width)
+		}
+		return int64(config.Width), int64(config.Height)
 	}
 	return 0, 0
 }

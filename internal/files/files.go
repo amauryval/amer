@@ -28,9 +28,11 @@ var (
 	ErrEmpty = fmt.Errorf("%w: it is empty", ErrContent)
 )
 
-// Dir is the directory of the contents.
+// Dir is the directory of the contents, with the cache of the reduced images.
 type Dir struct {
-	root *os.Root
+	root  *os.Root
+	cache string
+	slots chan struct{}
 }
 
 // Open creates the directory of the contents of a work directory and opens it.
@@ -46,7 +48,11 @@ func Open(workDir string) (*Dir, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open the directory of the files: %w", err)
 	}
-	return &Dir{root: root}, nil
+	return &Dir{
+		root:  root,
+		cache: filepath.Join(workDir, cacheDirectory),
+		slots: make(chan struct{}, reductionsAtOnce),
+	}, nil
 }
 
 // Close releases the directory.
@@ -109,7 +115,8 @@ func (d *Dir) Remove(id string) error {
 }
 
 // Clean removes what was last written before the instant and is not among the named contents, which
-// are asked once the directory is read, so that nothing newly named is lost.
+// are asked once the directory is read, so that nothing newly named is lost. Then it removes from the
+// cache what belongs to a content no longer there.
 func (d *Dir) Clean(before time.Time, named func() ([]string, error)) error {
 	entries, err := fs.ReadDir(d.root.FS(), ".")
 	if err != nil {
@@ -129,7 +136,7 @@ func (d *Dir) Clean(before time.Time, named func() ([]string, error)) error {
 			failures = append(failures, d.removeOld(entry, before))
 		}
 	}
-	return errors.Join(failures...)
+	return errors.Join(errors.Join(failures...), d.cleanCache(before))
 }
 
 func (d *Dir) removeOld(entry fs.DirEntry, before time.Time) error {

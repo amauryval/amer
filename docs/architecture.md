@@ -125,6 +125,9 @@ Les contenus sont sur le disque (`internal/files`), sous un identifiant à eux :
 synchronisé avant que la base le nomme ; son type, sa taille, son empreinte et les dimensions d'une image sont
 lus de lui ; quand il ne dit qu'une famille, l'extension du nom la précise (`internal/files/family.go`).
 `internal/api/files.go` les reçoit et `internal/api/content.go` les sert, avec leurs en-têtes.
+Une image JPEG, PNG ou WebP se sert réduite avec `width=` : faite à la première demande, deux à la fois au plus,
+redressée selon son EXIF et sans ses données, puis gardée dans `cache/` (`internal/files/reduce.go`,
+`internal/files/cache.go`).
 Au démarrage puis toutes les heures, ce que rien ne tient depuis un jour est retiré (`sweep.go`).
 
 # Couches
@@ -325,7 +328,8 @@ flowchart TB
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
 interdit une seconde instance (`internal/store/lock.go`), `backups`, où la base est copiée avant que
 les fichiers d'un composant soient appliqués, et `files`, les contenus des fichiers
-(`internal/files/files.go`), jamais servi comme un répertoire.
+(`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites, peut être supprimé
+à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu.
 
 # Démarrage
 

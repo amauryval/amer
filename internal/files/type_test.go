@@ -91,6 +91,9 @@ func Test_Dir_Keep_dimensions(t *testing.T) {
 		{name: "a gif", content: gifOf(t), fileName: "a.gif", wantWidth: 3, wantHeight: 2},
 		{name: "a webp", content: webpOf, fileName: "a.webp", wantWidth: 3, wantHeight: 2},
 		{name: "a truncated png", content: pngOf(t)[:20], fileName: "a.png"},
+		{name: "a jpeg turned sideways", content: setupOrientedJPEG(t, 3, 2, "II", 6), fileName: "a.jpg", wantWidth: 2, wantHeight: 3},
+		{name: "a png turned sideways", content: setupPNGExif(t, imageOf(), setupTIFF("MM", 0x2A, 0x0112, 3, 8)), fileName: "a.png", wantWidth: 2, wantHeight: 3},
+		{name: "a webp turned sideways", content: setupWebPExif(setupTIFF("II", 0x2A, 0x0112, 3, 6)), fileName: "a.webp", wantWidth: 2, wantHeight: 3},
 		{name: "a text", content: []byte("hello"), fileName: "a.txt"},
 	}
 	for _, c := range cases {
