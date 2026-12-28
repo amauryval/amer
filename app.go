@@ -27,6 +27,11 @@ type Options struct {
 // built with the tag authdemo.
 type Auth = auth.Settings
 
+// AuthFromEnv reads the sign-in's settings from the AUTH_ variables, those the ready binary takes.
+func AuthFromEnv() (Auth, error) {
+	return auth.FromEnv()
+}
+
 // App is one instance: what a project registers on it, then its storage once running.
 type App struct {
 	options Options

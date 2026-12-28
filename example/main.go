@@ -42,21 +42,9 @@ func envOptions() (amer.Options, error) {
 	if err != nil {
 		return amer.Options{}, fmt.Errorf("PORT: %w", err)
 	}
-	return amer.Options{WorkDir: cmp.Or(os.Getenv("WORK_DIR"), "data"), Port: port, Auth: envAuth()}, nil
-}
-
-func envAuth() amer.Auth {
-	if os.Getenv("AUTH_DEMO") == "true" {
-		return amer.Auth{Demo: true}
+	auth, err := amer.AuthFromEnv()
+	if err != nil {
+		return amer.Options{}, err
 	}
-	return amer.Auth{
-		Provider:         os.Getenv("AUTH_PROVIDER"),
-		Issuer:           os.Getenv("AUTH_ISSUER"),
-		Audience:         os.Getenv("AUTH_AUDIENCE"),
-		AdminRole:        os.Getenv("AUTH_ADMIN_ROLE"),
-		RedirectURL:      os.Getenv("AUTH_REDIRECT_URL"),
-		ClientSecret:     os.Getenv("AUTH_CLIENT_SECRET"),
-		CookieSecret:     os.Getenv("AUTH_COOKIE_SECRET"),
-		CookieSecretFile: os.Getenv("AUTH_COOKIE_SECRET_FILE"),
-	}
+	return amer.Options{WorkDir: cmp.Or(os.Getenv("WORK_DIR"), "data"), Port: port, Auth: auth}, nil
 }
