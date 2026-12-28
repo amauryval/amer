@@ -1,4 +1,5 @@
 /data/
+/example/data/
 .env
 .env.local
 /bin/

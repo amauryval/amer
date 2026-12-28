@@ -100,6 +100,8 @@ en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'admi
 Le paquet racine `amer` est la seule porte d'entrée : la commande `cmd/amer`, un projet et un composant
 métier passent tous par lui. Il assemble l'API et le stockage, qui ne le connaissent pas.
 
+`example/` est un tel projet, un module Go à part ; son utilisateur le lance par `cd example && AUTH_DEMO=true go run -tags authdemo .`
+
 ```mermaid
 flowchart TB
   classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
