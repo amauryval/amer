@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | under way: rights and the base for a Go project done, real time next |
+| 3    | identity, real time               | B, first app online    | under way: only the generated client and the review remain |
 | 4    | files, production                 | B                      |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
@@ -40,9 +40,7 @@ steps to come is a starting point, like their questions.
 | 3    | roles and real time in the admin                                                                   |
 | 4    | files, backups, tasks and the filters of the records in the admin                                                          |
 | 6    | the map in the admin                                                                           |
-| 7    | the layers and their services in the admin, with a preview                                     |
-
-Phase C may change order.
+| 7    | the geographic services of a table in the admin, with a preview                                |
 
 ## Step 1 — storage
 
@@ -89,11 +87,11 @@ its own the records of its caller alone.
 | The rights of the roles, reads and writes, by table (§5.3); the roles in the admin          | done    |
 | The sign-in: the provider's roles, its outage, the return paths, the simulated users (§5.4) | done    |
 | The base for a Go project: addresses, access of the functions, who calls (§2.1, §5.5), the example | done    |
-| `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | to do   |
+| `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | done    |
 | The generated client for the users: types, writes, session, subscription (§6.4)             | to do   |
 | The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
 
-Next is the base for a Go project, then `/ws`. The switch `realtime` of a table is already in the admin and saved, and does nothing until then.
+Next is the generated client for the users.
 
 ## Step 4 — files and production
 
@@ -117,6 +115,8 @@ provider beside it.
 | Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | yes, in the engine, for the uploaded images; the library agreed first     |
 | How is a file chosen in a form of the admin?              | one file used by several records, or sent again each time   | a picker with a preview: an existing file, or a new one sent there        |
 | How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
+| How is a long work followed?                              | an import of several minutes, blind and impossible to stop  | its step and progress live, its cancelling, its history, one at a time when asked; all of it in the admin |
+| Does Amer offer a project its calls to other servers?     | each project writes the same protections again, or forgets one | yes, in the public package: one deadline for the whole call, a maximum size, internal addresses refused |
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
 
@@ -129,16 +129,16 @@ serve geographic data: darow (tables of DuckDB, tiles, OGC API Features) and Geo
 
 | Question                                    | At stake                                                | Proposal                                                                     |
 | ------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| How many objects per layer, and how large?  | whether SQLite is enough                                | measure on a real layer of yours                                             |
+| How many objects per table, and how large?  | whether SQLite is enough                                | measure on a real table of yours                                             |
 | Are exact areas and distances needed?       | in France this often means Lambert-93                   | WGS 84 stored; Lambert-93 on import, export and for measures                 |
 | Which geometries to edit first?             | polygons bring holes, multiples and self-intersections  | points, then lines, then simple polygons                                     |
 | Must shared borders stay joined?            | that is topology, a work of its own                     | snapping only, topology out of scope                                         |
 
-**Exit:** a real layer shown, changed and read again without alteration.
+**Exit:** a real table shown on the map, changed and read again without alteration.
 
 ## Step 7 — geographic services and DuckDB
 
-Publish the layers as vector tiles and OGC API Features, then plug DuckDB.
+Publish the tables with a geometry field as vector tiles and OGC API Features, then plug DuckDB for the analyses.
 
 To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
 several servers to maintain; the write part of OGC API
@@ -149,9 +149,9 @@ Features is still a draft at the end of 2026.
 | Do darow or GeoAPI become a module of Amer?                | one code and the same rights, or a lighter binary   | to be asked with both in front of us; darow is left alone until then |
 | Which software will read these services?                   | no client, no service to write                      | QGIS, read-only first                                       |
 | Will you really change data from QGIS?                     | writing brings conflicts and rights                 | no, as long as Amer's editor is enough                      |
-| How often do the layers change?                            | tiles on demand or computed ahead                   | planned refresh, with a cache                               |
+| How often do these tables change?                          | tiles on demand or computed ahead                   | planned refresh, with a cache                               |
 
-**Exit:** the same layer opens in a web map and in QGIS, with the same rights.
+**Exit:** the same table opens in a web map and in QGIS, with the same rights.
 
 ## Later
 
@@ -159,9 +159,12 @@ Features is still a draft at the end of 2026.
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
   fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
-- **The history of the records**, once step 4 is done and its backups in place: who changed what and when, a table seen as
+- **The history of the records**, once step 6 is done: who changed what and when, a table seen as
   it was, a record or a whole import put back. The changes of the tables stay out (ADR-0023). To settle: switched on by
   table? kept how long? what erases a value for good? what does it cost the writes, measured?
+- **The answer of a function kept until its data change**, once step 6 is done: the function names the tables it reads, and
+  its answer serves again until one of them is written. To settle: are the answers that depend on the caller kept too? how
+  much memory? what of a function that forgets a table?
 
 After step 7, nothing else is scheduled. A subject below enters the roadmap when an application calls for it
 or a limit has been measured.
@@ -174,6 +177,7 @@ or a limit has been measured.
 | Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
 | MCP server (`modules.md` §M4)   | three real sentences one would say to an assistant      | how is an assistant let in, without a token?       |
 | Live presence                   | several people on one screen                            | is seeing who is there enough?                     |
+| Share links (`portfolio.md` §P3) | MyPortfolio's backend replaced, or another application that shares a record | does a link open the record alone, or what it points at too? |
 | CRDT                            | a text written by several people at once                | would a lock per record not do?                    |
 | PostGIS                         | topology, routing or an existing base                   | a read-only source, or editable data?              |
 | Separate ingestion database     | the single writer saturated, measured                   | how long is it kept?                               |
@@ -194,7 +198,11 @@ hard to undo have a record.
 | The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | end of step 7             |
 | The admin in Vue 3 and DaisyUI, existing components reused (ADR-0013) | the table, forms and map already exist              | —                         |
 | One roadmap step, one branch, opened by its questions                 | asked by the user                                   | —                         |
-| No module before an instance is online (default, not contested)         | the engine must not eat the applications' time      | review of step 4          |
+| No module before an instance is online (kept by the user)               | the engine must not eat the applications' time      | review of step 4          |
+| The map, step 6, comes right after step 4, before the ideas of Later that wait for it | asked by the user: the map is the priority | — |
+| A layer is a table with a geometry field, nothing more                | asked by the user: one notion, the same rights      | —                         |
+| The front handles the editing of geometries, the engine only stores them | asked by the user: the difficulties of drawing stay out of the core | — |
+| DuckDB only analyses, SQLite stores everything                        | asked by the user: one place for the data           | step 7                    |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures isolated                                   | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
@@ -254,4 +262,6 @@ hard to undo have a record.
 | A project reads the sign-in's settings by `amer.AuthFromEnv` | asked by the user: the variables are named in one place | — |
 | A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |
 | What a change of the rules opens, shown before it is saved           | asked by the user: no exposure by oversight         | once step 3 is merged     |
-| A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | end of step 4 |
+| A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | end of step 6 |
+| Long works followed and protected calls to other servers join the questions of step 4 | asked by the user: MyPortfolio and GTFS Viewer both need them | step 4 |
+| The answer of a function kept until its data change                   | asked by the user: heavy readings asked again and again | end of step 6         |
