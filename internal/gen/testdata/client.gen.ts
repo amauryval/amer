@@ -30,16 +30,16 @@ export interface Tables {
 
 export interface Filters {
     albums: {
-        id: Ordered<string>
-        title: Ordered<string>
+        id: Textual<string>
+        title: Textual<string>
         cover: Equatable<string>
         docs: Holds
     }
     notes: {
-        id: Ordered<string>
+        id: Textual<string>
         created_at: Ordered<string>
-        title: Ordered<string>
-        status: Ordered<'draft' | 'published'>
+        title: Textual<string>
+        status: Textual<'draft' | 'published'>
         n: Ordered<1 | 2 | 3>
         score: Ordered<number>
         done: Equatable<boolean>
@@ -51,8 +51,8 @@ export interface Filters {
         tags: Holds
     }
     tags: {
-        id: Ordered<string>
-        label: Ordered<string>
+        id: Textual<string>
+        label: Textual<string>
     }
 }
 
@@ -109,18 +109,18 @@ export interface UserTables {
 
 export interface UserFilters {
     albums: {
-        id: Ordered<string>
-        title: Ordered<string>
+        id: Textual<string>
+        title: Textual<string>
         cover: Equatable<string>
         docs: Holds
     }
     notes: {
-        id: Ordered<string>
+        id: Textual<string>
         created_at: Ordered<string>
         updated_at: Ordered<string>
         _version: Ordered<number>
-        title: Ordered<string>
-        status: Ordered<'draft' | 'published'>
+        title: Textual<string>
+        status: Textual<'draft' | 'published'>
         n: Ordered<1 | 2 | 3>
         rank: Ordered<number>
         score: Ordered<number>
@@ -130,19 +130,19 @@ export interface UserFilters {
         data: Emptiness
         main: Equatable<string>
         owner: Equatable<string>
-        secret: Ordered<string>
+        secret: Textual<string>
         tags: Holds
     }
     private: {
-        id: Ordered<string>
+        id: Textual<string>
         created_at: Ordered<string>
         updated_at: Ordered<string>
         _version: Ordered<number>
-        x: Ordered<string>
+        x: Textual<string>
     }
     tags: {
-        id: Ordered<string>
-        label: Ordered<string>
+        id: Textual<string>
+        label: Textual<string>
     }
 }
 
@@ -216,18 +216,20 @@ export type Emptiness = { null?: boolean }
 
 export type Equatable<V> = V | { eq?: V; ne?: V; in?: V[]; null?: boolean }
 
-export type Ordered<V> =
-    | V
-    | {
-          eq?: V
-          ne?: V
-          lt?: V
-          lte?: V
-          gt?: V
-          gte?: V
-          in?: V[]
-          null?: boolean
-      }
+type Comparisons<V> = {
+    eq?: V
+    ne?: V
+    lt?: V
+    lte?: V
+    gt?: V
+    gte?: V
+    in?: V[]
+    null?: boolean
+}
+
+export type Ordered<V> = V | Comparisons<V>
+
+export type Textual<V> = V | (Comparisons<V> & { contains?: string })
 
 export type Holds = { has?: string | string[] }
 

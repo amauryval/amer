@@ -7,9 +7,19 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/amauryval/amer/internal/schema"
 )
+
+// FoldFunction is the SQL function the storage gives every connection, which folds a text as Fold does.
+// It is called by a read alone: no index nor stored expression holds it.
+const FoldFunction = "amer_fold"
+
+// Fold writes a text so that two differing by their capitals alone are equal.
+func Fold(text string) string {
+	return strings.Map(func(r rune) rune { return unicode.ToLower(unicode.ToUpper(r)) }, text)
+}
 
 // maxFilterValues keeps a statement within what SQLite takes.
 const maxFilterValues = 500
@@ -38,6 +48,7 @@ var operators = []operator{
 	{name: "gte", needs: schema.TakesOrder, clause: compared(">=")},
 	{name: opAmong, needs: schema.TakesEquality, clause: among},
 	{name: "null", needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
+	{name: "contains", needs: schema.TakesPart, typed: &schema.Field{Type: schema.Text}, clause: containing},
 	{name: "has", needs: schema.TakesHas, typed: &schema.Field{Type: schema.Text}, clause: holding},
 }
 
@@ -85,6 +96,18 @@ func among(_ string, field *schema.Field, values []any) []clause {
 		return []clause{{sql: "0"}}
 	}
 	return []clause{{sql: schema.Quote(field.Name) + " IN (SELECT value FROM json_each(?))", args: []any{string(list)}}}
+}
+
+func containing(_ string, field *schema.Field, values []any) []clause {
+	clauses := make([]clause, len(values))
+	for i, value := range values {
+		text, _ := value.(string)
+		clauses[i] = clause{
+			sql:  "instr(" + FoldFunction + "(" + schema.Quote(field.Name) + "), ?) > 0",
+			args: []any{Fold(text)},
+		}
+	}
+	return clauses
 }
 
 func emptiness(_ string, field *schema.Field, values []any) []clause {

@@ -4,18 +4,20 @@ export type Emptiness = { null?: boolean }
 
 export type Equatable<V> = V | { eq?: V; ne?: V; in?: V[]; null?: boolean }
 
-export type Ordered<V> =
-    | V
-    | {
-          eq?: V
-          ne?: V
-          lt?: V
-          lte?: V
-          gt?: V
-          gte?: V
-          in?: V[]
-          null?: boolean
-      }
+type Comparisons<V> = {
+    eq?: V
+    ne?: V
+    lt?: V
+    lte?: V
+    gt?: V
+    gte?: V
+    in?: V[]
+    null?: boolean
+}
+
+export type Ordered<V> = V | Comparisons<V>
+
+export type Textual<V> = V | (Comparisons<V> & { contains?: string })
 
 export type Holds = { has?: string | string[] }
 

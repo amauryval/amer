@@ -434,7 +434,8 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 - A write answers, and a conflict shows, the record as a read gives it to its author.
 - **Filters**: `filter[status]=draft`, or with an operator `filter[published_at][gte]=2026-01-01`; several
   apply together, the same one repeated included. Operators: `eq` (the default), `ne`, `lt`, `lte`, `gt`, `gte`, `in`
-  (repeated, one of them), `null` (`true` or `false`), `has` for a list of relations: who points at a record is read so.
+  (repeated, one of them), `null` (`true` or `false`), `has` for a list of relations: who points at a record is read so,
+  and `contains` for a text: a part of it, capitals or not.
   An empty value is `ne` to any other, and neither lower nor greater. A day given for an instant is its first instant. A
   structured value takes `null` alone, a list `has` alone, a boolean or a relation no order. A request holds 500 values
   at most.

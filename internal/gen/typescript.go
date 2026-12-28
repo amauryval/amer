@@ -214,6 +214,8 @@ func filterMembers(table visible) []string {
 		}
 		var typed string
 		switch {
+		case field.Can(schema.TakesPart):
+			typed = "Textual<" + valueType(field) + ">"
 		case field.Can(schema.TakesOrder):
 			typed = "Ordered<" + valueType(field) + ">"
 		case field.Can(schema.TakesEquality):

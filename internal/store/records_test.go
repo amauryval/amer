@@ -70,6 +70,23 @@ func setupTitles(items []Record) string {
 	return titles.String()
 }
 
+func setupWalk(t *testing.T, s *Store, admin bool, params url.Values, steps int) string {
+	t.Helper()
+	var walked strings.Builder
+	params.Set("limit", "1")
+	for range steps {
+		page, err := s.List(context.Background(), "items", rules.Who{Administrator: admin}, params)
+		require.NoError(t, err)
+		walked.WriteString(setupTitles(page.Items))
+		if page.Next == nil {
+			return walked.String()
+		}
+		params.Set("cursor", *page.Next)
+	}
+	assert.Fail(t, "the walk goes on past its steps")
+	return walked.String()
+}
+
 func Test_Store_List(t *testing.T) {
 	s, ids := setupReadStore(t)
 	cases := []struct {
@@ -113,19 +130,43 @@ func Test_Store_List(t *testing.T) {
 			assert.Nil(t, page.Next)
 			assert.Nil(t, page.Included)
 
-			var walked strings.Builder
-			params.Set("limit", "1")
-			for range len(c.want) + 1 {
-				page, err = s.List(context.Background(), "items", rules.Who{Administrator: c.admin}, params)
-				require.NoError(t, err)
-				walked.WriteString(setupTitles(page.Items))
-				if page.Next == nil {
-					break
-				}
-				params.Set("cursor", *page.Next)
-			}
-			assert.Nil(t, page.Next)
-			assert.Equal(t, c.want, walked.String())
+			assert.Equal(t, c.want, setupWalk(t, s, c.admin, params, len(c.want)+1))
+		})
+	}
+}
+
+func setupContainsStore(tb testing.TB) *Store {
+	tb.Helper()
+	s := setupStore(tb, setupOptions(tb.TempDir(), setupSeries(
+		setupTable("items", "title TEXT"),
+		`/* amer {"tables":{"items":{"api":true}}} */`)))
+	for _, title := range []string{"Élan vital", "a%b", "a_b", "50%", ""} {
+		setupCreatedID(tb, s, "items", Record{"title": title})
+	}
+	setupCreatedID(tb, s, "items", Record{})
+	return s
+}
+
+func Test_Store_List_contains(t *testing.T) {
+	s := setupContainsStore(t)
+	cases := []struct {
+		name  string
+		query string
+		want  string
+	}{
+		{name: "a lower case part of a capitalised text", query: "filter[title][contains]=élan", want: "Élan vital"},
+		{name: "a capital part of a lower case text", query: "filter[title][contains]=ÉLAN", want: "Élan vital"},
+		{name: "a capital part of the rest", query: "filter[title][contains]=VITAL", want: "Élan vital"},
+		{name: "an accent is a letter", query: "filter[title][contains]=elan"},
+		{name: "a percent sign is a character", query: "filter[title][contains]=" + url.QueryEscape("a%b"), want: "a%b"},
+		{name: "an underscore is a character", query: "filter[title][contains]=_", want: "a_b"},
+		{name: "every part applies", query: "filter[title][contains]=a&filter[title][contains]=" + url.QueryEscape("%"), want: "a%b"},
+		{name: "an empty part holds every text, the empty one included", query: "filter[title][contains]=", want: "50%a_ba%bÉlan vital"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			params := setupQuery(t, c.query, nil)
+			assert.Equal(t, c.want, setupWalk(t, s, true, params, len(c.want)+1))
 		})
 	}
 }
@@ -191,6 +232,7 @@ func Test_Store_List_refused(t *testing.T) {
 		{name: "an unknown table", table: "nope", admin: true},
 		{name: "a table that is not served, for a visitor", table: "labels"},
 		{name: "a hidden field is an unknown one", table: "items", query: "filter[secret]=hidden", wantPath: "filter[secret]"},
+		{name: "a contains on a hidden field is an unknown one", table: "items", query: "filter[secret][contains]=hidden", wantPath: "filter[secret][contains]"},
 		{name: "the field of the condition is hidden too", table: "items", query: "filter[state]=open", wantPath: "filter[state]"},
 		{name: "no sort on a hidden field", table: "items", query: "sort=secret", wantPath: "sort"},
 		{name: "no sort on a list", table: "items", admin: true, query: "sort=tags", wantPath: "sort"},

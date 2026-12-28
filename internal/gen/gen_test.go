@@ -258,10 +258,10 @@ func Test_OpenAPI_parameters(t *testing.T) {
 		assert.Empty(t, problems, name)
 	}
 
-	for _, want := range []string{"filter[n]", "filter[n][gte]", "filter[n][in]", "filter[tags][has]", "filter[data][null]", "filter[secret]"} {
+	for _, want := range []string{"filter[n]", "filter[n][gte]", "filter[n][in]", "filter[tags][has]", "filter[data][null]", "filter[secret]", "filter[secret][contains]"} {
 		assert.Contains(t, filters, want)
 	}
-	for _, refused := range []string{"filter[done][gt]", "filter[data]", "filter[tags]", "filter[raw]"} {
+	for _, refused := range []string{"filter[done][gt]", "filter[data]", "filter[tags]", "filter[raw]", "filter[n][contains]"} {
 		assert.False(t, slices.Contains(filters, refused), refused)
 	}
 }

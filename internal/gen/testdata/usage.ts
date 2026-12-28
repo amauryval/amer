@@ -29,6 +29,7 @@ export async function use() {
     const one = await client.get('notes', 'a', { include: ['main'] })
     const title: string = one.item.title
     await client.list('tags', { sort: '-id' })
+    await client.list('notes', { filter: { title: { contains: 'a' } } })
     await client.call('contact', { body: { a: 1 } })
     // @ts-expect-error hidden to visitors
     await client.call('hidden')
@@ -40,6 +41,8 @@ export async function use() {
     await client.list('notes', { filter: { secret: 'a' } })
     // @ts-expect-error hidden field in sort
     await client.list('notes', { sort: 'secret' })
+    // @ts-expect-error no contains on an integer
+    await client.list('notes', { filter: { n: { contains: 'a' } } })
     // @ts-expect-error no order on a boolean
     await client.list('notes', { filter: { done: { gt: true } } })
     // @ts-expect-error no sort on json

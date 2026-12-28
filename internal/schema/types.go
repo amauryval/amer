@@ -47,6 +47,7 @@ const (
 	TakesEquality                     // equal or not to another, and sorted on
 	TakesOrder                        // lower or greater than another
 	TakesHas                          // whether a list holds a record
+	TakesPart                         // whether a text holds a part of one
 
 	takesComparisons = TakesNull | TakesEquality | TakesOrder
 )
@@ -68,7 +69,7 @@ func same(value any) any { return value }
 
 var kinds = map[Type]kind{
 	"": {convert: convertRaw, store: storeRaw, serve: same},
-	Text: {column: declaredText, takes: takesPattern | takesBounds | takesValues, abilities: takesComparisons,
+	Text: {column: declaredText, takes: takesPattern | takesBounds | takesValues, abilities: takesComparisons | TakesPart,
 		convert: convertText, store: same, serve: same, parse: parseText,
 		measure: func(v any) float64 { return float64(utf8.RuneCountInString(v.(string))) }},
 	Integer: {column: declaredInteger, takes: takesBounds | takesValues, abilities: takesComparisons,

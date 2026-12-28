@@ -39,6 +39,9 @@ func Test_Store_ListFiles(t *testing.T) {
 		{name: "sorted by name", query: "sort=name", want: []string{"a.png", "b.png", "c.png"}},
 		{name: "sorted down", query: "sort=-name", want: []string{"c.png", "b.png", "a.png"}},
 		{name: "filtered by name", query: "sort=name&filter[name]=b.png", want: []string{"b.png"}},
+		{name: "filtered by a part of the name", query: "sort=name&filter[name][contains]=B.P", want: []string{"b.png"}},
+		{name: "a part in capitals of every name", query: "sort=name&filter[name][contains]=.PNG", want: []string{"a.png", "b.png", "c.png"}},
+		{name: "a part of no name", query: "sort=name&filter[name][contains]=x", want: []string{}},
 		{name: "limited", query: "sort=name&limit=2", want: []string{"a.png", "b.png"}},
 	}
 	for _, c := range cases {
