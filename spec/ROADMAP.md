@@ -23,7 +23,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | under way: only the generated client and the review remain |
+| 3    | identity, real time               | B, first app online    | under way: only the review remains |
 | 4    | files, production                 | B                      |                          |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
@@ -88,10 +88,10 @@ its own the records of its caller alone.
 | The sign-in: the provider's roles, its outage, the return paths, the simulated users (§5.4) | done    |
 | The base for a Go project: addresses, access of the functions, who calls (§2.1, §5.5), the example | done    |
 | `/ws`: the signals, the session checked again, the messages sent from Go (§6.5)              | done    |
-| The generated client for the users: types, writes, session, subscription (§6.4)             | to do   |
+| The generated client for the users: types, writes, session, subscription (§6.4)             | done    |
 | The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
 
-Next is the generated client for the users.
+Of the review remain what only the user can do: the screens at 360 px, a real provider, their trial.
 
 ## Step 4 — files and production
 
