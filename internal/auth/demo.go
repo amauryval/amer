@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,10 +25,32 @@ const (
 	demoNone     = demoPrefix + "none"
 )
 
+// demoStyle follows the look of the admin, light or dark as the browser is.
+const demoStyle = `
+:root{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1.5rem;
+font-family:system-ui,sans-serif;color:light-dark(#101216,#e9eaed);background:light-dark(#faf8f5,#17191d)}
+h1{margin:0;font-size:1.5rem;font-weight:600}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:.75rem;width:min(20rem,calc(100vw - 2rem))}
+a{display:block;padding:.875rem 1rem;border:1px solid light-dark(#cfcac2,#383b41);border-radius:.5rem;
+text-align:center;overflow-wrap:anywhere;color:inherit;text-decoration:none;background:light-dark(#fff,#212429)}
+a:hover,a:focus-visible{border-color:light-dark(#a86400,#eeb05c);outline:none;
+box-shadow:0 0 0 1px light-dark(#a86400,#eeb05c)}
+`
+
+// demoPolicy lets the page load nothing but its own style.
+var demoPolicy = func() string {
+	sum := sha256.Sum256([]byte(demoStyle))
+	return "default-src 'none'; style-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) +
+		"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+}()
+
 var demoPage = template.Must(template.New("demo").Parse(`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>demo</title>
+<title>Amer</title>
+<style>` + demoStyle + `</style>
+<h1>Amer</h1>
 <ul>{{range .}}<li><a href="{{.Link}}">{{.Name}}</a></li>{{end}}</ul>
 `))
 
@@ -146,8 +170,7 @@ func (d demo) choose(w http.ResponseWriter, returnTo string) {
 	header := w.Header()
 	header.Set("Content-Type", "text/html; charset=utf-8")
 	header.Set("Cache-Control", "no-store")
-	header.Set("Content-Security-Policy",
-		"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	header.Set("Content-Security-Policy", demoPolicy)
 	_ = demoPage.Execute(w, choices)
 }
 

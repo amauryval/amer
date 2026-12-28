@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -69,6 +71,8 @@ var demoAdminCaller = Caller{Kind: SignedIn, Administrator: true, Roles: []strin
 
 var demoChoiceLink = regexp.MustCompile(`<a href="[^"]*">([^<]+)</a>`)
 
+var demoStyleBlock = regexp.MustCompile(`(?s)<style>(.*?)</style>`)
+
 func demoListed(body string) []string {
 	var names []string
 	for _, match := range demoChoiceLink.FindAllStringSubmatch(body, -1) {
@@ -89,6 +93,10 @@ func Test_newDemo_chooser(t *testing.T) {
 	assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 	assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "default-src 'none'")
 	body := rec.Body.String()
+	style := demoStyleBlock.FindStringSubmatch(body)
+	require.Len(t, style, 2)
+	sum := sha256.Sum256([]byte(style[1]))
+	assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 	assert.Equal(t, []string{"demo-admin", "demo-editor", "demo-viewer", "demo-none"}, demoListed(body))
 	assert.Contains(t, body, "return_to=%2F_%2Fx%3Fy%3D1")
 }
