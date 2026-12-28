@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, Pencil, Plus, RotateCw } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ChevronLeft, ChevronRight, FilterX, Pencil, Plus, RotateCw } from '@lucide/vue'
 import { idOf, type RecordData } from '@/api/records'
 import type { FieldDefinition, Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -10,21 +10,42 @@ import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { errorText, t } from '@/i18n/text'
+import { addressOf, isSortable, sortKeys, toggledSort } from './recordAddress'
+import RecordFilters from './RecordFilters.vue'
+import { newRecordRoute, recordRoute } from './recordRoutes'
 import { cellText, labelOf, servedFields } from './recordText'
+import SortHeader, { type Direction } from './SortHeader.vue'
 import type { RecordPages } from './useRecordPages'
 
 const props = defineProps<{ schema: Schema; table: string; pages: RecordPages }>()
 const emit = defineEmits<{ refresh: [] }>()
 
-const { page, errorCode, loading, previous, next, retry } = props.pages
+const { page, errorCode, problems, loading, previous, next, retry } = props.pages
+
+const route = useRoute()
+const router = useRouter()
+
+const directionOf = (key: string | undefined, name: string): Direction => {
+    if (key === name) return 'ascending'
+    return key === `-${name}` ? 'descending' : undefined
+}
 
 const columns = computed(() => {
+    const table = props.schema.tables[props.table]
     const created: FieldDefinition = { name: 'created_at', type: 'instant' }
-    return [...servedFields(props.schema.tables[props.table]), created].map((field) => ({
+    const [sorted] = sortKeys(route.query, table)
+    return [...servedFields(table), created].map((field) => ({
         field,
-        title: field === created ? t('records.createdAt') : field.name
+        title: field === created ? t('records.createdAt') : field.name,
+        sortable: isSortable(field),
+        direction: directionOf(sorted, field.name)
     }))
 })
+
+const sortBy = (name: string) =>
+    router.push({ query: toggledSort(route.query, props.schema.tables[props.table], name) })
+
+const clearFilters = () => router.push({ query: addressOf([], route.query.sort) })
 
 const rows = computed(() => {
     if (!page.value) return []
@@ -38,15 +59,14 @@ const rows = computed(() => {
     }))
 })
 
-const router = useRouter()
-const recordRoute = (id: string) => ({ name: 'record', params: { table: props.table, id } })
+const openedRoute = (id: string) => recordRoute(props.table, id, route.query)
 
 // A click made to select a text opens nothing.
 const openRow = (id: string) => {
-    if (!window.getSelection()?.toString()) void router.push(recordRoute(id))
+    if (!window.getSelection()?.toString()) void router.push(openedRoute(id))
 }
 
-const newRecord = computed(() => ({ name: 'record-new', params: { table: props.table } }))
+const newRecord = computed(() => newRecordRoute(props.table, route.query))
 </script>
 
 <template>
@@ -64,11 +84,22 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                 />
             </div>
         </div>
+        <RecordFilters :key="table" :schema="schema" :table="table" :problems="problems" />
         <AlertMessage v-if="errorCode" type="error" :message="errorText(errorCode)">
             <IconButton tone="open" :icon="RotateCw" :label="t('common.retry')" @click="retry" />
         </AlertMessage>
         <template v-if="page">
-            <template v-if="rows.length === 0">
+            <template v-if="rows.length === 0 && page.filtered">
+                <EmptyState :title="t('filters.emptyTitle')" :message="t('filters.emptyMessage')" />
+                <IconButton
+                    tone="remove"
+                    class="self-center"
+                    :icon="FilterX"
+                    :label="t('filters.clear')"
+                    @click="clearFilters"
+                />
+            </template>
+            <template v-else-if="rows.length === 0">
                 <EmptyState :title="t('records.emptyTitle')" :message="t('records.emptyMessage')" />
                 <IconLink
                     tone="create"
@@ -85,9 +116,14 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                             <th scope="col">
                                 <span class="sr-only">{{ t('records.edit') }}</span>
                             </th>
-                            <th v-for="column in columns" :key="column.field.name" scope="col">
-                                {{ column.title }}
-                            </th>
+                            <SortHeader
+                                v-for="column in columns"
+                                :key="column.field.name"
+                                :title="column.title"
+                                :sortable="column.sortable"
+                                :direction="column.direction"
+                                @sort="sortBy(column.field.name)"
+                            />
                         </tr>
                     </thead>
                     <tbody>
@@ -102,7 +138,7 @@ const newRecord = computed(() => ({ name: 'record-new', params: { table: props.t
                                     tone="open"
                                     :icon="Pencil"
                                     :label="t('records.open', { name: row.label })"
-                                    :to="recordRoute(row.id)"
+                                    :to="openedRoute(row.id)"
                                     @click.stop
                                 />
                             </td>

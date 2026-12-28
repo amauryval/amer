@@ -1,5 +1,6 @@
 import { error, problem } from './frErrors'
 import { accept, fileKind, files } from './frFiles'
+import { filters } from './frFilters'
 
 export const fr = {
     app: {
@@ -281,6 +282,7 @@ export const fr = {
     accept,
     fileKind,
     files,
+    filters,
     review: {
         saveTitle: 'Vérifier les changements',
         dropTitle: 'Supprimer la table',

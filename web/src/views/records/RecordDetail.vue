@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { List, RotateCw } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 import { idOf } from '@/api/records'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -14,6 +15,7 @@ import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { formatDate } from '@/i18n/formats'
 import { errorText, problemTexts, t } from '@/i18n/text'
 import ConflictDialog from './ConflictDialog.vue'
+import { listRoute } from './recordRoutes'
 import { labelOf } from './recordText'
 import type { DraftValue } from './recordValues'
 import RecordInput from './RecordInput.vue'
@@ -26,6 +28,7 @@ const emit = defineEmits<{ undo: []; retry: [] }>()
 const { table, record, fields, draft, included, dirty, placed, failure, opening } = props.form
 const { loadError, notice, learn } = props.form
 const { busy, save, remove } = props.change
+const route = useRoute()
 
 const title = computed(() =>
     record.value ? labelOf(props.schema.tables[table.value], record.value) : t('records.newTitle')
@@ -79,7 +82,7 @@ const fresh = useFreshProblems(
                     tone="open"
                     :icon="List"
                     :label="t('records.list')"
-                    :to="{ name: 'records-table', params: { table } }"
+                    :to="listRoute(table, route.query)"
                 />
             </template>
         </DetailHeader>

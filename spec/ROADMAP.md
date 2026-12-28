@@ -106,8 +106,8 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 
 | Part                                                                                           | State   |
 | ---------------------------------------------------------------------------------------------- | ------- |
-| The files, the links and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | to do   |
-| The records filtered and sorted in the admin (`admin.md` §A4)                                   | to do   |
+| The files, the links and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | done    |
+| The records filtered and sorted in the admin (`admin.md` §A4)                                   | done    |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | to do   |
 | The archives and the restore, on the disk and on a storage (`engine.md` §10); their screen      | to do   |
 | The limits, the proxy, the project's front, the first instance online (`engine.md` §10)         | to do   |

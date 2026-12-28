@@ -8,7 +8,7 @@ import type {
     TableDefinition,
     TableDescription
 } from '@/api/schema'
-import { parseValue, toText } from '@/components/fieldValues'
+import { COMPARABLE, parseValue, toText } from '@/components/fieldValues'
 
 export interface FilterRow {
     key: number
@@ -28,17 +28,6 @@ export interface ChannelDraft {
     roles: Record<string, RoleRight>
     realtime: boolean
 }
-
-// The types the engine filters and sorts on by equality.
-const COMPARABLE: readonly FieldType[] = [
-    'text',
-    'integer',
-    'decimal',
-    'boolean',
-    'date',
-    'instant',
-    'relation'
-]
 
 // The columns of every record a definition may name public; the id always goes out.
 const SYSTEM_FIELDS = ['created_at', 'updated_at', '_version']

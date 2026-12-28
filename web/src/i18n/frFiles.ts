@@ -31,7 +31,7 @@ export const files = {
     addLink: 'Ajouter un lien',
     drop: 'Ou déposez un fichier ici. | Ou déposez des fichiers ici.',
     pickerTitle: 'Choisir un fichier',
-    search: 'Chercher un fichier par le début de son nom',
+    search: 'Chercher un fichier par une partie de son nom',
     results: 'Fichiers proposés',
     none: 'Aucun fichier à proposer.',
     more: 'Charger plus',

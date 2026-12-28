@@ -16,13 +16,25 @@ export interface RecordAnswer {
     included?: Included
 }
 
+export type FilterOperator = 'contains' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'has' | 'null'
+
+export interface Filter {
+    field: string
+    // Equality without one.
+    operator?: FilterOperator
+    value: string
+}
+
 export interface ListParams {
     limit: number
     include?: string[]
     cursor?: string
     sort?: string
-    filters?: { field: string; operator?: 'gte' | 'lt'; value: string }[]
+    filters?: Filter[]
 }
+
+export const filterParam = ({ field, operator }: Pick<Filter, 'field' | 'operator'>) =>
+    `filter[${field}]${operator ? `[${operator}]` : ''}`
 
 export const idOf = (record: RecordData): string => (typeof record.id === 'string' ? record.id : '')
 
@@ -45,9 +57,7 @@ export const listQuery = ({ limit, include, cursor, sort, filters = [] }: ListPa
     query.set('limit', String(limit))
     if (cursor) query.set('cursor', cursor)
     if (sort) query.set('sort', sort)
-    for (const { field, operator, value } of filters) {
-        query.set(`filter[${field}]${operator ? `[${operator}]` : ''}`, value)
-    }
+    for (const filter of filters) query.append(filterParam(filter), filter.value)
     return query
 }
 

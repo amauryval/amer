@@ -93,11 +93,11 @@ When the server no longer answers, the last values stay, marked as old.
     changed alone. An integer is shown and saved whole, however large: a browser rounds those beyond 2⁵³.
   - An instant is shown and typed in the time of the device.
   - A relation shows, and is chosen by, the first text field of its table, or its `id` when it has none. The choice lists
-    the records in the order of that field, from what is typed on.
+    the records in the order of that field, those that contain what is typed.
   - **A conflict** shows, field by field, the value in place and the one typed, or the one held before where
     nothing was typed: one keeps what was typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
   - A record still pointed at says by which table and field.
-  - **A file** is shown by its name, its size and, for an image, a small view of it. It is chosen among those already sent, searched by
+  - **A file** is shown by its name, its size and, for an image, a small view of it. It is chosen among those already sent, searched by a part of the
     name, or sent there, from the device or dropped on the field, with its progress. A list of files is put in order as a list
     of relations is. A file is marked private there, which says that no visitor will open it, whatever holds it (step 4).
     Where the field takes them, a link is added by its address, and shown by its name, its site and what it is, page or video; nothing of it is
@@ -132,7 +132,15 @@ Nothing is served until it is switched on there. A change is reviewed before it 
 
 The list of the records of a table is sorted by a column, and filtered by one or several fields, with the operators of
 the API (`engine.md` §6.2) and an input following the type. What is chosen is in the address, so that it survives a
-reload.
+reload; it is kept while a record is opened and left, and dropped with the table.
+
+- **Sorted** by the title of a column: ascending, then descending, then as at first, the latest first. A foreign key, a
+  file, a list and a structured value have no order one can read: their columns are not sorted on.
+- **Filtered** by conditions that apply together, each a field, what is asked of it in words, and a value. The dates of
+  creation and of change are fields too. A text is asked by default what it contains; a foreign key or a list of them, the
+  record pointed at, chosen as in a form; a file or a structured value, whether it is empty. A condition without its value
+  asks nothing yet; one whose value is wrong says so, and the list stays.
+- When nothing matches, the list says so and offers to remove the conditions.
 
 Full-text search, CSV and a cell changed in place come on demand (`ROADMAP.md`, Later).
 

@@ -6,8 +6,6 @@ export const FILES_TABLE = '_files'
 
 const REDUCED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const SMALL_WIDTH = 256
-// Above every character: a name starting with a text is under it followed by this one.
-const LAST_CHARACTER = '\u{10FFFF}'
 
 export interface AmerFile {
     id: string
@@ -63,7 +61,7 @@ export const listFiles = async (params: ListParams, signal?: AbortSignal): Promi
     return { items: items.map(readFile), next }
 }
 
-// The latest first, those whose name starts with what is searched.
+// The latest first, those whose name contains what is searched.
 export const searchFiles = (
     typed: string,
     limit: number,
@@ -71,10 +69,7 @@ export const searchFiles = (
     signal?: AbortSignal
 ): Promise<FilePage> => {
     const filters: ListParams['filters'] = typed
-        ? [
-              { field: 'name', operator: 'gte', value: typed },
-              { field: 'name', operator: 'lt', value: typed + LAST_CHARACTER }
-          ]
+        ? [{ field: 'name', operator: 'contains', value: typed }]
         : []
     return listFiles({ limit, cursor, filters }, signal)
 }

@@ -4,6 +4,17 @@ import type { FieldType } from '@/api/schema'
 
 export type Parsed = { ok: true; value: unknown } | { ok: false }
 
+// The types the engine filters and sorts on by equality.
+export const COMPARABLE: readonly FieldType[] = [
+    'text',
+    'integer',
+    'decimal',
+    'boolean',
+    'date',
+    'instant',
+    'relation'
+]
+
 const INVALID: Parsed = { ok: false }
 const INTEGER = /^-?\d+$/
 const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/

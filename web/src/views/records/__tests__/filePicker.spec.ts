@@ -52,16 +52,17 @@ describe('the picker of files', () => {
         expect(fileUrls(asked)).toEqual(['/api/files?as=admin&limit=24'])
     })
 
-    it('searches by the start of the name once typing stops', async () => {
+    it('searches by a part of the name once typing stops', async () => {
         const { asked } = await open({ accept: ['image/*'] }, [], answerFiles([photo]))
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-        await type('Chercher un fichier par le début de son nom', 'pho')
+        await type('Chercher un fichier par une partie de son nom', 'pho')
 
         expect(fileUrls(asked)).toHaveLength(1)
         await vi.advanceTimersByTimeAsync(300)
         expect(fileUrls(asked)).toHaveLength(2)
-        expect(fileUrls(asked).at(-1)).toContain('filter[name][gte]=pho')
-        expect(fileUrls(asked).at(-1)).toContain('filter[name][lt]=pho')
+        expect(fileUrls(asked).at(-1)).toContain('filter[name][contains]=pho')
+        expect(fileUrls(asked).at(-1)).not.toContain('[gte]')
+        expect(fileUrls(asked).at(-1)).not.toContain('[lt]')
     })
 
     it('offers only the files of the kinds accepted and not held already', async () => {

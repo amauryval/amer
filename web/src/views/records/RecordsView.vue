@@ -9,6 +9,8 @@ import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import RecordDetail from './RecordDetail.vue'
 import RecordList from './RecordList.vue'
+import { askedBy } from './recordAddress'
+import { listRoute, recordRoute } from './recordRoutes'
 import { pointingNames } from './recordText'
 import { useRecordChange } from './useRecordChange'
 import { useRecordForm } from './useRecordForm'
@@ -26,6 +28,10 @@ const table = computed(() => param(route.params.table))
 const id = computed(() => param(route.params.id))
 const isNew = computed(() => route.name === 'record-new')
 const isForm = computed(() => isNew.value || id.value !== '')
+const asked = computed(() => askedBy(route.query, schema.value?.tables[table.value]))
+// A form is not read again for what the address says of its list.
+const listKey = computed(() => (isForm.value ? '' : JSON.stringify(asked.value)))
+const loaded = computed(() => schema.value !== null)
 
 const open = () => {
     if (!schema.value?.tables[table.value]) form.close()
@@ -33,28 +39,25 @@ const open = () => {
     else if (id.value) void form.load(table.value, id.value)
     else {
         form.close()
-        void pages.open(table.value)
+        void pages.open(table.value, asked.value)
     }
 }
 
 useUnsavedGuard(form.dirty)
 
-watch([table, id, isNew], open)
-watch(schema, (now, before) => {
-    if (now && !before) open()
-})
+watch([table, id, isNew, listKey, loaded], open)
 
 const showList = async () => {
     // What was typed is saved or deleted: the form left is not asked about.
     const name = form.table.value
     form.close()
-    await router.replace({ name: 'records-table', params: { table: name } })
+    await router.replace(listRoute(name, route.query))
 }
 
 const showCreated = async (created: string) => {
     const name = form.table.value
     form.close()
-    await router.replace({ name: 'record', params: { table: name, id: created } })
+    await router.replace(recordRoute(name, created, route.query))
 }
 
 const change = useRecordChange({ form, read, showCreated, showList })
@@ -72,13 +75,11 @@ const refresh = () => {
 const undo = () => form.show(form.table.value, form.record.value)
 
 const close = () =>
-    router.push(
-        isForm.value
-            ? { name: 'records-table', params: { table: table.value } }
-            : { name: 'records' }
-    )
+    router.push(isForm.value ? listRoute(table.value, route.query) : { name: 'records' })
 
-const select = (name: string) => router.push({ name: 'records-table', params: { table: name } })
+// Another table drops the sort and the conditions.
+const select = (name: string) =>
+    router.push(listRoute(name, name === table.value ? route.query : {}))
 </script>
 
 <template>

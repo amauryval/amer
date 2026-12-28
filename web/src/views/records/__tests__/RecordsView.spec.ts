@@ -1,78 +1,13 @@
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Schema } from '@/api/schema'
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 import { jsonResponse } from '@/test/fixtures'
-import {
-    byLabel,
-    dialog,
-    isShown,
-    makeSchema,
-    makeTable,
-    openPage,
-    press,
-    screenText,
-    serveSchema,
-    type,
-    type Asked
-} from '@/test/server'
+import { item, setupRecords, type Answer } from '@/test/records'
+import { byLabel, dialog, isShown, press, screenText, type } from '@/test/server'
 
-const schemaOf = (given: Partial<Schema> = {}) =>
-    makeSchema(
-        {
-            items: makeTable({
-                fields: [
-                    { name: 'title', type: 'text', required: true },
-                    { name: 'done', type: 'boolean' },
-                    { name: 'tag', type: 'relation', table: 'tags' },
-                    { name: 'shape', type: '' }
-                ]
-            }),
-            tags: makeTable({ fields: [{ name: 'label', type: 'text' }] })
-        },
-        given
-    )
-
-const item = (given: object = {}) => ({
-    id: 'a',
-    created_at: '2026-01-31T10:00:00Z',
-    updated_at: '2026-01-31T10:00:00Z',
-    _version: 1,
-    title: 'one',
-    done: true,
-    tag: 't1',
-    ...given
-})
-const included = { tags: { t1: { id: 't1', label: 'red' } } }
 const conflict = (current: object) => jsonResponse({ code: 'conflict', params: { current } }, 409)
 
-type Answer = (asked: Asked) => Response | undefined
-
-const read: Answer = ({ method, url }) => {
-    if (method !== 'GET') return undefined
-    if (url.startsWith('/api/t/items/')) return jsonResponse({ item: item(), included })
-    if (url.startsWith('/api/t/items?'))
-        return jsonResponse({ items: [item()], next: null, included })
-    return undefined
-}
-
 describe('RecordsView', () => {
-    let mounted: VueWrapper | undefined
-
-    afterEach(() => {
-        mounted?.unmount()
-        mounted = undefined
-        vi.useRealTimers()
-        vi.unstubAllGlobals()
-    })
-
-    const open = async (path: string, answer: Answer = () => undefined, schema = schemaOf()) => {
-        const server = serveSchema(schema, (asked) => answer(asked) ?? read(asked))
-        const { router, wrapper } = await openPage(path)
-        mounted = wrapper
-        const urls = () =>
-            server.asked.map(({ url }) => url).filter((url) => url.startsWith('/api/t/'))
-        return { ...server, router, urls }
-    }
+    const open = setupRecords()
 
     describe('the list', () => {
         it('shows the values as one reads them', async () => {
@@ -309,15 +244,15 @@ describe('RecordsView', () => {
                   })
                 : undefined
 
-        it('is chosen by the label, from what is typed on', async () => {
+        it('is chosen among the labels containing what is typed', async () => {
             const { urls, changes } = await open('/records/items/a', search)
             expect(screenText()).toContain('red')
             vi.useFakeTimers()
             await type('Chercher pour tag', 'b')
             await vi.advanceTimersByTimeAsync(300)
             await flushPromises()
-            expect(decodeURIComponent(urls().at(-1) ?? '')).toBe(
-                '/api/t/tags?as=admin&limit=20&sort=label&filter[label][gte]=b'
+            expect(urls().at(-1)).toBe(
+                '/api/t/tags?as=admin&limit=20&sort=label&filter[label][contains]=b'
             )
 
             const input = byLabel('Chercher pour tag')

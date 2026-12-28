@@ -5,13 +5,13 @@ import { listRecords, type ListParams, type RecordData } from '@/api/records'
 const CHOICES = 20
 const DEBOUNCE_MS = 300
 
-// In the order of the label from what is typed on; without one, the record of the id typed.
+// In the order of the label, those containing what is typed; without one, the record of the id typed.
 const paramsOf = (label: string | undefined, typed: string): ListParams => {
     if (label === undefined) {
         const filters = typed ? [{ field: 'id', value: typed }] : []
         return { limit: CHOICES, filters }
     }
-    const filters = typed ? [{ field: label, operator: 'gte' as const, value: typed }] : []
+    const filters = typed ? [{ field: label, operator: 'contains' as const, value: typed }] : []
     return { limit: CHOICES, sort: label, filters }
 }
 
