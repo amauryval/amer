@@ -10,3 +10,12 @@ export const rightOf = (value: string): RoleRight => (value === 'write' ? 'write
 
 export const holdsRole = (names: string[], name: string): boolean =>
     names.some((other) => other.toLowerCase() === name.toLowerCase())
+
+// The names offered: each one already named elsewhere, once, unless the list holds it.
+export const roleSuggestions = (named: string[], taken: string[]): string[] => {
+    const found: string[] = []
+    for (const name of named) {
+        if (!holdsRole([...taken, ...found], name)) found.push(name)
+    }
+    return found.sort((a, b) => a.localeCompare(b))
+}

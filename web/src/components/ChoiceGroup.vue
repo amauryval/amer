@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 
 defineProps<{
     label: string
-    choices: readonly { value: T; label: string; icon: Component }[]
+    choices: readonly { value: T; label: string; icon: Component; disabled?: boolean }[]
     modelValue: T
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
@@ -20,6 +20,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
             :title="choice.label"
             :aria-label="choice.label"
             :aria-pressed="modelValue === choice.value"
+            :disabled="choice.disabled"
             @click="emit('update:modelValue', choice.value)"
         >
             <component :is="choice.icon" class="h-4 w-4" aria-hidden="true" />

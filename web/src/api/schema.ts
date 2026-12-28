@@ -61,10 +61,22 @@ export interface TableDescription extends TableDefinition {
     component: string
 }
 
+export interface FunctionAccess {
+    public: boolean
+    users: boolean
+    roles: string[]
+}
+
+export interface FunctionDescription extends FunctionAccess {
+    method?: string
+    path?: string
+    missing?: boolean
+}
+
 export interface Schema {
     version: number
     tables: Record<string, TableDescription>
-    functions: Record<string, { public: boolean; missing?: boolean }>
+    functions: Record<string, FunctionDescription>
 }
 
 export interface SchemaPlan {
@@ -138,13 +150,13 @@ export const previewVisitor = (name: string, rules: PublicDefinition) =>
 
 const functionUrl = (name: string) => `/api/schema/functions/${encodeURIComponent(name)}`
 
-export const planFunction = async (name: string, version: number, open: boolean) =>
+export const planFunction = async (name: string, version: number, access: FunctionAccess) =>
     planned(
         await sendJson<SchemaPlan>('PUT', `${functionUrl(name)}?dry_run=true`, {
             version,
-            public: open
+            ...access
         })
     )
 
-export const saveFunction = (name: string, version: number, open: boolean) =>
-    sendJson<{ version: number }>('PUT', functionUrl(name), { version, public: open })
+export const saveFunction = (name: string, version: number, access: FunctionAccess) =>
+    sendJson<{ version: number }>('PUT', functionUrl(name), { version, ...access })

@@ -14,11 +14,12 @@ const props = withDefaults(
         lost: Record<string, number>
         hidden: string[]
         revoked?: Revocation[]
+        withdrawn?: string[]
         name: string
         moved?: { from: string; to: string }
         busy: boolean
     }>(),
-    { revoked: () => [], moved: undefined }
+    { revoked: () => [], withdrawn: () => [], moved: undefined }
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
@@ -83,6 +84,12 @@ const blocked = computed(
                             })
                         }}
                     </li>
+                </ul>
+            </section>
+            <section v-if="withdrawn.length > 0">
+                <h3 class="eyebrow">{{ t('review.withdrawn') }}</h3>
+                <ul class="list-inside list-disc">
+                    <li v-for="line in withdrawn" :key="line" class="break-words">{{ line }}</li>
                 </ul>
             </section>
             <FormInput

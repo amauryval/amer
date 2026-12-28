@@ -10,7 +10,8 @@ export const tableCall = (origin: string, table: string, sortedOn?: string): Cal
     return { address, example: `curl '${address}${query}'` }
 }
 
-export const functionCall = (origin: string, name: string): Call => {
-    const address = `${origin}/api/rpc/${encodeURIComponent(name)}`
-    return { address, example: `curl -X POST '${address}'` }
+export const functionCall = (origin: string, method: string, path: string): Call => {
+    const address = `${origin}${path}`
+    const verb = method === 'GET' ? '' : `-X ${method} `
+    return { address, example: `curl ${verb}'${address}'` }
 }

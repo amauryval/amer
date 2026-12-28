@@ -41,12 +41,21 @@ describe('ChannelsView', () => {
         open('/channels/tables/items', makeSchema({ items: table }), answer)
 
     it('lists the tables and the functions, searched together', async () => {
-        const functions = { contact: { public: true }, gone: { public: true, missing: true } }
+        const functions = {
+            admin: { public: false, users: false, roles: [] },
+            roles: { public: false, users: false, roles: ['a'] },
+            users: { public: false, users: true, roles: [] },
+            contact: { public: true, users: false, roles: [] },
+            gone: { public: true, users: false, roles: [], missing: true }
+        }
         await open('/channels', makeSchema({ items: served() }, { functions }))
 
         expect(screenText()).toMatch(/items\s*Servie/)
-        expect(screenText()).toMatch(/contact\s*Publique/)
-        expect(screenText()).toMatch(/gone\s*Publique\s*Absente de ce programme/)
+        expect(screenText()).toMatch(/admin\s*Administrateur/)
+        expect(screenText()).toMatch(/roles\s*Rôles/)
+        expect(screenText()).toMatch(/users\s*Connectés/)
+        expect(screenText()).toMatch(/contact\s*Public/)
+        expect(screenText()).toMatch(/gone\s*Public\s*Absente de ce programme/)
         await type('Chercher une table ou une fonction', 'cont')
         expect(screenText()).not.toContain('items')
         expect(screenText()).toContain('contact')
@@ -191,16 +200,19 @@ describe('ChannelsView', () => {
         it('is opened to the public', async () => {
             const { changes } = await open(
                 '/channels/functions/contact',
-                makeSchema({}, { functions: { contact: { public: false } } })
+                makeSchema(
+                    {},
+                    { functions: { contact: { public: false, users: false, roles: [] } } }
+                )
             )
-            await press('Ouverte au public')
+            await press('Tout le monde')
             await press('Enregistrer')
 
             expect(changes()).toEqual(
                 ['?dry_run=true', ''].map((query) => ({
                     method: 'PUT',
                     url: `/api/schema/functions/contact${query}`,
-                    body: { version: 3, public: true }
+                    body: { version: 3, public: true, users: false, roles: [] }
                 }))
             )
         })
@@ -208,12 +220,20 @@ describe('ChannelsView', () => {
         it('the program lacks is closed, then leaves the list', async () => {
             const { served: state, router } = await open(
                 '/channels/functions/gone',
-                makeSchema({}, { functions: { gone: { public: true, missing: true } } })
+                makeSchema(
+                    {},
+                    {
+                        functions: {
+                            gone: { public: true, users: false, roles: [], missing: true }
+                        }
+                    }
+                )
             )
             expect(screenText()).toContain('vous pouvez seulement la fermer')
-            await press('Ouverte au public')
+            await press('L’administrateur seul')
             state.schema = makeSchema()
             await press('Enregistrer')
+            await press('Confirmer')
 
             expect(router.currentRoute.value.fullPath).toBe('/channels')
         })

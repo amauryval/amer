@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
 import type { RoleRight, Schema } from '@/api/schema'
@@ -8,7 +8,7 @@ import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
 import { problemTexts, t } from '@/i18n/text'
 import RoleAdd from './RoleAdd.vue'
-import { holdsRole, rightOf, rightOptions } from './roleRights'
+import { rightOf, rightOptions, roleSuggestions } from './roleRights'
 
 const props = defineProps<{
     schema: Schema
@@ -20,13 +20,8 @@ const roles = defineModel<Record<string, RoleRight>>({ required: true })
 const names = computed(() => Object.keys(roles.value))
 
 const suggestions = computed(() => {
-    const found: string[] = []
-    for (const table of Object.values(props.schema.tables)) {
-        for (const name of Object.keys(table.roles)) {
-            if (!holdsRole([...names.value, ...found], name)) found.push(name)
-        }
-    }
-    return found.sort((a, b) => a.localeCompare(b))
+    const named = Object.values(props.schema.tables).flatMap((table) => Object.keys(table.roles))
+    return roleSuggestions(named, names.value)
 })
 
 const fresh = useFreshProblems(
@@ -36,6 +31,12 @@ const fresh = useFreshProblems(
 const texts = (name: string) => fresh(name).flatMap(problemTexts)
 
 const give = (name: string, right: RoleRight) => (roles.value = { ...roles.value, [name]: right })
+
+const newRight = ref<RoleRight>('read')
+const add = (name: string) => {
+    give(name, newRight.value)
+    newRight.value = 'read'
+}
 
 const remove = (name: string) =>
     (roles.value = Object.fromEntries(
@@ -64,6 +65,13 @@ const remove = (name: string) =>
                 @click="remove(String(name))"
             />
         </div>
-        <RoleAdd :taken="names" :suggestions="suggestions" @add="give" />
+        <RoleAdd :taken="names" :suggestions="suggestions" @add="add">
+            <FormSelect
+                :model-value="newRight"
+                :label="t('channels.newRoleRight')"
+                :options="rightOptions()"
+                @update:model-value="newRight = rightOf($event)"
+            />
+        </RoleAdd>
     </fieldset>
 </template>

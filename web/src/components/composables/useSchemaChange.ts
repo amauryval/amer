@@ -16,6 +16,8 @@ export interface Proposal {
     // The fields the API would no longer give.
     hidden: string[]
     revoked: Revocation[]
+    // Who could call a function and would not any more.
+    withdrawn?: string[]
     // The API address a table served leaves.
     moved?: { from: string; to: string }
     savedMessage: string
@@ -52,10 +54,11 @@ export const tellFailure = (
     else state.failure.value = { code, params }
 }
 
-const takesAway = ({ drop, hidden, revoked, moved, lost }: Review): boolean =>
+const takesAway = ({ drop, hidden, revoked, withdrawn = [], moved, lost }: Review): boolean =>
     drop ||
     hidden.length > 0 ||
     revoked.length > 0 ||
+    withdrawn.length > 0 ||
     !!moved ||
     Object.values(lost).some((count) => count > 0)
 

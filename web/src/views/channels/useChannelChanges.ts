@@ -5,6 +5,13 @@ import { useSchemaChange } from '@/components/composables/useSchemaChange'
 import { hiddenFields, revokedRights } from '@/components/hiddenFields'
 import { t } from '@/i18n/text'
 import { channelDefinition, nothingPlaced, placeProblems } from './channelDraft'
+import {
+    accessOf,
+    lacksRole,
+    nothingPlacedOnFunction,
+    placeFunctionProblems,
+    withdrawnCallers
+} from './functionAccess'
 import type { FunctionChannelState, TableChannelState } from './useChannelDrafts'
 
 interface Context<S> {
@@ -51,28 +58,34 @@ export function useTableChannelChange({ state, read, reopen, show }: Context<Tab
 }
 
 export function useFunctionChange({ state, read, reopen, show }: Context<FunctionChannelState>) {
-    // A function has one setting: every problem is told above it.
-    const refuse = (problems: Problem[]) => (state.placed.value = problems)
-    // It takes no value nor field away: nothing to confirm.
-    const { busy, propose } = useSchemaChange({ state, refuse, read, reopen })
+    const refuse = (problems: Problem[]) => {
+        const draft = state.draft.value
+        state.placed.value = draft
+            ? placeFunctionProblems(problems, draft)
+            : nothingPlacedOnFunction()
+    }
+    const change = useSchemaChange({ state, refuse, read, reopen })
 
     const save = () =>
-        propose(() => {
+        change.propose(() => {
             const draft = state.draft.value
-            if (!draft) return null
-            const { name, public: open } = draft
+            // Sent without a role, it would close the function to all but the administrator.
+            if (!draft || lacksRole(draft)) return null
+            const { name, caller, roles, saved } = draft
+            const access = accessOf(caller, roles)
             const version = state.version.value
             return {
                 name,
                 drop: false,
                 hidden: [],
                 revoked: [],
+                withdrawn: withdrawnCallers(saved, access),
                 savedMessage: t('channels.saved'),
-                plan: () => planFunction(name, version, open),
-                apply: () => saveFunction(name, version, open),
+                plan: () => planFunction(name, version, access),
+                apply: () => saveFunction(name, version, access),
                 show: () => show(name)
             }
         })
 
-    return { busy, save }
+    return { ...change, save }
 }

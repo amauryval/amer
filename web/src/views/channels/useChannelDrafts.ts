@@ -1,14 +1,13 @@
 import { ref } from 'vue'
-import type { Problem } from '@/api/problems'
 import type { Schema } from '@/api/schema'
 import { useDraft } from '@/components/composables/useDraft'
 import { channelDraft, channelFingerprint, nothingPlaced, type ChannelDraft } from './channelDraft'
-
-export interface FunctionDraft {
-    name: string
-    public: boolean
-    missing: boolean
-}
+import {
+    functionDraft,
+    functionFingerprint,
+    nothingPlacedOnFunction,
+    type FunctionDraft
+} from './functionAccess'
 
 export function useTableChannel(schema: () => Schema | null) {
     const state = useDraft({
@@ -30,13 +29,13 @@ export function useFunctionChannel(schema: () => Schema | null) {
     const state = useDraft({
         draft: ref<FunctionDraft | null>(null),
         version: () => schema()?.version ?? 0,
-        fingerprint: (draft: FunctionDraft) => String(draft.public),
-        nothingPlaced: (): Problem[] => []
+        fingerprint: functionFingerprint,
+        nothingPlaced: nothingPlacedOnFunction
     })
 
     const open = (name: string) => {
         const found = schema()?.functions[name]
-        state.open(found ? { name, public: found.public, missing: found.missing ?? false } : null)
+        state.open(found ? functionDraft(name, found) : null)
     }
 
     return { ...state, open }

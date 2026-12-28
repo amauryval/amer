@@ -5,10 +5,13 @@ import AlertMessage from '@/components/AlertMessage.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import FormSwitch from '@/components/form/FormSwitch.vue'
+import ReviewDialog from '@/components/ReviewDialog.vue'
 import { t } from '@/i18n/text'
 import ChannelAddress from './ChannelAddress.vue'
 import { functionCall } from './examples'
+import { lacksRole } from './functionAccess'
+import FunctionCaller from './FunctionCaller.vue'
+import FunctionRoles from './FunctionRoles.vue'
 import type { useFunctionChange } from './useChannelChanges'
 import type { FunctionChannelState } from './useChannelDrafts'
 
@@ -20,16 +23,13 @@ const props = defineProps<{
 const emit = defineEmits<{ undo: []; readAgain: [] }>()
 
 const { draft, dirty, placed, failure } = props.state
-const { busy, save } = props.change
+const { review, busy, save, confirm, cancel } = props.change
 
 const call = computed(() => {
     const saved = draft.value ? props.schema.functions[draft.value.name] : undefined
-    if (!draft.value || !saved?.public || saved.missing) return null
-    return functionCall(window.location.origin, draft.value.name)
+    if (!saved?.method || !saved.path || saved.missing) return null
+    return functionCall(window.location.origin, saved.method, saved.path)
 })
-
-// A function the program lacks is only closed.
-const locked = computed(() => busy.value || (!!draft.value?.missing && !draft.value.public))
 </script>
 
 <template>
@@ -50,13 +50,35 @@ const locked = computed(() => busy.value || (!!draft.value?.missing && !draft.va
             </template>
         </DetailHeader>
         <AlertMessage v-if="draft.missing" type="warning" :message="t('channels.missingHint')" />
-        <ChangeAlert :failure="failure" :problems="placed" @read-again="emit('readAgain')" />
+        <ChangeAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
+        <AlertMessage v-if="lacksRole(draft)" type="warning" :message="t('channels.roleNeeded')" />
         <ChannelAddress v-if="call" :call="call" />
-        <p v-else class="text-sm">{{ t('channels.notServed') }}</p>
-        <FormSwitch
-            v-model="draft.public"
-            :label="t('channels.publicFunction')"
-            :disabled="locked"
+        <fieldset class="contents" :disabled="busy">
+            <FunctionCaller v-model="draft.caller" :missing="draft.missing" />
+        </fieldset>
+        <fieldset
+            v-if="draft.caller === 'roles'"
+            class="contents"
+            :disabled="busy || draft.missing"
+        >
+            <FunctionRoles
+                :key="draft.name"
+                v-model="draft.roles"
+                :schema="schema"
+                :name="draft.name"
+                :problems="placed.roles"
+            />
+        </fieldset>
+        <ReviewDialog
+            :is-open="review !== null"
+            :drop="false"
+            :lost="review?.lost ?? {}"
+            :hidden="[]"
+            :withdrawn="review?.withdrawn ?? []"
+            :name="review?.name ?? ''"
+            :busy="busy"
+            @confirm="confirm"
+            @cancel="cancel"
         />
     </div>
     <EmptyState

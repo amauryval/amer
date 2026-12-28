@@ -1,36 +1,28 @@
-import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TableDescription } from '@/api/schema'
-import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
     dialog,
-    isPlan,
+    enter,
     isShown,
     makeSchema,
     makeTable,
+    NBSP,
     openSchema,
     press,
+    refusedBy,
     screenText,
-    type,
-    type Asked
+    suggestions,
+    type
 } from '@/test/server'
 
-const NBSP = '\u00a0'
 const roleLabel = (name: string) => `Rôle «${NBSP}${name}${NBSP}»`
-const refusedBy = (problems: object[]) => (asked: Asked) =>
-    isPlan(asked) ? jsonResponse({ changes: true, lost: {}, problems }) : undefined
 const served = (given: Partial<TableDescription> = {}) =>
     makeTable({ api: true, public: null, ...given })
 const optionsOf = (label: string) =>
     [...byLabel(label).querySelectorAll('option')].map(({ textContent }) => textContent)
 const removers = () => document.querySelectorAll('[aria-label^="Retirer le rôle"]').length
-const suggestions = () =>
-    [...document.querySelectorAll('datalist option')].map((option) => option.getAttribute('value'))
-const enter = async (label: string) => {
-    byLabel(label).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-    await flushPromises()
-}
 
 describe('the roles of a channel', () => {
     let mounted: VueWrapper | undefined

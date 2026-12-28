@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Schema } from '@/api/schema'
 import ListRow from '@/components/ListRow.vue'
 import { t } from '@/i18n/text'
+import { callerBadge, callerOf } from './functionAccess'
 
 const props = defineProps<{ functions: Schema['functions']; query: string; selected: string }>()
 defineEmits<{ select: [name: string] }>()
@@ -26,11 +27,9 @@ const rows = computed(() => {
             @select="$emit('select', name)"
         >
             <template #badges>
-                <span
-                    class="badge badge-sm"
-                    :class="found.public ? 'badge-success' : 'badge-ghost'"
-                    >{{ t(found.public ? 'channels.public' : 'channels.closed') }}</span
-                >
+                <span class="badge badge-sm" :class="callerBadge(callerOf(found)).tone">{{
+                    callerBadge(callerOf(found)).text
+                }}</span>
             </template>
             <span v-if="found.missing" class="badge badge-sm badge-warning">{{
                 t('channels.missing')

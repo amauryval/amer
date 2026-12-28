@@ -118,3 +118,16 @@ export const openSchema = async (path: string, schema: Schema, answer: Answer = 
     const { router, wrapper } = await openPage(path)
     return { ...server, router, wrapper }
 }
+
+export const NBSP = '\u00a0'
+
+export const enter = async (label: string) => {
+    byLabel(label).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+}
+
+export const suggestions = () =>
+    [...document.querySelectorAll('datalist option')].map((option) => option.getAttribute('value'))
+
+export const refusedBy = (problems: object[]) => (asked: Asked) =>
+    isPlan(asked) ? jsonResponse({ changes: true, lost: {}, problems }) : undefined
