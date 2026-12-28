@@ -61,7 +61,7 @@ func Test_server_originGuard(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"f": answerNothing}})
+			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: answerNothing}}})
 			target := "/api/rpc/f"
 			if c.method == http.MethodGet {
 				target = "/api/version"

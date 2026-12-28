@@ -210,6 +210,20 @@ func Test_App_Function(t *testing.T) {
 	}
 }
 
+func Test_App_FunctionAt(t *testing.T) {
+	app, logs := setupApp(t, setupOptions(t))
+	app.FunctionAt("one", "GET /things/{id}", func(w http.ResponseWriter, r *http.Request) error {
+		_, err := fmt.Fprint(w, r.PathValue("id"))
+		return err
+	})
+	base, _ := startApp(t, app, logs)
+
+	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/things/42", "", "")
+
+	assert.Equal(t, http.StatusOK, status)
+	assert.Equal(t, "42", body)
+}
+
 func Test_App_Closed(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -250,6 +264,15 @@ func Test_App_Registration(t *testing.T) {
 			app.Function("dup", answer)
 		}, wantErrs: []string{`function "dup": added twice`}},
 		{name: "nil function", register: func(app *amer.App) { app.Function("nilfn", nil) }, wantErrs: []string{`function "nilfn": nil`}},
+		{name: "name taken by a function at an address", register: func(app *amer.App) {
+			app.Function("dup", answer)
+			app.FunctionAt("dup", "GET /x", answer)
+		}, wantErrs: []string{`function "dup": added twice`}},
+		{name: "address under the API", register: func(app *amer.App) { app.FunctionAt("x", "GET /api/x", answer) }, wantErrs: []string{`function "x": address "GET /api/x"`}},
+		{name: "two addresses that overlap", register: func(app *amer.App) {
+			app.FunctionAt("a", "GET /orders/{id}", answer)
+			app.FunctionAt("b", "GET /orders/{id}", answer)
+		}, wantErrs: []string{`function "b": address "GET /orders/{id}"`}},
 		{name: "all faults returned together", register: func(app *amer.App) {
 			app.Function("", answer)
 			app.Function("nilfn", nil)
@@ -274,18 +297,22 @@ func Test_App_LateRegistration(t *testing.T) {
 	cases := []struct {
 		name     string
 		register func(app *amer.App)
+		target   string
 	}{
 		{name: "Function", register: func(app *amer.App) {
 			app.Function("late", func(http.ResponseWriter, *http.Request) error { return nil })
-		}},
+		}, target: "/api/rpc/late"},
+		{name: "FunctionAt", register: func(app *amer.App) {
+			app.FunctionAt("late", "POST /late/{id}", func(http.ResponseWriter, *http.Request) error { return nil })
+		}, target: "/late/1"},
 		{name: "Hook", register: func(app *amer.App) {
 			app.Hook(amer.Hook{Table: "items", Before: func(*amer.Tx, *amer.Change) error { return nil }})
-		}},
+		}, target: "/api/rpc/late"},
 		{name: "Plug", register: func(app *amer.App) {
 			app.Plug(amer.Component{Name: "late", Register: func(a *amer.App) {
 				a.Function("late", func(http.ResponseWriter, *http.Request) error { return nil })
 			}})
-		}},
+		}, target: "/api/rpc/late"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -295,7 +322,7 @@ func Test_App_LateRegistration(t *testing.T) {
 			c.register(app)
 
 			assert.Contains(t, logs.String(), "registration ignored")
-			status, _ := call(t, setupAdmin(t, base), http.MethodPost, base+"/api/rpc/late", "", "")
+			status, _ := call(t, setupAdmin(t, base), http.MethodPost, base+c.target, "", "")
 			assert.Equal(t, http.StatusNotFound, status)
 		})
 	}

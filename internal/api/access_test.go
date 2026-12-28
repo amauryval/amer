@@ -49,7 +49,7 @@ func Test_server_adminAccess(t *testing.T) {
 				runs := 0
 				handler, _ := setupAPI(t, Config{
 					State:     countingState{runs: &runs},
-					Functions: map[string]Function{"f": func(http.ResponseWriter, *http.Request) error { runs++; return nil }},
+					Functions: map[string]Function{"f": {Serve: func(http.ResponseWriter, *http.Request) error { runs++; return nil }}},
 					SignIn:    &fakeSignIn{caller: c.caller},
 				})
 
@@ -106,7 +106,7 @@ func Test_server_publicFunction(t *testing.T) {
 			signIn := &fakeSignIn{caller: c.caller}
 			handler, _ := setupAPI(t, Config{
 				Schema:    &fakeSchema{functions: map[string]schema.FunctionAccess{"f": {Public: true}}},
-				Functions: map[string]Function{"f": answerNothing},
+				Functions: map[string]Function{"f": {Serve: answerNothing}},
 				SignIn:    signIn,
 			})
 
@@ -122,7 +122,7 @@ func Test_server_publicFunctionRead(t *testing.T) {
 	fake := &fakeSchema{}
 	handler, _ := setupAPI(t, Config{
 		Schema:    fake,
-		Functions: map[string]Function{"f": answerNothing},
+		Functions: map[string]Function{"f": {Serve: answerNothing}},
 		SignIn:    &fakeSignIn{caller: callerVisitor},
 	})
 
@@ -167,7 +167,7 @@ func Test_server_functionAccess(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{
 				Schema:    &fakeSchema{functions: map[string]schema.FunctionAccess{"f": c.access}},
-				Functions: map[string]Function{"f": answerNothing},
+				Functions: map[string]Function{"f": {Serve: answerNothing}},
 				SignIn:    &fakeSignIn{caller: c.caller},
 			})
 

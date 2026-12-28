@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"flag"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"os"
 	"slices"
@@ -23,6 +24,8 @@ import (
 const golden = "testdata/client.gen.ts"
 
 var update = flag.Bool("update", false, "write the client the front's tests read")
+
+var sampleServed = map[string]gen.Address{"contact": {Method: http.MethodPost, Path: "/api/rpc/contact"}}
 
 func setupSample(t *testing.T) *schema.Schema {
 	t.Helper()
@@ -50,11 +53,11 @@ func setupSample(t *testing.T) *schema.Schema {
 	return current
 }
 
-func setupDocument(t *testing.T, s *schema.Schema) map[string]any {
+func setupDocument(t *testing.T, s *schema.Schema, served map[string]gen.Address) map[string]any {
 	t.Helper()
-	content, err := gen.OpenAPI(s, 3)
+	content, err := gen.OpenAPI(s, 3, served)
 	require.NoError(t, err)
-	again, err := gen.OpenAPI(s, 3)
+	again, err := gen.OpenAPI(s, 3, served)
 	require.NoError(t, err)
 	require.Equal(t, string(content), string(again))
 	var document map[string]any
@@ -74,7 +77,7 @@ func dig(t *testing.T, value any, path ...string) any {
 }
 
 func Test_TypeScript(t *testing.T) {
-	written := gen.TypeScript(setupSample(t))
+	written := gen.TypeScript(setupSample(t), nil)
 	if *update {
 		require.NoError(t, os.WriteFile(golden, written, 0o644))
 	}
@@ -93,7 +96,7 @@ func Test_TypeScript_names(t *testing.T) {
 		Functions: map[string]schema.FunctionAccess{"b": {Public: true}, "a": {Public: true}},
 	}
 
-	written := string(gen.TypeScript(s))
+	written := string(gen.TypeScript(s, nil))
 
 	assert.Contains(t, written, `    'it\'s "a\\b"\n*/': {`)
 	assert.Contains(t, written, `'a-b': 'it\'s'`+"\n")
@@ -107,13 +110,25 @@ func Test_TypeScript_functionsNotPublic(t *testing.T) {
 		"roles": {Roles: []string{"editor"}},
 	}}
 
-	written := string(gen.TypeScript(s))
+	written := string(gen.TypeScript(s, nil))
 
 	assert.Contains(t, written, "export type PublicFunction = 'open'\n")
 }
 
+func Test_TypeScript_addressed(t *testing.T) {
+	s := &schema.Schema{Functions: map[string]schema.FunctionAccess{
+		"files": {Public: true},
+		"open":  {Public: true},
+	}}
+
+	written := string(gen.TypeScript(s, []string{"files"}))
+
+	assert.Contains(t, written, "export type PublicFunction = 'open'\n")
+	assert.NotContains(t, written, "'files'")
+}
+
 func Test_TypeScript_empty(t *testing.T) {
-	written := gen.TypeScript(&schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}})
+	written := gen.TypeScript(&schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}}, nil)
 
 	for _, want := range []string{"export interface Tables {}\n", "export interface Filters {}\n", "export type PublicFunction = never\n"} {
 		assert.True(t, bytes.Contains(written, []byte(want)), want)
@@ -123,7 +138,7 @@ func Test_TypeScript_empty(t *testing.T) {
 func Test_OpenAPI_paths(t *testing.T) {
 	s := setupSample(t)
 	s.Tables["tags"].API = false
-	document := setupDocument(t, s)
+	document := setupDocument(t, s, sampleServed)
 
 	got := accessOf(t, document)
 
@@ -142,11 +157,42 @@ func Test_OpenAPI_functionsNotPublic(t *testing.T) {
 	s.Functions["users"] = schema.FunctionAccess{Users: true}
 	s.Functions["roles"] = schema.FunctionAccess{Roles: []string{"editor"}}
 
-	got := accessOf(t, setupDocument(t, s))
+	got := accessOf(t, setupDocument(t, s, sampleServed))
 
 	assert.Contains(t, got, "post /api/rpc/contact")
 	assert.NotContains(t, got, "post /api/rpc/users")
 	assert.NotContains(t, got, "post /api/rpc/roles")
+}
+
+func Test_OpenAPI_addresses(t *testing.T) {
+	s := setupSample(t)
+	for _, name := range []string{"files", "index", "order", "save", "remove", "hidden"} {
+		s.Functions[name] = schema.FunctionAccess{Public: true}
+	}
+	served := map[string]gen.Address{
+		"files":  {Method: http.MethodGet, Path: "/files/{path...}"},
+		"index":  {Method: http.MethodGet, Path: "/a/{$}"},
+		"order":  {Method: http.MethodGet, Path: "/orders/{id}"},
+		"save":   {Method: http.MethodPost, Path: "/orders/{id}"},
+		"remove": {Method: http.MethodDelete, Path: "/orders/{id}"},
+	}
+	document := setupDocument(t, s, served)
+
+	got := accessOf(t, document)
+
+	assert.Equal(t, "public", got["get /files/{path}"])
+	assert.Equal(t, "public", got["get /a/"])
+	assert.Equal(t, "public", got["get /orders/{id}"])
+	assert.Equal(t, "public", got["post /orders/{id}"])
+	assert.Equal(t, "public", got["delete /orders/{id}"])
+	assert.NotContains(t, got, "post /api/rpc/hidden")
+	assert.NotContains(t, got, "post /api/rpc/contact")
+	assert.Equal(t, []any{map[string]any{"name": "path", "in": "path", "required": true, "schema": map[string]any{"type": "string"}}},
+		dig(t, document, "paths", "/files/{path}", "get", "parameters"))
+	assert.NotContains(t, dig(t, document, "paths", "/orders/{id}", "get"), "requestBody")
+	assert.NotContains(t, dig(t, document, "paths", "/orders/{id}", "delete"), "requestBody")
+	assert.Contains(t, dig(t, document, "paths", "/orders/{id}", "post"), "requestBody")
+	assert.Len(t, dig(t, document, "paths", "/orders/{id}"), 3)
 }
 
 func accessOf(t *testing.T, document map[string]any) map[string]string {
@@ -164,7 +210,7 @@ func Test_OpenAPI_paths_roles(t *testing.T) {
 	s := setupSample(t)
 	s.Tables["tags"].API = false
 	s.Tables["notes"].Roles = map[string]schema.Right{"editor": schema.RightWrite}
-	document := setupDocument(t, s)
+	document := setupDocument(t, s, sampleServed)
 
 	got := accessOf(t, document)
 
@@ -184,11 +230,11 @@ func Test_TypeScript_roles(t *testing.T) {
 	want, err := os.ReadFile(golden)
 	require.NoError(t, err)
 
-	assert.Equal(t, string(want), string(gen.TypeScript(s)))
+	assert.Equal(t, string(want), string(gen.TypeScript(s, nil)))
 }
 
 func Test_OpenAPI_schemas(t *testing.T) {
-	document := setupDocument(t, setupSample(t))
+	document := setupDocument(t, setupSample(t), sampleServed)
 	cases := []struct {
 		component string
 		field     string
@@ -233,7 +279,7 @@ func Test_OpenAPI_schemas(t *testing.T) {
 
 func Test_OpenAPI_parameters(t *testing.T) {
 	s := setupSample(t)
-	document := setupDocument(t, s)
+	document := setupDocument(t, s, sampleServed)
 	view, ok := rules.Read(s, "notes", rules.Who{Administrator: true})
 	require.True(t, ok)
 	samples := map[string]string{"_version": "1", "n": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
@@ -268,7 +314,7 @@ func Test_OpenAPI_references(t *testing.T) {
 	odd := func(name string) *schema.Table { return &schema.Table{Name: name, API: true} }
 	s := &schema.Schema{Tables: map[string]*schema.Table{"a b": odd("a b"), "a.20b": odd("a.20b"), "é/{x}": odd("é/{x}")},
 		Functions: map[string]schema.FunctionAccess{"f/g": {Public: true}}}
-	document := setupDocument(t, s)
+	document := setupDocument(t, s, map[string]gen.Address{"f/g": {Method: http.MethodPost, Path: "/api/rpc/f%2Fg"}})
 	var follow func(value any)
 	follow = func(value any) {
 		switch v := value.(type) {

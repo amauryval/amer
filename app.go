@@ -2,6 +2,7 @@ package amer
 
 import (
 	"log/slog"
+	"net/http"
 	"sync"
 	"sync/atomic"
 
@@ -35,6 +36,7 @@ type App struct {
 	started   bool
 	faults    []error
 	functions map[string]api.Function
+	addresses *http.ServeMux // those taken, to refuse the ones that conflict
 	hooks     []Hook
 	series    []store.Series
 }
@@ -47,5 +49,5 @@ func New(options Options) *App {
 	if options.Logger == nil {
 		options.Logger = slog.Default()
 	}
-	return &App{options: options, functions: map[string]api.Function{}}
+	return &App{options: options, functions: map[string]api.Function{}, addresses: http.NewServeMux()}
 }

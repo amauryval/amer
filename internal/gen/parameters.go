@@ -7,8 +7,8 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-func idParameter() object {
-	return object{"name": schema.ColumnID, "in": "path", "required": true, "schema": object{"type": "string"}}
+func pathParameter(name string) object {
+	return object{"name": name, "in": "path", "required": true, "schema": object{"type": "string"}}
 }
 
 func queryParameter(name string, schema object) object {

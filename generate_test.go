@@ -3,12 +3,14 @@ package amer_test
 import (
 	"bytes"
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer"
+	"github.com/amauryval/amer/internal/schema"
 )
 
 type brokenWriter struct{}
@@ -32,6 +34,18 @@ func Test_App_GenerateTypeScript(t *testing.T) {
 	assert.Contains(t, running.String(), itemsType)
 	assert.Equal(t, running.String(), stopped.String())
 	assert.ErrorContains(t, beside.GenerateTypeScript(t.Context(), brokenWriter{}), "broken")
+}
+
+func Test_App_GenerateTypeScript_addressed(t *testing.T) {
+	options := setupOptions(t)
+	setupChanges(t, options, schema.Change{Function: "contact", Access: schema.FunctionAccess{Public: true}})
+	beside := amer.New(options)
+	beside.FunctionAt("contact", "POST /contact", func(http.ResponseWriter, *http.Request) error { return nil })
+	var written bytes.Buffer
+
+	require.NoError(t, beside.GenerateTypeScript(t.Context(), &written))
+
+	assert.Contains(t, written.String(), "export type PublicFunction = never\n")
 }
 
 func Test_App_GenerateTypeScript_noDatabase(t *testing.T) {

@@ -24,10 +24,12 @@ type SchemaDescription struct {
 	Functions map[string]FunctionDescription    `json:"functions"`
 }
 
-// FunctionDescription is who may call a function, and whether the binary lacks it.
+// FunctionDescription is who may call a function, and where it answers or that the binary lacks it.
 type FunctionDescription struct {
 	schema.FunctionAccess
-	Missing bool `json:"missing,omitempty"`
+	Method  string `json:"method,omitempty"`
+	Path    string `json:"path,omitempty"`
+	Missing bool   `json:"missing,omitempty"`
 }
 
 func (s *server) schemaRoutes() []Route {
@@ -72,18 +74,23 @@ func (s *server) describeSchema(w http.ResponseWriter, r *http.Request) {
 func (s *server) functionDescriptions(opened map[string]schema.FunctionAccess) map[string]FunctionDescription {
 	all := map[string]FunctionDescription{}
 	for name := range s.functions {
-		all[name] = describedFunction(opened[name], false)
+		all[name] = s.describedFunction(name, opened[name])
 	}
 	for name, access := range opened {
-		all[name] = describedFunction(access, s.functions[name] == nil)
+		all[name] = s.describedFunction(name, access)
 	}
 	return all
 }
 
 // describedFunction lists the roles even when there is none.
-func describedFunction(access schema.FunctionAccess, missing bool) FunctionDescription {
+func (s *server) describedFunction(name string, access schema.FunctionAccess) FunctionDescription {
 	access.Roles = append([]string{}, access.Roles...)
-	return FunctionDescription{FunctionAccess: access, Missing: missing}
+	function, ok := s.functions[name]
+	if !ok {
+		return FunctionDescription{FunctionAccess: access, Missing: true}
+	}
+	at := function.served(name)
+	return FunctionDescription{FunctionAccess: access, Method: at.Method, Path: at.Path}
 }
 
 // previewVisitor serves what a visitor would read under rules that are not saved.

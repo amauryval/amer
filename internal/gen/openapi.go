@@ -3,7 +3,6 @@ package gen
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -23,8 +22,8 @@ type document struct {
 }
 
 // OpenAPI describes in OpenAPI 3.1 the tables switched on, the batch and the public functions of a
-// schema, at that version.
-func OpenAPI(s *schema.Schema, version int) ([]byte, error) {
+// schema, at that version, each function where served says it is; one not served is left out.
+func OpenAPI(s *schema.Schema, version int, served map[string]Address) ([]byte, error) {
 	d := document{paths: object{}, schemas: object{problemName: problemSchema()}}
 	for _, name := range tableNames(s) {
 		if s.Tables[name].API {
@@ -33,7 +32,9 @@ func OpenAPI(s *schema.Schema, version int) ([]byte, error) {
 	}
 	d.batch(s)
 	for _, name := range functionNames(s) {
-		d.function(name)
+		if at, ok := served[name]; ok {
+			d.function(name, at)
+		}
 	}
 	return json.Marshal(object{
 		"openapi":    "3.1.0",
@@ -81,13 +82,5 @@ func (d *document) batch(s *schema.Schema) {
 		id: "batch", access: access, body: batchSchema(),
 		success:  jsonResponse("200", "One record per write, null for a delete", batchAnswerSchema()),
 		failures: []int{400, 401, 403, 404, 405, 409, 413, 422, 500, 503},
-	}.object()}
-}
-
-func (d *document) function(name string) {
-	d.paths["/api/rpc/"+url.PathEscape(name)] = object{"post": operation{
-		id: component("call", name), access: accessPublic, body: object{}, optionalBody: true,
-		success:  object{"200": object{"description": "What the function answers, streamed if need be"}},
-		failures: []int{400, 403, 404, 405, 409, 413, 422, 500, 503},
 	}.object()}
 }

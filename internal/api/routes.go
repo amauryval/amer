@@ -61,7 +61,9 @@ func (s *server) mux() *http.ServeMux {
 	admin := Route{Method: http.MethodGet, Pattern: adminPrefix, Access: AccessPublic, handle: s.serveAdmin}
 	s.register(mux, append(s.routes(), admin))
 	mux.HandleFunc("/api/", s.notFound)
-	mux.HandleFunc("/", s.notFound)
+	mux.HandleFunc("/ws", s.notFound)
+	mux.HandleFunc("/ws/", s.notFound)
+	mux.HandleFunc("/", s.addressed())
 	return mux
 }
 

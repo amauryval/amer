@@ -32,7 +32,7 @@ func (s *server) authConfig(w http.ResponseWriter, r *http.Request) {
 //	@x-access	"public"
 //	@Router		/auth/session [get]
 func (s *server) authSession(w http.ResponseWriter, r *http.Request) {
-	if serveSignIn(s.signIn.Handlers().Session, w, r) != 0 {
+	if holdFailure(s.signIn.Handlers().Session, w, r) != 0 {
 		s.fail(w, r, errSignInUnavailable)
 	}
 }
@@ -51,7 +51,7 @@ func (s *server) authSession(w http.ResponseWriter, r *http.Request) {
 //	@x-access	"public"
 //	@Router		/auth/login [get]
 func (s *server) authLogin(w http.ResponseWriter, r *http.Request) {
-	if status := serveSignIn(s.signIn.Handlers().Login, w, r); status != 0 {
+	if status := holdFailure(s.signIn.Handlers().Login, w, r); status != 0 {
 		failLogin(w, r, status)
 	}
 }
@@ -72,7 +72,7 @@ func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	if status := serveSignIn(callback, w, r); status != 0 {
+	if status := holdFailure(callback, w, r); status != 0 {
 		failLogin(w, r, status)
 	}
 }
@@ -89,7 +89,7 @@ func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
 //	@x-access	"public"
 //	@Router		/auth/logout [post]
 func (s *server) authLogout(w http.ResponseWriter, r *http.Request) {
-	if serveSignIn(s.signIn.Handlers().Logout, w, r) != 0 {
+	if holdFailure(s.signIn.Handlers().Logout, w, r) != 0 {
 		s.fail(w, r, errOriginRefused)
 	}
 }
@@ -117,32 +117,4 @@ func failLogin(w http.ResponseWriter, r *http.Request, status int) {
 		reason = "refused"
 	}
 	auth.FailedSignIn(w, r, reason)
-}
-
-// serveSignIn runs a handler of the sign-in but holds back its failure, whose status it returns, 0
-// when it answered: a failure is told as every other one of the API.
-func serveSignIn(handler http.HandlerFunc, w http.ResponseWriter, r *http.Request) int {
-	answer := &failureWriter{ResponseWriter: w}
-	handler(answer, r)
-	return answer.failure
-}
-
-type failureWriter struct {
-	http.ResponseWriter
-	failure int
-}
-
-func (w *failureWriter) WriteHeader(status int) {
-	if status >= http.StatusBadRequest {
-		w.failure = status
-		return
-	}
-	w.ResponseWriter.WriteHeader(status)
-}
-
-func (w *failureWriter) Write(content []byte) (int, error) {
-	if w.failure != 0 {
-		return len(content), nil
-	}
-	return w.ResponseWriter.Write(content)
 }

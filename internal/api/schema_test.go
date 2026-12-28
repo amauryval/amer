@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/gen"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -56,14 +57,18 @@ func Test_server_describeSchema(t *testing.T) {
 		"gone": {Users: true}, "open": {Public: true, Roles: []string{"editor"}}},
 		Tables: map[string]store.TableDescription{"items": {Records: 2, Component: "geo",
 			Definition: schema.Definition{Fields: []schema.FieldDefinition{}, Indexes: []schema.IndexDefinition{}, Roles: map[string]schema.Right{}}}}}}
-	handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"open": answerNothing, "closed": answerNothing}})
+	handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{
+		"open":   {Serve: answerNothing},
+		"closed": {Serve: answerNothing},
+		"at":     {Serve: answerNothing, Address: gen.Address{Method: http.MethodGet, Path: "/orders/{id}"}},
+	}})
 
 	rec := serve(handler, setupRequest(t, http.MethodGet, "/api/schema", "", nil))
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.JSONEq(t, `{"version":3,
 		"tables":{"items":{"fields":[],"indexes":[],"api":false,"public":null,"records":2,"component":"geo","realtime":false,"roles":{}}},
-		"functions":{"open":{"public":true,"users":false,"roles":["editor"]},"closed":{"public":false,"users":false,"roles":[]},"gone":{"public":false,"users":true,"roles":[],"missing":true}}}`, rec.Body.String())
+		"functions":{"open":{"public":true,"users":false,"roles":["editor"],"method":"POST","path":"/api/rpc/open"},"closed":{"public":false,"users":false,"roles":[],"method":"POST","path":"/api/rpc/closed"},"at":{"public":false,"users":false,"roles":[],"method":"GET","path":"/orders/{id}"},"gone":{"public":false,"users":true,"roles":[],"missing":true}}}`, rec.Body.String())
 }
 
 func Test_server_changeSchema(t *testing.T) {
@@ -114,7 +119,7 @@ func Test_server_changeSchema(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			fake := &fakeSchema{functions: map[string]schema.FunctionAccess{"gone": {Public: true}}}
-			handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"f": answerNothing}})
+			handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"f": {Serve: answerNothing}}})
 
 			rec := serve(handler, setupRequest(t, c.method, c.target, c.body, nil))
 

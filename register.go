@@ -13,8 +13,8 @@ import (
 
 var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 
-// Function serves POST /api/rpc/{name}. A returned error is answered as a failure, unless the
-// function already began its answer.
+// Function serves POST /api/rpc/{name}, or the address it was added at. A returned error is answered
+// as a failure, unless the function already began its answer.
 type Function func(http.ResponseWriter, *http.Request) error
 
 // Component is a business part of a project: its numbered SQL files, then its functions and hooks.
@@ -27,17 +27,41 @@ type Component struct {
 // Function adds a function; a fault is returned by Run and GenerateTypeScript.
 func (a *App) Function(name string, fn Function) {
 	a.register("function "+name, func() error {
-		switch {
-		case !functionName.MatchString(name):
-			return fmt.Errorf("function %q: invalid name", name)
-		case fn == nil:
-			return fmt.Errorf("function %q: nil", name)
-		case a.functions[name] != nil:
-			return fmt.Errorf("function %q: added twice", name)
+		if err := a.checkFunction(name, fn); err != nil {
+			return err
 		}
-		a.functions[name] = api.Function(fn)
+		a.functions[name] = api.Function{Serve: fn}
 		return nil
 	})
+}
+
+// FunctionAt adds a function served at an address of its own, a method and a path as net/http writes
+// them, "GET /orders/{id}", instead of /api/rpc/{name}; r.PathValue("id") reads a parameter.
+func (a *App) FunctionAt(name, address string, fn Function) {
+	a.register("function "+name, func() error {
+		if err := a.checkFunction(name, fn); err != nil {
+			return err
+		}
+		parsed, err := api.ParseAddress(a.addresses, address)
+		if err != nil {
+			return fmt.Errorf("function %q: address %q: %w", name, address, err)
+		}
+		a.functions[name] = api.Function{Serve: fn, Address: parsed}
+		return nil
+	})
+}
+
+func (a *App) checkFunction(name string, fn Function) error {
+	_, added := a.functions[name]
+	switch {
+	case !functionName.MatchString(name):
+		return fmt.Errorf("function %q: invalid name", name)
+	case fn == nil:
+		return fmt.Errorf("function %q: nil", name)
+	case added:
+		return fmt.Errorf("function %q: added twice", name)
+	}
+	return nil
 }
 
 // Hook adds a hook around the writes of one table.

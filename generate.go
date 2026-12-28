@@ -18,6 +18,16 @@ func (a *App) GenerateTypeScript(ctx context.Context, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	_, err = w.Write(gen.TypeScript(current))
+	_, err = w.Write(gen.TypeScript(current, a.addressedFunctions()))
 	return err
+}
+
+func (a *App) addressedFunctions() []string {
+	var names []string
+	for name, function := range a.functions {
+		if function.Path != "" {
+			names = append(names, name)
+		}
+	}
+	return names
 }

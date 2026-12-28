@@ -8,13 +8,18 @@ import (
 	"runtime/debug"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/gen"
 	"github.com/amauryval/amer/internal/store"
 )
 
-// Function is a project's function; the error it returns is answered as a failure.
-type Function func(http.ResponseWriter, *http.Request) error
+// Function is a project's function, the error it returns being answered as a failure, and its own
+// address, zero when it has none.
+type Function struct {
+	Serve func(http.ResponseWriter, *http.Request) error
+	gen.Address
+}
 
-// call serves a function of the project, to the administrator and to whom the schema opens it.
+// call serves a function of the project that has no address of its own.
 //
 //	@Summary	Call a function the project adds in Go
 //	@Tags		amer
@@ -35,18 +40,29 @@ type Function func(http.ResponseWriter, *http.Request) error
 //	@Router		/rpc/{name} [post]
 func (s *server) call(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
+	function := s.functions[name]
+	if function.Path != "" {
+		function.Serve = nil
+	}
+	s.serveFunction(w, r, name, function.Serve)
+}
+
+// serveFunction runs the function for the administrator and whom the schema opens it to, not found
+// when serve is nil.
+func (s *server) serveFunction(w http.ResponseWriter, r *http.Request, name string,
+	serve func(http.ResponseWriter, *http.Request) error,
+) {
 	if err := s.mayCall(w, r, name); err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	fn, ok := s.functions[name]
-	if !ok {
+	if serve == nil {
 		s.fail(w, r, store.ErrNotFound)
 		return
 	}
 	answer := &trackedWriter{ResponseWriter: w}
 	defer s.recoverFunction(answer, r)
-	err := fn(answer, r)
+	err := serve(answer, r)
 	switch {
 	case err == nil:
 	case !answer.began:

@@ -8,6 +8,8 @@ Une route publique ou réservée est gardée avant son traitement (`internal/api
 le fournisseur quand elle est publique. Une fonction du projet répond à l'administrateur et à qui le schéma
 l'ouvre : à tous, à qui est connecté ou aux rôles listés (`internal/api/function.go`). Ouverte à tous, elle
 n'interroge pas le fournisseur.
+Une fonction répond à `POST /api/rpc/{name}`, ou à la place à sa propre adresse, une méthode et un chemin
+(`internal/api/address.go`), hors de `/api/`, `/_/` et `/ws` : les routes d'Amer passent toujours avant.
 Le visiteur est refusé avec `unauthenticated`, qui est connecté sans le rôle ou sans le droit avec `forbidden`.
 Une écriture d'enregistrements demande une session (`internal/api/caller.go`), les droits de la table décidant du
 reste dans la transaction d'écriture (`internal/store/writes.go`).

@@ -63,7 +63,7 @@ func (s *server) putFunction(w http.ResponseWriter, r *http.Request) {
 
 // changesFunction reports a function of the binary, or one it lacks being closed.
 func (s *server) changesFunction(name string, access schema.FunctionAccess) bool {
-	if s.functions[name] != nil {
+	if _, ok := s.functions[name]; ok {
 		return true
 	}
 	current, _ := s.schema.Current()

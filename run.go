@@ -76,7 +76,7 @@ func (a *App) roleNames() []string {
 
 func (a *App) warnMissingFunctions(opened map[string]schema.FunctionAccess) {
 	for _, name := range slices.Sorted(maps.Keys(opened)) {
-		if a.functions[name] == nil {
+		if _, ok := a.functions[name]; !ok {
 			a.options.Logger.Warn("The schema opens a function this binary does not have", "function", name)
 		}
 	}

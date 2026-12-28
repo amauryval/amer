@@ -104,7 +104,7 @@ func answerNothing(http.ResponseWriter, *http.Request) error {
 	return nil
 }
 
-func failWith(err error) Function {
+func failWith(err error) func(http.ResponseWriter, *http.Request) error {
 	return func(http.ResponseWriter, *http.Request) error {
 		return err
 	}
@@ -118,7 +118,7 @@ func readBody(_ http.ResponseWriter, r *http.Request) error {
 func Test_server_call(t *testing.T) {
 	cases := []struct {
 		name       string
-		fn         Function
+		fn         func(http.ResponseWriter, *http.Request) error
 		body       string
 		wantStatus int
 		wantBody   string
@@ -187,7 +187,7 @@ func Test_server_call(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": c.fn}})
+			handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: c.fn}}})
 
 			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", c.body, nil))
 
@@ -215,9 +215,9 @@ func Test_server_call_panic(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": func(http.ResponseWriter, *http.Request) error {
+			handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: func(http.ResponseWriter, *http.Request) error {
 				panic(c.value)
-			}}})
+			}}}})
 			req := setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil)
 
 			if c.wantAbort {
@@ -235,12 +235,12 @@ func Test_server_call_panic(t *testing.T) {
 }
 
 func Test_server_call_afterAnswer(t *testing.T) {
-	handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": func(w http.ResponseWriter, _ *http.Request) error {
+	handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: func(w http.ResponseWriter, _ *http.Request) error {
 		if _, err := io.WriteString(w, "partial"); err != nil {
 			return err
 		}
 		return errors.New("late")
-	}}})
+	}}}})
 
 	rec := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
 
@@ -251,7 +251,7 @@ func Test_server_call_afterAnswer(t *testing.T) {
 }
 
 func Test_server_call_clientGone(t *testing.T) {
-	handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": failWith(context.Canceled)}})
+	handler, logs := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: failWith(context.Canceled)}}})
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	req := setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil).WithContext(ctx)
@@ -277,12 +277,12 @@ func Test_server_call_flush(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"f": func(w http.ResponseWriter, _ *http.Request) error {
+			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"f": {Serve: func(w http.ResponseWriter, _ *http.Request) error {
 				if _, err := io.WriteString(w, "chunk"); err != nil {
 					return err
 				}
 				return c.flush(w)
-			}}})
+			}}}})
 
 			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/amauryval/amer/internal/rules"
@@ -25,8 +26,9 @@ type visible struct {
 	fields []*schema.Field
 }
 
-// TypeScript writes the types of what a visitor reads of a schema, and the client reading it.
-func TypeScript(s *schema.Schema) []byte {
+// TypeScript writes the types of what a visitor reads of a schema, and the client reading it, which
+// calls the public functions but those addressed, the ones having an address of their own.
+func TypeScript(s *schema.Schema, addressed []string) []byte {
 	var tables []visible
 	open := map[string]bool{}
 	for _, name := range tableNames(s) {
@@ -39,7 +41,8 @@ func TypeScript(s *schema.Schema) []byte {
 	writeInterface(out, "Tables", tables, recordMembers)
 	writeInterface(out, "Filters", tables, filterMembers)
 	writeInterface(out, "Relations", tables, func(t visible) []string { return relationMembers(t, open) })
-	writeFunctions(out, functionNames(s))
+	writeFunctions(out, slices.DeleteFunc(functionNames(s),
+		func(name string) bool { return slices.Contains(addressed, name) }))
 	out.Write(client)
 	return out.Bytes()
 }

@@ -879,8 +879,14 @@
         "api.FunctionDescription": {
             "type": "object",
             "properties": {
+                "method": {
+                    "type": "string"
+                },
                 "missing": {
                     "type": "boolean"
+                },
+                "path": {
+                    "type": "string"
                 },
                 "public": {
                     "type": "boolean"

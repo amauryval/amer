@@ -111,7 +111,8 @@ CREATE TABLE shop_items (
 );
 ```
 
-The function answers `POST /api/rpc/add-item`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
+The function answers `POST /api/rpc/add-item`. `app.FunctionAt("order", "GET /orders/{id}", fn)` gives one an address of
+its own instead, its parameters read with `r.PathValue("id")`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
 
 ## Docker

@@ -21,7 +21,8 @@ import (
 //	@x-access	"admin"
 //	@Router		/openapi.json [get]
 func (s *server) openAPI(w http.ResponseWriter, r *http.Request) {
-	described, err := gen.OpenAPI(s.schema.Current())
+	current, version := s.schema.Current()
+	described, err := gen.OpenAPI(current, version, s.addresses())
 	if err != nil {
 		s.fail(w, r, err)
 		return

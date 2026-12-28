@@ -58,7 +58,7 @@ func listOperation(table string, fields []*schema.Field, refs tableRefs) operati
 }
 
 func findOperation(table string, fields []*schema.Field, refs tableRefs) operation {
-	parameters := append([]object{idParameter()}, readParameters(fields)...)
+	parameters := append([]object{pathParameter(schema.ColumnID)}, readParameters(fields)...)
 	return operation{
 		id: component("get", table), access: accessRules, parameters: parameters,
 		success:  jsonResponse("200", "The record", itemSchema(refs.read, true)),
@@ -77,7 +77,7 @@ func createOperation(table, access string, refs tableRefs) operation {
 func updateOperation(table, access string, refs tableRefs) operation {
 	return operation{
 		id: component("update", table), access: access, body: refs.update,
-		parameters: []object{idParameter()},
+		parameters: []object{pathParameter(schema.ColumnID)},
 		success:    jsonResponse("200", "The record changed", itemSchema(refs.record, false)),
 		failures:   []int{400, 401, 403, 404, 405, 409, 413, 422, 500, 503},
 	}
@@ -88,7 +88,7 @@ func deleteOperation(table, access string) operation {
 	version["required"] = true
 	return operation{
 		id: component("delete", table), access: access,
-		parameters: []object{idParameter(), version},
+		parameters: []object{pathParameter(schema.ColumnID), version},
 		success:    object{"204": object{"description": "Deleted"}},
 		failures:   []int{400, 401, 403, 404, 405, 409, 422, 500, 503},
 	}

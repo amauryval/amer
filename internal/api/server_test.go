@@ -27,7 +27,7 @@ func Test_New(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{
 				State:     fakeState{},
-				Functions: map[string]Function{"f": answerNothing},
+				Functions: map[string]Function{"f": {Serve: answerNothing}},
 				Admin:     setupAdmin(),
 				GuardHost: true,
 			})
@@ -64,7 +64,7 @@ func Test_server_mux(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"x": answerNothing}})
+			handler, _ := setupAPI(t, Config{Functions: map[string]Function{"x": {Serve: answerNothing}}})
 
 			rec := serve(handler, setupRequest(t, c.method, c.target, "", nil))
 
