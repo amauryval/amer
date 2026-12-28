@@ -15,6 +15,8 @@ flowchart TB
   n_internal_auth_authtest["internal/auth/authtest"]:::module
   n_internal_files["internal/files"]:::module
   n_internal_gen["internal/gen"]:::module
+  n_internal_jobs["internal/jobs"]:::module
+  n_internal_outgoing["internal/outgoing"]:::module
   n_internal_realtime["internal/realtime"]:::module
   n_internal_rules["internal/rules"]:::module
   n_internal_schema["internal/schema"]:::module
@@ -25,6 +27,8 @@ flowchart TB
   n_amer --> n_internal_auth
   n_amer --> n_internal_files
   n_amer --> n_internal_gen
+  n_amer --> n_internal_jobs
+  n_amer --> n_internal_outgoing
   n_amer --> n_internal_realtime
   n_amer --> n_internal_rules
   n_amer --> n_internal_schema
@@ -34,6 +38,7 @@ flowchart TB
   n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_files
   n_internal_api --> n_internal_gen
+  n_internal_api --> n_internal_jobs
   n_internal_api --> n_internal_realtime
   n_internal_api --> n_internal_rules
   n_internal_api --> n_internal_schema
@@ -44,6 +49,7 @@ flowchart TB
   n_internal_gen --> n_internal_realtime
   n_internal_gen --> n_internal_rules
   n_internal_gen --> n_internal_schema
+  n_internal_jobs --> n_internal_store
   n_internal_realtime --> n_internal_rules
   n_internal_realtime --> n_internal_schema
   n_internal_rules --> n_internal_schema

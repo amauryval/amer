@@ -35,6 +35,8 @@ flowchart TB
     RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
     RU["Règles en SQL<br/>internal/rules"]:::module
     SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module
+    J["Tâches /api/jobs<br/>internal/api/jobs.go"]:::module
+    PL["Planification<br/>internal/jobs"]:::module
     W["Écrivain unique<br/>internal/store/writer.go"]:::module
     Q["Lectures<br/>internal/store/query.go"]:::module
   end
@@ -55,6 +57,7 @@ flowchart TB
   SCH --> W
   SCH --> Q
   SI --> OP(["Fournisseur OIDC"])
+  AC -- oui --> J --> PL --> W
   F --> W --> DB
   F --> Q --> DB
 ```
@@ -62,7 +65,7 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
-possède que `_meta`, `_migrations`, `_files` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
+possède que `_meta`, `_migrations`, `_files`, `_jobs` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -93,6 +96,18 @@ classDiagram
     height
     content
     sender
+  }
+  class _jobs {
+    id
+    job
+    started_at
+    finished_at
+    started_by
+    state
+    step
+    done
+    total
+    error
   }
   class _rel_table_champ {
     record
@@ -146,6 +161,7 @@ flowchart TB
   CMD["cmd/amer<br/>options, signaux"]:::bin
   P["Projet en Go<br/>et ses composants"]:::bin
   A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
+  J["internal/jobs<br/>tâches et leur planification"]:::module
   API["internal/api<br/>routes, erreurs, gardes"]:::module
   ST["internal/store<br/>schéma, écritures, lectures"]:::module
   RU["internal/rules<br/>ce que chacun lit, en SQL"]:::module
@@ -155,6 +171,9 @@ flowchart TB
   CMD --> A
   P --> A
   A --> API --> ST
+  A --> J --> ST
+  API --> J
+  A --> OUT["internal/outgoing<br/>appels à d'autres serveurs"]:::module
   A --> ST
   A --> FI["internal/files<br/>contenus sur le disque"]:::module
   API --> FI
@@ -211,6 +230,25 @@ Les canaux sont déclarés avant le démarrage (`App.Channel`, `channel.go`), ou
 l'administrateur toujours compris : qui peut en suivre un est jugé à l'abonnement. `App.Send` encode le message une
 fois et le met dans la file de chaque connexion qui suit le canal, avec les réponses. Rien n'est conservé ; un
 client qui laisse plus de 64 éléments en attente est déconnecté.
+
+# Tâches
+
+Un projet déclare ses tâches avant le démarrage (`App.Job`, `jobs.go`). `internal/jobs` calcule l'heure due de
+chacune depuis son dernier départ (`internal/jobs/schedule.go`) et la lance, sans jamais la faire tourner deux fois à la fois
+(`internal/jobs/scheduler.go`, `internal/jobs/run.go`). L'exécution en cours, son étape et son avancement restent
+en mémoire.
+
+`_jobs` garde les vingt dernières exécutions de chaque tâche (`internal/store/jobs.go`), écrites par l'écrivain
+unique : une ligne au départ, close à la fin. Celles qu'un arrêt brutal laisse en cours sont dites interrompues au
+démarrage suivant. `App.StartJob` n'écrit rien lui-même, un crochet peut l'appeler.
+
+L'administrateur les liste, les lance et les arrête par `/api/jobs` (`internal/api/jobs.go`).
+
+# Appels à d'autres serveurs
+
+`amer.NewClient` (`calls.go`) donne à un projet un client HTTP protégé. `internal/outgoing` vérifie chaque adresse au
+moment de la connexion, une fois le nom résolu et à chaque redirection (`internal/outgoing/address.go`), et compte la
+réponse une fois décompressée (`internal/outgoing/body.go`).
 
 # Lecture des enregistrements
 
@@ -347,12 +385,13 @@ flowchart TB
   S["Copie de la base<br/>internal/store/backup.go"]:::module
   M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
   F["Contenus et passe horaire<br/>sweep.go"]:::root
+  J["Tâches dues<br/>jobs.go · internal/jobs"]:::module
   R["Écoute du port<br/>run.go"]:::root
-  L --> PL --> S --> M --> F --> R
+  L --> PL --> S --> M --> F --> J --> R
 ```
 
-À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer, la passe
-horaire est attendue, puis la
+À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer. Les tâches, dont
+le contexte est annulé dès la demande d'arrêt, sont ensuite attendues dix secondes au plus, puis la passe horaire, et la
 base se ferme.
 
 # Front

@@ -64,6 +64,11 @@ func (a *App) Run(ctx context.Context) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, stopSweeping()) }() // run before the storage closes
+	scheduler, err := a.keepJobs(ctx, storage)
+	if err != nil {
+		return err
+	}
+	defer scheduler.Stop(stopTimeout) // run before the storage closes
 
 	return a.serve(ctx, api.New(api.Config{
 		State:        storage,
@@ -72,6 +77,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 		Files:        storage,
 		Contents:     contents,
 		Schema:       storage,
+		Jobs:         scheduler,
 		MaxFileBytes: maxFileBytes,
 		Functions:    a.functions,
 		SignIn:       signIn,

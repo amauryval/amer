@@ -11,6 +11,7 @@ import (
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -55,6 +56,8 @@ type App struct {
 	options Options
 	storage atomic.Pointer[store.Store]
 	hub     atomic.Pointer[realtime.Hub] // nil while the instance does not run
+	// scheduler is nil before the instance runs.
+	scheduler atomic.Pointer[jobs.Scheduler]
 
 	mu        sync.Mutex
 	started   bool
@@ -62,6 +65,7 @@ type App struct {
 	functions map[string]api.Function
 	channels  map[string]realtime.Channel
 	addresses *http.ServeMux // those taken, to refuse the ones that conflict
+	jobs      map[string]jobs.Job
 	hooks     []Hook
 	series    []store.Series
 }
@@ -75,5 +79,5 @@ func New(options Options) *App {
 		options.Logger = slog.Default()
 	}
 	return &App{options: options, functions: map[string]api.Function{},
-		channels: map[string]realtime.Channel{}, addresses: http.NewServeMux()}
+		channels: map[string]realtime.Channel{}, jobs: map[string]jobs.Job{}, addresses: http.NewServeMux()}
 }

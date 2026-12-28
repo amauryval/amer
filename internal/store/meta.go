@@ -46,6 +46,10 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 			name TEXT NOT NULL, type TEXT NOT NULL, url TEXT, size INTEGER, digest TEXT,
 			private INTEGER NOT NULL, width INTEGER, height INTEGER, content TEXT UNIQUE,
 			sender TEXT, unheld_since TEXT, CHECK ((content IS NULL) <> (url IS NULL)))`,
+		`CREATE TABLE IF NOT EXISTS _jobs (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+			job TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, started_by TEXT NOT NULL,
+			state TEXT NOT NULL, step TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
+			total INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '')`,
 	} {
 		if _, err := conn.ExecContext(ctx, statement); err != nil {
 			return fmt.Errorf("create the system tables: %w", err)

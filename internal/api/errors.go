@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/amauryval/amer/internal/files"
+	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -25,6 +26,8 @@ const (
 	codeInUse            = "in_use"
 	codeComponentTable   = "component_table"
 	codeReferenced       = "referenced"
+	codeRunning          = "running"
+	codeNotRunning       = "not_running"
 	codeTooLarge         = "too_large"
 	codeInternal         = "internal"
 	codeUnavailable      = "unavailable"
@@ -80,6 +83,12 @@ func conflictOfSchema(err error) (Problem, bool) {
 func answerOf(err error) (int, Problem) {
 	if problem, ok := conflictOfSchema(err); ok {
 		return http.StatusConflict, problem
+	}
+	switch {
+	case errors.Is(err, jobs.ErrRunning):
+		return http.StatusConflict, Problem{Code: codeRunning}
+	case errors.Is(err, jobs.ErrNotRunning):
+		return http.StatusConflict, Problem{Code: codeNotRunning}
 	}
 	var refusal *store.Refusal
 	var conflict *store.ConflictError

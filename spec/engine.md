@@ -578,7 +578,7 @@ In `engine-files.md`.
 - **Its last twenty runs are kept**, in `_jobs`: when, by whom it was started (its time, the administrator, the project),
   how it ended, its last step and its error. The error is for the administrator alone.
 - **A stop of the instance** asks every job to stop and waits for them, no longer than for the requests. A run it cuts is
-  `interrupted`, one cut by a crash too, said at the next start; it is not started again by itself: its time counts as passed.
+  `interrupted`, one cut by a crash too, said at the next start, without the time it ended; it is not started again by itself: its time counts as passed.
 - `GET /api/jobs` lists them by name: when each runs, its next time, its run under way and the last ones.
   `POST /api/jobs/{name}/start` and `/cancel` start and stop one, for the administrator alone: `running` when it already
   runs, `not_running` when there is nothing to stop, `not_found` for a name the project does not declare.

@@ -27,6 +27,7 @@ type Config struct {
 	// MaxFileBytes is the largest content sent; the other requests keep 10 MiB.
 	MaxFileBytes int64
 	Schema       Schema
+	Jobs         Jobs
 	Functions    map[string]Function
 	SignIn       SignIn
 	Hub          Hub
@@ -42,6 +43,7 @@ type server struct {
 	files     Files
 	contents  Contents
 	schema    Schema
+	jobs      Jobs
 	functions map[string]Function
 	signIn    SignIn
 	hub       Hub
@@ -63,6 +65,7 @@ func New(config Config) http.Handler {
 		records:      config.Records,
 		writes:       config.Writes,
 		schema:       config.Schema,
+		jobs:         config.Jobs,
 		functions:    config.Functions,
 		signIn:       config.SignIn,
 		hub:          config.Hub,

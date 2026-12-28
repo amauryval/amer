@@ -16,6 +16,10 @@
 //			_, err := io.WriteString(w, "hello "+r.PathValue("name"))
 //			return err
 //		})
+//		app.Job(amer.Job{Name: "tidy", Every: time.Hour, Run: func(ctx context.Context, run *amer.JobRun) error {
+//			run.Tell("reading", 0, 0)
+//			return nil
+//		}})
 //		app.Hook(amer.Hook{Table: "items", Before: func(_ *amer.Tx, c *amer.Change) error {
 //			if c.Op == amer.Delete && (c.Author == nil || !c.Author.Administrator) {
 //				return &amer.Refusal{Code: "locked"}
