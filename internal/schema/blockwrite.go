@@ -1,10 +1,10 @@
 package schema
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 )
 
@@ -108,19 +108,22 @@ func blockFields(fields []FieldDefinition) map[string]map[string]any {
 	return said
 }
 
-// sameJSON compares two values as the JSON they are written in.
+// sameJSON compares two values as the JSON they are written in, whatever the order of the keys.
 func sameJSON(a, b any) bool {
-	return reflect.DeepEqual(plain(a), plain(b))
+	first, firstErr := canonicalJSON(a)
+	second, secondErr := canonicalJSON(b)
+	return firstErr == nil && secondErr == nil && bytes.Equal(first, second)
 }
 
-func plain(value any) any {
+// canonicalJSON writes a value through plain maps, whose keys are sorted.
+func canonicalJSON(value any) ([]byte, error) {
 	data, err := json.Marshal(value)
 	if err != nil {
-		return value
+		return nil, err
 	}
 	var read any
-	if json.Unmarshal(data, &read) != nil {
-		return value
+	if err := json.Unmarshal(data, &read); err != nil {
+		return nil, err
 	}
-	return read
+	return json.Marshal(read)
 }

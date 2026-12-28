@@ -2,3 +2,14 @@ version: '2'
 formatters:
     enable:
         - gofmt
+linters:
+    enable:
+        - depguard
+    settings:
+        depguard:
+            rules:
+                all:
+                    list-mode: lax
+                    deny:
+                        - pkg: reflect
+                          desc: never used here; write the comparison or the conversion for the types at hand

@@ -23,6 +23,8 @@ Provides guidance for writing idiomatic, readable Go code in this repo.
 - **Keep it readable** - Use clear variable names
 - Never add comments on the code itself, if needed it means that the code is not self-explanatory,
   and consequently ugly
+- **Never `reflect`**, tests included: the comparison or the conversion is written for the types at
+  hand. The linter refuses the import
 - **No text for the user** - The server never writes a sentence the interface shows (ADR-0003). A
   failure the user sees is a code with its parameters, one per field path for a refused write. Error
   strings and logs are English, for the operator. A new code is declared once, in the package raising
