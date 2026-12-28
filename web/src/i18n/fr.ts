@@ -186,7 +186,8 @@ export const fr = {
         addRole: 'Ajouter le rôle',
         roleTaken: 'Ce rôle est déjà dans la liste.',
         realtime: 'Temps réel',
-        realtimeHint: 'Les fronts sont prévenus que la table a changé.',
+        realtimeHint:
+            'Activé, une page ouverte est prévenue dès que la table change, pour la relire. Chacun n’est prévenu que des changements qu’il a le droit de voir.',
         noEffect: 'Sans effet tant que l’API est désactivée.'
     },
     tables: {
