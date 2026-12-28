@@ -8,6 +8,7 @@ import (
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -36,11 +37,13 @@ func AuthFromEnv() (Auth, error) {
 type App struct {
 	options Options
 	storage atomic.Pointer[store.Store]
+	hub     atomic.Pointer[realtime.Hub] // nil while the instance does not run
 
 	mu        sync.Mutex
 	started   bool
 	faults    []error
 	functions map[string]api.Function
+	channels  map[string]realtime.Channel
 	addresses *http.ServeMux // those taken, to refuse the ones that conflict
 	hooks     []Hook
 	series    []store.Series
@@ -54,5 +57,6 @@ func New(options Options) *App {
 	if options.Logger == nil {
 		options.Logger = slog.Default()
 	}
-	return &App{options: options, functions: map[string]api.Function{}, addresses: http.NewServeMux()}
+	return &App{options: options, functions: map[string]api.Function{},
+		channels: map[string]realtime.Channel{}, addresses: http.NewServeMux()}
 }

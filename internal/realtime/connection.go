@@ -12,7 +12,7 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-const maxReplies = 64
+const maxQueued = 64
 
 // connection is one client: who it is, what it follows and what waits to be written to it.
 type connection struct {
@@ -27,9 +27,10 @@ type connection struct {
 	wake chan struct{}
 
 	mu        sync.Mutex
-	following map[string]bool
+	following map[string]bool // the tables
+	channels  map[string]bool
 	waiting   map[string]bool // the tables to signal, several signals of one being one
-	replies   []message
+	queue     []message       // the replies and messages, in order
 	code      websocket.StatusCode
 	reason    string
 }
@@ -62,30 +63,26 @@ func (c *connection) closing() (websocket.StatusCode, string) {
 	return c.code, c.reason
 }
 
-// replyLocked queues a reply, and closes a client that lets them pile up.
-func (c *connection) replyLocked(reply message) {
-	if len(c.replies) >= maxReplies {
+// queueLocked queues a reply or a message, and closes a client that lets them pile up.
+func (c *connection) queueLocked(next message) {
+	if len(c.queue) >= maxQueued {
 		c.endLocked(websocket.StatusPolicyViolation, "slow")
 		return
 	}
-	c.replies = append(c.replies, reply)
+	c.queue = append(c.queue, next)
 	c.signalWriter()
 }
 
 // follow replaces what is followed and says so, unless the schema is no longer the one the tables
 // were judged under. Holding the mutex, no signal falls between the check and the registration.
-func (c *connection) follow(judged *schema.Schema, current func() *schema.Schema, tables []string) bool {
+func (c *connection) follow(judged *schema.Schema, current func() *schema.Schema, asked subscription) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if current() != judged {
 		return false
 	}
-	c.following = make(map[string]bool, len(tables))
-	for _, table := range tables {
-		c.following[table] = true
-	}
-	maps.DeleteFunc(c.waiting, func(table string, _ bool) bool { return !c.following[table] })
-	c.replyLocked(message{Type: typeSubscribed})
+	c.followLocked(asked)
+	c.queueLocked(message{Type: typeSubscribed})
 	return true
 }
 
@@ -93,9 +90,34 @@ func (c *connection) follow(judged *schema.Schema, current func() *schema.Schema
 func (c *connection) refuse(reply message) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.following = nil
-	clear(c.waiting)
-	c.replyLocked(reply)
+	c.followLocked(subscription{})
+	c.queueLocked(reply)
+}
+
+// followLocked replaces what is followed and drops what waits of the rest; the replies stay.
+func (c *connection) followLocked(asked subscription) {
+	c.following, c.channels = setOf(asked.tables), setOf(asked.channels)
+	maps.DeleteFunc(c.waiting, func(table string, _ bool) bool { return !c.following[table] })
+	c.queue = slices.DeleteFunc(c.queue, func(queued message) bool {
+		return queued.Type == typeMessage && !c.channels[queued.Channel]
+	})
+}
+
+func setOf(names []string) map[string]bool {
+	set := make(map[string]bool, len(names))
+	for _, name := range names {
+		set[name] = true
+	}
+	return set
+}
+
+// publish queues a message of the project, if its channel is followed.
+func (c *connection) publish(sent message) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.channels[sent.Channel] {
+		c.queueLocked(sent)
+	}
 }
 
 func (c *connection) written(current *schema.Schema, tables map[string]bool) {
@@ -133,12 +155,12 @@ func (c *connection) signalWriter() {
 	}
 }
 
-// take empties what waits: the replies first, so that subscribed precedes the signals after it.
+// take empties what waits: the queue first, so that subscribed precedes the signals after it.
 func (c *connection) take() []message {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	messages := c.replies
-	c.replies = nil
+	messages := c.queue
+	c.queue = nil
 	for _, table := range slices.Sorted(maps.Keys(c.waiting)) {
 		messages = append(messages, message{Type: typeChanged, Table: table})
 	}

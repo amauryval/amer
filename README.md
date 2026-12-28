@@ -68,7 +68,7 @@ Declare at the provider, `<origin>` being that of `AUTH_REDIRECT_URL`: the callb
 introspection. While it does not answer, the instance serves its visitors and nobody signs in.
 
 **In development**, the sign-in is simulated: signing in is picking, without a password, `demo-admin`, the
-administrator, a `demo-<role>` for each role the tables name, or `demo-none`, without any. It
+administrator, a `demo-<role>` for each role the tables, functions and channels name, or `demo-none`, without any. It
 takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
 loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
 
@@ -82,8 +82,8 @@ what, and reads it again through the API.
 
 ## As a Go package
 
-A project imports `github.com/amauryval/amer` to add functions, hooks around the writes, and components
-bringing their own tables:
+A project imports `github.com/amauryval/amer` to add functions, hooks around the writes, channels and
+components bringing their own tables:
 
 ```go
 app := amer.New(amer.Options{WorkDir: "data", Port: 3000,
@@ -117,6 +117,10 @@ CREATE TABLE shop_items (
 The function answers `POST /api/rpc/add-item`. `app.FunctionAt("order", "GET /orders/{id}", fn)` gives one an address of
 its own instead, its parameters read with `r.PathValue("id")`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
+
+`app.Channel(amer.Channel{Name: "news", Public: true})`, before the start, declares a channel the clients of `/ws` may
+follow: `Public`, or else the `Roles` listed, the administrator always. `app.Send("news", data)` then sends them `data`
+as JSON; nothing is kept.
 
 [example/](example/) is such a project, serving each user their own records: `cd example && AUTH_DEMO=true go run -tags authdemo .`
 

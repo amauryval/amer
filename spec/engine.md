@@ -79,7 +79,8 @@ module.
   may complete it, write others, or refuse with a code; it calls nothing slow. *After*, once committed: it
   can no longer refuse, and its failure is logged without undoing the write.
 - **Send a message** (step 3) on a channel the project names before the start, open to anyone or to the roles it lists,
-  the administrator always included (§6.5).
+  the administrator always included (§6.5). Two channels of one name, or one without a name, stop the start. A message on a
+  channel not named, or while the instance does not run, is an error to its sender; one nobody follows is not.
 - **Plug a component**: a name, its tables (§4.3), and the functions and hooks above. Two components
   of one name stop the start.
 
@@ -519,8 +520,8 @@ follows, each message replacing the former one, and is told that something chang
 - **A signal goes to who may read the record** before the write or after it, and to a visitor only when what they see
   changes: a draft, or a hidden field, tells no visitor anything. It leaves after the commit.
 - Signals of one table that wait for a connection are one, so that none is lost to a slow client.
-- **A project's messages** are sent from Go (§2.1), in order, to those connected; they are not kept. A client with 64 of
-  them waiting is disconnected. It then connects again, subscribes, and reads its tables again.
+- **A project's messages** are sent from Go (§2.1), in order, to those following the channel; they are not kept, and those
+  waiting on a channel no longer followed are dropped. A client that lets more than 64 wait is disconnected. It then connects again, subscribes, and reads its tables again.
 - **Rights are followed live**: a change of the rules is signalled as a change of the tables it touches, and what is no
   longer allowed is no longer sent. The session is checked again every 15 seconds: a connection whose session ended, whose
   roles changed, that has to be renewed or that the provider no longer vouches for is closed, and connects again.

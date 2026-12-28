@@ -154,7 +154,7 @@ Une connexion et une déconnexion reviennent au chemin donné par `return_to`, g
 cookie (`internal/auth/return.go`). Le fournisseur renvoie d'une déconnexion à `/api/auth/signed-out`.
 
 En développement, la connexion est simulée (`internal/auth/demo.go`) : une page offre l'administrateur, une
-personne par rôle que les tables nomment et une sans rôle. Il faut un binaire construit avec le tag `authdemo`,
+personne par rôle que les tables, les fonctions et les canaux nomment et une sans rôle. Il faut un binaire construit avec le tag `authdemo`,
 `AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
 
 `internal/auth/authtest` est un faux fournisseur, pour les tests seuls.
@@ -162,14 +162,19 @@ personne par rôle que les tables nomment et une sans rôle. Il faut un binaire 
 # Temps réel
 
 `/ws` (`internal/api/realtime.go`) ouvre un WebSocket, dont l'origine est contrôlée comme celle d'une écriture et
-la session demandée une fois, avant l'ouverture. Une connexion dit ce qu'elle suit et apprend qu'une table a
-changé, jamais quoi (`internal/realtime`).
+la session demandée une fois, avant l'ouverture. Une connexion dit ce qu'elle suit, apprend qu'une table a
+changé, jamais quoi, et reçoit les messages du projet sur les canaux suivis (`internal/realtime`).
 
 Après la validation, le stockage dit les tables écrites et, pour chacune, si un visiteur y voit un changement
 (`internal/store/tx.go`, `internal/rules/signal.go`), ou les tables qu'un changement du schéma touche. Cela part
 de la goroutine qui a demandé l'écriture, qui ne fait que marquer les connexions : chacune a sa goroutine
 d'écriture, et les signaux d'une table qui attendent n'en font qu'un. Les droits sont relus à chaque signal, et
 la session toutes les quinze secondes, sans la renouveler.
+
+Les canaux sont déclarés avant le démarrage (`App.Channel`, `channel.go`), ouverts à tous ou aux rôles listés,
+l'administrateur toujours compris : qui peut en suivre un est jugé à l'abonnement. `App.Send` encode le message une
+fois et le met dans la file de chaque connexion qui suit le canal, avec les réponses. Rien n'est conservé ; un
+client qui laisse plus de 64 éléments en attente est déconnecté.
 
 # Lecture des enregistrements
 

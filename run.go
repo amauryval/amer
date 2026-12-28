@@ -44,11 +44,13 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	hub := realtime.New(a.currentSchema)
+	hub := realtime.New(a.currentSchema, a.channels)
 	storage, err := a.open(ctx, a.options.WorkDir, hub)
 	if err != nil {
 		return err
 	}
+	a.hub.Store(hub)
+	defer a.hub.Store(nil) // deferred first, so run last: a write still draining may send
 	a.storage.Store(storage)
 	defer func() { err = errors.Join(err, storage.Close()) }()
 	current, _ := storage.Current()
@@ -74,14 +76,18 @@ func (a *App) currentSchema() *schema.Schema {
 	return current
 }
 
-// roleNames are the roles the tables and functions name, none while the storage is not open.
+// roleNames are the roles the tables, functions and channels name, none while the storage is not open.
 func (a *App) roleNames() []string {
 	storage := a.storage.Load()
 	if storage == nil {
 		return nil
 	}
 	current, _ := storage.Current()
-	return current.RoleNames()
+	var named []string
+	for _, name := range slices.Sorted(maps.Keys(a.channels)) {
+		named = append(named, a.channels[name].Roles...)
+	}
+	return current.RoleNames(named...)
 }
 
 func (a *App) warnMissingFunctions(opened map[string]schema.FunctionAccess) {

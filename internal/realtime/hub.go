@@ -1,9 +1,10 @@
-// Package realtime keeps the WebSocket connections of an instance and signals them the tables that
-// changed.
+// Package realtime keeps the WebSocket connections of an instance, signals them the tables that
+// changed and sends them the messages of the project.
 package realtime
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -32,9 +33,21 @@ type Session struct {
 	Check func(context.Context) (rules.Who, error)
 }
 
-// Hub keeps the connections and tells each what it follows changed. It never waits for a client.
+// Channel is who may follow the messages of one channel, besides the administrator.
+type Channel struct {
+	Public bool
+	Roles  []string
+}
+
+func (c Channel) openTo(who rules.Who) bool {
+	access := schema.FunctionAccess{Public: c.Public, Roles: c.Roles}
+	return who.Administrator || access.Allows(who.SignedIn(), who.Roles)
+}
+
+// Hub keeps the connections and tells each what it follows. It never waits for a client.
 type Hub struct {
 	current    func() *schema.Schema
+	channels   map[string]Channel
 	checkEvery time.Duration
 	pingEvery  time.Duration
 	ioTimeout  time.Duration
@@ -46,10 +59,11 @@ type Hub struct {
 	serving     sync.WaitGroup
 }
 
-// New creates a hub judging rights by the schema current returns, which is a new value after a change.
-func New(current func() *schema.Schema) *Hub {
-	return &Hub{current: current, checkEvery: checkEvery, pingEvery: pingEvery, ioTimeout: ioTimeout,
-		connections: map[*connection]struct{}{}}
+// New creates a hub judging rights by the schema current returns, which is a new value after a change,
+// and by the channels, by name, which no longer change.
+func New(current func() *schema.Schema, channels map[string]Channel) *Hub {
+	return &Hub{current: current, channels: channels, checkEvery: checkEvery, pingEvery: pingEvery,
+		ioTimeout: ioTimeout, connections: map[*connection]struct{}{}}
 }
 
 // Serve upgrades the request, whose origin is already checked, and serves the connection until it
@@ -90,6 +104,23 @@ func (h *Hub) Changed(tables []string) {
 	for c := range h.connections {
 		c.changed(tables)
 	}
+}
+
+// Send queues data, encoded in JSON, for the connections following the channel.
+func (h *Hub) Send(channel string, data any) error {
+	if _, declared := h.channels[channel]; !declared {
+		return fmt.Errorf("send on channel %q: not declared", channel)
+	}
+	encoded, err := json.Marshal(data)
+	if err != nil {
+		return fmt.Errorf("send on channel %q: encode: %w", channel, err)
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for c := range h.connections {
+		c.publish(message{Type: typeMessage, Channel: channel, Data: encoded})
+	}
+	return nil
 }
 
 // Close refuses new connections, closes those open and returns once all have ended; when ctx is

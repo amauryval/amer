@@ -35,9 +35,17 @@ func fixed(s *schema.Schema) func() *schema.Schema {
 	return func() *schema.Schema { return s }
 }
 
+func setupChannels() map[string]Channel {
+	return map[string]Channel{
+		"news":   {Public: true},
+		"team":   {Roles: []string{"reader"}},
+		"admins": {},
+	}
+}
+
 func setupHub(t *testing.T, current func() *schema.Schema) *Hub {
 	t.Helper()
-	hub := New(current)
+	hub := New(current, setupChannels())
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), waitFor)
 		defer cancel()
@@ -67,6 +75,11 @@ func setupDial(t *testing.T, server *httptest.Server) *websocket.Conn {
 
 func setupSubscribe(tables ...string) string {
 	content, _ := json.Marshal(map[string]any{"type": "subscribe", "tables": tables})
+	return string(content)
+}
+
+func setupSubscribeChannels(channels ...string) string {
+	content, _ := json.Marshal(map[string]any{"type": "subscribe", "channels": channels})
 	return string(content)
 }
 

@@ -36,6 +36,7 @@ func Test_Schema_RoleNames(t *testing.T) {
 		name      string
 		tables    map[string]map[string]Right
 		functions map[string]FunctionAccess
+		besides   []string
 		want      []string
 	}{
 		{name: "no table names a role", tables: map[string]map[string]Right{"items": nil}},
@@ -46,13 +47,18 @@ func Test_Schema_RoleNames(t *testing.T) {
 		{name: "roles of the functions too, sorted with the tables'", tables: map[string]map[string]Right{
 			"items": {"viewer": RightRead},
 		}, functions: map[string]FunctionAccess{"f": {Roles: []string{"editor"}}}, want: []string{"editor", "viewer"}},
+		{name: "roles given besides join those of the tables, each once whatever the case", tables: map[string]map[string]Right{
+			"items": {"viewer": RightRead, "editor": RightWrite},
+		}, besides: []string{"b", "A"}, want: []string{"A", "b", "editor", "viewer"}},
+		{name: "a role given besides twice in two cases is named once", tables: map[string]map[string]Right{"items": nil},
+			besides: []string{"b", "B"}, want: []string{"b"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := setupRolesSchema(c.tables)
 			s.Functions = c.functions
 
-			assert.Equal(t, c.want, s.RoleNames())
+			assert.Equal(t, c.want, s.RoleNames(c.besides...))
 		})
 	}
 }

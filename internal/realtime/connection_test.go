@@ -1,6 +1,7 @@
 package realtime
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/coder/websocket"
@@ -9,7 +10,12 @@ import (
 
 func followed(c *connection, tables ...string) {
 	s := setupSchema()
-	c.follow(s, fixed(s), tables)
+	c.follow(s, fixed(s), subscription{tables: tables})
+}
+
+func followedChannels(c *connection, channels ...string) {
+	s := setupSchema()
+	c.follow(s, fixed(s), subscription{channels: channels})
 }
 
 func Test_connection_follow(t *testing.T) {
@@ -30,7 +36,7 @@ func Test_connection_follow(t *testing.T) {
 			}
 			conn := newConnection(nil, reader)
 
-			assert.Equal(t, c.want, conn.follow(judged, fixed(current), []string{"a"}))
+			assert.Equal(t, c.want, conn.follow(judged, fixed(current), subscription{tables: []string{"a"}}))
 			if c.want {
 				assert.Equal(t, []message{{Type: typeSubscribed}}, conn.take())
 			} else {
@@ -68,21 +74,87 @@ func Test_connection_take(t *testing.T) {
 	}
 }
 
-func Test_connection_replyLocked(t *testing.T) {
+func Test_connection_publish(t *testing.T) {
+	cases := []struct {
+		name  string
+		steps func(*connection)
+		want  []message
+	}{
+		{name: "message of a followed channel is queued", steps: func(c *connection) {
+			followedChannels(c, "news")
+			c.publish(message{Type: typeMessage, Channel: "news", Data: json.RawMessage("1")})
+		}, want: []message{{Type: typeSubscribed}, {Type: typeMessage, Channel: "news", Data: json.RawMessage("1")}}},
+		{name: "message of a channel not followed is dropped", steps: func(c *connection) {
+			followedChannels(c, "news")
+			c.publish(message{Type: typeMessage, Channel: "team", Data: json.RawMessage("1")})
+		}, want: []message{{Type: typeSubscribed}}},
+		{name: "message before any subscription is dropped", steps: func(c *connection) {
+			c.publish(message{Type: typeMessage, Channel: "news", Data: json.RawMessage("1")})
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			conn := newConnection(nil, reader)
+			c.steps(conn)
+
+			assert.Equal(t, c.want, conn.take())
+		})
+	}
+}
+
+func Test_connection_queue(t *testing.T) {
+	cases := []struct {
+		name  string
+		steps func(*connection)
+		want  []message
+	}{
+		{name: "a new subscription drops the messages of a channel left out, keeps the others and the replies", steps: func(c *connection) {
+			followedChannels(c, "news", "team")
+			c.publish(message{Type: typeMessage, Channel: "news", Data: json.RawMessage("1")})
+			c.publish(message{Type: typeMessage, Channel: "team", Data: json.RawMessage("2")})
+			followedChannels(c, "news")
+			c.publish(message{Type: typeMessage, Channel: "news", Data: json.RawMessage("3")})
+		}, want: []message{
+			{Type: typeSubscribed},
+			{Type: typeMessage, Channel: "news", Data: json.RawMessage("1")},
+			{Type: typeSubscribed},
+			{Type: typeMessage, Channel: "news", Data: json.RawMessage("3")},
+		}},
+		{name: "a refusal drops all the messages and keeps the replies", steps: func(c *connection) {
+			followedChannels(c, "news")
+			c.publish(message{Type: typeMessage, Channel: "news", Data: json.RawMessage("1")})
+			c.refuse(message{Type: typeRefused, Code: codeInvalid})
+		}, want: []message{{Type: typeSubscribed}, {Type: typeRefused, Code: codeInvalid}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			conn := newConnection(nil, reader)
+			c.steps(conn)
+
+			assert.Equal(t, c.want, conn.take())
+		})
+	}
+}
+
+func Test_connection_queueLocked(t *testing.T) {
 	cases := []struct {
 		name       string
 		count      int
 		wantClosed bool
 	}{
-		{name: "64 unread replies are kept", count: maxReplies},
-		{name: "a 65th unread reply closes the connection", count: maxReplies + 1, wantClosed: true},
+		{name: "64 unread replies and messages are kept", count: maxQueued},
+		{name: "a 65th unread one closes the connection", count: maxQueued + 1, wantClosed: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			conn := newConnection(nil, reader)
 			conn.mu.Lock()
-			for range c.count {
-				conn.replyLocked(message{Type: typeSubscribed})
+			for i := range c.count {
+				next := message{Type: typeSubscribed}
+				if i%2 == 1 {
+					next = message{Type: typeMessage, Channel: "news"}
+				}
+				conn.queueLocked(next)
 			}
 			conn.mu.Unlock()
 

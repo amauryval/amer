@@ -92,7 +92,7 @@ func Test_server_follow(t *testing.T) {
 }
 
 func Test_server_follow_plainGet(t *testing.T) {
-	hub := realtime.New(func() *schema.Schema { return &schema.Schema{} })
+	hub := realtime.New(func() *schema.Schema { return &schema.Schema{} }, nil)
 	handler, _ := setupAPI(t, Config{Hub: hub})
 
 	rec := serve(handler, setupRequest(t, http.MethodGet, "/ws", "", nil))
@@ -103,7 +103,7 @@ func Test_server_follow_plainGet(t *testing.T) {
 }
 
 func Test_server_follow_cookie(t *testing.T) {
-	hub := realtime.New(func() *schema.Schema { return &schema.Schema{} })
+	hub := realtime.New(func() *schema.Schema { return &schema.Schema{} }, nil)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()

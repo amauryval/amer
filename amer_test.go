@@ -244,6 +244,7 @@ func Test_App_Closed(t *testing.T) {
 			assert.ErrorIs(t, err, amer.ErrClosed)
 			_, err = app.Query(t.Context(), "SELECT 1")
 			assert.ErrorIs(t, err, amer.ErrClosed)
+			assert.ErrorIs(t, app.Send("news", nil), amer.ErrClosed)
 		})
 	}
 }
@@ -264,6 +265,11 @@ func Test_App_Registration(t *testing.T) {
 			app.Function("dup", answer)
 		}, wantErrs: []string{`function "dup": added twice`}},
 		{name: "nil function", register: func(app *amer.App) { app.Function("nilfn", nil) }, wantErrs: []string{`function "nilfn": nil`}},
+		{name: "channel with no name", register: func(app *amer.App) { app.Channel(amer.Channel{}) }, wantErrs: []string{"channel: no name"}},
+		{name: "same channel twice", register: func(app *amer.App) {
+			app.Channel(amer.Channel{Name: "x"})
+			app.Channel(amer.Channel{Name: "x"})
+		}, wantErrs: []string{`channel "x": added twice`}},
 		{name: "name taken by a function at an address", register: func(app *amer.App) {
 			app.Function("dup", answer)
 			app.FunctionAt("dup", "GET /x", answer)
@@ -305,6 +311,9 @@ func Test_App_LateRegistration(t *testing.T) {
 		{name: "FunctionAt", register: func(app *amer.App) {
 			app.FunctionAt("late", "POST /late/{id}", func(http.ResponseWriter, *http.Request) error { return nil })
 		}, target: "/late/1"},
+		{name: "Channel", register: func(app *amer.App) {
+			app.Channel(amer.Channel{Name: "late"})
+		}, target: "/api/rpc/late"},
 		{name: "Hook", register: func(app *amer.App) {
 			app.Hook(amer.Hook{Table: "items", Before: func(*amer.Tx, *amer.Change) error { return nil }})
 		}, target: "/api/rpc/late"},

@@ -37,6 +37,48 @@ func Test_Hub_read(t *testing.T) {
 	}
 }
 
+func Test_Hub_ping(t *testing.T) {
+	cases := []struct {
+		name  string
+		reads bool
+	}{
+		{name: "a client that never reads is closed"},
+		{name: "a client that reads stays open", reads: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			hub := setupHub(t, fixed(setupSchema()))
+			hub.pingEvery = 10 * time.Millisecond
+			hub.ioTimeout = 200 * time.Millisecond
+			conn := setupDial(t, setupServer(t, hub, Session{Who: admin}))
+
+			if !c.reads {
+				assert.Eventually(t, func() bool { return connectionCount(hub) == 0 }, waitFor, time.Millisecond)
+				ctx, cancel := context.WithTimeout(t.Context(), waitFor)
+				defer cancel()
+				_, _, err := conn.Read(ctx)
+				assert.Error(t, err)
+				return
+			}
+			go func() {
+				for {
+					if _, _, err := conn.Read(t.Context()); err != nil {
+						return
+					}
+				}
+			}()
+			time.Sleep(20 * hub.pingEvery)
+			assert.Equal(t, 1, connectionCount(hub))
+		})
+	}
+}
+
+func connectionCount(hub *Hub) int {
+	hub.mu.RLock()
+	defer hub.mu.RUnlock()
+	return len(hub.connections)
+}
+
 func Test_Hub_watch(t *testing.T) {
 	held := rules.Who{ID: "u1", Roles: []string{"x", "y"}}
 	cases := []struct {

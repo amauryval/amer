@@ -73,6 +73,20 @@ func Test_App_Run_demoRoles(t *testing.T) {
 	require.NoError(t, stop())
 }
 
+func Test_App_Run_demoChannel(t *testing.T) {
+	options := setupNewOptions(t)
+	options.Auth = amer.Auth{Demo: true}
+	app, logs := setupApp(t, options)
+	roles := []string{"reader"}
+	app.Channel(amer.Channel{Name: "team", Roles: roles})
+	roles[0] = "writer"
+	base, stop := startApp(t, app, logs)
+	reader := setupSocket(t, base, setupDemoAs(t, base, "demo-reader"))
+	sendSocket(t, reader, `{"type":"subscribe","channels":["team"]}`)
+	expectSocket(t, reader, `{"type":"subscribed"}`)
+	require.NoError(t, stop())
+}
+
 func setupDemoAs(t *testing.T, base, account string) *http.Client {
 	t.Helper()
 	browser := setupBrowser(t)

@@ -12,6 +12,7 @@ const (
 	typeSubscribed = "subscribed"
 	typeRefused    = "refused"
 	typeChanged    = "changed"
+	typeMessage    = "message"
 
 	codeInvalid  = "invalid"
 	codeNotFound = "not_found"
@@ -21,10 +22,12 @@ const (
 
 // message is what the server sends.
 type message struct {
-	Type   string         `json:"type"`
-	Table  string         `json:"table,omitempty"`
-	Code   string         `json:"code,omitempty"`
-	Params map[string]any `json:"params,omitempty"`
+	Type    string          `json:"type"`
+	Table   string          `json:"table,omitempty"`
+	Channel string          `json:"channel,omitempty"`
+	Data    json.RawMessage `json:"data,omitempty"` // "null" is written, none is not
+	Code    string          `json:"code,omitempty"`
+	Params  map[string]any  `json:"params,omitempty"`
 }
 
 // subscription is what a client asks to follow.
@@ -51,7 +54,7 @@ func parseSubscribe(data []byte) (subscription, bool) {
 }
 
 // refusalOf names the first table or channel absent for who, nil when all may be followed.
-func refusalOf(s *schema.Schema, who rules.Who, asked subscription) *message {
+func refusalOf(s *schema.Schema, channels map[string]Channel, who rules.Who, asked subscription) *message {
 	absent := func(key, name string) *message {
 		return &message{Type: typeRefused, Code: codeNotFound, Params: map[string]any{key: name}}
 	}
@@ -60,9 +63,10 @@ func refusalOf(s *schema.Schema, who rules.Who, asked subscription) *message {
 			return absent("table", table)
 		}
 	}
-	// No channel exists yet.
-	if len(asked.channels) > 0 {
-		return absent("channel", asked.channels[0])
+	for _, name := range asked.channels {
+		if channel, declared := channels[name]; !declared || !channel.openTo(who) {
+			return absent("channel", name)
+		}
 	}
 	return nil
 }
@@ -76,11 +80,11 @@ func (h *Hub) subscribe(c *connection, data []byte) {
 	}
 	for {
 		judged := h.current()
-		if refusal := refusalOf(judged, c.who, asked); refusal != nil {
+		if refusal := refusalOf(judged, h.channels, c.who, asked); refusal != nil {
 			c.refuse(*refusal)
 			return
 		}
-		if c.follow(judged, h.current, asked.tables) {
+		if c.follow(judged, h.current, asked) {
 			return
 		}
 	}

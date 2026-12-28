@@ -31,8 +31,9 @@ func (t *Table) RightOf(roles []string) Right {
 	return right
 }
 
-// RoleNames are the roles the tables and the functions name, each once whatever the case, sorted.
-func (s *Schema) RoleNames() []string {
+// RoleNames are the roles the tables and the functions name, and those given besides, each once
+// whatever the case, sorted.
+func (s *Schema) RoleNames(besides ...string) []string {
 	named := map[string]string{}
 	add := func(roles []string) {
 		for _, role := range roles {
@@ -47,6 +48,7 @@ func (s *Schema) RoleNames() []string {
 	for _, function := range slices.Sorted(maps.Keys(s.Functions)) {
 		add(s.Functions[function].Roles)
 	}
+	add(besides)
 	return slices.Sorted(maps.Values(named))
 }
 

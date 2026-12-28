@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"slices"
 
 	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -60,6 +62,21 @@ func (a *App) checkFunction(name string, fn Function) error {
 		return fmt.Errorf("function %q: added twice", name)
 	}
 	return nil
+}
+
+// Channel declares a channel Send may write on; a fault is returned by Run and GenerateTypeScript.
+func (a *App) Channel(channel Channel) {
+	a.register("channel "+channel.Name, func() error {
+		_, added := a.channels[channel.Name]
+		switch {
+		case channel.Name == "":
+			return errors.New("channel: no name")
+		case added:
+			return fmt.Errorf("channel %q: added twice", channel.Name)
+		}
+		a.channels[channel.Name] = realtime.Channel{Public: channel.Public, Roles: slices.Clone(channel.Roles)}
+		return nil
+	})
 }
 
 // Hook adds a hook around the writes of one table.
