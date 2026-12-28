@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowDown, ArrowUp, X } from '@lucide/vue'
 import { idOf, type Included, type RecordData } from '@/api/records'
 import type { FieldDefinition, Schema } from '@/api/schema'
 import FieldErrors from '@/components/form/FieldErrors.vue'
 import FormLegend from '@/components/form/FormLegend.vue'
-import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
+import ChosenList from './ChosenList.vue'
 import { relationLabel } from './recordText'
 import type { DraftValue } from './recordValues'
 import RelationPicker from './RelationPicker.vue'
@@ -37,53 +36,18 @@ const choose = (record: RecordData) => {
     value.value = many.value ? [...ids.value, id] : id
 }
 
-const remove = (id: string) =>
-    (value.value = many.value ? ids.value.filter((other) => other !== id) : '')
-
-const move = (position: number, step: number) => {
-    const moved = [...ids.value]
-    const [id] = moved.splice(position, 1)
-    if (id === undefined) return
-    moved.splice(position + step, 0, id)
-    value.value = moved
-}
+const keep = (kept: string[]) => (value.value = many.value ? kept : (kept[0] ?? ''))
 </script>
 
 <template>
     <fieldset class="fieldset w-full min-w-0">
         <FormLegend :text="label" />
-        <component :is="many ? 'ol' : 'ul'" v-if="items.length > 0" class="flex flex-col gap-1">
-            <li v-for="(item, position) in items" :key="item.id" class="flex items-center gap-1">
-                <span class="min-w-0 grow truncate text-sm">{{ item.label }}</span>
-                <template v-if="many">
-                    <IconButton
-                        tone="move"
-                        :icon="ArrowUp"
-                        :label="t('records.moveUp', { name: item.label })"
-                        :disabled="position === 0"
-                        @click="move(position, -1)"
-                    />
-                    <IconButton
-                        tone="move"
-                        :icon="ArrowDown"
-                        :label="t('records.moveDown', { name: item.label })"
-                        :disabled="position === items.length - 1"
-                        @click="move(position, 1)"
-                    />
-                </template>
-                <IconButton
-                    tone="remove"
-                    :icon="X"
-                    :label="
-                        many
-                            ? t('records.removeItem', { name: item.label })
-                            : t('records.unlink', { name: field.name })
-                    "
-                    @click="remove(item.id)"
-                />
-            </li>
-        </component>
-        <p v-else class="text-sm text-base-content/65">{{ t('value.none') }}</p>
+        <ChosenList
+            :items="items"
+            :many="many"
+            :unlink-label="t('records.unlink', { name: field.name })"
+            @change="keep"
+        />
         <RelationPicker
             :name="field.name"
             :table-name="target"

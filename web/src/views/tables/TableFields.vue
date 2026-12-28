@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus } from '@lucide/vue'
+import { isList } from '@/api/schema'
 import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
 import { isLink, newField, newIndex, newLink, removeField, type TableDraft } from './draft'
@@ -21,7 +22,7 @@ const links = computed(() => draft.value.fields.filter(isLink))
 
 const columns = computed(() =>
     draft.value.fields
-        .filter((field) => field.type !== 'relations')
+        .filter((field) => !isList(field.type))
         .map((field) => ({ value: field.key, label: field.name }))
 )
 

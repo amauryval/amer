@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { List, RotateCw } from '@lucide/vue'
 import { idOf } from '@/api/records'
 import type { Schema } from '@/api/schema'
@@ -44,6 +44,14 @@ const set = (name: string, value: DraftValue) => {
     if (draft.value) draft.value = { ...draft.value, [name]: value }
 }
 
+const sending = ref<string[]>([])
+watch(opening, () => (sending.value = []))
+
+const setSending = (name: string, busy: boolean) => {
+    const others = sending.value.filter((other) => other !== name)
+    sending.value = busy ? [...others, name] : others
+}
+
 const fresh = useFreshProblems(
     () => placed.value.fields,
     (name) => draft.value?.[name]
@@ -58,6 +66,7 @@ const fresh = useFreshProblems(
             :removable="record !== null"
             :dirty="dirty"
             :saving="busy"
+            :blocked="sending.length > 0"
             @save="save"
             @remove="remove(title)"
             @undo="emit('undo')"
@@ -75,6 +84,7 @@ const fresh = useFreshProblems(
             </template>
         </DetailHeader>
         <AlertMessage v-if="notice" type="warning" :message="t(`records.${notice}`)" />
+        <p v-if="sending.length > 0" class="text-sm" role="status">{{ t('files.waiting') }}</p>
         <ChangeAlert :failure="failure" :problems="placed.other" />
         <dl v-if="system.length > 0" class="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
             <template v-for="line in system" :key="line.label">
@@ -93,6 +103,7 @@ const fresh = useFreshProblems(
                 :errors="fresh(field.name).flatMap(problemTexts)"
                 @update:model-value="set(field.name, $event)"
                 @learn="learn"
+                @sending="setSending(field.name, $event)"
             />
         </fieldset>
         <ConflictDialog :schema="schema" :form="form" :change="change" />

@@ -40,8 +40,10 @@ export function useRecordChange({ form, read, showCreated, showList }: Context) 
         if (current && removing) {
             form.show(form.table.value, current)
             form.notice.value = 'changed'
-        } else if (current) conflict.value = current
-        else if (error instanceof ApiError && error.status === 404 && form.record.value) {
+        } else if (current) {
+            conflict.value = current
+            void form.readLabels()
+        } else if (error instanceof ApiError && error.status === 404 && form.record.value) {
             form.notice.value = 'gone'
         } else tellFailure(error, { state: form, refuse })
     }

@@ -9,7 +9,7 @@ import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import RecordDetail from './RecordDetail.vue'
 import RecordList from './RecordList.vue'
-import { relationNames } from './recordText'
+import { pointingNames } from './recordText'
 import { useRecordChange } from './useRecordChange'
 import { useRecordForm } from './useRecordForm'
 import { useRecordPages } from './useRecordPages'
@@ -18,7 +18,7 @@ const route = useRoute()
 const router = useRouter()
 const { schema, errorCode, read } = useSchema()
 const form = useRecordForm(() => schema.value)
-const pages = useRecordPages((name) => relationNames(schema.value?.tables[name]))
+const pages = useRecordPages((name) => pointingNames(schema.value?.tables[name]))
 
 const query = ref('')
 const param = (value: unknown) => (typeof value === 'string' ? value : '')

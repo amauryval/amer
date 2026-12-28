@@ -10,6 +10,7 @@ const props = defineProps<{
     removable: boolean
     dirty: boolean
     saving: boolean
+    blocked?: boolean
 }>()
 const emit = defineEmits<{ save: []; remove: []; undo: [] }>()
 
@@ -17,7 +18,7 @@ const saveOnShortcut = (event: KeyboardEvent) => {
     if (event.key.toLowerCase() !== 's' || !(event.ctrlKey || event.metaKey)) return
     if (!props.editable || document.querySelector('[role="dialog"]')) return
     event.preventDefault()
-    if (!props.saving) emit('save')
+    if (!props.saving && !props.blocked) emit('save')
 }
 
 onMounted(() => window.addEventListener('keydown', saveOnShortcut))
@@ -35,7 +36,7 @@ onUnmounted(() => window.removeEventListener('keydown', saveOnShortcut))
                 tone="save"
                 :icon="Save"
                 :label="t('action.save')"
-                :disabled="saving"
+                :disabled="saving || blocked"
                 aria-keyshortcuts="Control+S Meta+S"
                 @click="emit('save')"
             />

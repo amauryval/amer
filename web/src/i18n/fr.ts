@@ -1,4 +1,5 @@
 import { error, problem } from './frErrors'
+import { accept, fileKind, files } from './frFiles'
 
 export const fr = {
     app: {
@@ -65,6 +66,8 @@ export const fr = {
         json: 'Donnée structurée (JSON)',
         relation: 'Clé étrangère (N → 1)',
         relations: 'Clés étrangères (N → N)',
+        file: 'Fichier',
+        files: 'Fichiers',
         other: 'Type non géré'
     },
     value: {
@@ -272,8 +275,12 @@ export const fr = {
         maxLength: 'Longueur maximale',
         values: 'Valeurs autorisées, une par ligne',
         table: 'Table référencée',
-        onDelete: 'À la suppression (ON DELETE)'
+        onDelete: 'À la suppression (ON DELETE)',
+        accept: 'Ce champ accepte'
     },
+    accept,
+    fileKind,
+    files,
     review: {
         saveTitle: 'Vérifier les changements',
         dropTitle: 'Supprimer la table',

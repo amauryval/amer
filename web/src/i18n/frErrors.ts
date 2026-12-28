@@ -32,6 +32,9 @@ export const problem = {
     unique: 'Déjà pris : deux fois la même valeur n’est pas permise.',
     unknown_record: 'Aucun enregistrement de la table « {table} » ne correspond.',
     accept: 'Types de fichiers acceptés : {accept}.',
+    noLinks: 'Ce champ ne prend pas les liens.',
+    acceptRecords:
+        'Aucun enregistrement concerné. | 1 enregistrement contient un fichier que ce champ ne prendrait plus. | {count} enregistrements contiennent un fichier que ce champ ne prendrait plus.',
     duplicate: 'En double.',
     unknown: 'N’existe pas, ou n’est pas permis ici.',
     read_only: 'Réservé à Amer.',

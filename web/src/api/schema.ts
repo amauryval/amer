@@ -10,11 +10,18 @@ export const FIELD_TYPES = [
     'instant',
     'json',
     'relation',
-    'relations'
+    'relations',
+    'file',
+    'files'
 ] as const
 
 // '' is a column of another kind, shown and left as it is.
 export type FieldType = (typeof FIELD_TYPES)[number] | ''
+
+// A list holds several ids, in order.
+export const isList = (type: FieldType): boolean => type === 'relations' || type === 'files'
+
+export const holdsFiles = (type: FieldType): boolean => type === 'file' || type === 'files'
 
 export const ON_DELETE_CHOICES = ['refuse', 'cascade', 'empty'] as const
 
@@ -33,6 +40,8 @@ export interface FieldDefinition {
     values?: unknown[]
     table?: string
     on_delete?: OnDelete
+    // The kinds of files a file field takes; any content and no link without it.
+    accept?: string[]
 }
 
 export interface IndexDefinition {

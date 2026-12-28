@@ -1,6 +1,7 @@
 // What a record and its values read as.
 import { idOf, type Included, type RecordData } from '@/api/records'
-import type { FieldDefinition, Schema, TableDefinition } from '@/api/schema'
+import { FILES_TABLE } from '@/api/files'
+import { holdsFiles, type FieldDefinition, type Schema, type TableDefinition } from '@/api/schema'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
 import { draftValue, type DraftValue } from './recordValues'
@@ -9,9 +10,10 @@ import { draftValue, type DraftValue } from './recordValues'
 export const servedFields = (table: TableDefinition | undefined): FieldDefinition[] =>
     table?.fields.filter((field) => field.type !== '') ?? []
 
-export const relationNames = (table: TableDefinition | undefined): string[] =>
+// The fields whose records or files a read can include.
+export const pointingNames = (table: TableDefinition | undefined): string[] =>
     servedFields(table)
-        .filter((field) => field.type === 'relation' || field.type === 'relations')
+        .filter(({ type }) => type === 'relation' || type === 'relations' || holdsFiles(type))
         .map((field) => field.name)
 
 export const labelField = (table: TableDefinition | undefined): string | undefined =>
@@ -33,6 +35,11 @@ export const relationLabel = (
     return record ? labelOf(schema.tables[table], record) : id
 }
 
+export const fileLabel = (id: string, included: Included): string => {
+    const name = included[FILES_TABLE]?.[id]?.name
+    return typeof name === 'string' ? name : id
+}
+
 // A value as typed or read, in words; '' when empty.
 export const readableText = (
     schema: Schema,
@@ -45,6 +52,12 @@ export const readableText = (
         return texts
             .filter((id) => id !== '')
             .map((id) => relationLabel(schema, field.table ?? '', id, included))
+            .join(', ')
+    }
+    if (holdsFiles(field.type)) {
+        return texts
+            .filter((id) => id !== '')
+            .map((id) => fileLabel(id, included))
             .join(', ')
     }
     const text = texts.join(', ')

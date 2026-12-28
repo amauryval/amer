@@ -21,7 +21,7 @@ export interface ListParams {
     include?: string[]
     cursor?: string
     sort?: string
-    filter?: { field: string; operator?: 'gte'; value: string }
+    filters?: { field: string; operator?: 'gte' | 'lt'; value: string }[]
 }
 
 export const idOf = (record: RecordData): string => (typeof record.id === 'string' ? record.id : '')
@@ -40,21 +40,22 @@ const readQuery = (include: string[] = []) => {
     return query
 }
 
-export const listRecords = (
-    table: string,
-    { limit, include, cursor, sort, filter }: ListParams,
-    signal?: AbortSignal
-): Promise<RecordPage> => {
+export const listQuery = ({ limit, include, cursor, sort, filters = [] }: ListParams) => {
     const query = readQuery(include)
     query.set('limit', String(limit))
     if (cursor) query.set('cursor', cursor)
     if (sort) query.set('sort', sort)
-    if (filter) {
-        const operator = filter.operator ? `[${filter.operator}]` : ''
-        query.set(`filter[${filter.field}]${operator}`, filter.value)
+    for (const { field, operator, value } of filters) {
+        query.set(`filter[${field}]${operator ? `[${operator}]` : ''}`, value)
     }
-    return getJson(`${tableUrl(table)}?${query}`, signal)
+    return query
 }
+
+export const listRecords = (
+    table: string,
+    params: ListParams,
+    signal?: AbortSignal
+): Promise<RecordPage> => getJson(`${tableUrl(table)}?${listQuery(params)}`, signal)
 
 export const readRecord = (
     table: string,

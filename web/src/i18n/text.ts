@@ -1,4 +1,5 @@
 import type { Problem } from '@/api/problems'
+import { coveringKinds, uncoveredTypes } from '@/components/fileKinds'
 import { formatNumber } from './formats'
 import { i18n } from './i18n'
 import type { MessageKey } from './keys'
@@ -41,6 +42,28 @@ export const failureText = (code: string, params: Record<string, unknown> = {}):
     return i18n.global.te(`error.${code}`) ? text : t('error.withCode', { message: text, code })
 }
 
+// Types of files as one reads them: the kinds naming them, the others as they are.
+export const typesText = (types: string[]): string =>
+    [
+        ...coveringKinds(types).map(({ key, link }) => {
+            const name = t(`fileKind.${key}`)
+            return link ? t('fileKind.linkOf', { name }) : name
+        }),
+        ...uncoveredTypes(types)
+    ].join(', ')
+
+// What a file field takes; none said, any content and no link.
+export const acceptText = (accept: string[] | undefined): string => {
+    if (!accept) return t('accept.files')
+    return accept.join() === '*' ? t('accept.all') : typesText(accept)
+}
+
+// A refusal naming no type is of a link, to a field that takes none.
+const refusedKindText = ({ accept }: Problem['params']): string =>
+    Array.isArray(accept)
+        ? t('problem.accept', { accept: typesText(accept.map(String)) })
+        : t('problem.noLinks')
+
 // What the engine asks of the name of a table or a field.
 export const NAME_PATTERN = '^[a-z][a-z0-9_]*$'
 
@@ -52,6 +75,7 @@ const problemMessage = ({ path, code, params }: Problem): string => {
     if (code === 'read_only' && path.startsWith('roles.')) return t('problem.adminRole')
     if (code === 'required' && LINK_TARGET.test(path)) return t('problem.target')
     if (code === 'pattern' && params.pattern === NAME_PATTERN) return t('problem.name')
+    if (code === 'accept') return refusedKindText(params)
     const key = `problem.${code}`
     if (!i18n.global.te(key)) return t('error.unknown')
     const named = textParams(params)
@@ -62,6 +86,10 @@ const problemMessage = ({ path, code, params }: Problem): string => {
 // What a problem says, then the number of records in place breaking the constraint.
 export const problemTexts = (problem: Problem): string[] => {
     const { records } = problem.params
+    const ofDefinition = problem.code === 'accept' && problem.path.startsWith('fields.')
+    if (ofDefinition && typeof records === 'number') {
+        return [countText('problem.acceptRecords', records)]
+    }
     const message = problemMessage(problem)
     if (typeof records !== 'number') return [message]
     return [message, countText('problem.records', records)]

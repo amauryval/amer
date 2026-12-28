@@ -4,7 +4,8 @@ import { t } from './text'
 const NUMBER_FORMATS = {
     integer: { maximumFractionDigits: 0 },
     decimal: { maximumFractionDigits: 2 },
-    tenths: { maximumFractionDigits: 1 }
+    tenths: { maximumFractionDigits: 1 },
+    percent: { style: 'percent', maximumFractionDigits: 0 }
 } satisfies Record<string, Intl.NumberFormatOptions>
 
 const DATE_FORMATS = {

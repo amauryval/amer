@@ -8,11 +8,11 @@ const DEBOUNCE_MS = 300
 // In the order of the label from what is typed on; without one, the record of the id typed.
 const paramsOf = (label: string | undefined, typed: string): ListParams => {
     if (label === undefined) {
-        const filter = typed ? { field: 'id', value: typed } : undefined
-        return { limit: CHOICES, filter }
+        const filters = typed ? [{ field: 'id', value: typed }] : []
+        return { limit: CHOICES, filters }
     }
-    const filter = typed ? { field: label, operator: 'gte' as const, value: typed } : undefined
-    return { limit: CHOICES, sort: label, filter }
+    const filters = typed ? [{ field: label, operator: 'gte' as const, value: typed }] : []
+    return { limit: CHOICES, sort: label, filters }
 }
 
 export function useRelationSearch(table: () => string, label: () => string | undefined) {

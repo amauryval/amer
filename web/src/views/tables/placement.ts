@@ -22,7 +22,9 @@ export const nothingPlaced = (): Placed => ({
 })
 
 // The place of a path on the field of that name, null when the path is not about it.
-const placeOn = (path: string, name: string): Place | null => {
+const placeOn = ({ path, code }: Problem, name: string): Place | null => {
+    // The records holding a file no longer taken are told of the field itself.
+    if (path === `fields.${name}` && code === 'accept') return 'accept'
     if ([`fields.${name}`, `public.fields.${name}`, `public.where.${name}`].includes(path)) {
         return 'row'
     }
@@ -35,7 +37,7 @@ const placeOn = (path: string, name: string): Place | null => {
 const placeOnFields = (placed: Placed, draft: TableDraft, problem: Problem): boolean => {
     let found = false
     for (const field of draft.fields) {
-        const place = placeOn(problem.path, field.name)
+        const place = placeOn(problem, field.name)
         if (place === null) continue
         found = true
         // A property the type does not show is told on the field itself.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { FieldDefinition, TableDefinition } from '@/api/schema'
+import { holdsFiles, type FieldDefinition, type TableDefinition } from '@/api/schema'
 import { toText } from '@/components/fieldValues'
-import { t } from '@/i18n/text'
+import { acceptText, t } from '@/i18n/text'
 import PrimaryKey from './PrimaryKey.vue'
 
 defineProps<{ table: TableDefinition }>()
@@ -16,7 +16,8 @@ const properties = (field: FieldDefinition): [string, string][] => {
         [t('fieldProp.max'), toText('decimal', field.max)],
         [t('fieldProp.values'), (field.values ?? []).map((v) => toText(field.type, v)).join(', ')],
         [t('fieldProp.table'), field.table ?? ''],
-        [t('fieldProp.onDelete'), field.on_delete ? t(`links.${field.on_delete}`) : '']
+        [t('fieldProp.onDelete'), field.on_delete ? t(`links.${field.on_delete}`) : ''],
+        [t('fieldProp.accept'), holdsFiles(field.type) ? acceptText(field.accept) : '']
     ]
     return all.filter(([, value]) => value !== '')
 }

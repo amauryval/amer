@@ -1,11 +1,11 @@
 // The values of a record as typed in its form, and what of them is sent.
 import type { Problem } from '@/api/problems'
 import type { RecordData } from '@/api/records'
-import type { FieldDefinition } from '@/api/schema'
+import { isList, type FieldDefinition } from '@/api/schema'
 import { parseValue, toText, type Parsed } from '@/components/fieldValues'
 import { localText, utcText } from './instantText'
 
-// A list of relations is a list of ids, anything else the text of its input.
+// A list of relations or files is a list of ids, anything else the text of its input.
 export type DraftValue = string | string[]
 export type FormDraft = Record<string, DraftValue>
 
@@ -15,7 +15,7 @@ export interface Placed {
 }
 
 export const draftValue = (field: FieldDefinition, value: unknown): DraftValue => {
-    if (field.type === 'relations') {
+    if (isList(field.type)) {
         return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
     }
     if (field.type === 'instant' && typeof value === 'string') return localText(value)

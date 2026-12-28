@@ -5,6 +5,7 @@ import FormInput from '@/components/form/FormInput.vue'
 import FormTextarea from '@/components/form/FormTextarea.vue'
 import ValueInput from '@/components/ValueInput.vue'
 import { t } from '@/i18n/text'
+import AcceptSettings from './AcceptSettings.vue'
 import type { FieldDraft } from './draft'
 import type { Place } from './placement'
 import { takes } from './properties'
@@ -29,6 +30,12 @@ const isText = computed(() => field.value.type === 'text')
             class="sm:col-span-2"
             :label="t('fieldProp.unique')"
             :errors="texts('unique')"
+        />
+        <AcceptSettings
+            v-if="takes(field.type, 'accept')"
+            v-model="field.accept"
+            class="sm:col-span-2"
+            :errors="texts('accept')"
         />
         <ValueInput
             v-if="takes(field.type, 'default')"

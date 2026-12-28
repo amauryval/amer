@@ -1,5 +1,8 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ label: string; disabled?: boolean }>(), { disabled: false })
+withDefaults(defineProps<{ label: string; disabled?: boolean; name?: string }>(), {
+    disabled: false,
+    name: undefined
+})
 
 const value = defineModel<boolean>({ required: true })
 </script>
@@ -12,7 +15,7 @@ const value = defineModel<boolean>({ required: true })
             role="switch"
             class="toggle toggle-sm"
             :disabled="disabled"
-            :aria-label="label"
+            :aria-label="name ?? label"
         />
         {{ label }}
     </label>

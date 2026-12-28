@@ -14,6 +14,8 @@ export interface StorageStatus {
 export interface Status {
     version: Version & { sqlite: string }
     storage: StorageStatus
+    // The largest content a file may have.
+    files?: { max_bytes: number }
 }
 
-export const getStatus = (signal: AbortSignal): Promise<Status> => getJson('/api/status', signal)
+export const getStatus = (signal?: AbortSignal): Promise<Status> => getJson('/api/status', signal)

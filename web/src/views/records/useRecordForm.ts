@@ -3,7 +3,7 @@ import { ApiError } from '@/api/http'
 import { idOf, readRecord, versionOf, type Included, type RecordData } from '@/api/records'
 import type { Schema } from '@/api/schema'
 import { useDraft } from '@/components/composables/useDraft'
-import { relationNames, servedFields } from './recordText'
+import { pointingNames, servedFields } from './recordText'
 import { draftOf, noProblems, type FormDraft } from './recordValues'
 
 // Told beside the form: the record was deleted meanwhile, or changed before its deletion.
@@ -57,7 +57,7 @@ export function useRecordForm(schema: () => Schema | null) {
     }
 
     const fetchRecord = (name: string, id: string, signal?: AbortSignal) =>
-        readRecord(name, id, relationNames(schema()?.tables[name]), signal)
+        readRecord(name, id, pointingNames(schema()?.tables[name]), signal)
 
     const load = async (name: string, id: string) => {
         close()
@@ -77,7 +77,7 @@ export function useRecordForm(schema: () => Schema | null) {
 
     // A write answers no label: they are read apart, and ids stand for them when that fails.
     const readLabels = async () => {
-        if (!record.value || relationNames(schema()?.tables[table.value]).length === 0) return
+        if (!record.value || pointingNames(schema()?.tables[table.value]).length === 0) return
         try {
             const answer = await fetchRecord(table.value, idOf(record.value))
             learn(answer.included ?? {})

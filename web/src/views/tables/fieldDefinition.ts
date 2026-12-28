@@ -78,5 +78,6 @@ export const fieldDefinition = (field: FieldDraft, table: TableDraft): Built => 
         definition.table = field.own ? table.name : field.table
         definition.on_delete = field.onDelete
     }
+    if (takes(type, 'accept') && field.accept) definition.accept = field.accept
     return built
 }

@@ -27,6 +27,8 @@ export interface FieldDraft {
     own: boolean
     table: string
     onDelete: OnDelete
+    // Null: any content and no link.
+    accept: string[] | null
 }
 
 // A column of an index is the key of a field, or the name of a column every record has.
@@ -69,7 +71,8 @@ export const newField = (): FieldDraft => ({
     valuesText: '',
     own: false,
     table: '',
-    onDelete: 'refuse'
+    onDelete: 'refuse',
+    accept: null
 })
 
 const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
@@ -86,7 +89,8 @@ const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
     valuesText: valuesToText(field.type, field.values),
     own: field.table === tableName,
     table: field.table === tableName ? '' : (field.table ?? ''),
-    onDelete: field.on_delete ?? 'refuse'
+    onDelete: field.on_delete ?? 'refuse',
+    accept: field.accept ?? null
 })
 
 export const newIndex = (): IndexDraft => ({ key: newKey(), columns: [], unique: false })
@@ -168,7 +172,8 @@ const TYPED_AS = {
     max: 'maxText',
     values: 'valuesText',
     table: 'table',
-    on_delete: 'onDelete'
+    on_delete: 'onDelete',
+    accept: 'accept'
 } satisfies Record<Property, keyof FieldDraft>
 
 // What is typed of a property.
