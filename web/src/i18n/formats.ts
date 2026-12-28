@@ -46,3 +46,23 @@ export const formatSize = (bytes: number): string => {
 
 export const formatDuration = (milliseconds: number): string =>
     t('units.milliseconds', { value: formatNumber(milliseconds, 'decimal') })
+
+// A time spent, in its two largest units: '3 min 12 s'.
+export const formatElapsed = (milliseconds: number): string => {
+    const seconds = Math.round(milliseconds / 1000)
+    const minutes = Math.floor(seconds / 60)
+    const [large, small] =
+        minutes < 60
+            ? ([
+                  ['units.minutes', minutes],
+                  ['units.seconds', seconds % 60]
+              ] as const)
+            : ([
+                  ['units.hours', Math.floor(minutes / 60)],
+                  ['units.minutes', minutes % 60]
+              ] as const)
+    return [large, small]
+        .filter((part) => part[1] > 0 || (part === small && large[1] === 0))
+        .map(([key, value]) => t(key, { value: formatNumber(value) }))
+        .join(' ')
+}

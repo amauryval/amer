@@ -1,0 +1,285 @@
+import type { VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Job, Run, RunState, Schedule } from '@/api/jobs'
+import { formatNumber } from '@/i18n/formats'
+import { jsonResponse } from '@/test/fixtures'
+import {
+    byLabel,
+    dialog,
+    isShown,
+    makeSchema,
+    NBSP,
+    openPage,
+    press,
+    screenText,
+    serveSchema,
+    type Asked
+} from '@/test/server'
+
+type Reply = Job[] | 'down'
+
+const aRun = (given: Partial<Run> = {}): Run => ({
+    id: 1,
+    started_at: '2026-12-27T13:00:00Z',
+    finished_at: '2026-12-27T13:03:12Z',
+    started_by: 'schedule',
+    state: 'done',
+    step: '',
+    done: 0,
+    total: 0,
+    error: '',
+    canceling: false,
+    ...given
+})
+
+const aJob = (given: Partial<Job> = {}): Job => ({
+    name: 'backup',
+    schedule: null,
+    next_at: null,
+    running: null,
+    runs: [],
+    ...given
+})
+
+const runningJob = (given: Partial<Run> = {}) =>
+    aJob({ running: aRun({ state: 'running', finished_at: null, ...given }) })
+
+const serveJobs = (replies: Reply[], action = jsonResponse({})) => {
+    let reads = 0
+    return serveSchema(makeSchema(), ({ method, url }) => {
+        if (method !== 'GET') return url.startsWith('/api/jobs/') ? action : undefined
+        if (url !== '/api/jobs') return undefined
+        const reply = replies[Math.min(reads, replies.length - 1)]
+        reads += 1
+        return reply === 'down'
+            ? jsonResponse({ code: 'unavailable' }, 503)
+            : jsonResponse({ jobs: reply })
+    })
+}
+
+const reads = (asked: Asked[]) => asked.filter(({ url }) => url === '/api/jobs').length
+
+const sent = (asked: Asked[]) =>
+    asked.filter(({ method }) => method !== 'GET').map(({ method, url }) => `${method} ${url}`)
+
+describe('the jobs page', () => {
+    let mounted: VueWrapper | undefined
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+
+    afterEach(() => {
+        mounted?.unmount()
+        mounted = undefined
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+    })
+
+    const openJobs = async (replies: Reply[], action?: Response) => {
+        const server = serveJobs(replies, action)
+        const { wrapper } = await openPage('/jobs')
+        mounted = wrapper
+        return { ...server, wrapper }
+    }
+
+    it.each<[string, Job[], number]>([
+        ['while a job runs', [runningJob()], 2000],
+        ['otherwise', [aJob()], 15000]
+    ])('reads again %s, after the delay of the last answer', async (when, jobs, delay) => {
+        const { asked } = await openJobs([jobs])
+
+        expect(reads(asked), when).toBe(1)
+        await vi.advanceTimersByTimeAsync(delay - 1)
+        expect(reads(asked), when).toBe(1)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(reads(asked), when).toBe(2)
+    })
+
+    it('keeps the list when a read fails after a success, telling the time of the last values', async () => {
+        const { asked } = await openJobs([[aJob()], 'down'])
+        await vi.advanceTimersByTimeAsync(15000)
+
+        expect(reads(asked)).toBe(2)
+        expect(screenText()).toContain('backup')
+        expect(screenText()).toMatch(
+            new RegExp(
+                `Le serveur ne répond plus\\. Dernières valeurs${NBSP}: \\d{2}:\\d{2}:\\d{2}`
+            )
+        )
+    })
+
+    it('shows the failure of a first read, and reads again on request', async () => {
+        const { asked } = await openJobs(['down', [aJob()]])
+
+        expect(screenText()).toContain('Le service ne répond pas pour le moment.')
+        await press('Réessayer')
+
+        expect(reads(asked)).toBe(2)
+        expect(screenText()).toContain('backup')
+    })
+
+    it('says that no job is declared, and where one is', async () => {
+        await openJobs([[]])
+
+        expect(screenText()).toContain('Aucune tâche')
+        expect(screenText()).toContain('Une tâche se déclare dans le code Go du projet.')
+    })
+
+    it.each<[Schedule | null, string]>([
+        [{ every_seconds: 21600 }, 'Toutes les 6 heures'],
+        [{ every_seconds: 7776000 }, 'Tous les 90 jours'],
+        [{ every_seconds: 5400 }, 'Toutes les 90 minutes'],
+        [{ every_seconds: 3600 }, 'Toutes les heures'],
+        [{ every_seconds: 86400 }, 'Tous les jours'],
+        [{ every_seconds: 60 }, 'Toutes les minutes'],
+        [{ daily: '03:00' }, 'Chaque jour à 03:00, heure du serveur'],
+        [null, 'Lancée à la main ou par le projet']
+    ])('says the schedule %j', async (schedule, text) => {
+        await openJobs([[aJob({ schedule })]])
+
+        expect(screenText()).toContain(text)
+    })
+
+    it.each<[string | null, boolean]>([
+        ['2026-12-28T03:00:00Z', true],
+        [null, false]
+    ])('says the next run only when it is known (%s)', async (next, shown) => {
+        await openJobs([[aJob({ schedule: { daily: '03:00' }, next_at: next })]])
+
+        expect(screenText().includes(`Prochaine fois${NBSP}: `)).toBe(shown)
+    })
+
+    it.each<[RunState | null, string]>([
+        ['running', 'En cours'],
+        ['done', 'Terminée'],
+        ['failed', 'Échouée'],
+        ['canceled', 'Arrêtée'],
+        ['interrupted', 'Interrompue'],
+        [null, 'Jamais lancée.']
+    ])('says the state of the latest run: %s', async (state, text) => {
+        const job =
+            state === 'running' ? runningJob() : aJob({ runs: state ? [aRun({ state })] : [] })
+        await openJobs([[job]])
+
+        expect(screenText()).toContain(text)
+    })
+
+    it.each<[string, Job, boolean, boolean]>([
+        ['at rest', aJob(), true, false],
+        ['running', runningJob(), false, true]
+    ])('offers to start a job at rest and to stop one running: %s', async (_, job, start, stop) => {
+        await openJobs([[job]])
+
+        expect(isShown('Lancer backup')).toBe(start)
+        expect(isShown('Arrêter backup')).toBe(stop)
+    })
+
+    it('says that a stop is asked, in place of its button', async () => {
+        await openJobs([[runningJob({ canceling: true })]])
+
+        expect(screenText()).toContain('Arrêt demandé…')
+        expect(isShown('Arrêter backup')).toBe(false)
+    })
+
+    it('shows the progress of a run with a total', async () => {
+        const { wrapper } = await openJobs([
+            [runningJob({ step: 'Export', done: 120, total: 400 })]
+        ])
+        const bar = byLabel('Avancement de backup')
+
+        expect(bar).toBeInstanceOf(HTMLProgressElement)
+        expect((bar as HTMLProgressElement).value).toBe(120)
+        expect((bar as HTMLProgressElement).max).toBe(400)
+        expect(screenText()).toContain('120 sur 400')
+        expect(wrapper.text()).toContain('Export')
+    })
+
+    it('shows the count alone for a run without total', async () => {
+        await openJobs([[runningJob({ done: 1500, total: 0 })]])
+
+        expect(isShown('Avancement de backup')).toBe(false)
+        expect(screenText()).toContain(formatNumber(1500))
+    })
+
+    it('sends the start, then reads the list at once', async () => {
+        const { asked } = await openJobs([[aJob()], [runningJob()]])
+        await press('Lancer backup')
+
+        expect(sent(asked)).toEqual(['POST /api/jobs/backup/start'])
+        expect(reads(asked)).toBe(2)
+        expect(isShown('Arrêter backup')).toBe(true)
+    })
+
+    it.each<[string, string, string[]]>([
+        ['cancelled', 'Annuler', []],
+        ['confirmed', 'Confirmer', ['POST /api/jobs/backup/cancel']]
+    ])('asks before a stop, and when %s', async (_, answer, requests) => {
+        const { asked } = await openJobs([[runningJob()], [aJob()]])
+        await press('Arrêter backup')
+
+        expect(dialog()?.textContent).toContain(`Arrêter la tâche «${NBSP}backup${NBSP}»${NBSP}?`)
+        await press(answer)
+
+        expect(sent(asked)).toEqual(requests)
+        expect(reads(asked)).toBe(requests.length ? 2 : 1)
+    })
+
+    it('tells a refused start on the card, and reads the list at once', async () => {
+        const { asked } = await openJobs(
+            [[aJob()], [aJob()]],
+            jsonResponse({ code: 'running' }, 409)
+        )
+        await press('Lancer backup')
+
+        expect(screenText()).toContain('Cette tâche tourne déjà.')
+        expect(reads(asked)).toBe(2)
+    })
+
+    it('tells a refused stop on the card, and reads the list at once', async () => {
+        const { asked } = await openJobs(
+            [[runningJob()], [aJob()]],
+            jsonResponse({ code: 'not_running' }, 409)
+        )
+        await press('Arrêter backup')
+        await press('Confirmer')
+
+        expect(screenText()).toContain('Cette tâche ne tourne pas.')
+        expect(reads(asked)).toBe(2)
+    })
+
+    it.each<[Run['started_by'], string]>([
+        ['schedule', 'à son heure'],
+        ['administrator', 'par l’administrateur'],
+        ['project', 'par le projet']
+    ])('says who started a past run: %s', async (startedBy, text) => {
+        await openJobs([[aJob({ runs: [aRun({ started_by: startedBy })] })]])
+
+        expect(screenText()).toContain(text)
+    })
+
+    it('lists the past runs with their duration and state', async () => {
+        await openJobs([[aJob({ runs: [aRun()] })]])
+
+        expect(screenText()).toContain('Dernières exécutions')
+        expect(screenText()).toContain(`3${NBSP}min 12${NBSP}s`)
+        expect(screenText()).toContain('Terminée')
+    })
+
+    it.each<[RunState, boolean]>([
+        ['done', false],
+        ['failed', true]
+    ])('says the last step of a run that did not end well, for %s', async (state, shown) => {
+        await openJobs([[aJob({ runs: [aRun({ state, step: 'Export' })] })]])
+
+        expect(screenText().includes(`Dernière étape${NBSP}: Export`)).toBe(shown)
+    })
+
+    it('shows the error of a past run in a block of its own', async () => {
+        const { wrapper } = await openJobs([
+            [aJob({ runs: [aRun({ state: 'failed', error: 'disk full' })] })]
+        ])
+
+        expect(wrapper.find('pre').text()).toBe('disk full')
+    })
+})

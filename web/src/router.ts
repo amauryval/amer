@@ -1,9 +1,10 @@
-import { Activity, Rows3, Share2, Table2 } from '@lucide/vue'
+import { Activity, Clock, Rows3, Share2, Table2 } from '@lucide/vue'
 import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory } from 'vue-router'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ChannelsView from './views/channels/ChannelsView.vue'
 import DiagramView from './views/diagram/DiagramView.vue'
+import JobsView from './views/jobs/JobsView.vue'
 import NotFoundView from './views/not-found/NotFoundView.vue'
 import RecordsView from './views/records/RecordsView.vue'
 import StateView from './views/state/StateView.vue'
@@ -21,7 +22,8 @@ export const NAV_ENTRIES = [
     { name: 'state', labelKey: 'state.title', icon: Activity },
     { name: 'tables', labelKey: 'tables.title', icon: Table2 },
     { name: 'records', labelKey: 'records.title', icon: Rows3 },
-    { name: 'channels', labelKey: 'channels.title', icon: Share2 }
+    { name: 'channels', labelKey: 'channels.title', icon: Share2 },
+    { name: 'jobs', labelKey: 'jobs.title', icon: Clock }
 ] as const
 
 // The pages of the tables, records and channels stay mounted from one address to the other: its children show nothing.
@@ -67,6 +69,7 @@ const routes: RouteRecordRaw[] = [
             { path: 'functions/:name', name: 'channel-function', component: Nothing }
         ]
     },
+    { path: '/jobs', name: 'jobs', component: JobsView, meta: { titleKey: 'jobs.title' } },
     {
         path: '/:path(.*)*',
         name: 'not-found',

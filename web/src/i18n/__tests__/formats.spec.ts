@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDuration, formatSize } from '@/i18n/formats'
+import { formatDate, formatDuration, formatElapsed, formatSize } from '@/i18n/formats'
 import { setupParisClock } from '@/test/fixtures'
 
 describe('formatSize', () => {
@@ -22,6 +22,18 @@ describe('formatSize', () => {
 describe('formatDuration', () => {
     it('gives milliseconds with two decimals at most', () => {
         expect(formatDuration(1.234)).toBe('1,23\u00a0ms')
+    })
+})
+
+describe('formatElapsed', () => {
+    it.each([
+        [192000, '3\u00a0min 12\u00a0s'],
+        [180000, '3\u00a0min'],
+        [0, '0\u00a0s'],
+        [7500000, '2\u00a0h 5\u00a0min'],
+        [7200000, '2\u00a0h']
+    ])('formats %i milliseconds as %s', (milliseconds, text) => {
+        expect(formatElapsed(milliseconds)).toBe(text)
     })
 })
 

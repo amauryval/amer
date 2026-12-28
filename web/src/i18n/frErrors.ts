@@ -13,6 +13,8 @@ export const error = {
     origin_refused: 'La demande vient d’un autre site : elle a été refusée.',
     method_not_allowed: 'Le serveur n’accepte pas cette demande.',
     too_large: 'La demande est trop volumineuse.',
+    running: 'Cette tâche tourne déjà.',
+    not_running: 'Cette tâche ne tourne pas.',
     conflict: 'La version en place a changé entre-temps.',
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
     unsupported:

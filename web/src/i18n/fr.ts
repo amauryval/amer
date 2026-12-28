@@ -1,6 +1,8 @@
 import { error, problem } from './frErrors'
 import { accept, fileKind, files } from './frFiles'
 import { filters } from './frFilters'
+import { jobs } from './frJobs'
+import { storage, version } from './frState'
 
 export const fr = {
     app: {
@@ -310,32 +312,17 @@ export const fr = {
         title: 'État',
         stale: 'Le serveur ne répond plus. Dernières valeurs\u00a0: {time}'
     },
-    version: {
-        title: 'Version',
-        amer: 'Amer',
-        commit: 'Commit',
-        date: 'Date du commit',
-        sqlite: 'SQLite'
-    },
-    storage: {
-        title: 'Stockage',
-        database: 'Taille de la base',
-        wal: 'Taille du journal',
-        walHint: 'Les écritures pas encore reportées dans la base.',
-        writes: 'Écritures',
-        writesHint: 'Depuis le démarrage.',
-        groupSize: 'Écritures par validation',
-        groupSizeHint: 'En moyenne.',
-        median: 'Latence médiane',
-        medianHint: 'La moitié des validations sont plus rapides.',
-        p99: 'Latence, 99ᵉ centile',
-        p99Hint: '99 validations sur 100 sont plus rapides.'
-    },
+    version,
+    storage,
+    jobs,
     units: {
         kilobytes: '{value}\u00a0Ko',
         megabytes: '{value}\u00a0Mo',
         gigabytes: '{value}\u00a0Go',
-        milliseconds: '{value}\u00a0ms'
+        milliseconds: '{value}\u00a0ms',
+        seconds: '{value}\u00a0s',
+        minutes: '{value}\u00a0min',
+        hours: '{value}\u00a0h'
     },
     notFound: {
         title: 'Page introuvable',
