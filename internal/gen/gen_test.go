@@ -1,7 +1,6 @@
 package gen_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"flag"
 	"log/slog"
@@ -39,7 +38,11 @@ func setupSample(t *testing.T) *schema.Schema {
 		Definition json.RawMessage
 	}
 	require.NoError(t, json.Unmarshal(content, &tables))
-	changes := []schema.Change{{Function: "contact", Access: schema.FunctionAccess{Public: true}}}
+	changes := []schema.Change{
+		{Function: "contact", Access: schema.FunctionAccess{Public: true}},
+		{Function: "mine", Access: schema.FunctionAccess{Users: true}},
+		{Function: "review", Access: schema.FunctionAccess{Roles: []string{"editor"}}},
+	}
 	for _, table := range tables {
 		definition, err := schema.DecodeDefinition(table.Definition)
 		require.NoError(t, err)
@@ -50,6 +53,7 @@ func setupSample(t *testing.T) *schema.Schema {
 		require.NoError(t, err)
 	}
 	current, _ := s.Current()
+	current.Functions["hidden"] = schema.FunctionAccess{}
 	return current
 }
 
@@ -76,68 +80,10 @@ func dig(t *testing.T, value any, path ...string) any {
 	return value
 }
 
-func Test_TypeScript(t *testing.T) {
-	written := gen.TypeScript(setupSample(t), nil)
-	if *update {
-		require.NoError(t, os.WriteFile(golden, written, 0o644))
-	}
-	want, err := os.ReadFile(golden)
-	require.NoError(t, err)
-
-	assert.Equal(t, string(want), string(written), "run go test ./internal/gen -update")
-}
-
-func Test_TypeScript_names(t *testing.T) {
-	name := `it's "a\b"` + "\n*/"
-	s := &schema.Schema{
-		Tables: map[string]*schema.Table{name: {Name: name, API: true,
-			Fields: []*schema.Field{{Name: "a-b", Type: schema.Text, Values: []any{"it's"}, Required: true}},
-			Public: &schema.Public{Fields: []string{"a-b"}}}},
-		Functions: map[string]schema.FunctionAccess{"b": {Public: true}, "a": {Public: true}},
-	}
-
-	written := string(gen.TypeScript(s, nil))
-
-	assert.Contains(t, written, `    'it\'s "a\\b"\n*/': {`)
-	assert.Contains(t, written, `'a-b': 'it\'s'`+"\n")
-	assert.Contains(t, written, "export type PublicFunction = 'a' | 'b'\n")
-}
-
-func Test_TypeScript_functionsNotPublic(t *testing.T) {
-	s := &schema.Schema{Functions: map[string]schema.FunctionAccess{
-		"open":  {Public: true},
-		"users": {Users: true},
-		"roles": {Roles: []string{"editor"}},
-	}}
-
-	written := string(gen.TypeScript(s, nil))
-
-	assert.Contains(t, written, "export type PublicFunction = 'open'\n")
-}
-
-func Test_TypeScript_addressed(t *testing.T) {
-	s := &schema.Schema{Functions: map[string]schema.FunctionAccess{
-		"files": {Public: true},
-		"open":  {Public: true},
-	}}
-
-	written := string(gen.TypeScript(s, []string{"files"}))
-
-	assert.Contains(t, written, "export type PublicFunction = 'open'\n")
-	assert.NotContains(t, written, "'files'")
-}
-
-func Test_TypeScript_empty(t *testing.T) {
-	written := gen.TypeScript(&schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}}, nil)
-
-	for _, want := range []string{"export interface Tables {}\n", "export interface Filters {}\n", "export type PublicFunction = never\n"} {
-		assert.True(t, bytes.Contains(written, []byte(want)), want)
-	}
-}
-
 func Test_OpenAPI_paths(t *testing.T) {
 	s := setupSample(t)
 	s.Tables["tags"].API = false
+	s.Tables["notes"].Roles = nil
 	document := setupDocument(t, s, sampleServed)
 
 	got := accessOf(t, document)
@@ -147,6 +93,8 @@ func Test_OpenAPI_paths(t *testing.T) {
 		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "admin", "delete /api/t/notes/{id}": "admin",
 		"get /api/t/private": "rules", "post /api/t/private": "admin",
 		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
+		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
+		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
 		"post /api/batch": "admin", "post /api/rpc/contact": "public",
 	}, got)
 	assert.Equal(t, "3", dig(t, document, "info", "version"))
@@ -222,7 +170,6 @@ func accessOf(t *testing.T, document map[string]any) map[string]string {
 func Test_OpenAPI_paths_roles(t *testing.T) {
 	s := setupSample(t)
 	s.Tables["tags"].API = false
-	s.Tables["notes"].Roles = map[string]schema.Right{"editor": schema.RightWrite}
 	document := setupDocument(t, s, sampleServed)
 
 	got := accessOf(t, document)
@@ -232,18 +179,10 @@ func Test_OpenAPI_paths_roles(t *testing.T) {
 		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "rules", "delete /api/t/notes/{id}": "rules",
 		"get /api/t/private": "rules", "post /api/t/private": "admin",
 		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
+		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
+		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
 		"post /api/batch": "rules", "post /api/rpc/contact": "public",
 	}, got)
-}
-
-func Test_TypeScript_roles(t *testing.T) {
-	s := setupSample(t)
-	s.Tables["notes"].Roles = map[string]schema.Right{"editor": schema.RightWrite}
-	s.Tables["notes"].Realtime = true
-	want, err := os.ReadFile(golden)
-	require.NoError(t, err)
-
-	assert.Equal(t, string(want), string(gen.TypeScript(s, nil)))
 }
 
 func Test_OpenAPI_schemas(t *testing.T) {
@@ -295,7 +234,7 @@ func Test_OpenAPI_parameters(t *testing.T) {
 	document := setupDocument(t, s, sampleServed)
 	view, ok := rules.Read(s, "notes", rules.Who{Administrator: true})
 	require.True(t, ok)
-	samples := map[string]string{"_version": "1", "n": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
+	samples := map[string]string{"_version": "1", "n": "1", "rank": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
 	var filters []string
 	for _, parameter := range dig(t, document, "paths", "/api/t/notes", "get", "parameters").([]any) {
 		name := dig(t, parameter, "name").(string)

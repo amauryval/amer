@@ -64,7 +64,7 @@ func refusalOf(s *schema.Schema, channels map[string]Channel, who rules.Who, ask
 		}
 	}
 	for _, name := range asked.channels {
-		if channel, declared := channels[name]; !declared || !channel.openTo(who) {
+		if channel, declared := channels[name]; !declared || !channel.OpenTo(who) {
 			return absent("channel", name)
 		}
 	}

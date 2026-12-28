@@ -48,6 +48,20 @@ func Test_App_GenerateTypeScript_addressed(t *testing.T) {
 	assert.Contains(t, written.String(), "export type PublicFunction = never\n")
 }
 
+func Test_App_GenerateTypeScript_channels(t *testing.T) {
+	options := setupOptions(t)
+	setupChanges(t, options, schema.Change{Function: "contact", Access: schema.FunctionAccess{Public: true}})
+	beside := amer.New(options)
+	beside.Channel(amer.Channel{Name: "news", Public: true})
+	beside.Channel(amer.Channel{Name: "team", Roles: []string{"reader"}})
+	var written bytes.Buffer
+
+	require.NoError(t, beside.GenerateTypeScript(t.Context(), &written))
+
+	assert.Contains(t, written.String(), "export type PublicChannel = 'news'\n")
+	assert.Contains(t, written.String(), "export type UserChannel = 'news' | 'team'\n")
+}
+
 func Test_App_GenerateTypeScript_noDatabase(t *testing.T) {
 	options := setupNewOptions(t)
 	var written bytes.Buffer

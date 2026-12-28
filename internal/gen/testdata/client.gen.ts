@@ -52,7 +52,112 @@ export interface Relations {
     tags: {}
 }
 
+export interface UserTables {
+    notes: {
+        id: string
+        created_at: string
+        updated_at: string
+        _version: number
+        title: string
+        status: 'draft' | 'published' | null
+        n: 1 | 2 | 3 | null
+        rank: number
+        score: number | null
+        done: boolean | null
+        day: string | null
+        at: string | null
+        data: unknown
+        main: string | null
+        owner: string | null
+        secret: string | null
+        tags: string[]
+    }
+    private: {
+        id: string
+        created_at: string
+        updated_at: string
+        _version: number
+        x: string | null
+    }
+    tags: {
+        id: string
+        label: string
+    }
+}
+
+export interface UserFilters {
+    notes: {
+        id: Ordered<string>
+        created_at: Ordered<string>
+        updated_at: Ordered<string>
+        _version: Ordered<number>
+        title: Ordered<string>
+        status: Ordered<'draft' | 'published'>
+        n: Ordered<1 | 2 | 3>
+        rank: Ordered<number>
+        score: Ordered<number>
+        done: Equatable<boolean>
+        day: Ordered<string>
+        at: Ordered<string>
+        data: Emptiness
+        main: Equatable<string>
+        owner: Equatable<string>
+        secret: Ordered<string>
+        tags: Holds
+    }
+    private: {
+        id: Ordered<string>
+        created_at: Ordered<string>
+        updated_at: Ordered<string>
+        _version: Ordered<number>
+        x: Ordered<string>
+    }
+    tags: {
+        id: Ordered<string>
+        label: Ordered<string>
+    }
+}
+
+export interface UserRelations {
+    notes: {
+        main: 'tags'
+        owner: 'private'
+        tags: 'tags'
+    }
+    private: {}
+    tags: {}
+}
+
+export interface Creates {
+    notes: {
+        id?: string
+        title: string
+        status?: 'draft' | 'published' | null
+        n?: 1 | 2 | 3 | null
+        rank?: number
+        score?: number | null
+        done?: boolean | null
+        day?: string | null
+        at?: string | null
+        data?: unknown
+        main?: string | null
+        owner?: string | null
+        secret?: string | null
+        tags?: string[]
+    }
+}
+
 export type PublicFunction = 'contact'
+
+export type UserFunction = 'contact' | 'mine' | 'review'
+
+export type LiveTable = 'notes'
+
+export type UserLiveTable = 'notes'
+
+export type PublicChannel = 'news'
+
+export type UserChannel = 'news' | 'team'
 
 type Scalar = string | number | boolean
 
@@ -75,52 +180,83 @@ export type Ordered<V> =
 
 export type Holds = { has?: string | string[] }
 
-export type Table = keyof Tables & keyof Filters & keyof Relations & string
-
-export type Relation<N extends Table> = keyof Relations[N] & string
-
-type Sortable<N extends Table> = {
-    [K in keyof Filters[N]]-?: [Extract<Filters[N][K], Scalar>] extends [never] ? never : K
-}[keyof Filters[N]] &
-    string
-
-export type Order<N extends Table> = Sortable<N> | `-${Sortable<N>}`
-
-export type Included<N extends Table, I extends Relation<N>> = {
-    [T in Relations[N][I] & Table]?: Record<string, Tables[T]>
+export interface View {
+    tables: object
+    filters: object
+    relations: object
 }
 
-export interface Query<N extends Table, I extends Relation<N>> {
-    filter?: Partial<Filters[N]>
-    sort?: Order<N> | Order<N>[]
+export interface VisitorView {
+    tables: Tables
+    filters: Filters
+    relations: Relations
+}
+
+export interface UserView {
+    tables: UserTables
+    filters: UserFilters
+    relations: UserRelations
+}
+
+export type Table<V extends View = VisitorView> = keyof V['tables'] &
+    keyof V['filters'] &
+    keyof V['relations'] &
+    string
+
+export type Relation<N extends Table<V>, V extends View = VisitorView> = keyof V['relations'][N] &
+    string
+
+type Sortable<F> = {
+    [K in keyof F]-?: [Extract<F[K], Scalar>] extends [never] ? never : K
+}[keyof F] &
+    string
+
+export type Order<N extends Table<V>, V extends View = VisitorView> =
+    | Sortable<V['filters'][N]>
+    | `-${Sortable<V['filters'][N]>}`
+
+export type Included<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> = {
+    [T in V['relations'][N][I] & Table<V>]?: Record<string, V['tables'][T]>
+}
+
+export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    filter?: Partial<V['filters'][N]>
+    sort?: Order<N, V> | Order<N, V>[]
     limit?: number
     cursor?: string
     include?: I[]
     signal?: AbortSignal
 }
 
-export interface Page<N extends Table, I extends Relation<N>> {
-    items: Tables[N][]
+export interface Page<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    items: V['tables'][N][]
     next: string | null
-    included?: Included<N, I>
+    included?: Included<N, I, V>
 }
 
-export interface Item<N extends Table, I extends Relation<N>> {
-    item: Tables[N]
-    included?: Included<N, I>
+export interface Item<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    item: V['tables'][N]
+    included?: Included<N, I, V>
 }
 
 export class AmerError extends Error {
     readonly status: number
     readonly code: string
     readonly params: Record<string, unknown>
+    readonly write?: number
 
-    constructor(status: number, code: string, params: Record<string, unknown> = {}) {
+    constructor(
+        status: number,
+        code: string,
+        params: Record<string, unknown> = {},
+        write?: number
+    ) {
         super(`${status} ${code}`)
         this.name = 'AmerError'
         this.status = status
         this.code = code
         this.params = params
+        this.write = write
     }
 }
 
@@ -157,38 +293,61 @@ async function failure(response: Response): Promise<AmerError> {
     const problem = (typeof body === 'object' && body !== null ? body : {}) as {
         code?: unknown
         params?: Record<string, unknown>
+        write?: unknown
     }
     if (typeof problem.code !== 'string') return new AmerError(response.status, 'internal')
-    return new AmerError(response.status, problem.code, problem.params)
+    const write = typeof problem.write === 'number' ? problem.write : undefined
+    return new AmerError(response.status, problem.code, problem.params, write)
 }
 
-export function createClient(options: { base?: string; fetch?: typeof fetch } = {}) {
+export interface ClientOptions {
+    base?: string
+    fetch?: typeof fetch
+}
+
+type Send = (path: string, init: RequestInit) => Promise<Response>
+
+function sender(options: ClientOptions): Send {
     const base = options.base ?? ''
     const transport: typeof fetch = options.fetch ?? ((input, init) => fetch(input, init))
-
-    async function send(path: string, init: RequestInit): Promise<Response> {
+    return async (path, init) => {
         const response = await transport(base + path, init)
         if (!response.ok) throw await failure(response)
         return response
     }
+}
 
+function json(method: string, body: unknown): RequestInit {
+    return {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    }
+}
+
+function tablePath(table: string, id?: string): string {
+    const path = `/api/t/${encodeURIComponent(table)}`
+    return id === undefined ? path : `${path}/${encodeURIComponent(id)}`
+}
+
+function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
     async function read<T>(
         path: string,
         params: [string, string][],
         include: string[] = [],
         signal?: AbortSignal
     ): Promise<T> {
-        const search = new URLSearchParams([['as', 'visitor'], ...params])
+        const search = new URLSearchParams([['as', as], ...params])
         if (include.length > 0) search.set('include', include.join(','))
         const response = await send(`${path}?${search.toString()}`, { signal })
         return (await response.json()) as T
     }
 
     return {
-        async list<N extends Table, I extends Relation<N> = never>(
+        async list<N extends Table<V>, I extends Relation<N, V> = never>(
             table: N,
-            query: Query<N, I> = {}
-        ): Promise<Page<N, I>> {
+            query: Query<N, I, V> = {}
+        ): Promise<Page<N, I, V>> {
             const filter = (query.filter ?? {}) as object as Conditions
             if (matchesNothing(filter)) return { items: [], next: null }
             const params = filterParams(filter)
@@ -196,29 +355,225 @@ export function createClient(options: { base?: string; fetch?: typeof fetch } = 
             if (sort.length > 0) params.push(['sort', sort.join(',')])
             if (query.limit !== undefined) params.push(['limit', String(query.limit)])
             if (query.cursor !== undefined) params.push(['cursor', query.cursor])
-            const path = `/api/t/${encodeURIComponent(table)}`
-            return read<Page<N, I>>(path, params, query.include, query.signal)
+            return read<Page<N, I, V>>(tablePath(table), params, query.include, query.signal)
         },
 
-        get<N extends Table, I extends Relation<N> = never>(
+        get<N extends Table<V>, I extends Relation<N, V> = never>(
             table: N,
             id: string,
             query: { include?: I[]; signal?: AbortSignal } = {}
-        ): Promise<Item<N, I>> {
-            const path = `/api/t/${encodeURIComponent(table)}/${encodeURIComponent(id)}`
-            return read<Item<N, I>>(path, [], query.include, query.signal)
+        ): Promise<Item<N, I, V>> {
+            return read<Item<N, I, V>>(tablePath(table, id), [], query.include, query.signal)
+        }
+    }
+}
+
+function caller<F extends string>(send: Send) {
+    return (name: F, init: { body?: unknown; signal?: AbortSignal } = {}): Promise<Response> => {
+        const request = init.body === undefined ? { method: 'POST' } : json('POST', init.body)
+        return send(`/api/rpc/${encodeURIComponent(name)}`, { ...request, signal: init.signal })
+    }
+}
+
+export function createClient(options: ClientOptions = {}) {
+    const send = sender(options)
+    return {
+        ...reader<VisitorView>(send, 'visitor'),
+        call: caller<PublicFunction>(send),
+        follow: follower<LiveTable, PublicChannel>(options.base ?? '', '?as=visitor')
+    }
+}
+
+export interface Session {
+    logged_in: boolean
+    authorized: boolean
+    roles?: string[]
+    user?: { provider: string; id: string }
+    profile?: { username?: string; name?: string; email?: string }
+}
+
+export type Writable = keyof Creates & Table<UserView>
+
+export type Values<N extends Writable> = Omit<Creates[N], 'id'>
+
+export type Changes<N extends Writable> = Partial<Values<N>>
+
+export type Write =
+    | {
+          [N in Writable]: { op: 'create'; table: N; id?: string; values: Values<N> }
+      }[Writable]
+    | {
+          [N in Writable]: {
+              op: 'update'
+              table: N
+              id: string
+              _version: number
+              values: Changes<N>
+          }
+      }[Writable]
+    | { [N in Writable]: { op: 'delete'; table: N; id: string; _version: number } }[Writable]
+
+export type Written<W> = W extends { op: 'delete' }
+    ? null
+    : W extends { table: infer N extends Writable }
+      ? UserTables[N]
+      : never
+
+function here(): string {
+    return location.pathname + location.search
+}
+
+export function createUserClient(options: ClientOptions = {}) {
+    const base = options.base ?? ''
+    const send = sender(options)
+
+    async function answered<T>(path: string, init: RequestInit): Promise<T> {
+        const response = await send(path, init)
+        return (await response.json()) as T
+    }
+
+    return {
+        ...reader<UserView>(send, 'user'),
+        call: caller<UserFunction>(send),
+        follow: follower<UserLiveTable, UserChannel>(base, ''),
+
+        async create<N extends Writable>(table: N, values: Creates[N]): Promise<UserTables[N]> {
+            const request = json('POST', values)
+            return (await answered<{ item: UserTables[N] }>(tablePath(table), request)).item
         },
 
-        call(
-            name: PublicFunction,
-            init: { body?: unknown; signal?: AbortSignal } = {}
-        ): Promise<Response> {
-            const request: RequestInit = { method: 'POST', signal: init.signal }
-            if (init.body !== undefined) {
-                request.headers = { 'Content-Type': 'application/json' }
-                request.body = JSON.stringify(init.body)
-            }
-            return send(`/api/rpc/${encodeURIComponent(name)}`, request)
+        async update<N extends Writable>(
+            table: N,
+            id: string,
+            version: number,
+            changes: Changes<N>
+        ): Promise<UserTables[N]> {
+            const request = json('PATCH', { ...changes, _version: version })
+            return (await answered<{ item: UserTables[N] }>(tablePath(table, id), request)).item
+        },
+
+        async delete(table: Writable, id: string, version: number): Promise<void> {
+            await send(`${tablePath(table, id)}?_version=${version}`, { method: 'DELETE' })
+        },
+
+        async batch<const W extends readonly Write[]>(
+            writes: W
+        ): Promise<{ -readonly [K in keyof W]: Written<W[K]> }> {
+            const request = json('POST', { writes })
+            type Answer = { items: { -readonly [K in keyof W]: Written<W[K]> } }
+            return (await answered<Answer>('/api/batch', request)).items
+        },
+
+        session(): Promise<Session> {
+            return answered<Session>('/api/auth/session', {})
+        },
+
+        signIn(returnTo: string = here()): void {
+            location.assign(`${base}/api/auth/login?return_to=${encodeURIComponent(returnTo)}`)
+        },
+
+        // A form leaves the page: the provider's logout is a redirection fetch cannot follow.
+        signOut(returnTo: string = here()): void {
+            const form = document.createElement('form')
+            form.method = 'post'
+            form.action = `${base}/api/auth/logout`
+            const field = document.createElement('input')
+            field.type = 'hidden'
+            field.name = 'return_to'
+            field.value = returnTo
+            form.append(field)
+            document.body.append(form)
+            form.submit()
         }
+    }
+}
+
+export interface Followed<T extends string, C extends string> {
+    tables?: T[]
+    channels?: C[]
+}
+
+export interface Handlers<T extends string, C extends string> {
+    changed(table: T): void
+    message?(channel: C, data: unknown): void
+    refused?(error: AmerError): void
+}
+
+type Signal<T extends string, C extends string> =
+    | { type: 'subscribed' }
+    | { type: 'changed'; table: T }
+    | { type: 'message'; channel: C; data: unknown }
+    | { type: 'refused'; code: string; params?: Record<string, unknown> }
+
+const firstDelay = 1000
+const longestDelay = 30000
+
+function socketAddress(base: string, query: string): string {
+    const url = new URL(`${base}/ws${query}`, globalThis.location?.href)
+    url.protocol = url.protocol.replace('http', 'ws')
+    return url.href
+}
+
+// A handler that fails must keep neither the others from being told nor the connection from living.
+function guarded(handler: () => void): void {
+    try {
+        handler()
+    } catch (error) {
+        console.error(error)
+    }
+}
+
+function follower<T extends string, C extends string>(base: string, query: string) {
+    return (followed: Followed<T, C>, handlers: Handlers<T, C>): (() => void) => {
+        let socket: WebSocket
+        let timer: ReturnType<typeof setTimeout> | undefined
+        let delay = firstDelay
+        let stopped = false
+
+        function stop(): void {
+            stopped = true
+            clearTimeout(timer)
+            socket.close()
+        }
+
+        function tell(handler: () => void): void {
+            if (!stopped) guarded(handler)
+        }
+
+        function receive(signal: Signal<T, C>): void {
+            if (stopped) return
+            switch (signal.type) {
+                case 'subscribed':
+                    delay = firstDelay
+                    for (const table of followed.tables ?? []) tell(() => handlers.changed(table))
+                    break
+                case 'changed':
+                    tell(() => handlers.changed(signal.table))
+                    break
+                case 'message':
+                    tell(() => handlers.message?.(signal.channel, signal.data))
+                    break
+                case 'refused': {
+                    stop()
+                    const status = signal.code === 'not_found' ? 404 : 400
+                    const error = new AmerError(status, signal.code, signal.params)
+                    guarded(() => handlers.refused?.(error))
+                }
+            }
+        }
+
+        function open(): void {
+            socket = new WebSocket(socketAddress(base, query))
+            socket.onopen = () => socket.send(JSON.stringify({ type: 'subscribe', ...followed }))
+            socket.onmessage = (event) => receive(JSON.parse(String(event.data)) as Signal<T, C>)
+            socket.onclose = () => {
+                if (stopped) return
+                timer = setTimeout(open, delay * (0.5 + Math.random() / 2))
+                delay = Math.min(delay * 2, longestDelay)
+            }
+        }
+
+        open()
+        return stop
     }
 }

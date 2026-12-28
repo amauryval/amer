@@ -9,7 +9,15 @@
     },
     {
         "table": "private",
-        "definition": { "fields": [{ "name": "x", "type": "text" }], "api": true }
+        "definition": {
+            "fields": [{ "name": "x", "type": "text" }],
+            "api": true,
+            "roles": { "reader": "read" }
+        }
+    },
+    {
+        "table": "logs",
+        "definition": { "fields": [{ "name": "message", "type": "text" }], "api": true }
     },
     {
         "table": "notes",
@@ -25,6 +33,7 @@
                 },
                 { "name": "status", "type": "text", "values": ["draft", "published"] },
                 { "name": "n", "type": "integer", "min": 0, "max": 10, "values": [1, 2, 3] },
+                { "name": "rank", "type": "integer", "required": true, "default": 1 },
                 { "name": "score", "type": "decimal" },
                 { "name": "done", "type": "boolean" },
                 { "name": "day", "type": "date" },
@@ -52,7 +61,9 @@
                     "created_at"
                 ],
                 "where": { "done": true }
-            }
+            },
+            "roles": { "editor": "write", "reader": "read" },
+            "realtime": true
         }
     }
 ]

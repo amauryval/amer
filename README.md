@@ -39,6 +39,10 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 ./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
 ```
 
+The file of `amer gen` depends on nothing and holds two clients: `createClient()` reads, calls and follows as a visitor;
+`createUserClient()` also writes, signs in and out, and reads and follows as the signed-in user. Each call of their
+`follow` opens its own WebSocket.
+
 | Flag          | Environment      | Default                                 |
 | ------------- | ---------------- | --------------------------------------- |
 | `-workdir`    | `WORK_DIR`       | `data/` beside the executable           |

@@ -39,7 +39,8 @@ type Channel struct {
 	Roles  []string
 }
 
-func (c Channel) openTo(who rules.Who) bool {
+// OpenTo reports whether who may follow the channel.
+func (c Channel) OpenTo(who rules.Who) bool {
 	access := schema.FunctionAccess{Public: c.Public, Roles: c.Roles}
 	return who.Administrator || access.Allows(who.SignedIn(), who.Roles)
 }

@@ -18,7 +18,8 @@ func (a *App) GenerateTypeScript(ctx context.Context, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	_, err = w.Write(gen.TypeScript(current, a.addressedFunctions()))
+	_, err = w.Write(gen.TypeScript(current,
+		gen.Added{Addressed: a.addressedFunctions(), Channels: a.channels}))
 	return err
 }
 

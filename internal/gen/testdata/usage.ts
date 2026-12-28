@@ -1,6 +1,13 @@
-import { AmerError, createClient } from './client.gen'
+import {
+    AmerError,
+    createClient,
+    createUserClient,
+    type Session,
+    type UserTables
+} from './client.gen'
 
 const client = createClient({ base: 'http://x' })
+const user = createUserClient({ base: 'http://x' })
 
 export async function use() {
     const page = await client.list('notes', {
@@ -21,6 +28,8 @@ export async function use() {
     const title: string = one.item.title
     await client.list('tags', { sort: '-id' })
     await client.call('contact', { body: { a: 1 } })
+    // @ts-expect-error hidden to visitors
+    await client.call('hidden')
     // @ts-expect-error unknown table
     await client.list('nope')
     // @ts-expect-error unserved to visitors
@@ -44,4 +53,53 @@ export async function use() {
     // @ts-expect-error hidden field of a record
     page.items[0].secret
     return [labels, status, title, AmerError]
+}
+
+export async function useUser() {
+    const readable = await user.list('private', { limit: 1 })
+    const owned = await user.get('private', 'a')
+    const created: UserTables['notes'] = await user.create('notes', { title: 'a', rank: 2 })
+    const updated = await user.update('notes', created.id, created._version, { title: 'b' })
+    await user.delete('notes', updated.id, updated._version)
+    const batched = await user.batch([
+        { op: 'create', table: 'notes', values: { title: 'c' } },
+        { op: 'update', table: 'notes', id: 'a', _version: 1, values: { status: 'draft' } },
+        { op: 'delete', table: 'notes', id: 'b', _version: 2 }
+    ])
+    const made: UserTables['notes'] = batched[0]
+    const changed: UserTables['notes'] = batched[1]
+    const gone: null = batched[2]
+    const session: Session = await user.session()
+    await user.call('mine')
+    const seen: string[] = []
+    const stopUser = user.follow(
+        { tables: ['notes'], channels: ['team'] },
+        {
+            changed: (table) => seen.push(table),
+            message: (channel, data) => seen.push(channel, String(data)),
+            refused: (error) => seen.push(error.code)
+        }
+    )
+    const stopVisitor = client.follow(
+        { tables: ['notes'], channels: ['news'] },
+        { changed: (table) => seen.push(table) }
+    )
+    return [readable.items, owned.item, made, changed, gone, session, seen, stopUser, stopVisitor]
+}
+
+export async function refuse() {
+    // @ts-expect-error a table only read is not written
+    await user.create('private', { x: 'a' })
+    // @ts-expect-error a system field in a create
+    await user.create('notes', { title: 'a', created_at: 'x' })
+    // @ts-expect-error a required field missing
+    await user.create('notes', { n: 1 })
+    // @ts-expect-error id in changes
+    await user.update('notes', 'a', 1, { id: 'b' })
+    // @ts-expect-error a table not live
+    user.follow({ tables: ['tags'] }, { changed() {} })
+    // @ts-expect-error a channel not open to a visitor
+    client.follow({ channels: ['team'] }, { changed() {} })
+    // @ts-expect-error hidden to users
+    await user.call('hidden')
 }

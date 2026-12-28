@@ -1,16 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { AmerError, createClient } from '../../../../internal/gen/testdata/client.gen'
 import { jsonResponse } from '@/test/fixtures'
+import { setupClient } from '@/test/generated'
 
-const setup = (response: Response = jsonResponse({ items: [], next: null })) => {
-    const send = vi.fn<typeof fetch>(() => Promise.resolve(response))
-    const sent = () => {
-        const [url, init] = send.mock.calls[0]
-        const address = new URL(String(url))
-        return { path: address.pathname, params: [...address.searchParams], init }
-    }
-    return { client: createClient({ base: 'http://x', fetch: send }), send, sent }
-}
+const setup = (response?: Response) => setupClient(createClient, response)
 
 describe('the client amer gen writes', () => {
     it('lists as a visitor, with its filters, sort, page and relations', async () => {

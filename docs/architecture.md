@@ -208,9 +208,13 @@ flowchart TB
 # Contrat des tables
 
 `internal/gen` écrit, depuis le schéma seul, la description OpenAPI des tables servies, donnée par
-`/api/openapi.json` (`internal/api/openapi.go`), et le client TypeScript de ce qu'un visiteur lit, dont la
-partie fixe est `internal/gen/client.ts`. `amer gen` (`generate.go`) lit la base du répertoire de
-travail, sans rien y écrire, que l'instance tourne ou non.
+`/api/openapi.json` (`internal/api/openapi.go`), et un fichier TypeScript. `amer gen` (`generate.go`) lit
+la base du répertoire de travail, sans rien y écrire, que l'instance tourne ou non.
+
+Ce fichier tient les types et deux clients : celui d'un visiteur et celui des utilisateurs, typé par ce que
+lit, écrit, appelle et suit un utilisateur portant tous les rôles nommés (`internal/gen/typescript.go`). Sa
+partie fixe est `internal/gen/client.ts` (lectures, client du visiteur), `internal/gen/user.ts` (écritures,
+session) et `internal/gen/follow.ts` (abonnement à `/ws`, repris après une coupure).
 
 # Écriture
 

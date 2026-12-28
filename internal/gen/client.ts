@@ -19,52 +19,83 @@ export type Ordered<V> =
 
 export type Holds = { has?: string | string[] }
 
-export type Table = keyof Tables & keyof Filters & keyof Relations & string
-
-export type Relation<N extends Table> = keyof Relations[N] & string
-
-type Sortable<N extends Table> = {
-    [K in keyof Filters[N]]-?: [Extract<Filters[N][K], Scalar>] extends [never] ? never : K
-}[keyof Filters[N]] &
-    string
-
-export type Order<N extends Table> = Sortable<N> | `-${Sortable<N>}`
-
-export type Included<N extends Table, I extends Relation<N>> = {
-    [T in Relations[N][I] & Table]?: Record<string, Tables[T]>
+export interface View {
+    tables: object
+    filters: object
+    relations: object
 }
 
-export interface Query<N extends Table, I extends Relation<N>> {
-    filter?: Partial<Filters[N]>
-    sort?: Order<N> | Order<N>[]
+export interface VisitorView {
+    tables: Tables
+    filters: Filters
+    relations: Relations
+}
+
+export interface UserView {
+    tables: UserTables
+    filters: UserFilters
+    relations: UserRelations
+}
+
+export type Table<V extends View = VisitorView> = keyof V['tables'] &
+    keyof V['filters'] &
+    keyof V['relations'] &
+    string
+
+export type Relation<N extends Table<V>, V extends View = VisitorView> = keyof V['relations'][N] &
+    string
+
+type Sortable<F> = {
+    [K in keyof F]-?: [Extract<F[K], Scalar>] extends [never] ? never : K
+}[keyof F] &
+    string
+
+export type Order<N extends Table<V>, V extends View = VisitorView> =
+    | Sortable<V['filters'][N]>
+    | `-${Sortable<V['filters'][N]>}`
+
+export type Included<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> = {
+    [T in V['relations'][N][I] & Table<V>]?: Record<string, V['tables'][T]>
+}
+
+export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    filter?: Partial<V['filters'][N]>
+    sort?: Order<N, V> | Order<N, V>[]
     limit?: number
     cursor?: string
     include?: I[]
     signal?: AbortSignal
 }
 
-export interface Page<N extends Table, I extends Relation<N>> {
-    items: Tables[N][]
+export interface Page<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    items: V['tables'][N][]
     next: string | null
-    included?: Included<N, I>
+    included?: Included<N, I, V>
 }
 
-export interface Item<N extends Table, I extends Relation<N>> {
-    item: Tables[N]
-    included?: Included<N, I>
+export interface Item<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
+    item: V['tables'][N]
+    included?: Included<N, I, V>
 }
 
 export class AmerError extends Error {
     readonly status: number
     readonly code: string
     readonly params: Record<string, unknown>
+    readonly write?: number
 
-    constructor(status: number, code: string, params: Record<string, unknown> = {}) {
+    constructor(
+        status: number,
+        code: string,
+        params: Record<string, unknown> = {},
+        write?: number
+    ) {
         super(`${status} ${code}`)
         this.name = 'AmerError'
         this.status = status
         this.code = code
         this.params = params
+        this.write = write
     }
 }
 
@@ -101,38 +132,61 @@ async function failure(response: Response): Promise<AmerError> {
     const problem = (typeof body === 'object' && body !== null ? body : {}) as {
         code?: unknown
         params?: Record<string, unknown>
+        write?: unknown
     }
     if (typeof problem.code !== 'string') return new AmerError(response.status, 'internal')
-    return new AmerError(response.status, problem.code, problem.params)
+    const write = typeof problem.write === 'number' ? problem.write : undefined
+    return new AmerError(response.status, problem.code, problem.params, write)
 }
 
-export function createClient(options: { base?: string; fetch?: typeof fetch } = {}) {
+export interface ClientOptions {
+    base?: string
+    fetch?: typeof fetch
+}
+
+type Send = (path: string, init: RequestInit) => Promise<Response>
+
+function sender(options: ClientOptions): Send {
     const base = options.base ?? ''
     const transport: typeof fetch = options.fetch ?? ((input, init) => fetch(input, init))
-
-    async function send(path: string, init: RequestInit): Promise<Response> {
+    return async (path, init) => {
         const response = await transport(base + path, init)
         if (!response.ok) throw await failure(response)
         return response
     }
+}
 
+function json(method: string, body: unknown): RequestInit {
+    return {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    }
+}
+
+function tablePath(table: string, id?: string): string {
+    const path = `/api/t/${encodeURIComponent(table)}`
+    return id === undefined ? path : `${path}/${encodeURIComponent(id)}`
+}
+
+function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
     async function read<T>(
         path: string,
         params: [string, string][],
         include: string[] = [],
         signal?: AbortSignal
     ): Promise<T> {
-        const search = new URLSearchParams([['as', 'visitor'], ...params])
+        const search = new URLSearchParams([['as', as], ...params])
         if (include.length > 0) search.set('include', include.join(','))
         const response = await send(`${path}?${search.toString()}`, { signal })
         return (await response.json()) as T
     }
 
     return {
-        async list<N extends Table, I extends Relation<N> = never>(
+        async list<N extends Table<V>, I extends Relation<N, V> = never>(
             table: N,
-            query: Query<N, I> = {}
-        ): Promise<Page<N, I>> {
+            query: Query<N, I, V> = {}
+        ): Promise<Page<N, I, V>> {
             const filter = (query.filter ?? {}) as object as Conditions
             if (matchesNothing(filter)) return { items: [], next: null }
             const params = filterParams(filter)
@@ -140,29 +194,31 @@ export function createClient(options: { base?: string; fetch?: typeof fetch } = 
             if (sort.length > 0) params.push(['sort', sort.join(',')])
             if (query.limit !== undefined) params.push(['limit', String(query.limit)])
             if (query.cursor !== undefined) params.push(['cursor', query.cursor])
-            const path = `/api/t/${encodeURIComponent(table)}`
-            return read<Page<N, I>>(path, params, query.include, query.signal)
+            return read<Page<N, I, V>>(tablePath(table), params, query.include, query.signal)
         },
 
-        get<N extends Table, I extends Relation<N> = never>(
+        get<N extends Table<V>, I extends Relation<N, V> = never>(
             table: N,
             id: string,
             query: { include?: I[]; signal?: AbortSignal } = {}
-        ): Promise<Item<N, I>> {
-            const path = `/api/t/${encodeURIComponent(table)}/${encodeURIComponent(id)}`
-            return read<Item<N, I>>(path, [], query.include, query.signal)
-        },
-
-        call(
-            name: PublicFunction,
-            init: { body?: unknown; signal?: AbortSignal } = {}
-        ): Promise<Response> {
-            const request: RequestInit = { method: 'POST', signal: init.signal }
-            if (init.body !== undefined) {
-                request.headers = { 'Content-Type': 'application/json' }
-                request.body = JSON.stringify(init.body)
-            }
-            return send(`/api/rpc/${encodeURIComponent(name)}`, request)
+        ): Promise<Item<N, I, V>> {
+            return read<Item<N, I, V>>(tablePath(table, id), [], query.include, query.signal)
         }
+    }
+}
+
+function caller<F extends string>(send: Send) {
+    return (name: F, init: { body?: unknown; signal?: AbortSignal } = {}): Promise<Response> => {
+        const request = init.body === undefined ? { method: 'POST' } : json('POST', init.body)
+        return send(`/api/rpc/${encodeURIComponent(name)}`, { ...request, signal: init.signal })
+    }
+}
+
+export function createClient(options: ClientOptions = {}) {
+    const send = sender(options)
+    return {
+        ...reader<VisitorView>(send, 'visitor'),
+        call: caller<PublicFunction>(send),
+        follow: follower<LiveTable, PublicChannel>(options.base ?? '', '?as=visitor')
     }
 }
