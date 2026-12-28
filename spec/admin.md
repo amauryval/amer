@@ -97,6 +97,9 @@ When the server no longer answers, the last values stay, marked as old.
   - **A conflict** shows, field by field, the value in place and the one typed, or the one held before where
     nothing was typed: one keeps what was typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
   - A record still pointed at says by which table and field.
+  - **A file** is shown by its name, its size and, for an image, a small view of it. It is chosen among those already sent, searched by
+    name, or sent there, from the device or dropped on the field, with its progress. A list of files is put in order as a list
+    of relations is. A file is marked private there, which says that no visitor will open it, whatever holds it (step 4).
 
 ## §A3 Channels — step 2, then one channel per step
 

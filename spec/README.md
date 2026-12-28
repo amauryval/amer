@@ -8,6 +8,7 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | -------------- | ------------------------------------------------------------------------------ |
 | `ROADMAP.md`   | the order of the work, the questions of each step, the journal of decisions    |
 | `engine.md`    | the core: storage, schema, rules, API, identity, files, jobs                   |
+| `engine-files.md` | its part on the files: rights, routes, reduced images, disk                  |
 | `admin.md`     | the administration interface                                                   |
 | `modules.md`   | the optional parts: geography, DuckDB, geographic services, MCP, CRDT          |
 | `sync.md`      | the offline protocol and its SDK                                               |
@@ -51,6 +52,8 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0025](adr/0025-real-time-by-websocket.md)                 | real time goes through one WebSocket, with `coder/websocket`                |
 | [0026](adr/0026-no-way-in-without-the-provider.md)         | without its provider an instance runs, and nobody signs in                  |
 | [0027](adr/0027-a-function-has-one-access-and-may-have-its-address.md) | a function has one access, set in the admin, and may have its own address |
+| [0028](adr/0028-a-file-is-a-record-the-fields-point-at.md) | a file is a record the fields point at, and is opened by who reads one of them |
+| [0029](adr/0029-an-archive-a-night-with-its-files.md)      | an archive a night, files included, a copy encrypted elsewhere, no replication |
 
 ## Reading order
 

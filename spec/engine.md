@@ -124,7 +124,7 @@ has an `id`, its instants of creation and update, and its `_version`. Its fields
 | `json`       | a structured value, part of the record                              | `TEXT`                        |
 | `relation`   | one record of a table                                               | `TEXT`, referencing its `id`  |
 | `relations`  | an ordered list of records of a table, each once                    | none: a link table            |
-| file         | step 4                                                              |                               |
+| `file`, `files` | one file, or an ordered list of them (`engine-files.md` §8.1), step 4 | as `relation` and `relations` |
 | geometry     | step 6                                                              |                               |
 
 - **Required, unique, default** and the reference of a relation are in the SQL of the table. The rest
@@ -349,7 +349,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | the project's own   | the functions with an address (§5.5)                                              | 3    |
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, `signed-out`, to anyone | 2    |
 | `/ws`               | the change signals and the messages of the project (§6.5)                         | 3    |
-| `/api/files`        | upload and download, under the same rules as the data                             | 4    |
+| `/api/files`        | the files, under the same rules as the data (`engine-files.md` §8.3)              | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
@@ -387,6 +387,7 @@ empty when the whole body is not what was expected, its `type` then being `objec
 | `pattern`             | `pattern`             |                                                           |
 | `min`, `max`          | `min`, `max`          | the length of a text, the value of a number               |
 | `values`              | `values`              | not one of the allowed values                             |
+| `accept`              | `accept`              | a file of a kind the field does not take                  |
 | `unique`              | `fields`              | another record has it; for a unique index of several fields, the path is the first and `fields` names them all |
 | `unknown_record`      | `table`               | a relation points at nothing                              |
 | `duplicate`           |                       | a list of relations names a record twice; a parameter given twice |
@@ -551,29 +552,27 @@ is added there, not here.
 
 ## §8 Files — step 4
 
-A file follows the rules of the record holding it. Files are served with `nosniff`, and those a
-browser would run (HTML, SVG) as a download. A task removes the files nothing points at any more.
-Files are backed up with the database, consistently with it.
-
-The content is on the disk, in `files/` beside `amer.db`, under an internal identifier, never the name it
-was sent with; `_files` holds that name, the type, the size, the digest and the date. The directory is never
-served as such: every read goes through `/api/files` and its rules. Replacing a file writes a new one, then
-moves the pointer in the database: an interruption leaves at worst a file nothing points at. Reduced images
-are kept in a cache apart, made again when missing and left out of the backup. A backup copies the
-database first, then the files, and no file is removed meanwhile.
+In `engine-files.md`.
 
 ## §9 Jobs — step 4
 
-- A scheduler calls a Go function or an external address: a project's regular work, of which Amer
-  knows nothing.
-- Tasks and webhooks are delivered at least once: what they do can be repeated without harm. A task
-  is recorded in the transaction of the write that causes it. Webhook signatures are checked.
+- **A project declares its jobs in Go**: a name, what it does, and when it runs, if it runs by itself. Amer knows nothing of what it does.
+- A job never runs twice at once. It tells its step and its progress, and stops when it is asked to.
+- The administration lists them, with their last runs, and starts or cancels one (`admin.md`).
+- A run cut by a stop of the instance is said so; it is not started again by itself.
+- **A project calls another server** through the public package: one deadline for the whole call, a maximum size of the answer,
+  the internal addresses refused.
 
 ## §10 Running it
 
-- Rate limits per IP; a maximum size of messages and files.
+- Rate limits per IP, 300 requests a minute to start from; a maximum size of messages and files. The address of a visitor is that given by the proxy
+  declared in the settings; what any other sender says of it is ignored (step 4).
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
-- Backup and restore, files included, the restore tested automatically (step 4).
+- **An archive a night**, database and files together, and one when asked (ADR-0029): the last seven nights are kept, and one a week for a
+  month; one pinned is kept until it is unpinned. They are on the disk and, when a storage is set, sent to it encrypted.
+- **A restore** first archives what is in place, checks the archive chosen, then replaces everything, the service being cut
+  meanwhile. It is asked in the administration, or by a command on a blank machine. It is tested automatically (step 4).
+- **The front of a project** is served at the root, from the files it gives; a project in Go may complete the head of a page (step 4).
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
 instance). The first is measured by the benchmark kept in the repository:

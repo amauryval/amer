@@ -72,6 +72,7 @@ flags. The commands `serve` and `gen` take, each what concerns it:
 | `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
 | `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
 | `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
+| `-max-file-size` | `MAX_FILE_SIZE` | `50`, the largest file sent, in MiB (`serve` only)                     |
 | `-out`        |                  | the standard output (`gen` only)                                         |
 
 The sign-in is set under the names MyPortfolio uses, for `serve` alone; the secrets and the address are read from

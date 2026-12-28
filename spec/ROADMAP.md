@@ -23,8 +23,8 @@ One step is one branch, and it opens with questions: no code is written before t
 | 0    | framing                           | A, foundation          | done                     |
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
-| 3    | identity, real time               | B, first app online    | under way: only the review remains |
-| 4    | files, production                 | B                      |                          |
+| 3    | identity, real time               | B, first app online    | done, but for the user's trial   |
+| 4    | files, production                 | B                      | under way                |
 | 6    | geometries, map                   | C                      |                          |
 | 7    | geographic services, DuckDB       | C                      |                          |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
@@ -91,7 +91,8 @@ its own the records of its caller alone.
 | The generated client for the users: types, writes, session, subscription (§6.4)             | done    |
 | The review: the exit criterion, the screens at 360 px, a real provider, the user's trial    | to do   |
 
-Of the review remain what only the user can do: the screens at 360 px, a real provider, their trial.
+Merged by the user's decision before their trial: the screens at 360 px, a real provider and the use in the browser remain
+to be tried, and what they show is fixed on a branch of its own.
 
 ## Step 4 — files and production
 
@@ -101,22 +102,15 @@ The backup and restore are those of the owner's `go-pkg/backup` and of its admin
 (ADR-0011): archives scheduled and on demand, pinned, renamed, downloaded, checked and restored. They take the
 place of the copy made before a component's files are applied at a start.
 
-To challenge: a replication tool for SQLite copies the database alone, the files need their own
-backup, consistent with it; "one binary" no longer quite holds with a replication process and an OIDC
-provider beside it.
+Its questions are answered in the journal below. Its parts, in order, each with its screens and its audit:
 
-| Question                                                  | At stake                                                    | Proposal                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Are the files on disk also copied to an S3 storage?       | a lost server loses them with it                            | yes, with the archives                                                    |
-| How much data may be lost, and how long may it be down?   | sets the kind and cost of the backup                        | a few seconds of data, one hour down                                      |
-| What is believed of the proxy in front?                   | the visitor's IP for the rate limits, HTTPS for the cookie  | only a proxy declared by its address                                      |
-| Is a replication tool added beside the archives?          | the archives lose what was written since the last one      | decided from the answer above                                             |
-| Is the front served by Amer or by the proxy?              | one deployment against separate updates                     | by Amer                                                                   |
-| Are image sizes and thumbnails needed?                    | weight of the pages, an image processing dependency         | yes, in the engine, for the uploaded images; the library agreed first     |
-| How is a file chosen in a form of the admin?              | one file used by several records, or sent again each time   | a picker with a preview: an existing file, or a new one sent there        |
-| How does a project run regular work?                      | Amer must know nothing of the business                      | a generic scheduler calling a Go function or an external address          |
-| How is a long work followed?                              | an import of several minutes, blind and impossible to stop  | its step and progress live, its cancelling, its history, one at a time when asked; all of it in the admin |
-| Does Amer offer a project its calls to other servers?     | each project writes the same protections again, or forgets one | yes, in the public package: one deadline for the whole call, a maximum size, internal addresses refused |
+| Part                                                                                           | State   |
+| ---------------------------------------------------------------------------------------------- | ------- |
+| The files and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | to do   |
+| The records filtered and sorted in the admin (`admin.md` §A4)                                   | to do   |
+| The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | to do   |
+| The archives and the restore, on the disk and on a storage (`engine.md` §10); their screen      | to do   |
+| The limits, the proxy, the project's front, the first instance online (`engine.md` §10)         | to do   |
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
 
@@ -265,3 +259,17 @@ hard to undo have a record.
 | A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | end of step 6 |
 | Long works followed and protected calls to other servers join the questions of step 4 | asked by the user: MyPortfolio and GTFS Viewer both need them | step 4 |
 | The answer of a function kept until its data change                   | asked by the user: heavy readings asked again and again | end of step 6         |
+| A file is a record the fields point at, reusable, opened by who reads one of them; a private one never by a visitor (ADR-0028) | chosen by the user | — |
+| A field holds one file, or an ordered list of them                   | chosen by the user, as the relations                | —                         |
+| Images reduced to three widths, with `golang.org/x/image`             | chosen by the user: the weight of the pages         | —                         |
+| A file is 50 MiB at most, a setting                                   | chosen by the user                                  | —                         |
+| A day of data may be lost: an archive a night, no replication (ADR-0029) | chosen by the user: nothing more to install      | a real need               |
+| The archives on the disk, and copied encrypted to an S3 storage when one is set (ADR-0029) | chosen by the user: both | — |
+| Seven nights kept and four weeks, the pinned ones apart               | chosen by the user                                  | —                         |
+| A restore from the admin or a command, after an archive of what is in place | chosen by the user                            | —                         |
+| Jobs declared in Go, followed in the admin; no address called on a schedule | chosen by the user                            | on a real need            |
+| Protected calls to other servers in the public package               | chosen by the user                                  | —                         |
+| The front of a project served by Amer, the head of a page completed in Go | chosen by the user: one deployment              | —                         |
+| Rate limits by Amer, the visitor's address believed from a declared proxy alone | chosen by the user                        | —                         |
+| The first instance goes on the user's server, behind their Caddy, with the image | chosen by the user                       | —                         |
+| Step 4 opens with the files, the instance online comes last           | chosen by the user                                  | —                         |

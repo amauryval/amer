@@ -1,0 +1,73 @@
+# Engine: the files — Specification
+
+A part of `engine.md`, whose rules hold here.
+
+## §8 Files — step 4
+
+### §8.1 A file and the fields that hold it
+
+A file is a record of the engine's, in the table `_files` (ADR-0028), and its content is on the disk. A field of a table points at it:
+
+| Type    | Holds                                      | Behaves as               |
+| ------- | ------------------------------------------ | ------------------------ |
+| `file`  | one file, or none                          | a `relation` to a file   |
+| `files` | an ordered list of files, each once        | a `relations` to files   |
+
+- Such a field takes one constraint more, `accept`: the kinds of files it takes, as `image/*` or `application/pdf`. Another
+  kind is refused with the code `accept`. It has no `on_delete`: a file that a record holds is not deleted (`referenced`).
+- One file may be held by several records.
+- A record gives the `id` of its files; `include` adds them, under `_files`: `id`, `created_at`, `updated_at`, `_version`,
+  `name`, `type`, `size`, `digest`, `private`, and `width` and `height` for an image it can read.
+- **The type is found in the content**, never taken from the sender. A text that is none of the known ones is `text/plain`,
+  anything else `application/octet-stream`.
+
+### §8.2 Who may open a file
+
+- **A file follows its records**: it is opened by who may read a field that holds it, of a record they may read (`engine.md` §5).
+  A withdrawn record, or a field no longer public, closes it at once. To anyone else it is absent.
+- **A private file is never opened by a visitor**, nor by a user as the public, whatever points at it: only by who reads
+  a record holding it through one of their roles. It is not included either.
+- A file nothing holds yet is opened by who sent it, and by the administrator, who opens every file.
+- A write naming a file its author may not open is refused as `unknown_record`, so that nobody opens a file by pointing at it.
+- **To send a file**, one is the administrator, or holds a role that may write a table with such a field. Who sent it may change or
+  delete it while nothing holds it; once it is held, the administrator alone does.
+
+### §8.3 The routes
+
+| Request                        | Body                    | Answers                                                       |
+| ------------------------------ | ----------------------- | ------------------------------------------------------------- |
+| `POST /api/files?name=`        | the content itself      | 201, `{"item": {…}}`; `private=true` marks it so              |
+| `GET /api/files`               |                         | the files, by page as records are, with their filters and sorts; for the administrator |
+| `GET /api/files/{id}`          |                         | the content                                                   |
+| `PUT /api/files/{id}?_version=` | the content itself     | `{"item": {…}}`, the content replaced, the `id` kept          |
+| `PATCH /api/files/{id}`        | `_version`, then `name` or `private` | `{"item": {…}}`                                  |
+| `DELETE /api/files/{id}?_version=` |                     | 204                                                           |
+
+- A content is 50 MiB at most, a setting of the instance (`project.md` §5): beyond, 413 `too_large`, and nothing is kept.
+  An empty one is refused. The other requests keep the size of `engine.md` §6.1.
+- A content replaced has to be taken by every field that holds it (`accept`). The tables holding it are signalled as changed (`engine.md` §6.5).
+- **The content** is served by ranges, with `nosniff`, its digest as `ETag`, and a policy that forbids it to run anything. Images but
+  SVG, sounds, videos, PDF and plain text are shown by the browser; everything else is a download, and so is any file with `download=true`.
+- **Kept by the browser**: at the address with `v=` followed by its digest, a file a visitor may open is kept a year by anyone.
+  Without it, or when only some may open it, it is asked again each time and no shared cache keeps it. A `v` that is no longer the
+  digest is answered as if absent from the address.
+- `as=visitor` answers as to a visitor, as for the records.
+
+### §8.4 Reduced images
+
+`width=` with `256`, `512` or `1024` gives an image sent as JPEG, PNG or WebP no wider than that, turned as its camera says, without the
+data it carried (place, camera). It is a JPEG when nothing of it is transparent, a PNG otherwise; an image already narrower is given as it is. Another width, or
+a file that is no such image, is refused (`invalid`).
+
+It is made when first asked, two at a time at most, and kept in a cache. An image over 50 million pixels is not
+reduced: it is given as it is. Its rights and its caching are those of the file.
+
+### §8.5 On the disk
+
+- The contents are in `files/` in the work directory, under an internal identifier, never the name they were sent with; the directory is never
+  served as such. The reduced images are in `cache/`, which may be deleted at any time and is in no archive.
+- **A content is written whole, and on the disk, before the database names it**; a content replaced is another one. An
+  interruption leaves at worst a content nothing names.
+- **Every hour**, what nothing holds is removed: a file no record holds since a day, and a content no file names. The delay leaves the time to
+  save the record a file was sent for. Nothing is removed while an archive is made.
+- A content that has disappeared from the disk answers `not_found`, and the log says which.
