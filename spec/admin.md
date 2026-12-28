@@ -162,3 +162,18 @@ declared in the project's Go code.
 - It is **started** by a button, and **stopped** by another after a confirmation; a stop asked is said until the job ends.
 - **Its last runs** open under it: when, how long, by whom, how each ended, and the error of one that failed.
 - What the server refuses, a job already running for instance, is said in words and the list is read again.
+
+## §A7 Archives — step 4
+
+The archives (`engine-archives.md`), an entry of the navigation.
+
+- **The page says first whether the data is safe**: when the last archive was made, when the next one is, and whether copies leave for a
+  storage. Without a storage it says that everything is lost with the server; a last archive that failed, or a storage that cannot be read, shows as a warning with its cause.
+- **Each archive** shows when it was made, why in words, its size, where it is (this server, the storage) and its label when pinned. They are
+  listed latest first, and read again as the jobs are (§A6).
+- **One is asked** by a button; its progress shows on the page until it ends, as that of a restore.
+- One is **pinned** with a label, which can be changed, unpinned, **downloaded**, and **removed** after a confirmation; one pinned is not removed.
+- **A restore** is confirmed in a window saying what will happen: everything written since that archive is lost, an archive of what is in place is made first, the
+  service is cut a moment. The word shown there is typed to confirm. While the server is gone the page says so and waits; once it is back
+  it says whether the restore was done, and the page is loaded again.
+- In the page of the jobs, `_archive` and `_restore` are named in words, without a button to start them.

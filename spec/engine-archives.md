@@ -1,0 +1,56 @@
+# Archives — Specification
+
+A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
+
+## §10.1 What an archive is
+
+- **One zip file**: a manifest first (its format, when and why it was made, the version of Amer, the version of the schema), a copy of the database taken in one go while
+  the instance serves, then every content the files of that copy name. The reduced images are not in it, nor a content that had disappeared, which the log says.
+- It is made whole under a temporary name, then named: a file of the directory is a complete archive. An interruption leaves nothing that is listed, and what it left is removed by the next one.
+- **Its name says when and why**: the time in UTC, then `night`, `asked`, `restore` (made before a restore) or `change` (made before the files of
+  a component are applied at a start, §4.3; it is removed when they are undone).
+- They are in `archives/` in the work directory, readable by the instance's user alone. Nothing of them is ever served without the administrator's session.
+- No content is removed while an archive is made (§8.5). One archive, restore or removal at a time: the next one waits.
+
+## §10.2 When, and how long
+
+- **Every night**, at an hour of the server, 03:00 unless set otherwise; one missed is made at the next start. It is a job of Amer, `_archive`, shown with
+  those of the project (§9), with its progress. The administrator starts the same job to ask for one.
+- **What is kept**, on the disk and on the storage alike: of those of the night, the last of each of the seven last days that have one, and the last of each of the four last weeks that have one;
+  of the others, the last five. The rest is removed once a new one is made, never before.
+- **One pinned** is kept until it is unpinned, and counts for nothing in the above. A pin has a label, 100 characters at most, which may be empty and may be changed.
+
+## §10.3 The storage
+
+- Set by an address, a bucket, a region, a prefix, two keys, and **the key of the archives**, 32 characters at least, without which the start is refused. All are read from the environment only.
+- **An archive is encrypted by Amer before it leaves**, by pieces that can neither be changed, cut nor moved unseen. The key is not kept by Amer elsewhere than in its settings: lost, the copies are worth nothing.
+- Each night, and after each archive asked, what is on the disk and not there is sent, pins included, then what is no longer to be kept there is removed.
+  **What is missing from the disk is never a reason to remove it there**: a blank machine empties nothing.
+- A copy that fails fails the job, with its cause; the archive on the disk stays, and is sent the next time.
+
+## §10.4 Restoring
+
+- **An archive is checked before anything is touched**: it is unpacked aside, whole, every content being the one its record says (size and digest), then opened as an instance would, its integrity and its foreign keys verified and the missing files
+  of the components applied. One that fails any of this is refused, `params.reason` saying which: `unreadable`, `damaged`, `key` (encrypted with another key), `newer` (made by files this binary does not have).
+- Then what is in place is archived (`restore`), the instance stops as in any stop, everything is replaced in one go, and it starts again by itself. A machine without a database has nothing to archive.
+- **An interruption at any point** leaves the former data, or the restored ones whole: a replacement begun is finished at the next start.
+- The database restored takes a new epoch (`sync.md` §S8), and holds the run of the job `_restore` that brought it.
+- It is the job `_restore`, which has no schedule, with its progress; one from the storage is first brought back. Whether started from the
+  administration or by the command, it is the same work.
+- **By command**: `amer restore <archive>`, the instance being stopped, `<archive>` being a name, on the disk or on the storage, or the path of a file, encrypted or
+  not; `amer archives` lists those there are. A project in Go does the same through the public package, its components being needed to open its database.
+
+## §10.5 Routes, for the administrator alone
+
+| Route                                  | Does                                                                              |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /api/archives`                    | the archives, latest first: `name`, `made_at`, `reason`, `bytes`, `pinned`, `label`, `on_disk`, `on_storage`; `storage` is whether one is set, `storage_error` whether it could not be read, those of the disk being listed all the same; `next_at` |
+| `POST /api/archives`                   | asks for one: 204, or `running`                                                   |
+| `GET /api/archives/{name}/content`     | downloads it, in clear, from the disk or else from the storage                    |
+| `PUT /api/archives/{name}/pin`         | pins it with its `label`, or changes the label                                    |
+| `DELETE /api/archives/{name}/pin`      | unpins it                                                                         |
+| `DELETE /api/archives/{name}`          | removes it, on the disk and on the storage; one pinned is refused (`pinned`, 409) |
+| `POST /api/archives/{name}/restore`    | asks for its restore: 204, or `running`                                           |
+
+A name that is not one of an archive is `not_found`. The jobs `_archive` and `_restore` are started by these routes alone, and cancelled as any other (§9);
+a restore can no longer be once the replacement has begun.

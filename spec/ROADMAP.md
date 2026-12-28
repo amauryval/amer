@@ -111,16 +111,12 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The files, the links and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | done    |
 | The records filtered and sorted in the admin (`admin.md` §A4)                                   | done    |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | done    |
-| The archives and the restore, on the disk and on a storage (`engine.md` §10); their screen      | to do   |
+| The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen  | to do   |
 | The limits, the proxy, the project's front, the first instance online (`engine.md` §10)         | to do   |
 
 **To take up again**, on the branch `feat/step-4-files-production`:
 
-- **The next part is the archives and the restore**, its questions answered (ADR-0029). It opens with one thing to
-  submit to the user: the library that speaks to the S3 storage (rule of the outside libraries). The nightly archive is
-  a job of Amer itself, beside those of the project (§9): the scheduler takes the jobs of the project alone today.
-  Nothing is removed by the hourly sweep of the files while an archive is made (`sweep.go`).
-- **Then the instance online**: a sender could fill the disk, a limit is to be considered with the others; the state
+- **The instance online**: a sender could fill the disk, a limit is to be considered with the others; the state
   page gains one line, the number of open connections.
 - **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs.
 
@@ -291,6 +287,7 @@ hard to undo have a record.
 | A file is 50 MiB at most, a setting                                   | chosen by the user                                  | —                         |
 | A day of data may be lost: an archive a night, no replication (ADR-0029) | chosen by the user: nothing more to install      | a real need               |
 | The archives on the disk, and copied encrypted to an S3 storage when one is set (ADR-0029) | chosen by the user: both | — |
+| The S3 storage spoken to and the archives encrypted without a library (ADR-0030) | four operations do not justify tens of dependencies | — |
 | Seven nights kept and four weeks, the pinned ones apart               | chosen by the user                                  | —                         |
 | A restore from the admin or a command, after an archive of what is in place | chosen by the user                            | —                         |
 | Jobs declared in Go, followed in the admin; no address called on a schedule | chosen by the user                            | on a real need            |

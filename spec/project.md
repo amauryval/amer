@@ -65,7 +65,7 @@ to visitors is what its rules open.
 
 The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
 `HOST=0.0.0.0`. Secrets are passed as environment variables, never as
-flags. The commands `serve` and `gen` take, each what concerns it:
+flags. The commands `serve`, `gen`, `archives` and `restore` take, each what concerns it:
 
 | Flag          | Environment      | Default                                                                  |
 | ------------- | ---------------- | ------------------------------------------------------------------------ |
@@ -88,6 +88,15 @@ the environment only:
 |                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` after a sign-in and `/api/auth/signed-out` after a sign-out, both declared there |
 |                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
+
+The archives (`engine-archives.md`) are set for `serve`, and their storage for `archives` and `restore` too; but for the hour, from the environment only:
+
+| Flag          | Environment                                                        | Holds                                                   |
+| ------------- | ------------------------------------------------------------------ | ------------------------------------------------------- |
+| `-archive-at` | `ARCHIVE_AT`                                                       | the hour of the archive of the night, `03:00` by default, in the server's time |
+|               | `ARCHIVE_S3_ENDPOINT`, `ARCHIVE_S3_BUCKET`, `ARCHIVE_S3_REGION`, `ARCHIVE_S3_PREFIX` | the storage; none is used without an address; the region is `us-east-1` and the prefix empty by default |
+|               | `ARCHIVE_S3_ACCESS_KEY`, `ARCHIVE_S3_SECRET_KEY`                   | its keys                                                |
+|               | `ARCHIVE_KEY`                                                      | what encrypts the copies, 32 characters at least        |
 
 `LOG_LEVEL` sets the log's level.
 

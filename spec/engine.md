@@ -40,7 +40,7 @@ The target split. A package appears with the step that needs it, never before.
 | Package             | Holds                                                                   | Step  |
 | ------------------- | ----------------------------------------------------------------------- | ----- |
 | `amer` (the root)   | what a project imports: start an instance, add functions and hooks      | 1     |
-| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `gen`, then `backup verify` | 1, 2  |
+| `cmd/amer`          | the ready binary, a thin `main` over the root package: `serve`, `gen`, `archives`, `restore` | 1, 2  |
 | `internal/store`    | the single writer, the read pool, the changes of the schema             | 1     |
 | `internal/schema`   | the tables, fields and rules, and the SQL that changes them            | 2     |
 | `internal/rules`    | the access rules, turned into parameterised SQL                         | 2     |
@@ -51,6 +51,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on the disk                                                  | 4     |
 | `internal/jobs`     | the jobs of a project: their times, their runs                          | 4     |
+| `internal/archives` | the archives: made, kept, sent, restored                                 | 4     |
 | `internal/outgoing` | the calls of a project to other servers, protected                      | 4     |
 | `internal/sync`     | push, pull, compaction                                                  | on demand |
 | `modules/<name>`    | `geo`, `duckdb`, then `mcp`, `crdt` on demand                           | 6 on  |
@@ -220,8 +221,8 @@ view.
 
 At start, before any connection is accepted, the missing files are applied in the order the components are plugged in, in
 one transaction, the foreign keys off then checked. A setting of the connection changed by a file is put back after it.
-On any error everything is undone and the server does not start. A database that already exists is first copied to
-`backups/` in the work directory; the last five of these copies are kept, and a copy whose files failed is removed.
+On any error everything is undone and the server does not start. A database that already exists is first
+archived with its files (`engine-archives.md` §10.1), and an archive whose files failed is removed.
 
 What a change of the schema does to offline clients is `sync.md` §S7.
 
@@ -351,6 +352,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, `signed-out`, to anyone | 2    |
 | `/ws`               | the change signals and the messages of the project (§6.5)                         | 3    |
 | `/api/files`        | the files, under the same rules as the data (`engine-files.md` §8.3)              | 4    |
+| `/api/archives`     | the archives and the restore (`engine-archives.md` §10.5), administrator          | 4    |
 | `/api/jobs`         | the jobs of the project, their runs, start and cancel (§9), administrator         | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
@@ -593,10 +595,7 @@ In `engine-files.md`.
 - Rate limits per IP, 300 requests a minute to start from; a maximum size of messages and files. The address of a visitor is that given by the proxy
   declared in the settings; what any other sender says of it is ignored (step 4).
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
-- **An archive a night**, database and files together, and one when asked (ADR-0029): the last seven nights are kept, and one a week for a
-  month; one pinned is kept until it is unpinned. They are on the disk and, when a storage is set, sent to it encrypted.
-- **A restore** first archives what is in place, checks the archive chosen, then replaces everything, the service being cut
-  meanwhile. It is asked in the administration, or by a command on a blank machine. It is tested automatically (step 4).
+- **An archive a night**, and the restore, from the administration or on a blank machine: in `engine-archives.md` (step 4).
 - **The front of a project** is served at the root, from the files it gives; a project in Go may complete the head of a page (step 4).
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
