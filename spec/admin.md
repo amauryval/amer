@@ -150,3 +150,15 @@ Points, lines and polygons drawn and edited, with snapping, undo and redo; the s
 with the table and the attributes edited beside the map. Records are shown as tiles filtered by the
 rights; only the one being edited is loaded whole. The map and its
 drawing tools are the owner's existing components.
+
+## §A6 Jobs — step 4
+
+The jobs the project declares (`engine.md` §9), an entry of the navigation. Without any, the page says that a job is
+declared in the project's Go code.
+
+- **Each job** shows its name, when it runs and its next time, in the time of the device, and how its last run ended. One
+  that runs shows its step and its progress: a bar when it tells how much there is, its count alone otherwise. They are
+  read again every two seconds while one runs, every fifteen otherwise, and only while the page is visible.
+- It is **started** by a button, and **stopped** by another after a confirmation; a stop asked is said until the job ends.
+- **Its last runs** open under it: when, how long, by whom, how each ended, and the error of one that failed.
+- What the server refuses, a job already running for instance, is said in words and the list is read again.

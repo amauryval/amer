@@ -50,7 +50,8 @@ The target split. A package appears with the step that needs it, never before.
 | `web`               | the administration interface, embedded                                  | 1     |
 | `internal/realtime` | the WebSocket hub                                                       | 3     |
 | `internal/files`    | the files, on the disk                                                  | 4     |
-| `internal/jobs`     | the persisted queue, the scheduled tasks                                | 4     |
+| `internal/jobs`     | the jobs of a project: their times, their runs                          | 4     |
+| `internal/outgoing` | the calls of a project to other servers, protected                      | 4     |
 | `internal/sync`     | push, pull, compaction                                                  | on demand |
 | `modules/<name>`    | `geo`, `duckdb`, then `mcp`, `crdt` on demand                           | 6 on  |
 
@@ -230,7 +231,7 @@ What a change of the schema does to offline clients is `sync.md` §S7.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | `_meta`, `_migrations`        | the epoch, the schema version, the rules of the tables; the files applied of each component                                                 | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
-| `_files`, `_jobs`             | files and tasks                                                                                                                            | 4    |
+| `_files`, `_jobs`             | the files; the last runs of the jobs                                                                                                                            | 4    |
 | `_audit`                      | the writes of the administrator                                                                                                            | on demand |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
@@ -350,6 +351,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/auth/…`       | the sign-in: `config`, `session`, `login`, `callback`, `logout`, `signed-out`, to anyone | 2    |
 | `/ws`               | the change signals and the messages of the project (§6.5)                         | 3    |
 | `/api/files`        | the files, under the same rules as the data (`engine-files.md` §8.3)              | 4    |
+| `/api/jobs`         | the jobs of the project, their runs, start and cancel (§9), administrator         | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
@@ -372,6 +374,7 @@ alone.
 | 405    | `method_not_allowed` |                                                                            |
 | 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
 | 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
+| 409    | `running`, `not_running` | a job started while it runs, or stopped while it does not (§9)       |
 | 409    | `unsupported`, `in_use`, `component_table` | a change of the schema that cannot be made (§4.2); `params` name the `table` and the `field` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
@@ -562,12 +565,28 @@ In `engine-files.md`.
 
 ## §9 Jobs — step 4
 
-- **A project declares its jobs in Go**: a name, what it does, and when it runs, if it runs by itself. Amer knows nothing of what it does.
-- A job never runs twice at once. It tells its step and its progress, and stops when it is asked to.
-- The administration lists them, with their last runs, and starts or cancels one (`admin.md`).
-- A run cut by a stop of the instance is said so; it is not started again by itself.
-- **A project calls another server** through the public package: one deadline for the whole call, a maximum size of the answer,
-  the internal addresses refused.
+- **A project declares its jobs in Go**: a name, what it does, and when it runs, if it runs by itself: every so long, or
+  each day at an hour of the server. Amer knows nothing of what it does. Its own code may start one too, from a function
+  or a hook, without waiting for it.
+- A job never runs twice at once: a start asked while it runs is refused, and a time that comes while it runs is skipped.
+  Two different jobs run beside each other.
+- **A time missed** while the instance was stopped is made up for once, at the start. A job that runs every so long, and
+  never ran, runs at the first start; a daily one waits for its hour.
+- It tells its step and its progress, kept in memory while it runs. It is asked to stop by its context, and is `canceled`
+  when it ends after that, whatever it returns. One that fails, or panics, is `failed` with its error, and leaves the
+  instance running.
+- **Its last twenty runs are kept**, in `_jobs`: when, by whom it was started (its time, the administrator, the project),
+  how it ended, its last step and its error. The error is for the administrator alone.
+- **A stop of the instance** asks every job to stop and waits for them, no longer than for the requests. A run it cuts is
+  `interrupted`, one cut by a crash too, said at the next start; it is not started again by itself: its time counts as passed.
+- `GET /api/jobs` lists them by name: when each runs, its next time, its run under way and the last ones.
+  `POST /api/jobs/{name}/start` and `/cancel` start and stop one, for the administrator alone: `running` when it already
+  runs, `not_running` when there is nothing to stop, `not_found` for a name the project does not declare.
+- **A project calls another server** through the public package, by an ordinary HTTP client that has one deadline for the
+  whole call, answer read included, and a maximum size of the answer once decompressed. It refuses an address that is not
+  a public one of the Internet: this machine, the private networks, the local links and the reserved ranges, in IPv4, in
+  IPv6 and one written in the other. The address is checked when the connection opens, after the name is resolved, and
+  again at each redirection; no proxy of the environment is used.
 
 ## §10 Running it
 
