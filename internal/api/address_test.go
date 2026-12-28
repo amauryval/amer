@@ -187,7 +187,7 @@ func Test_server_addressedCatchAll(t *testing.T) {
 		wantRuns   int
 	}{
 		{name: "API route is not the project's", target: "/api/nope", wantStatus: http.StatusNotFound},
-		{name: "websocket route is not the project's", target: "/ws", wantStatus: http.StatusNotFound},
+		{name: "websocket route is the hub's", target: "/ws", wantStatus: http.StatusOK},
 		{name: "websocket route below is not the project's", target: "/ws/a", wantStatus: http.StatusNotFound},
 		{name: "other paths reach the project", target: "/anything", wantStatus: http.StatusOK, wantRuns: 1},
 	}
@@ -199,7 +199,7 @@ func Test_server_addressedCatchAll(t *testing.T) {
 				_, err := io.WriteString(w, "caught")
 				return err
 			}, http.MethodGet, "/{path...}")
-			handler, _ := setupAPI(t, Config{Schema: setupPublic(functions), Functions: functions})
+			handler, _ := setupAPI(t, Config{Schema: setupPublic(functions), Functions: functions, Hub: &fakeHub{}})
 
 			rec := serve(handler, setupRequest(t, http.MethodGet, c.target, "", nil))
 

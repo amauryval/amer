@@ -25,6 +25,7 @@ type Config struct {
 	Schema    Schema
 	Functions map[string]Function
 	SignIn    SignIn
+	Hub       Hub
 	Admin     fs.FS
 	GuardHost bool
 	Logger    *slog.Logger
@@ -37,6 +38,8 @@ type server struct {
 	schema    Schema
 	functions map[string]Function
 	signIn    SignIn
+	hub       Hub
+	origins   *http.CrossOriginProtection
 	admin     fs.FS
 	policy    string
 	logger    *slog.Logger
@@ -51,6 +54,8 @@ func New(config Config) http.Handler {
 		schema:    config.Schema,
 		functions: config.Functions,
 		signIn:    config.SignIn,
+		hub:       config.Hub,
+		origins:   http.NewCrossOriginProtection(),
 		admin:     config.Admin,
 		policy:    adminPolicy(config.SignIn),
 		logger:    config.Logger,

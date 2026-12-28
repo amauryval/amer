@@ -144,25 +144,35 @@ func (a assembly) reconnect(ctx context.Context, live *liveProvider) {
 // signed out.
 func (p *openProvider) verify(w http.ResponseWriter, r *http.Request) (types.SessionInfo, string, error) {
 	token := p.flow.Token(w, r)
-	session, err := p.verifier.Verify(r.Context(), token)
-	switch {
-	case errors.Is(err, types.ErrAuthorization):
-		return types.SessionInfo{}, "", err
-	case err != nil:
-		return types.SessionInfo{}, "", nil
+	session, err := p.check(r.Context(), token)
+	if err != nil || !session.LoggedIn {
+		return session, "", err
 	}
 	return session, token, nil
 }
 
+// check asks who the token names, empty once it is no longer valid.
+func (p *openProvider) check(ctx context.Context, token string) (types.SessionInfo, error) {
+	session, err := p.verifier.Verify(ctx, token)
+	switch {
+	case errors.Is(err, types.ErrAuthorization):
+		return types.SessionInfo{}, err
+	case err != nil:
+		return types.SessionInfo{}, nil
+	}
+	return session, nil
+}
+
 // identify takes a request without a session for a visitor's, whether the provider answers or not.
-func (l *liveProvider) identify(w http.ResponseWriter, r *http.Request) (types.SessionInfo, error) {
+func (l *liveProvider) identify(w http.ResponseWriter, r *http.Request) (types.SessionInfo, recheck, error) {
 	opened := l.Load()
 	if opened == nil {
 		if _, err := r.Cookie(sessionCookie); err != nil {
-			return types.SessionInfo{}, nil
+			return types.SessionInfo{}, nil, nil
 		}
-		return types.SessionInfo{}, types.ErrAuthorization
+		return types.SessionInfo{}, nil, types.ErrAuthorization
 	}
-	session, _, err := opened.verify(w, r)
-	return session, err
+	session, token, err := opened.verify(w, r)
+	again := func(ctx context.Context) (types.SessionInfo, error) { return opened.check(ctx, token) }
+	return session, again, err
 }

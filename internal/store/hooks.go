@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"runtime/debug"
 	"slices"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -52,11 +54,11 @@ func (t *Tx) atomically(fn func() error) (err error) {
 	if _, err := t.exec("SAVEPOINT hooked"); err != nil {
 		return t.fail(err)
 	}
-	mark, succeeded := len(t.changes), false
+	mark, touched, succeeded := len(t.changes), maps.Clone(t.touched), false
 	defer func() {
 		statements := []string{"RELEASE hooked"}
 		if !succeeded {
-			t.changes = t.changes[:mark]
+			t.changes, t.touched = t.changes[:mark], touched
 			statements = []string{"ROLLBACK TO hooked", "RELEASE hooked"}
 		}
 		for _, statement := range statements {
@@ -104,7 +106,7 @@ func completeAfter(change *Change, expected Record) error {
 	for _, name := range schema.SystemColumns {
 		value, set := change.After[name]
 		original, was := expected[name]
-		if set != was || !sameValue(value, original) {
+		if set != was || !rules.SameValue(value, original) {
 			return fmt.Errorf("column %q is set by the engine, not by a hook", name)
 		}
 	}

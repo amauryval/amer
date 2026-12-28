@@ -34,9 +34,8 @@ func (s *server) hostGuard(next http.Handler) http.Handler {
 }
 
 func (s *server) originGuard(next http.Handler) http.Handler {
-	protection := http.NewCrossOriginProtection()
-	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	s.origins.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, errOriginRefused)
 	}))
-	return protection.Handler(next)
+	return s.origins.Handler(next)
 }

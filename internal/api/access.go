@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/amauryval/amer/internal/auth"
@@ -19,6 +20,7 @@ const (
 // SignIn tells who sends a request and serves the sign-in.
 type SignIn interface {
 	Caller(http.ResponseWriter, *http.Request) auth.Caller
+	Session(http.ResponseWriter, *http.Request) (auth.Caller, func(context.Context) auth.Caller)
 	Handlers() auth.Handlers
 	ProviderOrigin() string
 }

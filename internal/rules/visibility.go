@@ -23,8 +23,8 @@ func Read(s *schema.Schema, name string, who Who) (*View, bool) {
 	if table == nil {
 		return nil, false
 	}
-	whole := who.whole(table)
-	if !whole && (!table.API || table.Public == nil) {
+	open, whole := reads(table, who)
+	if !open {
 		return nil, false
 	}
 	v := &View{table: name, byName: map[string]*schema.Field{}}
@@ -45,6 +45,12 @@ func Read(s *schema.Schema, name string, who Who) (*View, bool) {
 		v.where = publicWhere(table.Public)
 	}
 	return v, true
+}
+
+// reads reports whether something of the table exists for who, and whether all of it does.
+func reads(table *schema.Table, who Who) (open, whole bool) {
+	whole = who.whole(table)
+	return whole || table.API && table.Public != nil, whole
 }
 
 func (v *View) add(field *schema.Field) {
@@ -72,10 +78,11 @@ func (v *View) Only(record map[string]any) map[string]any {
 	return kept
 }
 
+// publicWhere compares exactly, whatever the collation of a column, as isPublic does.
 func publicWhere(public *schema.Public) []clause {
 	var where []clause
 	for column, value := range public.Where {
-		where = append(where, clause{sql: schema.Quote(column) + " IS ?", args: []any{value}})
+		where = append(where, clause{sql: schema.Quote(column) + " COLLATE BINARY IS ?", args: []any{value}})
 	}
 	sortClauses(where)
 	return where

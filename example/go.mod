@@ -9,6 +9,7 @@ require (
 
 require (
 	github.com/amauryval/goauth v0.5.5 // indirect
+	github.com/coder/websocket v1.8.16 // indirect
 	github.com/coreos/go-oidc/v3 v3.20.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.9 // indirect

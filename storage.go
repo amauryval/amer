@@ -29,12 +29,14 @@ func (a *App) Query(ctx context.Context, query string, args ...any) (*sql.Rows, 
 	return storage.Query(ctx, query, args...)
 }
 
-func (a *App) open(ctx context.Context, dir string) (*store.Store, error) {
+func (a *App) open(ctx context.Context, dir string, listener store.Listener) (*store.Store, error) {
 	return store.Open(ctx, store.Options{
 		Dir:    dir,
 		Series: a.series,
 		Hooks:  a.hooks,
 		Logger: a.options.Logger,
+		// The real time signals leave from the storage.
+		Listener: listener,
 		// Never named by the rules of a table.
 		AdminRole: auth.AdminRoleOf(a.options.Auth),
 	})

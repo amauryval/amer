@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"slices"
 
@@ -28,8 +29,23 @@ type Caller struct {
 
 // Caller tells who sends the request by its cookie alone. A session renewed meanwhile is written to w.
 func (s *SignIn) Caller(w http.ResponseWriter, r *http.Request) Caller {
+	caller, _ := s.Session(w, r)
+	return caller
+}
+
+// Session is Caller with a way to ask again who holds the same session, later and without renewing
+// it: an expired one is over. The second is nil unless the caller is signed in.
+func (s *SignIn) Session(w http.ResponseWriter, r *http.Request) (Caller, func(context.Context) Caller) {
 	w.Header().Add("Vary", "Cookie")
-	session, err := s.identify(w, r)
+	session, again, err := s.identify(w, r)
+	caller := callerOf(session, err)
+	if caller.Kind != SignedIn {
+		return caller, nil
+	}
+	return caller, func(ctx context.Context) Caller { return callerOf(again(ctx)) }
+}
+
+func callerOf(session types.SessionInfo, err error) Caller {
 	switch {
 	case err != nil:
 		return Caller{Kind: Unavailable}

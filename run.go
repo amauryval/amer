@@ -11,10 +11,12 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/web"
 )
@@ -26,8 +28,8 @@ const (
 )
 
 // Run asks the sign-in provider, running without it while it does not answer, opens the storage and
-// serves until ctx is done, then stops: no new connection, up to 10 s for the requests under way, then
-// the storage closes.
+// serves until ctx is done, then stops: no new connection, up to 10 s for the requests under way and
+// the real time connections to close, then the storage closes.
 func (a *App) Run(ctx context.Context) (err error) {
 	if err := a.start(); err != nil {
 		return err
@@ -42,7 +44,8 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	storage, err := a.open(ctx, a.options.WorkDir)
+	hub := realtime.New(a.currentSchema)
+	storage, err := a.open(ctx, a.options.WorkDir, hub)
 	if err != nil {
 		return err
 	}
@@ -58,10 +61,17 @@ func (a *App) Run(ctx context.Context) (err error) {
 		Schema:    storage,
 		Functions: a.functions,
 		SignIn:    signIn,
+		Hub:       hub,
 		Admin:     admin,
 		GuardHost: a.options.Auth.Demo,
 		Logger:    a.options.Logger,
-	}))
+	}), hub)
+}
+
+// currentSchema is the schema in place, for who only asks while the storage is open.
+func (a *App) currentSchema() *schema.Schema {
+	current, _ := a.storage.Load().Current()
+	return current
 }
 
 // roleNames are the roles the tables and functions name, none while the storage is not open.
@@ -93,7 +103,7 @@ func (a *App) adminFiles() (fs.FS, error) {
 	return files, nil
 }
 
-func (a *App) serve(ctx context.Context, handler http.Handler) error {
+func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub) error {
 	var config net.ListenConfig
 	listener, err := config.Listen(ctx, "tcp", net.JoinHostPort(a.options.Host, strconv.Itoa(a.options.Port)))
 	if err != nil {
@@ -111,9 +121,12 @@ func (a *App) serve(ctx context.Context, handler http.Handler) error {
 
 	select {
 	case err := <-failed:
+		stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopTimeout)
+		defer cancel()
+		hub.Close(stopping)
 		return fmt.Errorf("serve: %w", err)
 	case <-ctx.Done():
-		return a.stop(context.WithoutCancel(ctx), server)
+		return a.stop(context.WithoutCancel(ctx), server, hub)
 	}
 }
 
@@ -126,10 +139,14 @@ func (a *App) logListening(address net.Addr) {
 	a.options.Logger.Info("Listening", "address", address.String(), "admin", admin)
 }
 
-func (a *App) stop(ctx context.Context, server *http.Server) error {
+// stop closes the server and, beside it, the connections the server no longer knows of once upgraded.
+func (a *App) stop(ctx context.Context, server *http.Server, hub *realtime.Hub) error {
 	a.options.Logger.Info("Stopping")
 	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
 	defer cancel()
+	var closing sync.WaitGroup
+	defer closing.Wait()
+	closing.Go(func() { hub.Close(ctx) })
 	if err := server.Shutdown(ctx); err != nil {
 		return errors.Join(fmt.Errorf("stop the server: %w", err), server.Close())
 	}

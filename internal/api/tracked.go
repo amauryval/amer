@@ -58,6 +58,11 @@ type failureWriter struct {
 	failure int
 }
 
+// Unwrap lets the handler hijack the connection.
+func (w *failureWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
 func (w *failureWriter) WriteHeader(status int) {
 	if status >= http.StatusBadRequest {
 		w.failure = status

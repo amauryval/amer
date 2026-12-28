@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -21,6 +22,8 @@ type Tx struct {
 	broken  error
 	depth   int
 	changes []Change
+	// touched is, by table written, whether a visitor sees something of it change.
+	touched map[string]bool
 	author  author
 	// deleting holds the records a delete in progress is removing.
 	deleting  map[recordKey]bool
@@ -122,7 +125,7 @@ func (t *Tx) change(tbl *table, id string, base int64, record Record, w *writing
 		return nil, err
 	}
 	maps.DeleteFunc(w.lists, func(name string, targets []string) bool {
-		return sameValue(current[name], targets)
+		return rules.SameValue(current[name], targets)
 	})
 	if err := t.writeLists(tbl, id, w.lists); err != nil {
 		return nil, err
@@ -153,7 +156,7 @@ func (t *Tx) completed(tbl *table, current, record Record) (Record, error) {
 	}
 	written := Record{columnUpdatedAt: proposed[columnUpdatedAt]}
 	for name, value := range change.After {
-		if _, given := record[name]; name != columnVersion && (given || !sameValue(value, proposed[name])) {
+		if _, given := record[name]; name != columnVersion && (given || !rules.SameValue(value, proposed[name])) {
 			written[name] = value
 		}
 	}
@@ -180,10 +183,22 @@ func (t *Tx) table(name string) (*table, error) {
 }
 
 func (t *Tx) record(change Change) {
+	t.touch(change)
 	if len(t.store.hooks[change.Table]) > 0 {
 		change.Author = t.author.who
 		t.changes = append(t.changes, change.clone())
 	}
+}
+
+// touch notes the table written for the listener, without keeping anything of the record.
+func (t *Tx) touch(change Change) {
+	if t.store.listener == nil || t.touched[change.Table] {
+		return
+	}
+	if t.touched == nil {
+		t.touched = map[string]bool{}
+	}
+	t.touched[change.Table] = rules.VisitorSees(t.catalog.schema.Tables[change.Table], change.Before, change.After)
 }
 
 func (t *Tx) close() {

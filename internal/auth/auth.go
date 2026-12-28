@@ -24,8 +24,11 @@ type Handlers struct {
 }
 
 // identifier tells what a request's session says, empty when signed out, and fails with
-// types.ErrAuthorization when the provider cannot be asked.
-type identifier func(http.ResponseWriter, *http.Request) (types.SessionInfo, error)
+// types.ErrAuthorization when the provider cannot be asked. A session found comes with its recheck.
+type identifier func(http.ResponseWriter, *http.Request) (types.SessionInfo, recheck, error)
+
+// recheck asks again about the session found, renewing nothing.
+type recheck func(context.Context) (types.SessionInfo, error)
 
 // SignIn is the sign-in of an instance, through a provider or simulated.
 type SignIn struct {

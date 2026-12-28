@@ -28,6 +28,16 @@ type Options struct {
 	Logger *slog.Logger
 	// AdminRole is the administrator's role at the provider, which no table names.
 	AdminRole string
+	// Listener is told what changed once it is committed, nil when nobody listens.
+	Listener Listener
+}
+
+// Listener is told, on the goroutine that asked for it, what a commit changed.
+type Listener interface {
+	// Written names the tables written, each with whether a visitor sees something of it change.
+	Written(tables map[string]bool)
+	// Changed names the tables a change of the schema touches.
+	Changed(tables []string)
 }
 
 // Series is the numbered SQL files of one component.
@@ -49,6 +59,7 @@ type Store struct {
 	series  []Series
 	// adminRole is the administrator's role, "" when the store is opened without a sign-in.
 	adminRole string
+	listener  Listener
 	jobs      chan func()
 	guard     guard
 	stats     stats
@@ -89,6 +100,7 @@ func newStore(opts Options) *Store {
 		queue:     make(chan *request, queueCapacity),
 		series:    opts.Series,
 		adminRole: opts.AdminRole,
+		listener:  opts.Listener,
 		jobs:      make(chan func(), queueCapacity),
 		stopped:   make(chan struct{}),
 		closing:   make(chan struct{}),

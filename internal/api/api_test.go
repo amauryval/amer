@@ -41,6 +41,12 @@ func (s *fakeSignIn) Caller(http.ResponseWriter, *http.Request) auth.Caller {
 	return s.caller
 }
 
+func (s *fakeSignIn) Session(w http.ResponseWriter, _ *http.Request) (auth.Caller, func(context.Context) auth.Caller) {
+	s.asked++
+	http.SetCookie(w, &http.Cookie{Name: "sid", Value: "1"})
+	return s.caller, func(context.Context) auth.Caller { return s.caller }
+}
+
 func (s *fakeSignIn) Handlers() auth.Handlers {
 	return s.handlers
 }

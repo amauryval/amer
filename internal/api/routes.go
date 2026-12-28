@@ -18,7 +18,7 @@ type Route struct {
 	handle  http.HandlerFunc
 }
 
-// Routes lists the served routes of the API.
+// Routes lists the served routes of the API, and /ws.
 func Routes() []Route {
 	return (&server{}).routes()
 }
@@ -26,6 +26,7 @@ func Routes() []Route {
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
 	return append(slices.Concat(s.recordRoutes(), s.schemaRoutes()), []Route{
+		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
 		{Method: get, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.openAPI},
@@ -61,7 +62,6 @@ func (s *server) mux() *http.ServeMux {
 	admin := Route{Method: http.MethodGet, Pattern: adminPrefix, Access: AccessPublic, handle: s.serveAdmin}
 	s.register(mux, append(s.routes(), admin))
 	mux.HandleFunc("/api/", s.notFound)
-	mux.HandleFunc("/ws", s.notFound)
 	mux.HandleFunc("/ws/", s.notFound)
 	mux.HandleFunc("/", s.addressed())
 	return mux

@@ -49,6 +49,8 @@ flowchart TB
   AC -- oui --> RE --> Q
   Q --> RU
   AC -- oui --> SI
+  AC -- oui --> WS["Temps réel /ws<br/>internal/api/realtime.go · internal/realtime"]:::module
+  W -. après validation .-> WS
   AC -- oui --> SCH
   SCH --> W
   SCH --> Q
@@ -156,6 +158,18 @@ personne par rôle que les tables nomment et une sans rôle. Il faut un binaire 
 `AUTH_DEMO` et un hôte en boucle locale. La garde d'hôte ne vaut que dans ce cas.
 
 `internal/auth/authtest` est un faux fournisseur, pour les tests seuls.
+
+# Temps réel
+
+`/ws` (`internal/api/realtime.go`) ouvre un WebSocket, dont l'origine est contrôlée comme celle d'une écriture et
+la session demandée une fois, avant l'ouverture. Une connexion dit ce qu'elle suit et apprend qu'une table a
+changé, jamais quoi (`internal/realtime`).
+
+Après la validation, le stockage dit les tables écrites et, pour chacune, si un visiteur y voit un changement
+(`internal/store/tx.go`, `internal/rules/signal.go`), ou les tables qu'un changement du schéma touche. Cela part
+de la goroutine qui a demandé l'écriture, qui ne fait que marquer les connexions : chacune a sa goroutine
+d'écriture, et les signaux d'une table qui attendent n'en font qu'un. Les droits sont relus à chaque signal, et
+la session toutes les quinze secondes, sans la renouveler.
 
 # Lecture des enregistrements
 
@@ -289,7 +303,8 @@ flowchart TB
   L --> PL --> S --> M --> R
 ```
 
-À l'arrêt, les requêtes en cours ont dix secondes pour finir, puis la base se ferme.
+À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer, puis la
+base se ferme.
 
 # Front
 

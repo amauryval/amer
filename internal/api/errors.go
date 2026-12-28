@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -96,13 +97,13 @@ func answerOf(err error) (int, Problem) {
 			Params: map[string]any{keyTable: referenced.Table, "field": referenced.Field}}
 	case errors.As(err, &tooLarge):
 		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
-	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable):
+	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}
 	case errors.Is(err, errForbidden), errors.Is(err, store.ErrForbidden):
 		return http.StatusForbidden, Problem{Code: codeForbidden}
-	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint):
+	case errors.Is(err, store.ErrUnknownTable), errors.Is(err, store.ErrConstraint), errors.Is(err, errNotUpgrade):
 		return http.StatusBadRequest, Problem{Code: codeInvalid}
 	case errors.Is(err, store.ErrNotFound):
 		return http.StatusNotFound, Problem{Code: codeNotFound}

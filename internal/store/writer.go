@@ -20,6 +20,7 @@ type request struct {
 
 type outcome struct {
 	changes []Change
+	touched map[string]bool
 	err     error
 }
 
@@ -34,6 +35,9 @@ func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
 	result := <-r.done
 	if result.err != nil {
 		return result.err
+	}
+	if s.listener != nil && len(result.touched) > 0 {
+		s.listener.Written(result.touched)
 	}
 	s.runAfter(context.WithoutCancel(ctx), result.changes)
 	return nil
@@ -179,7 +183,7 @@ func (s *Store) serve(ctx context.Context, r *request) (outcome, error) {
 	if err == nil {
 		err = checkDeferred(s.writer)
 	}
-	result := outcome{changes: tx.changes}
+	result := outcome{changes: tx.changes, touched: tx.touched}
 	if err != nil {
 		result = outcome{err: err}
 		if _, err := s.writer.ExecContext(ctx, "ROLLBACK TO request"); err != nil {

@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -87,7 +88,7 @@ func newDemo(roles func() []string, logger *slog.Logger) *SignIn {
 	logger.Warn("Simulated sign-in: whoever signs in picks an account, without a password")
 	d := demo{roles: roles}
 	return &SignIn{
-		identify: identifyDemo,
+		identify: identifyDemoSession,
 		handlers: Handlers{
 			Config:  serverFlowConfig,
 			Session: demoSession,
@@ -107,6 +108,12 @@ func (d demo) accounts() []string {
 		}
 	}
 	return append(accounts, demoNone)
+}
+
+// identifyDemoSession is identifyDemo, a simulated session naming the same caller each time.
+func identifyDemoSession(w http.ResponseWriter, r *http.Request) (types.SessionInfo, recheck, error) {
+	session, err := identifyDemo(w, r)
+	return session, func(context.Context) (types.SessionInfo, error) { return session, nil }, err
 }
 
 // identifyDemo reads the account the cookie names, whether or not a table still names its role.

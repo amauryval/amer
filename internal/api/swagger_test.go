@@ -40,7 +40,7 @@ func Test_Routes(t *testing.T) {
 		}
 	}
 	for _, route := range Routes() {
-		if route.Records {
+		if route.Records || !strings.HasPrefix(route.Pattern, "/api/") {
 			continue
 		}
 		key := route.Method + " " + route.Pattern

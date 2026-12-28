@@ -77,6 +77,9 @@ loopback host. The task `dev` turns it on. Neither the release build nor the ima
 They are created and changed in the admin, in development as in production, and live in the database alone (ADR-0023):
 there is no file to write, deploy or keep in step. Each instance has its own.
 
+A front follows the tables switched on for real time through the WebSocket `/ws`: it is told that a table changed, never
+what, and reads it again through the API.
+
 ## As a Go package
 
 A project imports `github.com/amauryval/amer` to add functions, hooks around the writes, and components

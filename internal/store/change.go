@@ -61,29 +61,51 @@ func (s *Store) Plan(ctx context.Context, change SchemaChange) (SchemaPlan, erro
 // called from within a write.
 func (s *Store) Change(ctx context.Context, change SchemaChange) (int, error) {
 	var version int
+	var touched []string
 	var failure error
 	err := s.onWriter(ctx, func(ctx context.Context) {
-		version, failure = s.changeSchema(ctx, change)
+		version, touched, failure = s.changeSchema(ctx, change)
 	})
+	if s.listener != nil && len(touched) > 0 {
+		s.listener.Changed(touched)
+	}
 	return version, errors.Join(err, failure)
 }
 
-// changeSchema plans again on the writer, between two groups, where nothing moves under it.
-func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, error) {
+// changeSchema plans again on the writer, between two groups, where nothing moves under it. It
+// returns the tables touched by the change it applied.
+func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, []string, error) {
 	planned, effect, err := s.plan(ctx, s.writer, s.catalog.Load(), change)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	if len(planned.Problems) > 0 {
-		return 0, &InvalidError{Problems: planned.Problems}
+		return 0, nil, &InvalidError{Problems: planned.Problems}
 	}
 	if effect.Empty() {
-		return change.Version, nil
+		return change.Version, nil, nil
 	}
 	if err := checkFingerprint(ctx, s.writer); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	return s.applyChange(ctx, effect)
+	version, err := s.applyChange(ctx, effect)
+	if err != nil {
+		return 0, nil, err
+	}
+	return version, touchedTables(change, effect), nil
+}
+
+// touchedTables names the table changed or dropped, and the former name of one renamed.
+func touchedTables(change SchemaChange, effect *schema.Effect) []string {
+	if change.Function != "" {
+		return nil
+	}
+	tables := []string{change.Table}
+	if effect.Rename != nil {
+		tables = append(tables, effect.Rename.From, effect.Rename.To)
+	}
+	slices.Sort(tables)
+	return slices.Compact(tables)
 }
 
 // applyChange applies an effect in one transaction, then puts the catalog it leaves in place.

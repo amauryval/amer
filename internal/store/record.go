@@ -62,22 +62,3 @@ func (r Record) clone() Record {
 func formatInstant(t time.Time) string {
 	return t.UTC().Format(InstantLayout)
 }
-
-func sameValue(a, b any) bool {
-	switch v := a.(type) {
-	case []byte:
-		other, ok := b.([]byte)
-		return ok && bytes.Equal(v, other)
-	case json.RawMessage:
-		other, ok := b.(json.RawMessage)
-		return ok && bytes.Equal(v, other)
-	case []string:
-		other, ok := b.([]string)
-		return ok && slices.Equal(v, other)
-	}
-	switch b.(type) {
-	case []byte, json.RawMessage, []string:
-		return false
-	}
-	return a == b
-}
