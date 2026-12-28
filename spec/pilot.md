@@ -1,7 +1,7 @@
 # Pilot — Specification
 
-The first application on Amer: a notes application, some notes being published. It is built once
-the steps of `ROADMAP.md` are done; the column Step says when the engine offers what a screen needs. It is an
+The first application on Amer: a notes application, some notes being published. It is proposed for
+step 5 of `ROADMAP.md`; the column Step says when the engine offers what a screen needs. It is an
 application like any other: nothing of it enters the engine.
 
 ## §N1 Screens

@@ -1,7 +1,7 @@
 # Roadmap
 
-The order in which Amer is built. The notes application (`pilot.md`) comes once
-these steps are done. Where this order and another spec differ, this one wins.
+The order in which Amer is built. A first real application comes right after step 4, before anything
+else is added to the engine. Where this order and another spec differ, this one wins.
 
 ## A step
 
@@ -25,8 +25,9 @@ One step is one branch, and it opens with questions: no code is written before t
 | 2    | minimal admin, rules, API         | A                      | done                     |
 | 3    | identity, real time               | B, first app online    | done, but for the user's trial   |
 | 4    | files, production                 | B                      | under way                |
-| 6    | geometries, map                   | C                      |                          |
-| 7    | geographic services, DuckDB       | C                      |                          |
+| 5    | a first application in use        | B                      | next                     |
+| 6    | geometries, map                   | C                      | later, after step 5      |
+| 7    | geographic services, DuckDB       | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -39,6 +40,7 @@ steps to come is a starting point, like their questions.
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
 | 3    | roles and real time in the admin                                                                   |
 | 4    | files, backups, tasks and the filters of the records in the admin                                                          |
+| 5    | the front of the application itself                                                            |
 | 6    | the map in the admin                                                                           |
 | 7    | the geographic services of a table in the admin, with a preview                                |
 
@@ -114,7 +116,20 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
 
+## Step 5 — a first application
+
+A real application runs on Amer, online and used. The engine gains only what this application is
+found to lack; nothing else is added to it meanwhile.
+
+| Question             | At stake                                                      | Proposal                                    |
+| -------------------- | ------------------------------------------------------------- | ------------------------------------------- |
+| Which application?   | the notes are small, MyPortfolio is demanding and already in use | the notes (`pilot.md`), asked at the review of step 4 |
+
+**Exit:** the application is online and its owner uses it daily.
+
 ## Step 6 — geometries and map
+
+Not opened before step 5 is done.
 
 Store and search geometries, produce tiles, draw with the owner's existing map components.
 
@@ -189,11 +204,11 @@ hard to undo have a record.
 | A generic backend, no application provided (ADR-0012)                 | any front can plug in                               | —                         |
 | A ready binary and an importable Go package (ADR-0014)                | applications built from business components in Go   | —                         |
 | Able one day to replace MyPortfolio's backend (ADR-0012)              | a real and demanding case to measure against        | review of step 4          |
-| The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | end of step 7             |
+| The pilot is a notes application, some notes published                | small, real, tests drafts, rights and public access | review of step 4          |
 | The admin in Vue 3 and DaisyUI, existing components reused (ADR-0013) | the table, forms and map already exist              | —                         |
 | One roadmap step, one branch, opened by its questions                 | asked by the user                                   | —                         |
 | No module before an instance is online (kept by the user)               | the engine must not eat the applications' time      | review of step 4          |
-| The map, step 6, comes right after step 4, before the ideas of Later that wait for it | asked by the user: the map is the priority | — |
+| A first application, step 5, comes right after step 4; the map and the geographic services wait for it | chosen by the user: the engine is proved by a real use first | review of step 5 |
 | A layer is a table with a geometry field, nothing more                | asked by the user: one notion, the same rights      | —                         |
 | The front handles the editing of geometries, the engine only stores them | asked by the user: the difficulties of drawing stay out of the core | — |
 | DuckDB only analyses, SQLite stores everything                        | asked by the user: one place for the data           | step 7                    |
@@ -234,7 +249,7 @@ hard to undo have a record.
 | Rate limits left to production                                        | they depend on the proxy                            | step 4                    |
 | `web-platform`'s fields, lists, dialogs and pager taken now, not its table | no dependency added                            | step 4                    |
 | The pilot's front in `../amer-notes`, a repository of its own         | Amer provides no application                        | —                         |
-| Step 5 is withdrawn: filter and sort in the admin join step 4; full-text search, CSV and a cell changed in place wait | asked by the user: optional, nothing depends on them | on a real need |
+| The step of the search and the import is withdrawn: filter and sort in the admin join step 4; full-text search, CSV and a cell changed in place wait | asked by the user: optional, nothing depends on them | on a real need |
 | Files on the disk, beside the database, not in it                     | the base stays small, a large file is streamed      | —                         |
 | The admin confirms a change only when it takes something away          | asked by the user                                   | —                         |
 | The foreign keys are drawn between the cards of the tables, without a graph library | asked by the user; the cards place themselves | on a real need: places kept |
@@ -248,7 +263,7 @@ hard to undo have a record.
 | A WebSocket, with `coder/websocket` (ADR-0025), telling only that a table changed | asked by the user; the API alone applies the rights | offline use |
 | A project sends its own messages from Go, on channels it declares     | asked by the user                                   | —                         |
 | Access withdrawn at the provider cut within 15 seconds, 30 for a role  | the provider is not asked at every request          | —                         |
-| The notes application goes on once Amer is finished; until then its repository is not touched | asked by the user: Amer comes first | end of step 7 |
+| The repository of the notes application is not touched before step 5 | asked by the user: Amer comes first | review of step 4 |
 | A project in Go has its own addresses, outside `/api/`, and is told who calls (ADR-0027) | asked by the user: Amer is the base of other Go backends | — |
 | Who may call a function is set in the admin: the administrator, roles, users, anyone | one place for every access; the roles are those of the provider | on a real need |
 | Of two addresses of a project, the more precise serves; without one, the start stops | asked by the user: the rule of Go | — |
