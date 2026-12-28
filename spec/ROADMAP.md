@@ -157,8 +157,13 @@ Features is still a draft at the end of 2026.
 
 - **MyPortfolio's backend replaced by Amer.** Amer must become able to (`portfolio.md`). When and how is
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
+- **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
+  fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
+- **The history of the records**, once step 4 is done and its backups in place: who changed what and when, a table seen as
+  it was, a record or a whole import put back. The changes of the tables stay out (ADR-0023). To settle: switched on by
+  table? kept how long? what erases a value for good? what does it cost the writes, measured?
 
-After step 7, nothing is scheduled. A subject below enters the roadmap when an application calls for it
+After step 7, nothing else is scheduled. A subject below enters the roadmap when an application calls for it
 or a limit has been measured.
 
 | Module                          | Triggered by                                            | Question to settle                                 |
@@ -248,3 +253,5 @@ hard to undo have a record.
 | A write that has a hook fails when the provider cannot say who writes | asked by the user: a hook is never misled on the author | — |
 | A project reads the sign-in's settings by `amer.AuthFromEnv` | asked by the user: the variables are named in one place | — |
 | A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |
+| What a change of the rules opens, shown before it is saved           | asked by the user: no exposure by oversight         | once step 3 is merged     |
+| A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | end of step 4 |
