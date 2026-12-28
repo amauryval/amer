@@ -34,6 +34,7 @@ export const files = {
     search: 'Chercher un fichier par une partie de son nom',
     results: 'Fichiers proposés',
     none: 'Aucun fichier à proposer.',
+    noneNamed: 'Aucun fichier dont le nom contient «\u00a0{typed}\u00a0».',
     more: 'Charger plus',
     pick: 'Choisir {name}',
     privateBadge: 'Privé',

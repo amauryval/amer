@@ -85,7 +85,7 @@ const onInput = (event: Event) => {
             </ul>
             <LoadingSpinner v-if="loading" :message="t('common.loading')" />
             <p v-else-if="items && offered.length === 0" class="text-sm" role="status">
-                {{ t('files.none') }}
+                {{ query ? t('files.noneNamed', { typed: query }) : t('files.none') }}
             </p>
             <IconButton
                 v-if="next"

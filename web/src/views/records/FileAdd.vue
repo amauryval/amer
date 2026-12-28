@@ -7,6 +7,7 @@ import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
 import AddLinkDialog from './AddLinkDialog.vue'
 import FilePicker from './FilePicker.vue'
+import { useChoosable } from './useChoosable'
 
 const props = defineProps<{ accept: string[] | undefined; many: boolean; excluded: string[] }>()
 const emit = defineEmits<{ choose: [file: AmerFile]; send: [files: File[]] }>()
@@ -14,6 +15,10 @@ const emit = defineEmits<{ choose: [file: AmerFile]; send: [files: File[]] }>()
 const input = useTemplateRef<HTMLInputElement>('input')
 const picking = ref(false)
 const linking = ref(false)
+const { choosable } = useChoosable(
+    () => props.accept,
+    () => props.excluded
+)
 
 const onFiles = () => {
     const chosen = [...(input.value?.files ?? [])]
@@ -35,6 +40,7 @@ const addLink = (file: AmerFile) => {
 <template>
     <div class="flex flex-wrap items-center gap-2">
         <IconButton
+            v-if="choosable"
             tone="open"
             :icon="FolderOpen"
             :label="t('files.choose')"

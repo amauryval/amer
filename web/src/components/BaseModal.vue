@@ -48,7 +48,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
                 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
                     <slot />
                 </div>
-                <div class="flex shrink-0 justify-end gap-2 border-t border-base-300 px-4 py-3">
+                <div
+                    v-if="$slots.footer"
+                    class="flex shrink-0 justify-end gap-2 border-t border-base-300 px-4 py-3"
+                >
                     <slot name="footer" />
                 </div>
             </div>

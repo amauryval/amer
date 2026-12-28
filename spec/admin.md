@@ -98,7 +98,7 @@ When the server no longer answers, the last values stay, marked as old.
     nothing was typed: one keeps what was typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
   - A record still pointed at says by which table and field.
   - **A file** is shown by its name, its size and, for an image, a small view of it. It is chosen among those already sent, searched by a part of the
-    name, or sent there, from the device or dropped on the field, with its progress. A list of files is put in order as a list
+    name, or sent there, from the device or dropped on the field, with its progress. Choosing is offered only when a file already sent could go in the field. A list of files is put in order as a list
     of relations is. One held is opened, and downloaded, from its name. A file is marked private there, which says that no visitor will open it, whatever holds it (step 4).
     Where the field takes them, a link is added by its address, and shown by its name, its site and what it is, page or video; nothing of it is
     loaded in the admin. The settings of the field say what it takes: files, links, or both, and of which kind.

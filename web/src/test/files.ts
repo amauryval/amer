@@ -3,7 +3,7 @@ import type { FieldDefinition, Schema } from '@/api/schema'
 import { jsonResponse } from './fixtures'
 import { makeSchema, makeTable, openPage, serveSchema, type Asked } from './server'
 
-export type FileAnswer = (asked: Asked) => Response | undefined
+export type FileAnswer = (asked: Asked) => Response | Promise<Response> | undefined
 
 export const aFile = (given: RecordData = {}): RecordData => ({
     id: 'f1',

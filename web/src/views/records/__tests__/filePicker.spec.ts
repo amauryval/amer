@@ -4,12 +4,15 @@ import type { RecordData } from '@/api/records'
 import type { FieldDefinition } from '@/api/schema'
 import { jsonResponse } from '@/test/fixtures'
 import { aFile, openFileRecord, type FileAnswer } from '@/test/files'
-import { dialog, isShown, press, screenText, type } from '@/test/server'
+import { dialog, isShown, NBSP, press, screenText, type } from '@/test/server'
 
 const photo = aFile()
 const other = aFile({ id: 'f4', name: 'other.jpg' })
 const pdf = aFile({ id: 'f2', name: 'doc.pdf', type: 'application/pdf' })
 const held = aFile({ id: 'f3', name: 'held.png', type: 'image/png' })
+
+const FIRST_PAGE = '/api/files?as=admin&limit=24'
+const CHOOSE = 'Choisir un fichier déjà envoyé'
 
 const listing = (items: RecordData[], next: string | null = null) => jsonResponse({ items, next })
 
@@ -19,6 +22,26 @@ const answerFiles =
         if (!url.startsWith('/api/files')) return undefined
         return url.includes('cursor=c2') ? listing(more) : listing(first, next)
     }
+
+const filesThenNone = (first: RecordData[]): FileAnswer => {
+    let reads = 0
+    return ({ url }) => {
+        if (!url.startsWith('/api/files')) return undefined
+        reads += 1
+        return listing(reads === 1 ? first : [])
+    }
+}
+
+const noneNamed: FileAnswer = (asked) =>
+    decodeURIComponent(asked.url).includes('[contains]=zz')
+        ? listing([])
+        : answerFiles([photo])(asked)
+
+const pendingFiles: FileAnswer = ({ url }) =>
+    url.startsWith('/api/files') ? new Promise<Response>(() => undefined) : undefined
+
+const failingFiles: FileAnswer = ({ url }) =>
+    url.startsWith('/api/files') ? jsonResponse({ code: 'internal' }, 500) : undefined
 
 describe('the picker of files', () => {
     let mounted: VueWrapper | undefined
@@ -30,14 +53,24 @@ describe('the picker of files', () => {
         vi.unstubAllGlobals()
     })
 
+    const mountRecord = async (
+        field: Partial<FieldDefinition>,
+        value: string | string[],
+        answer: FileAnswer,
+        files: RecordData[] = []
+    ) => {
+        const opened = await openFileRecord(field, files, value, answer)
+        mounted = opened.wrapper
+        return opened
+    }
+
     const open = async (
         field: Partial<FieldDefinition>,
         value: string | string[],
         answer: FileAnswer
     ) => {
-        const opened = await openFileRecord(field, [], value, answer)
-        mounted = opened.wrapper
-        await press('Choisir un fichier déjà envoyé')
+        const opened = await mountRecord(field, value, answer)
+        await press(CHOOSE)
         return opened
     }
 
@@ -46,10 +79,10 @@ describe('the picker of files', () => {
             .map(({ url }) => decodeURIComponent(url))
             .filter((url) => url.startsWith('/api/files'))
 
-    it('asks the first page of the files, as admin', async () => {
-        const { asked } = await open({ accept: ['image/*'] }, [], answerFiles([]))
+    it('asks the first page of the files, as admin, at the opening and at the picking', async () => {
+        const { asked } = await open({ accept: ['image/*'] }, [], answerFiles([photo]))
 
-        expect(fileUrls(asked)).toEqual(['/api/files?as=admin&limit=24'])
+        expect(fileUrls(asked)).toEqual([FIRST_PAGE, FIRST_PAGE])
     })
 
     it('searches by a part of the name once typing stops', async () => {
@@ -57,9 +90,9 @@ describe('the picker of files', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
         await type('Chercher un fichier par une partie de son nom', 'pho')
 
-        expect(fileUrls(asked)).toHaveLength(1)
-        await vi.advanceTimersByTimeAsync(300)
         expect(fileUrls(asked)).toHaveLength(2)
+        await vi.advanceTimersByTimeAsync(300)
+        expect(fileUrls(asked)).toHaveLength(3)
         expect(fileUrls(asked).at(-1)).toContain('filter[name][contains]=pho')
         expect(fileUrls(asked).at(-1)).not.toContain('[gte]')
         expect(fileUrls(asked).at(-1)).not.toContain('[lt]')
@@ -86,10 +119,52 @@ describe('the picker of files', () => {
         expect(isShown('Choisir photo.jpg')).toBe(true)
     })
 
-    it('says that no file is to offer', async () => {
-        await open({ accept: ['image/*'] }, [], answerFiles([]))
+    it('says that no file is to offer when the files went meanwhile', async () => {
+        await open({ accept: ['image/*'] }, [], filesThenNone([photo]))
 
         expect(screenText()).toContain('Aucun fichier à proposer.')
+    })
+
+    it('says which name it searched for when none matches', async () => {
+        await open({ accept: ['image/*'] }, [], noneNamed)
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        await type('Chercher un fichier par une partie de son nom', 'zz')
+        await vi.advanceTimersByTimeAsync(300)
+
+        expect(screenText()).toContain(`Aucun fichier dont le nom contient «${NBSP}zz${NBSP}».`)
+        expect(screenText()).not.toContain('Aucun fichier à proposer.')
+    })
+
+    it.each<[string, string[], FileAnswer, boolean]>([
+        ['a file of an accepted kind not held', [], answerFiles([photo]), true],
+        ['a file of another kind only', [], answerFiles([pdf]), false],
+        ['a file the field holds already only', ['f1'], answerFiles([photo]), false],
+        ['no file at all', [], answerFiles([]), false],
+        ['a next page, its first one being of no use', [], answerFiles([pdf], 'c2'), true],
+        ['a read not answered yet', [], pendingFiles, false],
+        ['a read that fails', [], failingFiles, true]
+    ])('shows the button for %s', async (name, value, answer, shown) => {
+        await mountRecord({ accept: ['image/*'] }, value, answer)
+
+        expect(isShown(CHOOSE), name).toBe(shown)
+    })
+
+    it('asks again when the field changes, and the button goes once none is left', async () => {
+        await open({ accept: ['image/*'] }, [], answerFiles([photo]))
+        await press('Choisir photo.jpg')
+
+        expect(isShown(CHOOSE)).toBe(false)
+    })
+
+    it('offers the choice again once the only file is unlinked', async () => {
+        await mountRecord({ type: 'file', accept: ['image/*'] }, 'f1', answerFiles([photo]), [
+            photo
+        ])
+        expect(isShown(CHOOSE)).toBe(false)
+
+        await press('Retirer le lien pics')
+
+        expect(isShown(CHOOSE)).toBe(true)
     })
 
     it('closes after a choice, for a file', async () => {
