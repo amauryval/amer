@@ -9,6 +9,11 @@ import (
 
 var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 
+// IsFunctionName reports whether a function may take the name.
+func IsFunctionName(name string) bool {
+	return functionName.MatchString(name)
+}
+
 // FunctionAccess is whom a function is open to, besides the administrator.
 type FunctionAccess struct {
 	Public bool     `json:"public"`
@@ -75,7 +80,7 @@ func decodeFunction(data json.RawMessage) (*FunctionAccess, error) {
 
 func generateFunction(in Instance, change Change) (*Effect, []Problem, error) {
 	c := &checker{}
-	if !functionName.MatchString(change.Function) {
+	if !IsFunctionName(change.Function) {
 		c.add("name", CodePattern, map[string]any{"pattern": functionName.String()})
 	}
 	checkRoleList(c, change.Access.Roles, in.AdminRole)

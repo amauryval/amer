@@ -22,7 +22,12 @@ func (d *document) function(name string, at Address) {
 		item = object{}
 		d.paths[path] = item
 	}
-	item[strings.ToLower(at.Method)] = operation{
+	method := strings.ToLower(at.Method)
+	// Two addresses net/http tells apart may be one for OpenAPI: the first by name is described.
+	if item[method] != nil {
+		return
+	}
+	item[method] = operation{
 		id: component("call", name), access: accessPublic, parameters: parameters, body: body, optionalBody: true,
 		success:  object{"200": object{"description": "What the function answers, streamed if need be"}},
 		failures: []int{400, 403, 404, 405, 409, 413, 422, 500, 503},

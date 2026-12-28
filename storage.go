@@ -9,7 +9,8 @@ import (
 )
 
 // Write runs fn in one transaction and returns once committed. It returns ErrClosed while the
-// instance is not running, and must not be called from within fn or a before hook.
+// instance is not running, and must not be called from within fn or a before hook. With the context
+// of a request, it asks who calls when the project has hooks: write before answering, as for CallerOf.
 func (a *App) Write(ctx context.Context, fn func(*Tx) error) error {
 	storage := a.storage.Load()
 	if storage == nil {

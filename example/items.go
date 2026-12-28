@@ -13,7 +13,6 @@ import (
 const (
 	listLimit = 100
 
-	codeMalformed = "malformed"
 	codeUnsigned  = "unsigned"
 	codeOwnerKept = "owner_kept"
 )
@@ -98,7 +97,7 @@ func addItem(app *amer.App) amer.Function {
 			if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
 				return err
 			}
-			return &amer.Refusal{Code: codeMalformed}
+			return &amer.InvalidError{Problems: []amer.Problem{{Code: "type", Params: map[string]any{"type": "object"}}}}
 		}
 		var created amer.Record
 		err := app.Write(r.Context(), func(tx *amer.Tx) error {

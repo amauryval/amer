@@ -5,13 +5,11 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
-	"regexp"
 
 	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
-
-var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 
 // Function serves POST /api/rpc/{name}, or the address it was added at. A returned error is answered
 // as a failure, unless the function already began its answer.
@@ -54,7 +52,7 @@ func (a *App) FunctionAt(name, address string, fn Function) {
 func (a *App) checkFunction(name string, fn Function) error {
 	_, added := a.functions[name]
 	switch {
-	case !functionName.MatchString(name):
+	case !schema.IsFunctionName(name):
 		return fmt.Errorf("function %q: invalid name", name)
 	case fn == nil:
 		return fmt.Errorf("function %q: nil", name)

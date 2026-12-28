@@ -195,6 +195,19 @@ func Test_OpenAPI_addresses(t *testing.T) {
 	assert.Len(t, dig(t, document, "paths", "/orders/{id}"), 3)
 }
 
+func Test_OpenAPI_samePath(t *testing.T) {
+	s := setupSample(t)
+	s.Functions["a"] = schema.FunctionAccess{Public: true}
+	s.Functions["b"] = schema.FunctionAccess{Public: true}
+	served := map[string]gen.Address{
+		"a": {Method: http.MethodGet, Path: "/a/{id}"},
+		"b": {Method: http.MethodGet, Path: "/a/{id...}"},
+	}
+	document := setupDocument(t, s, served)
+
+	assert.Equal(t, "call.a", dig(t, document, "paths", "/a/{id}", "get", "operationId"))
+}
+
 func accessOf(t *testing.T, document map[string]any) map[string]string {
 	t.Helper()
 	got := map[string]string{}

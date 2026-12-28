@@ -192,7 +192,7 @@ func Test_Items_CreateInvalid(t *testing.T) {
 		{name: "an empty title", body: `{"title":""}`, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"title","code":"min","params":{"min":1}}]}}`},
 		{name: "no title", body: `{}`, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"title","code":"required"}]}}`},
 		{name: "a title that is not text", body: `{"title":3}`, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"title","code":"type","params":{"type":"text"}}]}}`},
-		{name: "a body that is not JSON", body: `nope`, wantStatus: http.StatusUnprocessableEntity, wantBody: `{"code":"malformed"}`},
+		{name: "a body that is not JSON", body: `nope`, wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"","code":"type","params":{"type":"object"}}]}}`},
 		{name: "a body over 10 MiB", body: setupOversizedBody(), wantStatus: http.StatusRequestEntityTooLarge, wantBody: `{"code":"too_large"}`},
 	}
 	for _, c := range cases {
