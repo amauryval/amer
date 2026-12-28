@@ -6,13 +6,16 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/web"
 )
 
@@ -45,7 +48,8 @@ func (a *App) Run(ctx context.Context) (err error) {
 	}
 	a.storage.Store(storage)
 	defer func() { err = errors.Join(err, storage.Close()) }()
-	a.warnMissingFunctions(storage.PublicFunctions())
+	current, _ := storage.Current()
+	a.warnMissingFunctions(current.Functions)
 
 	return a.serve(ctx, api.New(api.Config{
 		State:     storage,
@@ -60,7 +64,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 	}))
 }
 
-// roleNames are the roles the tables name, none while the storage is not open.
+// roleNames are the roles the tables and functions name, none while the storage is not open.
 func (a *App) roleNames() []string {
 	storage := a.storage.Load()
 	if storage == nil {
@@ -70,8 +74,8 @@ func (a *App) roleNames() []string {
 	return current.RoleNames()
 }
 
-func (a *App) warnMissingFunctions(public []string) {
-	for _, name := range public {
+func (a *App) warnMissingFunctions(opened map[string]schema.FunctionAccess) {
+	for _, name := range slices.Sorted(maps.Keys(opened)) {
 		if a.functions[name] == nil {
 			a.options.Logger.Warn("The schema opens a function this binary does not have", "function", name)
 		}

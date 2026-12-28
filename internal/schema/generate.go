@@ -3,16 +3,15 @@ package schema
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 )
 
 // Instance is what a change is made from.
 type Instance struct {
-	Tables          map[string]Existing
-	PublicFunctions map[string]bool
-	Components      []string // their tables are changed by their own files
-	AdminRole       string   // the administrator's role, which no table names
+	Tables     map[string]Existing
+	Functions  map[string]FunctionAccess // those opened to someone
+	Components []string                  // their tables are changed by their own files
+	AdminRole  string                    // the administrator's role, which no rule names
 }
 
 // reserved are the prefixes no new table may take.
@@ -35,13 +34,13 @@ func (in Instance) Component(table string) string {
 	return ""
 }
 
-// Change puts or drops a table, or opens or closes a function to the public.
+// Change puts or drops a table, or sets who may call a function.
 type Change struct {
 	Table    string
 	Put      *Definition
 	Drop     bool
 	Function string
-	Public   bool
+	Access   FunctionAccess
 }
 
 // Effect is what a change does: the statements and the rules to apply, and what to count in the
@@ -142,18 +141,3 @@ func effectOf(p *plan, said map[string]any) (*Effect, error) {
 	}
 	return effect, nil
 }
-
-func generateFunction(in Instance, change Change) (*Effect, []Problem, error) {
-	if !functionName.MatchString(change.Function) {
-		return nil, []Problem{{Path: "name", Code: CodePattern,
-			Params: map[string]any{"pattern": functionName.String()}}}, nil
-	}
-	if in.PublicFunctions[change.Function] == change.Public {
-		return &Effect{}, nil, nil
-	}
-	block, err := blockOf(map[string]any{"functions": map[string]any{
-		change.Function: map[string]any{"public": change.Public}}})
-	return &Effect{Block: block}, nil, err
-}
-
-var functionName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)

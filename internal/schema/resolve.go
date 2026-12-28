@@ -13,10 +13,10 @@ var listName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 
 // Resolve builds the schema of the tables, given their columns, under the rules.
 func Resolve(rules *Rules, columns map[string][]Column) (*Schema, error) {
-	s := &Schema{Tables: map[string]*Table{}, PublicFunctions: map[string]bool{}}
-	for name, function := range rules.functions {
-		if function != nil && function.public {
-			s.PublicFunctions[name] = true
+	s := &Schema{Tables: map[string]*Table{}, Functions: map[string]FunctionAccess{}}
+	for name, access := range rules.functions {
+		if access != nil && access.Open() {
+			s.Functions[name] = access.sorted()
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(rules.tables)) {

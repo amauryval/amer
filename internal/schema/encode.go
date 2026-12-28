@@ -27,7 +27,7 @@ func (r *Rules) Encode() (string, error) {
 	for name, said := range r.functions {
 		functions[name] = nil
 		if said != nil {
-			functions[name] = map[string]any{"public": said.public}
+			functions[name] = said.encoded()
 		}
 	}
 	data, err := json.Marshal(map[string]any{"tables": tables, "functions": functions})

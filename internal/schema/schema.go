@@ -27,10 +27,10 @@ type Column struct {
 	References string // the table whose id it references, "" otherwise
 }
 
-// Schema is the description of the tables and public functions; it is never changed once built.
+// Schema is the description of the tables and of the functions opened; it is never changed once built.
 type Schema struct {
-	Tables          map[string]*Table
-	PublicFunctions map[string]bool
+	Tables    map[string]*Table
+	Functions map[string]FunctionAccess // those opened to someone
 }
 
 // Table is one table: its fields without the system columns, and the channels it is served on.

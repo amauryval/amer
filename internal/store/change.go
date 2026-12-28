@@ -12,7 +12,7 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
-// SchemaChange is a change of the tables or of the public functions, made from a version of the
+// SchemaChange is a change of the tables or of who may call the functions, made from a version of the
 // schema.
 type SchemaChange struct {
 	schema.Change
@@ -126,7 +126,7 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	if drop && current.tables[change.Table] == nil {
 		return planned, nil, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
-	instance := schema.Instance{Tables: current.existing, PublicFunctions: current.schema.PublicFunctions,
+	instance := schema.Instance{Tables: current.existing, Functions: current.schema.Functions,
 		Components: s.components(), AdminRole: s.adminRole}
 	effect, problems, err := schema.Generate(instance, change.Change)
 	if err != nil {

@@ -31,15 +31,21 @@ func (t *Table) RightOf(roles []string) Right {
 	return right
 }
 
-// RoleNames are the roles the tables name, each once whatever the case, sorted.
+// RoleNames are the roles the tables and the functions name, each once whatever the case, sorted.
 func (s *Schema) RoleNames() []string {
 	named := map[string]string{}
-	for _, table := range slices.Sorted(maps.Keys(s.Tables)) {
-		for _, role := range slices.Sorted(maps.Keys(s.Tables[table].Roles)) {
+	add := func(roles []string) {
+		for _, role := range roles {
 			if _, known := named[strings.ToLower(role)]; !known {
 				named[strings.ToLower(role)] = role
 			}
 		}
+	}
+	for _, table := range slices.Sorted(maps.Keys(s.Tables)) {
+		add(slices.Sorted(maps.Keys(s.Tables[table].Roles)))
+	}
+	for _, function := range slices.Sorted(maps.Keys(s.Functions)) {
+		add(s.Functions[function].Roles)
 	}
 	return slices.Sorted(maps.Values(named))
 }
@@ -55,23 +61,52 @@ func (s *Schema) TablesNaming(role string) []string {
 	return tables
 }
 
+// FunctionsNaming are the functions opened to the role by its name, by name.
+func (s *Schema) FunctionsNaming(role string) []string {
+	var functions []string
+	for _, name := range slices.Sorted(maps.Keys(s.Functions)) {
+		if slices.ContainsFunc(s.Functions[name].Roles, func(r string) bool { return strings.EqualFold(r, role) }) {
+			functions = append(functions, name)
+		}
+	}
+	return functions
+}
+
 // checkRoles notes what is wrong with the roles of a table; adminRole, "" for none, may not be named.
 func checkRoles(c *checker, roles map[string]Right, adminRole string) {
 	named := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(roles)) {
-		path, lower := "roles."+name, strings.ToLower(name)
-		switch {
-		case strings.TrimSpace(name) == "":
-			c.add(path, CodeRequired, nil)
-		case utf8.RuneCountInString(name) > maxRoleName:
-			c.add(path, CodeMax, map[string]any{"max": maxRoleName})
-		case named[lower]:
-			c.add(path, CodeDuplicate, nil)
-		case strings.EqualFold(name, adminRole):
-			c.add(path, CodeReadOnly, nil)
-		case roles[name] != RightRead && roles[name] != RightWrite:
-			c.add(path, CodeValues, map[string]any{"values": []Right{RightRead, RightWrite}})
+		if c.roleName(named, name, adminRole) && roles[name] != RightRead && roles[name] != RightWrite {
+			c.add("roles."+name, CodeValues, map[string]any{"values": []Right{RightRead, RightWrite}})
 		}
-		named[lower] = true
 	}
+}
+
+// checkRoleList notes what is wrong with the roles listed for a function.
+func checkRoleList(c *checker, roles []string, adminRole string) {
+	named := map[string]bool{}
+	for _, name := range slices.Sorted(slices.Values(roles)) {
+		c.roleName(named, name, adminRole)
+	}
+}
+
+// roleName notes what is wrong with the name of a role, after those named, and reports whether
+// nothing is.
+func (c *checker) roleName(named map[string]bool, name, adminRole string) bool {
+	path, lower := "roles."+name, strings.ToLower(name)
+	duplicate := named[lower]
+	named[lower] = true
+	switch {
+	case strings.TrimSpace(name) == "":
+		c.add(path, CodeRequired, nil)
+	case utf8.RuneCountInString(name) > maxRoleName:
+		c.add(path, CodeMax, map[string]any{"max": maxRoleName})
+	case duplicate:
+		c.add(path, CodeDuplicate, nil)
+	case strings.EqualFold(name, adminRole):
+		c.add(path, CodeReadOnly, nil)
+	default:
+		return true
+	}
+	return false
 }

@@ -9,12 +9,12 @@ import (
 // Rules is what blocks say, merged in their order.
 type Rules struct {
 	tables    map[string]tableBlock
-	functions map[string]*functionBlock
+	functions map[string]*FunctionAccess
 }
 
 // NewRules returns rules saying nothing.
 func NewRules() *Rules {
-	return &Rules{tables: map[string]tableBlock{}, functions: map[string]*functionBlock{}}
+	return &Rules{tables: map[string]tableBlock{}, functions: map[string]*FunctionAccess{}}
 }
 
 // Drop forgets all that was said of the tables a change or a file dropped.

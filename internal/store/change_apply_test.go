@@ -31,14 +31,14 @@ func Test_Store_Change_Restart(t *testing.T) {
 	opts, s := setupItemsStore(t)
 	setupChanged(t, s, setupPutJSON(t, 1, "items", `{"fields":[{"name":"title","type":"text","max":3},`+
 		`{"name":"seen","type":"instant"}],"api":true,"public":{"fields":["title"],"where":{"title":"a"}}}`))
-	setupChanged(t, s, SchemaChange{Change: schema.Change{Function: "contact", Public: true}, Version: 2})
+	setupChanged(t, s, SchemaChange{Change: schema.Change{Function: "contact", Access: schema.FunctionAccess{Roles: []string{"editor"}}}, Version: 2})
 	want := setupDescribed(t, s)
 	require.NoError(t, s.Close())
 
 	again := setupStore(t, opts)
 
 	assert.Equal(t, want, setupDescribed(t, again))
-	assert.Equal(t, []string{"contact"}, again.PublicFunctions())
+	assert.Equal(t, map[string]schema.FunctionAccess{"contact": {Roles: []string{"editor"}}}, setupSchema(again).Functions)
 }
 
 func Test_Store_Change_Served(t *testing.T) {
@@ -123,7 +123,7 @@ func Test_Store_Layers(t *testing.T) {
 			dir := t.TempDir()
 			s := setupStore(t, setupOptions(dir, setupComponent("lib", first...)))
 			require.True(t, setupSchema(s).Tables["lib_items"].API)
-			require.Equal(t, []string{"f"}, s.PublicFunctions())
+			require.Contains(t, setupSchema(s).Functions, "f")
 			setupChanged(t, s, setupPutJSON(t, 1, "lib_items", `{"fields":[{"name":"title","type":"text"}]}`))
 			setupChanged(t, s, SchemaChange{Change: schema.Change{Function: "f"}, Version: 2})
 			require.NoError(t, s.Close())
@@ -137,7 +137,7 @@ func Test_Store_Layers(t *testing.T) {
 			table := setupSchema(again).Tables["lib_items"]
 			assert.False(t, table.API)
 			assert.Nil(t, table.Public)
-			assert.Empty(t, again.PublicFunctions())
+			assert.Empty(t, setupSchema(again).Functions)
 		})
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -104,7 +105,7 @@ func Test_server_publicFunction(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			signIn := &fakeSignIn{caller: c.caller}
 			handler, _ := setupAPI(t, Config{
-				State:     fakeState{public: []string{"f"}},
+				Schema:    &fakeSchema{functions: map[string]schema.FunctionAccess{"f": {Public: true}}},
 				Functions: map[string]Function{"f": answerNothing},
 				SignIn:    signIn,
 			})
@@ -118,19 +119,66 @@ func Test_server_publicFunction(t *testing.T) {
 }
 
 func Test_server_publicFunctionRead(t *testing.T) {
-	state := &fakeState{}
+	fake := &fakeSchema{}
 	handler, _ := setupAPI(t, Config{
-		State:     state,
+		Schema:    fake,
 		Functions: map[string]Function{"f": answerNothing},
 		SignIn:    &fakeSignIn{caller: callerVisitor},
 	})
 
 	before := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
-	state.public = []string{"f"}
+	fake.functions = map[string]schema.FunctionAccess{"f": {Public: true}}
 	after := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
 
 	assert.Equal(t, http.StatusUnauthorized, before.Code)
 	assert.Equal(t, http.StatusOK, after.Code)
+}
+
+func Test_server_functionAccess(t *testing.T) {
+	const (
+		forbidden       = `{"code":"forbidden"}`
+		unauthenticated = `{"code":"unauthenticated"}`
+		unavailable     = `{"code":"unavailable"}`
+	)
+	users := schema.FunctionAccess{Users: true}
+	roles := schema.FunctionAccess{Roles: []string{"Editor"}}
+	cases := []struct {
+		name       string
+		access     schema.FunctionAccess
+		caller     auth.Caller
+		wantStatus int
+		wantBody   string
+	}{
+		{name: "nothing said: a visitor is asked to sign in", caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "nothing said: a user is forbidden", caller: callerStranger, wantStatus: http.StatusForbidden, wantBody: forbidden},
+		{name: "nothing said: the administrator calls", caller: callerAdmin, wantStatus: http.StatusOK},
+		{name: "nothing said: an unavailable provider answers unavailable", caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+		{name: "users: a visitor is asked to sign in", access: users, caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "users: a user without a role calls", access: users, caller: callerStranger, wantStatus: http.StatusOK},
+		{name: "users: the administrator calls", access: users, caller: callerAdmin, wantStatus: http.StatusOK},
+		{name: "users: an unavailable provider answers unavailable", access: users, caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+		{name: "roles: a visitor is asked to sign in", access: roles, caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
+		{name: "roles: a user with another role is forbidden", access: roles, caller: auth.Caller{Kind: auth.SignedIn, Roles: []string{"viewer"}}, wantStatus: http.StatusForbidden, wantBody: forbidden},
+		{name: "roles: a user holding the role calls", access: roles, caller: callerEditor, wantStatus: http.StatusOK},
+		{name: "roles: the administrator calls", access: roles, caller: callerAdmin, wantStatus: http.StatusOK},
+		{name: "roles: an unavailable provider answers unavailable", access: roles, caller: callerUnavailable, wantStatus: http.StatusServiceUnavailable, wantBody: unavailable},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			handler, _ := setupAPI(t, Config{
+				Schema:    &fakeSchema{functions: map[string]schema.FunctionAccess{"f": c.access}},
+				Functions: map[string]Function{"f": answerNothing},
+				SignIn:    &fakeSignIn{caller: c.caller},
+			})
+
+			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/rpc/f", "", nil))
+
+			assert.Equal(t, c.wantStatus, rec.Code)
+			if c.wantBody != "" {
+				assert.JSONEq(t, c.wantBody, rec.Body.String())
+			}
+		})
+	}
 }
 
 func Test_server_missingFunction(t *testing.T) {

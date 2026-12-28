@@ -14,7 +14,8 @@ func tableNames(s *schema.Schema) []string {
 }
 
 func functionNames(s *schema.Schema) []string {
-	return slices.Sorted(maps.Keys(s.PublicFunctions))
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(s.Functions)),
+		func(name string) bool { return !s.Functions[name].Public })
 }
 
 func system(field *schema.Field) bool {

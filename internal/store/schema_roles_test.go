@@ -23,6 +23,19 @@ func Test_Store_Schema_componentAdminRole(t *testing.T) {
 	assert.Contains(t, logs.String(), "table=lib_items")
 }
 
+func Test_Store_Schema_componentAdminRoleFunction(t *testing.T) {
+	var logs bytes.Buffer
+	options := setupOptions(t.TempDir(), setupComponent("lib", setupTable("lib_items", "title TEXT"),
+		`/* amer {"functions":{"f":{"roles":["admin"]}}} */`))
+	options.AdminRole = "admin"
+	options.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+
+	setupStore(t, options)
+
+	assert.Contains(t, logs.String(), "A function names the administrator's role")
+	assert.Contains(t, logs.String(), "function=f")
+}
+
 func Test_Store_Schema_componentRoles(t *testing.T) {
 	dir := t.TempDir()
 	series := []Series{setupComponent("lib", setupTable("lib_items", "title TEXT"))}

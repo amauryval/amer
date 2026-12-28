@@ -52,10 +52,7 @@ func decodeRoles(data json.RawMessage) (map[string]Right, error) {
 	}
 	c := &checker{}
 	checkRoles(c, roles, "")
-	if len(c.problems) > 0 {
-		return nil, fmt.Errorf("%s: %s", c.problems[0].Path, c.problems[0].Code)
-	}
-	return roles, nil
+	return roles, c.first()
 }
 
 func decodeField(data json.RawMessage) (fieldBlock, error) {

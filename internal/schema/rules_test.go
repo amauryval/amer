@@ -123,16 +123,20 @@ func Test_Rules_Functions(t *testing.T) {
 	cases := []struct {
 		name   string
 		blocks []string
-		want   bool
+		want   FunctionAccess
 	}{
-		{name: "public true opens the function", blocks: []string{`{"functions":{"f":{"public":true}}}`}, want: true},
+		{name: "public true opens the function", blocks: []string{`{"functions":{"f":{"public":true}}}`}, want: FunctionAccess{Public: true}},
 		{name: "public false closes it", blocks: []string{`{"functions":{"f":{"public":true}}}`, `{"functions":{"f":{"public":false}}}`}},
 		{name: "a null function closes it", blocks: []string{`{"functions":{"f":{"public":true}}}`, `{"functions":{"f":null}}`}},
+		{name: "users open the function to the users", blocks: []string{`{"functions":{"f":{"users":true}}}`}, want: FunctionAccess{Users: true}},
+		{name: "roles open the function to them, sorted", blocks: []string{`{"functions":{"f":{"roles":["b","a"]}}}`}, want: FunctionAccess{Roles: []string{"a", "b"}}},
+		{name: "a closing over users closes it", blocks: []string{`{"functions":{"f":{"users":true}}}`, `{"functions":{"f":{"public":false}}}`}},
+		{name: "a closing over roles closes it", blocks: []string{`{"functions":{"f":{"roles":["a"]}}}`, `{"functions":{"f":{"public":false}}}`}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := setupSchema(t, setupItemsColumns(), c.blocks...)
-			assert.Equal(t, c.want, s.PublicFunctions["f"])
+			assert.Equal(t, c.want, s.Functions["f"])
 		})
 	}
 }

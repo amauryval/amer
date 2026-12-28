@@ -21,11 +21,11 @@ type fakeSchema struct {
 	table     string
 	public    *schema.PublicDefinition
 	calls     int
+	functions map[string]schema.FunctionAccess
 }
 
 func (f *fakeSchema) Current() (*schema.Schema, int) {
-	f.calls++
-	return &schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}}, 7
+	return &schema.Schema{Tables: map[string]*schema.Table{"items": {Name: "items", API: true}}, Functions: f.functions}, 7
 }
 
 func (f *fakeSchema) Describe(context.Context) (store.Description, error) {
@@ -52,7 +52,8 @@ func (f *fakeSchema) Preview(_ context.Context, table string, public *schema.Pub
 }
 
 func Test_server_describeSchema(t *testing.T) {
-	fake := &fakeSchema{described: store.Description{Version: 3, Functions: []string{"gone", "open"},
+	fake := &fakeSchema{described: store.Description{Version: 3, Functions: map[string]schema.FunctionAccess{
+		"gone": {Users: true}, "open": {Public: true, Roles: []string{"editor"}}},
 		Tables: map[string]store.TableDescription{"items": {Records: 2, Component: "geo",
 			Definition: schema.Definition{Fields: []schema.FieldDefinition{}, Indexes: []schema.IndexDefinition{}, Roles: map[string]schema.Right{}}}}}}
 	handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"open": answerNothing, "closed": answerNothing}})
@@ -62,7 +63,7 @@ func Test_server_describeSchema(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.JSONEq(t, `{"version":3,
 		"tables":{"items":{"fields":[],"indexes":[],"api":false,"public":null,"records":2,"component":"geo","realtime":false,"roles":{}}},
-		"functions":{"open":{"public":true},"closed":{"public":false},"gone":{"public":true,"missing":true}}}`, rec.Body.String())
+		"functions":{"open":{"public":true,"users":false,"roles":["editor"]},"closed":{"public":false,"users":false,"roles":[]},"gone":{"public":false,"users":true,"roles":[],"missing":true}}}`, rec.Body.String())
 }
 
 func Test_server_changeSchema(t *testing.T) {
@@ -88,7 +89,9 @@ func Test_server_changeSchema(t *testing.T) {
 			want: &schema.Change{Table: "items", Put: &schema.Definition{Fields: []schema.FieldDefinition{{Name: "n", Type: schema.Integer}},
 				Roles: map[string]schema.Right{"editor": schema.RightWrite}, Realtime: true}}},
 		{name: "drop a table", method: del, target: table + "?version=3", want: &schema.Change{Table: "items", Drop: true}},
-		{name: "open a function", method: put, target: function + "f", body: `{"version":3,"public":true}`, want: &schema.Change{Function: "f", Public: true}},
+		{name: "open a function", method: put, target: function + "f", body: `{"version":3,"public":true}`, want: &schema.Change{Function: "f", Access: schema.FunctionAccess{Public: true}}},
+		{name: "open a function to the users", method: put, target: function + "f", body: `{"version":3,"public":false,"users":true}`, want: &schema.Change{Function: "f", Access: schema.FunctionAccess{Users: true}}},
+		{name: "open a function to roles", method: put, target: function + "f", body: `{"version":3,"public":false,"roles":["a"]}`, want: &schema.Change{Function: "f", Access: schema.FunctionAccess{Roles: []string{"a"}}}},
 		{name: "close a function the binary lacks", method: put, target: function + "gone", body: `{"version":3,"public":false}`, want: &schema.Change{Function: "gone"}},
 		{name: "open a function the binary lacks", method: put, target: function + "gone", body: `{"version":3,"public":true}`, wantStatus: http.StatusNotFound},
 		{name: "close a function nobody knows", method: put, target: function + "nope", body: `{"version":3,"public":false}`, wantStatus: http.StatusNotFound},
@@ -103,12 +106,15 @@ func Test_server_changeSchema(t *testing.T) {
 		{name: "a function, every problem at once", method: put, target: function + "f", body: `{"x":1,"public":null}`,
 			wantProblems: `{"path":"x","code":"unknown"},{"path":"version","code":"required"},{"path":"public","code":"type","params":{"type":"boolean"}}`},
 		{name: "a function without public", method: put, target: function + "f", body: `{"version":0}`, wantProblems: `{"path":"public","code":"required"}`},
+		{name: "a function, its access wrong in every key", method: put, target: function + "f", body: `{"version":1,"users":"x","roles":[1],"a":2}`,
+			wantProblems: `{"path":"a","code":"unknown"},{"path":"public","code":"required"},{"path":"users","code":"type","params":{"type":"boolean"}},{"path":"roles.0","code":"type","params":{"type":"text"}}`},
+		{name: "a function whose roles are not a list", method: put, target: function + "f", body: `{"version":3,"public":false,"roles":"a"}`,
+			wantProblems: `{"path":"roles","code":"type","params":{"type":"array"}}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			fake := &fakeSchema{}
-			handler, _ := setupAPI(t, Config{Schema: fake, State: fakeState{public: []string{"gone"}},
-				Functions: map[string]Function{"f": answerNothing}})
+			fake := &fakeSchema{functions: map[string]schema.FunctionAccess{"gone": {Public: true}}}
+			handler, _ := setupAPI(t, Config{Schema: fake, Functions: map[string]Function{"f": answerNothing}})
 
 			rec := serve(handler, setupRequest(t, c.method, c.target, c.body, nil))
 

@@ -2,7 +2,7 @@
 //
 //	@title			Amer API
 //	@version		1
-//	@description	The routes of an instance. x-access names who may call an operation: public or admin.
+//	@description	The routes of an instance. x-access names who may call an operation: public, admin, or rules where the schema decides.
 //	@BasePath		/api
 package main
 

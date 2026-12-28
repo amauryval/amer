@@ -12,10 +12,9 @@ import (
 
 const maxBodyBytes = 10 << 20
 
-// State reports the state of the storage and what its schema opens.
+// State reports the state of the storage.
 type State interface {
 	Status(ctx context.Context) (store.Status, error)
-	PublicFunctions() []string
 }
 
 // Config is what the handler is built from.

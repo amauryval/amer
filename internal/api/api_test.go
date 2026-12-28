@@ -23,15 +23,10 @@ import (
 type fakeState struct {
 	status store.Status
 	err    error
-	public []string
 }
 
 func (s fakeState) Status(context.Context) (store.Status, error) {
 	return s.status, s.err
-}
-
-func (s fakeState) PublicFunctions() []string {
-	return s.public
 }
 
 type fakeSignIn struct {
@@ -60,6 +55,9 @@ func setupAPI(t *testing.T, config Config) (http.Handler, *bytes.Buffer) {
 	config.Logger = slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	if config.State == nil {
 		config.State = fakeState{}
+	}
+	if config.Schema == nil {
+		config.Schema = &fakeSchema{}
 	}
 	if config.SignIn == nil {
 		config.SignIn = &fakeSignIn{caller: callerAdmin}

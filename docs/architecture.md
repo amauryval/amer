@@ -3,9 +3,11 @@
 Un seul programme, un seul port, une seule base. Une requête passe d'abord les gardes, puis atteint une
 route de l'API ou un fichier de l'administration.
 
-Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon les règles de la table, et
-un seul endroit l'applique avant son traitement (`internal/api/access.go`). Une fonction du projet que le
-schéma ouvre au public répond à tous. Une route publique n'interroge pas le fournisseur.
+Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon ce que dit le schéma.
+Une route publique ou réservée est gardée avant son traitement (`internal/api/access.go`), et n'interroge pas
+le fournisseur quand elle est publique. Une fonction du projet répond à l'administrateur et à qui le schéma
+l'ouvre : à tous, à qui est connecté ou aux rôles listés (`internal/api/function.go`). Ouverte à tous, elle
+n'interroge pas le fournisseur.
 Le visiteur est refusé avec `unauthenticated`, qui est connecté sans le rôle ou sans le droit avec `forbidden`.
 Une écriture d'enregistrements demande une session (`internal/api/caller.go`), les droits de la table décidant du
 reste dans la transaction d'écriture (`internal/store/writes.go`).
@@ -219,7 +221,7 @@ flowchart TB
 
 # Changement du schéma
 
-Une instance en marche change ses tables, leurs règles et les fonctions ouvertes aux visiteurs. Chaque changement
+Une instance en marche change ses tables, leurs règles et l'ouverture des fonctions. Chaque changement
 est appliqué par la goroutine d'écriture entre deux groupes, tables et règles dans une même transaction. Aucun
 fichier n'est écrit et aucun historique n'est gardé.
 

@@ -2,6 +2,7 @@ package schema
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -52,4 +53,12 @@ func (c *checker) tableName(in Instance, name, former string) {
 			c.add("name", CodeUnique, nil)
 		}
 	}
+}
+
+// first is the first problem noted as an error, nil when there is none.
+func (c *checker) first() error {
+	if len(c.problems) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%s: %s", c.problems[0].Path, c.problems[0].Code)
 }

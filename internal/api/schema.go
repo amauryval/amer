@@ -24,9 +24,9 @@ type SchemaDescription struct {
 	Functions map[string]FunctionDescription    `json:"functions"`
 }
 
-// FunctionDescription is whether a function is public, and whether the binary lacks it.
+// FunctionDescription is who may call a function, and whether the binary lacks it.
 type FunctionDescription struct {
-	Public  bool `json:"public"`
+	schema.FunctionAccess
 	Missing bool `json:"missing,omitempty"`
 }
 
@@ -69,15 +69,21 @@ func (s *server) describeSchema(w http.ResponseWriter, r *http.Request) {
 }
 
 // functionDescriptions joins the functions of the binary with those the schema opens.
-func (s *server) functionDescriptions(public []string) map[string]FunctionDescription {
+func (s *server) functionDescriptions(opened map[string]schema.FunctionAccess) map[string]FunctionDescription {
 	all := map[string]FunctionDescription{}
 	for name := range s.functions {
-		all[name] = FunctionDescription{}
+		all[name] = describedFunction(opened[name], false)
 	}
-	for _, name := range public {
-		all[name] = FunctionDescription{Public: true, Missing: s.functions[name] == nil}
+	for name, access := range opened {
+		all[name] = describedFunction(access, s.functions[name] == nil)
 	}
 	return all
+}
+
+// describedFunction lists the roles even when there is none.
+func describedFunction(access schema.FunctionAccess, missing bool) FunctionDescription {
+	access.Roles = append([]string{}, access.Roles...)
+	return FunctionDescription{FunctionAccess: access, Missing: missing}
 }
 
 // previewVisitor serves what a visitor would read under rules that are not saved.

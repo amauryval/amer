@@ -28,6 +28,12 @@ func Test_Rules_Encode(t *testing.T) {
 		{name: "what is withdrawn stays said",
 			block: `{"tables":{"items":{"fields":null,"api":null,"public":null}},"functions":{"f":{"public":false},"g":null}}`,
 			want:  `{"functions":{"f":{"public":false},"g":null},"tables":{"items":{"fields":null,"api":false,"public":null}}}`},
+		{name: "functions opened to users or roles, the roles in the order said",
+			block: `{"functions":{"a":{"public":false},"b":{"public":false,"roles":["z","a"]},"c":null,"d":{"public":true,"users":true}}}`,
+			want:  `{"functions":{"a":{"public":false},"b":{"public":false,"roles":["z","a"]},"c":null,"d":{"public":true,"users":true}},"tables":{}}`},
+		{name: "users said false is not written",
+			block: `{"functions":{"d":{"public":true,"users":false}}}`,
+			want:  `{"functions":{"d":{"public":true}},"tables":{}}`},
 		{name: "a filter, its values exact",
 			block: `{"tables":{"items":{"api":true,"public":{"fields":["title"],"where":{"count":9007199254740993}}}}}`,
 			want:  `{"functions":{},"tables":{"items":{"api":true,"public":{"fields":["title"],"where":{"count":9007199254740993}}}}}`},
@@ -49,16 +55,18 @@ func Test_Rules_Encode(t *testing.T) {
 }
 
 func Test_Rules_Merged(t *testing.T) {
-	under := setupRules(t, `{"tables":{"items":{"api":true,"public":{"fields":["title"]}}},"functions":{"f":{"public":true}}}`)
+	under := setupRules(t, `{"tables":{"items":{"api":true,"public":{"fields":["title"]}}},"functions":{"f":{"public":true},"g":{"users":true},"h":{"roles":["a"]}}}`)
 	cases := []struct {
 		name string
 		over string
 		want string
 	}{
 		{name: "rules saying nothing change nothing", over: `{}`,
-			want: `{"tables":{"items":{"api":true,"public":{"fields":["title"]}}},"functions":{"f":{"public":true}}}`},
+			want: `{"tables":{"items":{"api":true,"public":{"fields":["title"]}}},"functions":{"f":{"public":true},"g":{"public":false,"users":true},"h":{"public":false,"roles":["a"]}}}`},
 		{name: "each key said wins, withdrawn too", over: `{"tables":{"items":{"public":null}},"functions":{"f":{"public":false}}}`,
-			want: `{"tables":{"items":{"api":true,"public":null}},"functions":{"f":{"public":false}}}`},
+			want: `{"tables":{"items":{"api":true,"public":null}},"functions":{"f":{"public":false},"g":{"public":false,"users":true},"h":{"public":false,"roles":["a"]}}}`},
+		{name: "a closing over users or roles closes them", over: `{"functions":{"g":{"public":false},"h":{"public":false}}}`,
+			want: `{"tables":{"items":{"api":true,"public":{"fields":["title"]}}},"functions":{"f":{"public":true},"g":{"public":false},"h":{"public":false}}}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

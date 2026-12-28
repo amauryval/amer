@@ -181,7 +181,7 @@ func Test_App_Run_MissingFunctions(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			options := setupOptions(t)
 			for _, name := range c.public {
-				setupChanges(t, options, schema.Change{Function: name, Public: true})
+				setupChanges(t, options, schema.Change{Function: name, Access: schema.FunctionAccess{Public: true}})
 			}
 			app, logs := setupApp(t, options)
 			if c.register {

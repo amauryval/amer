@@ -2,7 +2,6 @@ package api
 
 import (
 	"net/http"
-	"slices"
 
 	"github.com/amauryval/amer/internal/auth"
 )
@@ -14,7 +13,7 @@ type Access string
 const (
 	AccessAdmin  Access = "admin"
 	AccessPublic Access = "public"
-	AccessRules  Access = "rules" // the rules of the table decide, by caller
+	AccessRules  Access = "rules" // the schema decides, by caller
 )
 
 // SignIn tells who sends a request and serves the sign-in.
@@ -30,10 +29,6 @@ func (s *server) guard(route Route) http.HandlerFunc {
 		return route.handle
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if route.opened != nil && route.opened(r) {
-			route.handle(w, r)
-			return
-		}
 		caller, err := s.identify(w, r)
 		if err == nil {
 			err = refusal(caller, route.Access)
@@ -44,9 +39,4 @@ func (s *server) guard(route Route) http.HandlerFunc {
 		}
 		route.handle(w, r)
 	}
-}
-
-// publicFunction reports whether the schema opens the function of the request to anyone.
-func (s *server) publicFunction(r *http.Request) bool {
-	return slices.Contains(s.state.PublicFunctions(), r.PathValue("name"))
 }

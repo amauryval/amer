@@ -34,7 +34,7 @@ func (s *Schema) Previewed(name string, given *PublicDefinition) (*Schema, []Pro
 	table.API, table.Public = true, checkPublic(c, &table, given)
 	tables := maps.Clone(s.Tables)
 	tables[name] = &table
-	return &Schema{Tables: tables, PublicFunctions: s.PublicFunctions}, c.problems
+	return &Schema{Tables: tables, Functions: s.Functions}, c.problems
 }
 
 // checkPublic holds what a definition would serve of a table against its fields.

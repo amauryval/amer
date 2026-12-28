@@ -13,7 +13,7 @@ import (
 // Block is what one JSON of rules says: the comment of a component file, or a change.
 type Block struct {
 	tables    map[string]tableBlock
-	functions map[string]*functionBlock
+	functions map[string]*FunctionAccess
 }
 
 // tableBlock holds the keys a block says: nil is left out, a JSON null withdraws.
@@ -44,15 +44,13 @@ type publicBlock struct {
 	where  map[string]any
 }
 
-type functionBlock struct{ public bool }
-
 // DecodeBlock reads the JSON of a block; unknown keys and trailing data are refused.
 func DecodeBlock(data []byte) (*Block, error) {
 	top, err := object(data, "tables", "functions")
 	if err != nil {
 		return nil, err
 	}
-	block := &Block{tables: map[string]tableBlock{}, functions: map[string]*functionBlock{}}
+	block := &Block{tables: map[string]tableBlock{}, functions: map[string]*FunctionAccess{}}
 	if block.tables, err = each(top["tables"], "table", decodeTable); err != nil {
 		return nil, err
 	}
@@ -111,18 +109,6 @@ func each[T any](data json.RawMessage, what string, read func(json.RawMessage) (
 
 func isNull(data json.RawMessage) bool {
 	return string(data) == "null"
-}
-
-func decodeFunction(data json.RawMessage) (*functionBlock, error) {
-	if isNull(data) {
-		return nil, nil
-	}
-	keys, err := object(data, "public")
-	if err != nil {
-		return nil, err
-	}
-	function := &functionBlock{}
-	return function, value(keys, "public", &function.public)
 }
 
 // value decodes a key that may be left out, and may not be null.

@@ -3,9 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"net/http"
-	"slices"
 
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -20,12 +18,6 @@ const (
 type TableRequest struct {
 	Version int `json:"version"`
 	schema.Definition
-}
-
-// FunctionRequest opens or closes a function, from a version of the schema.
-type FunctionRequest struct {
-	Version int  `json:"version"`
-	Public  bool `json:"public"`
 }
 
 // PreviewRequest is the public rules to try.
@@ -111,51 +103,6 @@ func (s *server) dropTable(w http.ResponseWriter, r *http.Request) {
 		Change: schema.Change{Table: r.PathValue("table"), Drop: true}})
 }
 
-// putFunction opens a function to the public, or closes it.
-//
-//	@Summary		Open a function to the public, or close it
-//	@Description	With dry_run=true nothing is written and the answer is the plan: changes, lost, problems.
-//	@Tags			amer
-//	@Param			name	path	string			true	"Function name"
-//	@Param			dry_run	query	bool			false	"Only describe the change"
-//	@Param			body	body	FunctionRequest	true	"Whether it is public"
-//	@Accept			json
-//	@Produce		json
-//	@Success		200	{object}	ChangeAnswer	"the new version; with dry_run, a store.SchemaPlan"
-//	@Failure		400	{object}	Problem
-//	@Failure		401	{object}	Problem
-//	@Failure		403	{object}	Problem
-//	@Failure		404	{object}	Problem
-//	@Failure		405	{object}	Problem
-//	@Failure		409	{object}	Problem
-//	@Failure		413	{object}	Problem
-//	@Failure		500	{object}	Problem
-//	@Failure		503	{object}	Problem
-//	@x-access		"admin"
-//	@Router			/schema/functions/{name} [put]
-func (s *server) putFunction(w http.ResponseWriter, r *http.Request) {
-	body, dryRun, err := changeBody(r)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	change, err := functionChange(r.PathValue("name"), body)
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	if !s.changesFunction(change.Function, change.Public) {
-		s.fail(w, r, store.ErrNotFound)
-		return
-	}
-	s.answerChange(w, r, dryRun, change)
-}
-
-// changesFunction reports a function of the binary, or one it lacks being closed.
-func (s *server) changesFunction(name string, public bool) bool {
-	return s.functions[name] != nil || !public && slices.Contains(s.state.PublicFunctions(), name)
-}
-
 func (s *server) answerChange(w http.ResponseWriter, r *http.Request, dryRun bool, change store.SchemaChange) {
 	var answer any
 	var err error
@@ -204,26 +151,6 @@ func tableChange(table string, body map[string]any) (store.SchemaChange, error) 
 	definition, err := definitionOf(body)
 	return store.SchemaChange{Version: version,
 		Change: schema.Change{Table: table, Put: definition}}, err
-}
-
-func functionChange(name string, body map[string]any) (store.SchemaChange, error) {
-	var p problems
-	for _, key := range slices.Sorted(maps.Keys(body)) {
-		if key != keyVersion && key != keyPublic {
-			p.Unknown(key)
-		}
-	}
-	version := p.schemaVersion(body)
-	given, present := body[keyPublic]
-	public, isBool := given.(bool)
-	switch {
-	case !present:
-		p.Add(keyPublic, schema.CodeRequired, nil)
-	case !isBool:
-		p.wrongType(keyPublic, string(schema.Boolean))
-	}
-	return store.SchemaChange{Version: version,
-		Change: schema.Change{Function: name, Public: public}}, p.err()
 }
 
 // definitionOf reads an object of the body; a key or a shape it cannot read is a wrong body.

@@ -33,19 +33,24 @@ func Test_Table_RightOf(t *testing.T) {
 
 func Test_Schema_RoleNames(t *testing.T) {
 	cases := []struct {
-		name   string
-		tables map[string]map[string]Right
-		want   []string
+		name      string
+		tables    map[string]map[string]Right
+		functions map[string]FunctionAccess
+		want      []string
 	}{
 		{name: "no table names a role", tables: map[string]map[string]Right{"items": nil}},
 		{name: "roles of every table, sorted", tables: map[string]map[string]Right{
 			"items":   {"viewer": RightRead, "editor": RightWrite},
 			"parents": {"editor": RightRead},
 		}, want: []string{"editor", "viewer"}},
+		{name: "roles of the functions too, sorted with the tables'", tables: map[string]map[string]Right{
+			"items": {"viewer": RightRead},
+		}, functions: map[string]FunctionAccess{"f": {Roles: []string{"editor"}}}, want: []string{"editor", "viewer"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := setupRolesSchema(c.tables)
+			s.Functions = c.functions
 
 			assert.Equal(t, c.want, s.RoleNames())
 		})
@@ -57,6 +62,7 @@ func Test_Schema_RoleNames_case(t *testing.T) {
 		"items":   {"Editor": RightRead},
 		"parents": {"editor": RightWrite},
 	})
+	s.Functions = map[string]FunctionAccess{"f": {Roles: []string{"EDITOR"}}}
 
 	assert.Len(t, s.RoleNames(), 1)
 }

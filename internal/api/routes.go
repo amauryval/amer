@@ -16,7 +16,6 @@ type Route struct {
 	// Records marks the routes of the tables, which the instance describes and swag does not.
 	Records bool
 	handle  http.HandlerFunc
-	opened  func(*http.Request) bool // opens an admin route to anyone, for this request
 }
 
 // Routes lists the served routes of the API.
@@ -30,7 +29,7 @@ func (s *server) routes() []Route {
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
 		{Method: get, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.openAPI},
-		{Method: post, Pattern: "/api/rpc/{name}", Access: AccessAdmin, handle: s.call, opened: s.publicFunction},
+		{Method: post, Pattern: "/api/rpc/{name}", Access: AccessRules, handle: s.call},
 		{Method: get, Pattern: "/api/auth/config", Access: AccessPublic, handle: s.authConfig},
 		{Method: get, Pattern: "/api/auth/session", Access: AccessPublic, handle: s.authSession},
 		{Method: get, Pattern: "/api/auth/login", Access: AccessPublic, handle: s.authLogin},

@@ -1,7 +1,7 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "The routes of an instance. x-access names who may call an operation: public or admin.",
+        "description": "The routes of an instance. x-access names who may call an operation: public, admin, or rules where the schema decides.",
         "title": "Amer API",
         "contact": {},
         "version": "1"
@@ -355,7 +355,7 @@
                         }
                     }
                 },
-                "x-access": "admin"
+                "x-access": "rules"
             }
         },
         "/schema": {
@@ -420,7 +420,7 @@
                 "tags": [
                     "amer"
                 ],
-                "summary": "Open a function to the public, or close it",
+                "summary": "Set who may call a function",
                 "parameters": [
                     {
                         "type": "string",
@@ -436,7 +436,7 @@
                         "in": "query"
                     },
                     {
-                        "description": "Whether it is public",
+                        "description": "Who may call it",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -884,6 +884,15 @@
                 },
                 "public": {
                     "type": "boolean"
+                },
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "users": {
+                    "type": "boolean"
                 }
             }
         },
@@ -891,6 +900,15 @@
             "type": "object",
             "properties": {
                 "public": {
+                    "type": "boolean"
+                },
+                "roles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "users": {
                     "type": "boolean"
                 },
                 "version": {

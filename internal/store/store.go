@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync"
 	"sync/atomic"
 
@@ -126,7 +124,7 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 	return s.guard.install(s.writer)
 }
 
-// warnAdminRole tells the tables whose rules, from a component's files, name the administrator's role.
+// warnAdminRole tells the tables and functions whose rules, from a component's files, name the administrator's role.
 func (s *Store) warnAdminRole(current *schema.Schema) {
 	if s.adminRole == "" {
 		return
@@ -134,17 +132,15 @@ func (s *Store) warnAdminRole(current *schema.Schema) {
 	for _, table := range current.TablesNaming(s.adminRole) {
 		s.logger.Warn("A table names the administrator's role, which may everything already", "table", table)
 	}
+	for _, function := range current.FunctionsNaming(s.adminRole) {
+		s.logger.Warn("A function names the administrator's role, which may everything already", "function", function)
+	}
 }
 
 // Current returns the schema and its version, read together.
 func (s *Store) Current() (*schema.Schema, int) {
 	current := s.catalog.Load()
 	return current.schema, current.version
-}
-
-// PublicFunctions names the functions open to the public.
-func (s *Store) PublicFunctions() []string {
-	return slices.Sorted(maps.Keys(s.catalog.Load().schema.PublicFunctions))
 }
 
 // Close refuses new writes, answers the accepted ones, then releases the database.

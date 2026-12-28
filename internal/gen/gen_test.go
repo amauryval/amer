@@ -36,7 +36,7 @@ func setupSample(t *testing.T) *schema.Schema {
 		Definition json.RawMessage
 	}
 	require.NoError(t, json.Unmarshal(content, &tables))
-	changes := []schema.Change{{Function: "contact", Public: true}}
+	changes := []schema.Change{{Function: "contact", Access: schema.FunctionAccess{Public: true}}}
 	for _, table := range tables {
 		definition, err := schema.DecodeDefinition(table.Definition)
 		require.NoError(t, err)
@@ -90,7 +90,7 @@ func Test_TypeScript_names(t *testing.T) {
 		Tables: map[string]*schema.Table{name: {Name: name, API: true,
 			Fields: []*schema.Field{{Name: "a-b", Type: schema.Text, Values: []any{"it's"}, Required: true}},
 			Public: &schema.Public{Fields: []string{"a-b"}}}},
-		PublicFunctions: map[string]bool{"b": true, "a": true},
+		Functions: map[string]schema.FunctionAccess{"b": {Public: true}, "a": {Public: true}},
 	}
 
 	written := string(gen.TypeScript(s))
@@ -98,6 +98,18 @@ func Test_TypeScript_names(t *testing.T) {
 	assert.Contains(t, written, `    'it\'s "a\\b"\n*/': {`)
 	assert.Contains(t, written, `'a-b': 'it\'s'`+"\n")
 	assert.Contains(t, written, "export type PublicFunction = 'a' | 'b'\n")
+}
+
+func Test_TypeScript_functionsNotPublic(t *testing.T) {
+	s := &schema.Schema{Functions: map[string]schema.FunctionAccess{
+		"open":  {Public: true},
+		"users": {Users: true},
+		"roles": {Roles: []string{"editor"}},
+	}}
+
+	written := string(gen.TypeScript(s))
+
+	assert.Contains(t, written, "export type PublicFunction = 'open'\n")
 }
 
 func Test_TypeScript_empty(t *testing.T) {
@@ -123,6 +135,18 @@ func Test_OpenAPI_paths(t *testing.T) {
 		"post /api/batch": "admin", "post /api/rpc/contact": "public",
 	}, got)
 	assert.Equal(t, "3", dig(t, document, "info", "version"))
+}
+
+func Test_OpenAPI_functionsNotPublic(t *testing.T) {
+	s := setupSample(t)
+	s.Functions["users"] = schema.FunctionAccess{Users: true}
+	s.Functions["roles"] = schema.FunctionAccess{Roles: []string{"editor"}}
+
+	got := accessOf(t, setupDocument(t, s))
+
+	assert.Contains(t, got, "post /api/rpc/contact")
+	assert.NotContains(t, got, "post /api/rpc/users")
+	assert.NotContains(t, got, "post /api/rpc/roles")
 }
 
 func accessOf(t *testing.T, document map[string]any) map[string]string {
@@ -243,7 +267,7 @@ func Test_OpenAPI_parameters(t *testing.T) {
 func Test_OpenAPI_references(t *testing.T) {
 	odd := func(name string) *schema.Table { return &schema.Table{Name: name, API: true} }
 	s := &schema.Schema{Tables: map[string]*schema.Table{"a b": odd("a b"), "a.20b": odd("a.20b"), "é/{x}": odd("é/{x}")},
-		PublicFunctions: map[string]bool{"f/g": true}}
+		Functions: map[string]schema.FunctionAccess{"f/g": {Public: true}}}
 	document := setupDocument(t, s)
 	var follow func(value any)
 	follow = func(value any) {

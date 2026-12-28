@@ -4,16 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"maps"
-	"slices"
 
 	"github.com/amauryval/amer/internal/schema"
 )
 
 // Description is the schema as the administration shows it.
 type Description struct {
-	Version   int                         `json:"version"`
-	Tables    map[string]TableDescription `json:"tables"`
-	Functions []string                    `json:"functions"` // those open to the public
+	Version   int                              `json:"version"`
+	Tables    map[string]TableDescription      `json:"tables"`
+	Functions map[string]schema.FunctionAccess `json:"functions"` // those opened to someone
 }
 
 // TableDescription is one table, the number of its records and its component, "" for the project's.
@@ -36,9 +35,7 @@ func (s *Store) Describe(ctx context.Context) (Description, error) {
 
 func (s *Store) describe(ctx context.Context, db querier, current *catalog) (Description, error) {
 	described := Description{Version: current.version,
-		Tables: map[string]TableDescription{}, Functions: []string{}}
-	described.Functions = append(described.Functions,
-		slices.Sorted(maps.Keys(current.schema.PublicFunctions))...)
+		Tables: map[string]TableDescription{}, Functions: maps.Clone(current.schema.Functions)}
 	instance := schema.Instance{Components: s.components()}
 	for name, existing := range current.existing {
 		records, err := countOne(ctx, db, "SELECT count(*) FROM "+quote(name))

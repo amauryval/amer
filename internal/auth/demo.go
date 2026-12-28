@@ -32,7 +32,7 @@ var demoPage = template.Must(template.New("demo").Parse(`<!doctype html>
 
 type demoChoice struct{ Name, Link string }
 
-// demo is the simulated sign-in; roles names those the tables name.
+// demo is the simulated sign-in; roles names those the tables and functions name.
 type demo struct{ roles func() []string }
 
 // newCheckedDemo builds the simulated sign-in where it may run.
