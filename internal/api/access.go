@@ -29,7 +29,7 @@ func (s *server) guard(route Route) http.HandlerFunc {
 		return route.handle
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		caller, err := s.identify(w, r)
+		caller, err := identify(r)
 		if err == nil {
 			err = refusal(caller, route.Access)
 		}

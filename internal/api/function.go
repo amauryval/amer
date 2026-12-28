@@ -52,7 +52,7 @@ func (s *server) call(w http.ResponseWriter, r *http.Request) {
 func (s *server) serveFunction(w http.ResponseWriter, r *http.Request, name string,
 	serve func(http.ResponseWriter, *http.Request) error,
 ) {
-	if err := s.mayCall(w, r, name); err != nil {
+	if err := s.mayCall(r, name); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -73,13 +73,13 @@ func (s *server) serveFunction(w http.ResponseWriter, r *http.Request, name stri
 }
 
 // mayCall is why the request may not call the function; a public one asks nobody who sends it.
-func (s *server) mayCall(w http.ResponseWriter, r *http.Request, name string) error {
+func (s *server) mayCall(r *http.Request, name string) error {
 	current, _ := s.schema.Current()
 	access := current.Functions[name]
 	if access.Public {
 		return nil
 	}
-	caller, err := s.identify(w, r)
+	caller, err := identify(r)
 	if err != nil || access.Allows(caller.Kind == auth.SignedIn, caller.Roles) {
 		return err
 	}

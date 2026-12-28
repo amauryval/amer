@@ -78,12 +78,17 @@ func (t *Tx) fail(err error) error {
 }
 
 func (t *Tx) before(tbl *table, change *Change) error {
+	hooks := t.store.hooks[tbl.name]
+	if len(hooks) > 0 && t.author.unknown != nil {
+		return t.author.unknown
+	}
 	expected := change.After.clone()
-	for _, hook := range t.store.hooks[tbl.name] {
+	for _, hook := range hooks {
 		if hook.Before == nil {
 			continue
 		}
 		change.Before = change.Before.clone()
+		change.Author = cloneCaller(t.author.who)
 		if err := hook.Before(t, change); err != nil {
 			return err
 		}

@@ -37,7 +37,7 @@ func (s *server) answerRead(w http.ResponseWriter, r *http.Request, read func(ru
 		s.fail(w, r, err)
 		return
 	}
-	who, err := s.readsAs(w, r, params[rules.ParamAs])
+	who, err := readsAs(r, params[rules.ParamAs])
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -63,12 +63,12 @@ func queryParams(r *http.Request) (url.Values, error) {
 
 // readsAs tells whose answer the caller receives. as=visitor asks the provider nothing; as=user is
 // refused to who is signed out, and as=admin to anyone but the administrator.
-func (s *server) readsAs(w http.ResponseWriter, r *http.Request, as []string) (rules.Who, error) {
+func readsAs(r *http.Request, as []string) (rules.Who, error) {
 	asAdmin, asUser := slices.Contains(as, rules.AsAdmin), slices.Contains(as, rules.AsUser)
 	if !asAdmin && !asUser && slices.Contains(as, rules.AsVisitor) {
 		return rules.Who{}, nil
 	}
-	caller, err := s.identify(w, r)
+	caller, err := identify(r)
 	switch {
 	case err != nil:
 	case asAdmin:

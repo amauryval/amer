@@ -115,6 +115,10 @@ The function answers `POST /api/rpc/add-item`. `app.FunctionAt("order", "GET /or
 its own instead, its parameters read with `r.PathValue("id")`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
 
+`amer.CallerOf(r)` tells who calls: a visitor or a user, with their identifier at the provider, their roles and whether
+they are the administrator. Ask before answering, and return its error as is. A hook reads who writes in
+`change.Author`, nil for a write made outside any request.
+
 ## Docker
 
 ```sh

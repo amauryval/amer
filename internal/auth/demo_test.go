@@ -67,7 +67,7 @@ func Test_newDemo(t *testing.T) {
 	assert.Equal(t, Caller{Kind: Visitor}, signIn.Caller(httptest.NewRecorder(), after))
 }
 
-var demoAdminCaller = Caller{Kind: SignedIn, Administrator: true, Roles: []string{"admin"}}
+var demoAdminCaller = Caller{Kind: SignedIn, ID: demoAdmin, Administrator: true, Roles: []string{"admin"}}
 
 var demoChoiceLink = regexp.MustCompile(`<a href="[^"]*">([^<]+)</a>`)
 
@@ -108,8 +108,8 @@ func Test_newDemo_accounts(t *testing.T) {
 		want    Caller
 	}{
 		{name: "administrator account", account: demoAdmin, want: demoAdminCaller},
-		{name: "role account is signed in with its role", account: "demo-a", want: Caller{Kind: SignedIn, Roles: []string{"a"}}},
-		{name: "account without role is signed in", account: demoNone, want: Caller{Kind: SignedIn}},
+		{name: "role account is signed in with its role", account: "demo-a", want: Caller{Kind: SignedIn, ID: "demo-a", Roles: []string{"a"}}},
+		{name: "account without role is signed in", account: demoNone, want: Caller{Kind: SignedIn, ID: demoNone}},
 		{name: "unknown account is signed out", account: "nobody", want: Caller{Kind: Visitor}},
 	}
 	for _, c := range cases {
@@ -253,7 +253,7 @@ func Test_newDemo_roleWithdrawn(t *testing.T) {
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
 	req.AddCookie(cookie)
 
-	assert.Equal(t, Caller{Kind: SignedIn, Roles: []string{"a"}}, signIn.Caller(httptest.NewRecorder(), req))
+	assert.Equal(t, Caller{Kind: SignedIn, ID: "demo-a", Roles: []string{"a"}}, signIn.Caller(httptest.NewRecorder(), req))
 }
 
 func Test_newDemo_session(t *testing.T) {

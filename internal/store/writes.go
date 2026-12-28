@@ -69,7 +69,7 @@ func (t *Tx) allowed(by rules.Who, writes []Write) error {
 		if _, ok := rules.Read(t.catalog.schema, write.Table, by); !ok {
 			return &WriteError{Index: i, Err: ErrNoTable}
 		}
-		if !by.Writes(t.catalog.schema.Tables[write.Table]) {
+		if !rules.Writes(by, t.catalog.schema.Tables[write.Table]) {
 			return &WriteError{Index: i, Err: ErrForbidden}
 		}
 	}

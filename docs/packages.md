@@ -22,6 +22,7 @@ flowchart TB
   n_amer --> n_internal_api
   n_amer --> n_internal_auth
   n_amer --> n_internal_gen
+  n_amer --> n_internal_rules
   n_amer --> n_internal_schema
   n_amer --> n_internal_store
   n_amer --> n_web

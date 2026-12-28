@@ -55,7 +55,7 @@ func New(config Config) http.Handler {
 		policy:    adminPolicy(config.SignIn),
 		logger:    config.Logger,
 	}
-	handler := s.originGuard(limitBody(s.mux()))
+	handler := s.originGuard(limitBody(s.withCaller(s.mux())))
 	if config.GuardHost {
 		handler = s.hostGuard(handler)
 	}

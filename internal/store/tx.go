@@ -21,6 +21,7 @@ type Tx struct {
 	broken  error
 	depth   int
 	changes []Change
+	author  author
 	// deleting holds the records a delete in progress is removing.
 	deleting  map[recordKey]bool
 	deferring int
@@ -180,6 +181,7 @@ func (t *Tx) table(name string) (*table, error) {
 
 func (t *Tx) record(change Change) {
 	if len(t.store.hooks[change.Table]) > 0 {
+		change.Author = t.author.who
 		t.changes = append(t.changes, change.clone())
 	}
 }

@@ -14,6 +14,10 @@ Le visiteur est refusé avec `unauthenticated`, qui est connecté sans le rôle 
 Une écriture d'enregistrements demande une session (`internal/api/caller.go`), les droits de la table décidant du
 reste dans la transaction d'écriture (`internal/store/writes.go`).
 
+Qui appelle accompagne le contexte de la requête (`internal/api/caller.go`, `internal/rules/caller.go`) : la
+connexion n'est interrogée qu'au besoin, une seule fois, et plus après la fin de la requête. Une fonction le
+demande par `amer.CallerOf` (`caller.go`), avant de commencer sa réponse, qui porte la session renouvelée.
+
 ```mermaid
 flowchart TB
   classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
@@ -194,6 +198,11 @@ une seule synchronisation du disque pour tout le groupe.
 
 Les contraintes sont vérifiées après les crochets, et tous les problèmes d'une écriture sont rendus ensemble.
 Une suppression suit les relations qui visent l'enregistrement : refus, suppression en cascade ou retrait.
+
+Les crochets apprennent qui écrit, l'auteur de la requête, absent hors de toute requête. Il est demandé avant
+la mise en attente, jamais par la goroutine d'écriture, et seulement si l'instance a des crochets
+(`internal/store/author.go`). Si le fournisseur ne peut le dire, seule échoue l'écriture d'une table qui a un
+crochet.
 
 Chaque demande a son point de reprise : celle qui échoue n'annule pas les autres. La réponse ne part
 qu'après la validation.

@@ -13,8 +13,9 @@ import (
 const maxGroup = 100
 
 type request struct {
-	fn   func(*Tx) error
-	done chan outcome
+	fn     func(*Tx) error
+	author author
+	done   chan outcome
 }
 
 type outcome struct {
@@ -23,9 +24,10 @@ type outcome struct {
 }
 
 // Write runs fn in the writer's transaction and returns once it is committed; ctx only bounds the
-// wait for room in the queue. It must not be called from within fn or a before hook.
+// wait for room in the queue. It must not be called from within fn or a before hook. The hooks are
+// told as the author who sends the request behind ctx.
 func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
-	r := &request{fn: fn, done: make(chan outcome, 1)}
+	r := &request{fn: fn, author: s.authorOf(ctx), done: make(chan outcome, 1)}
 	if err := send(ctx, s, s.queue, r); err != nil {
 		return err
 	}
@@ -151,7 +153,7 @@ func (s *Store) transact(group []*request, outcomes []outcome) (time.Duration, e
 		return 0, fmt.Errorf("begin: %w", err)
 	}
 	for i, r := range group {
-		result, err := s.serve(ctx, r.fn)
+		result, err := s.serve(ctx, r)
 		if err != nil {
 			return 0, err
 		}
@@ -164,12 +166,12 @@ func (s *Store) transact(group []*request, outcomes []outcome) (time.Duration, e
 	return time.Since(start), nil
 }
 
-func (s *Store) serve(ctx context.Context, fn func(*Tx) error) (outcome, error) {
+func (s *Store) serve(ctx context.Context, r *request) (outcome, error) {
 	if _, err := s.writer.ExecContext(ctx, "SAVEPOINT request"); err != nil {
 		return outcome{}, fmt.Errorf("savepoint: %w", err)
 	}
-	tx := &Tx{store: s, conn: s.writer, catalog: s.catalog.Load()}
-	err := s.call(tx, fn)
+	tx := &Tx{store: s, conn: s.writer, catalog: s.catalog.Load(), author: r.author}
+	err := s.call(tx, r.fn)
 	tx.close()
 	if tx.broken != nil {
 		return outcome{}, tx.broken

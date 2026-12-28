@@ -1,6 +1,7 @@
 package amer
 
 import (
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -11,8 +12,13 @@ type Record = store.Record
 // Tx is the write transaction of one request, usable until its function returns.
 type Tx = store.Tx
 
-// Change is one write of a record: Before is nil on create, After on delete.
+// Change is one write of a record: Before is nil on create, After on delete. Author is who writes,
+// nil when no request is behind the write.
 type Change = store.Change
+
+// Caller is who calls a function or writes: a visitor, or a user, SignedIn telling which, with their
+// ID at the provider, their Roles and whether they are the Administrator.
+type Caller = rules.Who
 
 // Op is what a change does to a record.
 type Op = store.Op

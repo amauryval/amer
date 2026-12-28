@@ -17,9 +17,11 @@ const (
 	Unavailable             // the provider cannot be asked
 )
 
-// Caller is who a request comes from; only one signed in has roles, as the provider names them.
+// Caller is who a request comes from; only one signed in has an identifier at the provider and
+// roles, as the provider names them.
 type Caller struct {
 	Kind          Kind
+	ID            string
 	Administrator bool
 	Roles         []string
 }
@@ -34,7 +36,10 @@ func (s *SignIn) Caller(w http.ResponseWriter, r *http.Request) Caller {
 	case !session.LoggedIn || session.User == nil:
 		return Caller{Kind: Visitor}
 	}
-	return Caller{Kind: SignedIn, Administrator: isAdministrator(session), Roles: session.User.Roles}
+	return Caller{
+		Kind: SignedIn, ID: session.User.ID,
+		Administrator: isAdministrator(session), Roles: session.User.Roles,
+	}
 }
 
 func isAdministrator(session types.SessionInfo) bool {

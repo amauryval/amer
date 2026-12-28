@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -31,10 +32,11 @@ type Change struct {
 	Op     Op
 	Before Record
 	After  Record
+	Author *rules.Who // who writes, nil when no request is behind the write
 }
 
 func (c Change) clone() Change {
-	c.Before, c.After = c.Before.clone(), c.After.clone()
+	c.Before, c.After, c.Author = c.Before.clone(), c.After.clone(), cloneCaller(c.Author)
 	return c
 }
 
