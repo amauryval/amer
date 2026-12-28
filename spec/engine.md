@@ -498,9 +498,24 @@ instance runs or not; without a database it fails and leaves the former file. A 
 - the failure it throws, with the status, the `code` and the `params` of §6.1. A network failure is left as it is.
 
 The client reads as a visitor (`as=visitor`), whoever is signed in: a public page shows its administrator what everyone
-sees. For the users (step 3), the file also holds the types of the records of the tables a role reads, whole, of
-what a create and an update of those a role writes take, and the client their reads as the user, their writes, batches,
-the session, the sign-in and sign-out, and the subscription of §6.5, which connects again by itself.
+sees.
+
+For the users (step 3), the file also holds a second client and its types:
+
+- the records of the tables a role may read, whole, and of those a visitor reads, as a visitor does. The types say what
+  the widest role reads: a user whose roles do not name a table receives its public fields alone;
+- what a create takes, of the tables a role may write; an update takes the same, all optional, without the `id`;
+- the reads as the user (`as=user`), so that a session that ended is told (401); create, update, delete, and a batch, whose
+  failure says which write; the call of a function open to the users or to a role, without an address of its own;
+- who is signed in, the sign-in and the sign-out, which leave the page and come back to it.
+
+**Both clients subscribe** to `/ws`, the first as a visitor, to the tables whose real time is on for its reader and to the
+channels the project's binary declares for them. The front gives what to do when a table changed: it is told so for each
+table at every subscription too, the first included, so that reading there misses nothing. A connection lost is opened again
+by itself, after one second at first, then twice as long each time up to 30, a part of it at random. A refusal ends the
+subscription and is told; the front may stop it too.
+
+What only the administrator may read, write, call or follow is not in the file.
 
 ### §6.5 Real time — step 3
 
