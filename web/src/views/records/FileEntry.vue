@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { Check, Pencil, X } from '@lucide/vue'
+import { Check, Download, Pencil, X } from '@lucide/vue'
 import { contentUrl, type AmerFile } from '@/api/files'
 import FormSwitch from '@/components/form/FormSwitch.vue'
 import IconButton from '@/components/IconButton.vue'
+import { TONE_CLASSES } from '@/components/buttonTone'
 import { t } from '@/i18n/text'
 import { detailText } from './fileTexts'
 import FileThumb from './FileThumb.vue'
@@ -77,6 +78,16 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                     :title="t('files.open', { name: file.name })"
                     >{{ file.name }}</a
                 >
+                <a
+                    v-if="!file.url"
+                    class="btn btn-square btn-sm"
+                    :class="TONE_CLASSES.open"
+                    :href="contentUrl(file, { download: true })"
+                    :title="t('files.download', { name: file.name })"
+                    :aria-label="t('files.download', { name: file.name })"
+                >
+                    <Download class="h-4 w-4" aria-hidden="true" />
+                </a>
                 <IconButton
                     tone="open"
                     :icon="Pencil"

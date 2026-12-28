@@ -105,13 +105,19 @@ export const changeFile = async (
 }
 
 // The address of a content; its digest lets the browser keep it.
-export const contentUrl = ({ id, digest }: AmerFile, width?: number): string => {
+export const contentUrl = (
+    { id, digest }: AmerFile,
+    { width, download }: { width?: number; download?: boolean } = {}
+): string => {
     const query = new URLSearchParams({ as: 'admin' })
     if (digest) query.set('v', digest)
     if (width) query.set('width', String(width))
+    if (download) query.set('download', 'true')
     return `${fileUrlOf(id)}?${query}`
 }
 
 // The small view of an image the engine can reduce, null for any other file.
 export const thumbnailUrl = (file: AmerFile): string | null =>
-    file.digest && REDUCED_TYPES.includes(file.type) ? contentUrl(file, SMALL_WIDTH) : null
+    file.digest && REDUCED_TYPES.includes(file.type)
+        ? contentUrl(file, { width: SMALL_WIDTH })
+        : null

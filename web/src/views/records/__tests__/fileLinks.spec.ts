@@ -54,6 +54,13 @@ describe('adding a link to a file field', () => {
         expect(isShown('Ajouter un lien')).toBe(false)
     })
 
+    it.each(['link/page', 'link/video'])('offers no download of a held %s', async (kind) => {
+        await open({ accept: ['*'] }, undefined, [aLink({ type: kind })], ['l1'])
+
+        expect(document.querySelector('a[title="Ouvrir Doc dans un nouvel onglet"]')).not.toBeNull()
+        expect(isShown('Télécharger Doc')).toBe(false)
+    })
+
     it('names the link after its host, until the name is typed', async () => {
         await open({ accept: ['*'] })
         await addLink('https://example.com/doc')

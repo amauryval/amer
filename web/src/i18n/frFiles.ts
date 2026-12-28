@@ -41,6 +41,7 @@ export const files = {
     privateHint:
         'Un fichier privé n’est ouvert par aucun visiteur, quel que soit l’enregistrement qui le détient.',
     open: 'Ouvrir {name} dans un nouvel onglet',
+    download: 'Télécharger {name}',
     rename: 'Renommer {name}',
     newName: 'Nouveau nom de {name}',
     confirmName: 'Enregistrer le nom',

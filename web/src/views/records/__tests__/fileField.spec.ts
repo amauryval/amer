@@ -91,6 +91,14 @@ describe('a file field of a record', () => {
         expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
     })
 
+    it('offers the download of a content, from its name', async () => {
+        await open({}, [photo], ['f1'])
+
+        expect(byLabel('Télécharger photo.jpg').getAttribute('href')).toBe(
+            '/api/files/f1?as=admin&v=d1&download=true'
+        )
+    })
+
     it('links the name of a link to its address, with its host shown', async () => {
         await open({ accept: ['link/page'] }, [aLink()], ['l1'])
         const link = document.querySelector('a[title="Ouvrir Doc dans un nouvel onglet"]')
