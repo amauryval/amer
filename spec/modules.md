@@ -18,13 +18,14 @@ package (ADR-0014), never another module, and brings its data through the same w
 - A search by extent uses the index; `near` and `within` are then computed exactly.
 - The antimeridian is tested.
 
-## §M2 Heavy geographic data — step 7
+## §M2 Analysis and other sources — step 7
 
-SQLite stays the only database of the core and of the synchronisation.
+SQLite stores everything, geometries included, and stays the only database of the core and of the synchronisation. A file
+brought in (GeoJSON, Shapefile, GeoParquet) becomes records of a table. DuckDB only analyses.
 
 | Need                                                                             | Module                                 |
 | -------------------------------------------------------------------------------- | -------------------------------------- |
-| GeoParquet, GeoJSON, Shapefile, analyses, tiles over data that seldom changes    | DuckDB, first, read-only               |
+| Heavy analysis: aggregates, joins and statistics over many records               | DuckDB, first, read-only               |
 | Data changed continuously, several writing applications, an existing base, topology, routing | PostGIS, when an application needs it |
 
 - DuckDB never opens the engine's SQLite file: two SQLite libraries in one process can corrupt it. A
