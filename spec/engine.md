@@ -67,8 +67,9 @@ module.
 - **Start an instance**, with the same options as the binary, the settings of the sign-in included (§5.4). It stops cleanly when asked: the writes
   already accepted are answered first.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`, or at an address of its own instead (step 3): a method
-  and a path, which may hold parameters, `GET /orders/{id}`. Two functions of one name, two addresses that overlap, or
-  one under `/api/`, `/_/` or `/ws` stop the start. Who may call it is in the schema, never in Go (§5.5).
+  and a path, which may hold parameters, `GET /orders/{id}`. Of two addresses that take one request, the more precise
+  serves it, `/orders/new` before `/orders/{id}`. Two functions of one name, two addresses neither of which is the more
+  precise, or one under `/api/`, `/_/` or `/ws` stop the start. Who may call it is in the schema, never in Go (§5.5).
 - **Know who calls** (step 3), in a function and in a hook: a visitor or a user, then their identifier at the provider,
   their roles, and whether they are the administrator (§5.5).
 - **Write**, from a function or on its own: create, update and delete records by table and `id`, several at once applying all or none.
@@ -320,7 +321,8 @@ its name (ADR-0027):
 - **A function is told who calls.** One open to anyone asks the provider only when it wants to know, and then fails with
   `unavailable` when the provider does not answer: a public function that does not ask still runs without it.
 - **A hook is told who writes**: the caller of the API, or of the function writing during its request. A write made
-  outside any request, by a regular work or at the start, has no author, which a hook tells apart from a visitor.
+  outside any request, by a regular work or at the start, has no author, which a hook tells apart from a visitor. When the
+  provider cannot say who the caller is, a write of a table that has a hook fails with `unavailable`; the others pass.
 - **The rules of the tables do not apply to what Go code reads and writes**: a function returns what its project decides.
   The constraints, the versions and the hooks do apply.
 - **Records reserved to their owner** are so served by functions: a hook or a function keeps the author's identifier in a
@@ -467,7 +469,7 @@ records in place break (§6.1). A definition gives all its fields: one left out 
 refused. A change with problems is refused, the same list in `params.problems`.
 
 - **`GET /api/schema`** answers `version`; `tables`, by name, each as it is put, with its `records` and its `component`, empty for the project's;
-  `functions`, by name, each with its method and path, its access (`public`, `users`, `roles`), and `missing` when the schema opens one this binary does not have.
+  `functions`, by name, each with its access (`public`, `users`, `roles`), its method and path, or `missing` in their place when the schema opens one this binary does not have.
 - A table that does not exist answers 404 to a drop. So does a function this binary does not have, unless it is open
   and is being closed.
 - A refusal names what it is about: `params.table` for `component_table` and `in_use`, and `params.field` too for

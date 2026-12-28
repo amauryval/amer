@@ -244,4 +244,6 @@ hard to undo have a record.
 | The notes application goes on once Amer is finished; until then its repository is not touched | asked by the user: Amer comes first | end of step 7 |
 | A project in Go has its own addresses, outside `/api/`, and is told who calls (ADR-0027) | asked by the user: Amer is the base of other Go backends | — |
 | Who may call a function is set in the admin: the administrator, roles, users, anyone | one place for every access; the roles are those of the provider | on a real need |
+| Of two addresses of a project, the more precise serves; without one, the start stops | asked by the user: the rule of Go | — |
+| A write that has a hook fails when the provider cannot say who writes | asked by the user: a hook is never misled on the author | — |
 | A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |
