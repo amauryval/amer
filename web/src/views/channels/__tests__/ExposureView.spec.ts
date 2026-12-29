@@ -182,7 +182,7 @@ describe('ExposureView', () => {
     it('has one way back from a table the program lacks', async () => {
         await open('/channels/tables/gone', makeSchema({}))
 
-        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+        expect(document.querySelectorAll('[aria-label="Revenir"]')).toHaveLength(1)
     })
 
     describe('the preview', () => {

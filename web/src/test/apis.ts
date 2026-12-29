@@ -1,7 +1,16 @@
 import type { VueWrapper } from '@vue/test-utils'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, vi } from 'vitest'
-import type { ApiVersion, VersionField, VersionList, VersionTable } from '@/api/versions'
+import {
+    MAIN_API,
+    OPERATIONS,
+    type Api,
+    type ApiList,
+    type ApiVersion,
+    type Operation,
+    type VersionField,
+    type VersionTable
+} from '@/api/apis'
 import { jsonResponse } from '@/test/fixtures'
 import {
     type Asked,
@@ -32,6 +41,15 @@ export const aSchema = () =>
         archive: makeTable({ api: false, fields: [{ name: 'titre', type: 'text' }] })
     })
 
+export const servedField = (field: string, name = field): VersionField => ({ name, field })
+
+export const servedTable = (
+    table: string,
+    fields: VersionField[] = [],
+    name = table,
+    allows: Operation[] = [...OPERATIONS]
+): VersionTable => ({ name, table, allows, fields })
+
 export const aVersion = (given: Partial<ApiVersion> = {}): ApiVersion => ({
     name: 'v1',
     on: true,
@@ -41,32 +59,42 @@ export const aVersion = (given: Partial<ApiVersion> = {}): ApiVersion => ({
     ...given
 })
 
-export const aVersionList = (given: Partial<VersionList> = {}): VersionList => {
-    const versions = given.versions ?? [aVersion()]
-    return {
-        version: 3,
-        current: `v${versions.length + 1}`,
-        current_used_at: null,
-        versions,
-        ...given
-    }
-}
+export const aMainApi = (given: Partial<Api> = {}): Api => ({
+    name: MAIN_API,
+    current: 'v2',
+    current_used_at: null,
+    tables: null,
+    versions: [aVersion()],
+    ...given
+})
+
+export const aNamedApi = (given: Partial<Api> = {}): Api => ({
+    name: 'shop',
+    current: 'v2',
+    current_used_at: null,
+    tables: [servedTable('items')],
+    versions: [],
+    ...given
+})
+
+export const anApiList = (apis: Api[] = [aMainApi()], given: Partial<ApiList> = {}): ApiList => ({
+    version: 3,
+    apis,
+    ...given
+})
 
 export const listWith = (tables: VersionTable[] = [], given: Partial<ApiVersion> = {}) =>
-    aVersionList({ versions: [aVersion({ tables, ...given })] })
+    anApiList([aMainApi({ versions: [aVersion({ tables, ...given })] })])
 
-export const servedTable = (
-    table: string,
-    fields: VersionField[] = [],
-    name = table
-): VersionTable => ({ name, table, fields })
+export const withShop = (given: Partial<Api> = {}) => anApiList([aMainApi(), aNamedApi(given)])
 
-export const servedField = (field: string, name = field): VersionField => ({ name, field })
+export const shopWith = (tables: VersionTable[] = [], given: Partial<ApiVersion> = {}) =>
+    withShop({ versions: [aVersion({ tables, ...given })] })
 
-export const versionReads = (asked: Asked[]) => readsOf(asked, '/api/versions')
+export const listReads = (asked: Asked[]) => readsOf(asked, '/api/apis')
 
-export const serveVersions = (
-    replies: VersionList[],
+export const serveApis = (
+    lists: ApiList[],
     answer: (asked: Asked) => Response | undefined = () => undefined
 ) => {
     let reads = 0
@@ -76,14 +104,14 @@ export const serveVersions = (
         if (request.method === 'POST')
             return jsonResponse({ name: 'v1', current: 'v2', version: 4 }, 201)
         if (request.method !== 'GET') return jsonResponse({ version: 4 })
-        if (request.url !== '/api/versions') return undefined
-        const reply = replies[Math.min(reads, replies.length - 1)]
+        if (request.url !== '/api/apis') return undefined
+        const reply = lists[Math.min(reads, lists.length - 1)]
         reads += 1
         return jsonResponse(reply)
     })
 }
 
-export const setupVersionsPage = () => {
+export const setupApisPage = () => {
     let mounted: VueWrapper | undefined
 
     beforeEach(() => {
@@ -99,10 +127,10 @@ export const setupVersionsPage = () => {
 
     return async (
         path: string,
-        replies: VersionList[],
+        lists: ApiList[],
         answer?: (asked: Asked) => Response | undefined
     ) => {
-        const server = serveVersions(replies, answer)
+        const server = serveApis(lists, answer)
         const { router, wrapper } = await openPage(path)
         mounted = wrapper
         return { ...server, router, wrapper }
@@ -133,3 +161,31 @@ export const openTable = async (name: string) => {
     header.click()
     await flushPromises()
 }
+
+export const stubClipboard = () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    return writeText
+}
+
+export const boxOf = (label: string) => {
+    const box = document.querySelector<HTMLInputElement>(
+        `input[type="checkbox"][aria-label="${label}"]`
+    )
+    if (!box) throw new Error(`no box ${label}`)
+    return box
+}
+
+export const tick = async (label: string) => {
+    boxOf(label).click()
+    await flushPromises()
+}
+
+export const errorOf = (label: string) => byLabel(label).closest('fieldset')?.textContent ?? ''
+
+export const refusing =
+    (problems: object[], method = 'PUT') =>
+    (asked: Asked) =>
+        asked.method === method
+            ? jsonResponse({ code: 'invalid', params: { problems } }, 400)
+            : undefined

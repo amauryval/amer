@@ -64,7 +64,7 @@ describe('a file field of a record', () => {
         async (kind) => {
             await open({}, [aFile({ type: kind })], ['f1'])
 
-            expect(imageSources()).toEqual(['/api/files/f1?as=admin&v=d1&width=256'])
+            expect(imageSources()).toEqual(['/api/files/f1?v=d1&width=256'])
         }
     )
 
@@ -86,7 +86,7 @@ describe('a file field of a record', () => {
         await open({}, [photo], ['f1'])
         const link = document.querySelector('a[title="Ouvrir photo.jpg dans un nouvel onglet"]')
 
-        expect(link?.getAttribute('href')).toBe('/api/files/f1?as=admin&v=d1')
+        expect(link?.getAttribute('href')).toBe('/api/files/f1?v=d1')
         expect(link?.getAttribute('target')).toBe('_blank')
         expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
     })
@@ -95,8 +95,14 @@ describe('a file field of a record', () => {
         await open({}, [photo], ['f1'])
 
         expect(byLabel('Télécharger photo.jpg').getAttribute('href')).toBe(
-            '/api/files/f1?as=admin&v=d1&download=true'
+            '/api/files/f1?v=d1&download=true'
         )
+    })
+
+    it('offers no download for a link', async () => {
+        await open({ accept: ['link/page'] }, [aLink()], ['l1'])
+
+        expect(isShown('Télécharger Doc')).toBe(false)
     })
 
     it('links the name of a link to its address, with its host shown', async () => {

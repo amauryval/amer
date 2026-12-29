@@ -1,5 +1,4 @@
 // The files the engine keeps: contents, and links to what is elsewhere.
-import { addressOf } from './address'
 import { getJson, sendContent, sendJson } from './http'
 import { listQuery, versionOf, idOf, type ListParams, type RecordData } from './records'
 
@@ -17,7 +16,8 @@ export interface AmerFile {
     size: number | null
     digest: string | null
     private: boolean
-    url: string | null
+    // That of the content, the prefix included, or that of the link.
+    url: string
     // As received, kept beside the records that hold it.
     record: RecordData
 }
@@ -43,7 +43,7 @@ export const readFile = (record: RecordData): AmerFile => {
         size: typeof size === 'number' ? size : null,
         digest: typeof digest === 'string' ? digest : null,
         private: record.private === true,
-        url: typeof url === 'string' ? url : null,
+        url: typeof url === 'string' ? url : '',
         record
     }
 }
@@ -105,16 +105,16 @@ export const changeFile = async (
     return readFile(item)
 }
 
-// The address of a content; its digest lets the browser keep it.
+// The address of a content, reduced or to be kept.
 export const contentUrl = (
-    { id, digest }: AmerFile,
+    { url }: AmerFile,
     { width, download }: { width?: number; download?: boolean } = {}
 ): string => {
-    const query = new URLSearchParams({ as: 'admin' })
-    if (digest) query.set('v', digest)
+    const query = new URLSearchParams()
     if (width) query.set('width', String(width))
     if (download) query.set('download', 'true')
-    return addressOf(`${fileUrlOf(id)}?${query}`)
+    const added = query.toString()
+    return added ? `${url}${url.includes('?') ? '&' : '?'}${added}` : url
 }
 
 // The small view of an image the engine can reduce, null for any other file.

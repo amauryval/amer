@@ -5,17 +5,19 @@ import { makeSchema, makeTable, openPage, serveSchema, type Asked } from './serv
 
 export type FileAnswer = (asked: Asked) => Response | Promise<Response> | undefined
 
-export const aFile = (given: RecordData = {}): RecordData => ({
-    id: 'f1',
-    _version: 1,
-    name: 'photo.jpg',
-    type: 'image/jpeg',
-    size: 1024,
-    digest: 'd1',
-    private: false,
-    url: null,
-    ...given
-})
+export const aFile = (given: RecordData = {}): RecordData => {
+    const file = {
+        id: 'f1',
+        _version: 1,
+        name: 'photo.jpg',
+        type: 'image/jpeg',
+        size: 1024,
+        digest: 'd1',
+        private: false,
+        ...given
+    }
+    return { url: `/api/files/${file.id}?v=${file.digest}`, ...file }
+}
 
 export const aLink = (given: RecordData = {}): RecordData =>
     aFile({

@@ -11,7 +11,7 @@ export const hostOf = (address: string): string => {
 }
 
 // The site of a link, the size of a content.
-export const detailText = ({ url, size }: AmerFile): string => {
-    if (url) return hostOf(url)
+export const detailText = ({ url, digest, size }: AmerFile): string => {
+    if (digest === null) return hostOf(url)
     return size === null ? '' : formatSize(size)
 }

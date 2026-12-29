@@ -7,13 +7,13 @@ const at = async (path: string) => {
     vi.resetModules()
     return {
         address: await import('@/api/address'),
+        apis: await import('@/api/apis'),
         archives: await import('@/api/archives'),
         files: await import('@/api/files'),
         http: await import('@/api/http'),
         migrations: await import('@/api/migrations'),
         records: await import('@/api/records'),
-        session: await import('@/api/session'),
-        versions: await import('@/api/versions')
+        session: await import('@/api/session')
     }
 }
 
@@ -86,20 +86,38 @@ describe.each(ADDRESSES)('with the address %s', (path, prefix) => {
             name: 'a.png',
             type: 'image/png',
             size: 3,
-            digest: 'd1'
+            digest: 'd1',
+            url: `${prefix}/api/files/f1?v=d1`
         })
 
-        expect(files.contentUrl(file)).toBe(`${prefix}/api/files/f1?as=admin&v=d1`)
+        expect(files.contentUrl(file)).toBe(`${prefix}/api/files/f1?v=d1`)
+        expect(files.contentUrl(file, { width: 256 })).toBe(`${prefix}/api/files/f1?v=d1&width=256`)
         expect(archives.archiveContentUrl('night')).toBe(`${prefix}/api/archives/night/content`)
         expect(migrations.migrationLink('m1')).toBe(`${prefix}/api/migrations/m1`)
     })
 
-    it('gives the addresses of the tables and of the versions', async () => {
-        const { records, versions } = await at(path)
+    it('gives the addresses of the tables and of the APIs', async () => {
+        const { apis, records } = await at(path)
 
         expect(records.tableAddress('items')).toBe(`${prefix}/api/table/items`)
-        expect(versions.versionAddress('v1')).toBe(`${prefix}/api/v1`)
-        expect(versions.versionUrl('v1')).toBe(`${window.location.origin}${prefix}/api/v1`)
+        expect(apis.apiAddress('main', 'v1')).toBe(`${prefix}/api/v1`)
+        expect(apis.apiAddress('shop', 'v1')).toBe(`${prefix}/shop/api/v1`)
+        expect(apis.apiAddress('shop')).toBe(`${prefix}/shop/api`)
+        expect(apis.wholeUrl(apis.apiAddress('main', 'v1'))).toBe(
+            `${window.location.origin}${prefix}/api/v1`
+        )
+        expect(apis.socketUrl('shop', 'v1')).toBe(
+            `ws://${window.location.host}${prefix}/shop/ws?version=v1`
+        )
+    })
+})
+
+describe('socketUrl over https', () => {
+    it('reaches the socket of an API with wss', async () => {
+        const { apis } = await at('/_/tables')
+        vi.stubGlobal('location', { origin: 'https://amer.test', host: 'amer.test' })
+
+        expect(apis.socketUrl('shop', 'v1')).toBe('wss://amer.test/shop/ws?version=v1')
     })
 })
 

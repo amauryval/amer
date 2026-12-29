@@ -5,8 +5,9 @@ import AlertMessage from '@/components/AlertMessage.vue'
 import FormInput from '@/components/form/FormInput.vue'
 import IconButton from '@/components/IconButton.vue'
 import { countText, t } from '@/i18n/text'
+import AllowedOperations from './AllowedOperations.vue'
 import ServedField from './ServedField.vue'
-import type { ServedFieldDraft, ServedTableDraft } from './versionDraft'
+import type { ServedFieldDraft, ServedTableDraft } from './contentDraft'
 
 // `errorsOf` takes the real name of a field, or nothing for the table.
 const props = defineProps<{
@@ -51,33 +52,39 @@ const change = (next: ServedFieldDraft) => {
                 />
                 <span class="ident min-w-0 truncate text-sm font-semibold">{{ table.name }}</span>
                 <span v-if="table.name !== table.table" class="text-xs text-base-content/65">{{
-                    t('versions.realTable', { name: table.table })
+                    t('apis.realTable', { name: table.table })
                 }}</span>
                 <span v-if="unserved.length > 0" class="badge badge-sm badge-ghost">{{
-                    countText('versions.unservedCount', unserved.length)
+                    countText('apis.unservedCount', unserved.length)
                 }}</span>
             </button>
             <IconButton
                 tone="plain"
                 :icon="X"
-                :label="t('versions.removeTable', { name: table.name })"
+                :label="t('apis.removeTable', { name: table.name })"
                 @click="emit('remove')"
             />
         </div>
+        <AllowedOperations
+            class="px-2"
+            :name="table.name"
+            :model-value="table.allows"
+            @update:model-value="table = { ...table, allows: $event }"
+        />
         <p v-if="table.closed" class="px-2 pb-2 text-xs text-base-content/65">
-            {{ t('versions.closedTable') }}
+            {{ t('apis.closedTable') }}
         </p>
         <AlertMessage
-            v-if="missing.length > 0"
+            v-if="missing.length > 0 && table.allows.includes('create')"
             class="mx-2 mb-2"
             type="warning"
-            :message="t('versions.cannotCreate', { names: missing.join(', ') })"
+            :message="t('apis.cannotCreate', { names: missing.join(', ') })"
         />
         <div v-if="opened" :id="bodyId" class="flex flex-col gap-2 border-t border-(--rule) p-2">
             <FormInput
                 class="ident max-w-sm"
                 :model-value="table.name"
-                :label="t('versions.tableName', { name: table.table })"
+                :label="t('apis.tableName', { name: table.table })"
                 :errors="errorsOf()"
                 @update:model-value="table = { ...table, name: $event }"
             />

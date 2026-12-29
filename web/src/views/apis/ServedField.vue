@@ -3,7 +3,7 @@ import FieldTypeIcon from '@/components/FieldTypeIcon.vue'
 import FormInput from '@/components/form/FormInput.vue'
 import FormSwitch from '@/components/form/FormSwitch.vue'
 import { t } from '@/i18n/text'
-import type { ServedFieldDraft } from './versionDraft'
+import type { ServedFieldDraft } from './contentDraft'
 
 defineProps<{ errors: string[] }>()
 const field = defineModel<ServedFieldDraft>({ required: true })
@@ -15,7 +15,7 @@ const field = defineModel<ServedFieldDraft>({ required: true })
             class="min-w-11"
             :model-value="field.served"
             label=""
-            :name="t('versions.serveField', { name: field.field })"
+            :name="t('apis.serveField', { name: field.field })"
             @update:model-value="field = { ...field, served: $event }"
         />
         <FieldTypeIcon :type="field.type" />
@@ -23,20 +23,20 @@ const field = defineModel<ServedFieldDraft>({ required: true })
             <FormInput
                 class="ident min-w-0 flex-1 basis-40 p-0"
                 :model-value="field.name"
-                :label="t('versions.fieldName', { name: field.field })"
+                :label="t('apis.fieldName', { name: field.field })"
                 hide-label
                 :errors="errors"
                 @update:model-value="field = { ...field, name: $event }"
             />
             <span v-if="field.name !== field.field" class="text-xs text-base-content/65">{{
-                t('versions.realField', { name: field.field })
+                t('apis.realField', { name: field.field })
             }}</span>
         </template>
         <template v-else>
             <span class="ident min-w-0 truncate text-sm text-base-content/65">{{
                 field.field
             }}</span>
-            <span class="badge badge-sm badge-ghost">{{ t('versions.unservedField') }}</span>
+            <span class="badge badge-sm badge-ghost">{{ t('apis.unservedField') }}</span>
         </template>
     </li>
 </template>

@@ -8,8 +8,8 @@ import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
 import { problemTexts, t } from '@/i18n/text'
 import ServedTable from './ServedTable.vue'
-import { tableDraft, type ServedTableDraft } from './versionDraft'
-import type { PlacedProblems } from './versionProblems'
+import { tableDraft, type ServedTableDraft } from './contentDraft'
+import type { PlacedProblems } from './contentProblems'
 
 const props = defineProps<{ schema: Schema; problems: PlacedProblems }>()
 const tables = defineModel<ServedTableDraft[]>({ required: true })
@@ -48,9 +48,10 @@ const remove = (name: string) => (tables.value = tables.value.filter((one) => on
 </script>
 
 <template>
-    <DetailSection :title="t('versions.tables')">
-        <p class="text-xs text-base-content/65">{{ t('versions.system') }}</p>
-        <p v-if="tables.length === 0" class="text-sm">{{ t('versions.noTables') }}</p>
+    <DetailSection :title="t('apis.tables')">
+        <p class="text-xs text-base-content/65">{{ t('apis.opensNothing') }}</p>
+        <p class="text-xs text-base-content/65">{{ t('apis.system') }}</p>
+        <p v-if="tables.length === 0" class="text-sm">{{ t('apis.noTables') }}</p>
         <ServedTable
             v-for="table in tables"
             :key="table.table"
@@ -62,13 +63,13 @@ const remove = (name: string) => (tables.value = tables.value.filter((one) => on
         />
         <template v-if="unserved.length > 0">
             <p class="text-sm wrap-anywhere">
-                {{ t('versions.unservedTables', { names: unserved.join(', ') }) }}
+                {{ t('apis.unservedTables', { names: unserved.join(', ') }) }}
             </p>
             <div class="flex flex-wrap items-end gap-2">
                 <FormSelect
                     v-model="choice"
                     class="max-w-xs"
-                    :label="t('versions.tableToAdd')"
+                    :label="t('apis.tableToAdd')"
                     :options="options"
                 />
                 <IconButton
@@ -76,7 +77,7 @@ const remove = (name: string) => (tables.value = tables.value.filter((one) => on
                     named
                     class="mb-1 border border-(--edge)"
                     :icon="Plus"
-                    :label="t('versions.addTable')"
+                    :label="t('apis.addTable')"
                     @click="add"
                 />
             </div>

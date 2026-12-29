@@ -1,6 +1,43 @@
-// What the catalog says of the versions of the API.
-export const versions = {
-    title: 'Versions d’API',
+// What the catalog says of the APIs and their versions.
+export const apis = {
+    title: 'API',
+    mainName: 'API principale',
+    create: 'Nouvelle API',
+    name: 'Nom',
+    willAnswer: 'Elle répondra à {address}.',
+    newHint:
+        'Les droits restent ceux des tables. Une table servie ici l’est aussi dans l’API principale quand son API est activée.',
+    nameRefused: {
+        pattern:
+            'Des lettres minuscules, des chiffres et des tirets, en commençant par une lettre, 40 au plus.',
+        reserved: 'Ce nom est réservé.',
+        taken: 'Votre application répond déjà à cette adresse.',
+        duplicate: 'Une API porte déjà ce nom.'
+    },
+    created: 'API {name} créée.',
+    apiSaved: 'API enregistrée.',
+    apiRemoved: 'API supprimée.',
+    removeApiQuestion:
+        'Supprimer l’API «\u00a0{name}\u00a0» et toutes ses versions\u00a0? {uses}. Les applications qui la lisent cesseront de marcher.',
+    useLine: '{name}\u00a0: {use}',
+    backToMain: 'Revenir à l’API principale',
+    backToApi: 'Revenir à l’API {name}',
+    missingApiTitle: 'API introuvable',
+    missingApiMessage: 'Aucune API ne porte ce nom.',
+    formerCount: '1 ancienne version | {count} anciennes versions',
+    addresses: 'Adresses',
+    followsCurrent: 'Sans numéro, {address} répond toujours comme la version actuelle.',
+    doList: 'Lister',
+    doRead: 'Lire un enregistrement',
+    operation: { read: 'Lire', create: 'Créer', update: 'Modifier', delete: 'Supprimer' },
+    allowed: 'Ce que permet la table {name}',
+    opensNothing: 'Ces cases n’ouvrent rien\u00a0: les droits de la table décident toujours.',
+    lostOperation: 'La table «\u00a0{table}\u00a0» ne permet plus «\u00a0{operation}\u00a0».',
+    batch: 'Plusieurs écritures d’un coup',
+    realtime: 'Temps réel',
+    description: 'Description (openapi.json)',
+    copyLine: 'Copier {what}',
+    copyTable: 'Copier les adresses de {name}',
     current: 'Actuelle',
     follows: 'Suit les tables',
     frozen: 'Versions figées',
@@ -8,16 +45,17 @@ export const versions = {
     nextQuestion:
         'Passer à {next}\u00a0? {current} gardera les tables et les champs d’aujourd’hui, sous leurs noms actuels. Vos prochains changements iront dans {next}.',
     frozenDone: '{name} est figée. La version actuelle est {current}.',
+    noneFrozenNamed:
+        'Une application installée lit {address}. Avant de changer ce que sert cette API, passez à {next}\u00a0: {current} restera tel quel.',
     noneFrozen:
         'Une application installée lit {address}. Avant de renommer ou de retirer un champ, passez à {next}\u00a0: {current} gardera les noms que l’application connaît.',
-    isCurrentTitle: 'Version actuelle',
     isCurrent: '{name} est la version actuelle\u00a0: elle suit les tables.',
     toTables: 'Ouvrir la page Tables',
     saved: 'Version enregistrée.',
     removed: 'Version supprimée.',
-    search: 'Chercher une version…',
-    noMatch: 'Aucune version ne correspond.',
-    selectOne: 'Choisissez une version figée dans la liste.',
+    search: 'Chercher une API…',
+    noMatch: 'Aucune API ne correspond.',
+    selectOne: 'Choisissez une API dans la liste.',
     missingTitle: 'Version introuvable',
     missingMessage: 'Aucune version ne porte ce nom.',
     on: 'Active',

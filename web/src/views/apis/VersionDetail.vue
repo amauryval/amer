@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Copy, Table2 } from '@lucide/vue'
+import { ChevronLeft, Copy } from '@lucide/vue'
+import { apiAddress, MAIN_API, wholeUrl, type ApiVersion } from '@/api/apis'
 import type { Schema } from '@/api/schema'
-import { versionAddress, versionUrl, type ApiVersion } from '@/api/versions'
 import BackButton from '@/components/BackButton.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
 import { useCopy } from '@/components/composables/useCopy'
@@ -12,23 +12,28 @@ import FormSwitch from '@/components/form/FormSwitch.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import { t } from '@/i18n/text'
+import ApiAddresses from './ApiAddresses.vue'
+import { lastUseText, versionLabel } from './apiTexts'
+import type { ServedTableDraft } from './contentDraft'
 import ServedTables from './ServedTables.vue'
-import type { VersionChange } from './useVersionChange'
-import type { VersionDraftState } from './useVersionDraft'
-import type { ServedTableDraft } from './versionDraft'
-import { lastUseText } from './versionTexts'
+import type { ContentChange } from './useContentChange'
+import type { ContentDraftState } from './useContentDraft'
 
 const props = defineProps<{
     schema: Schema
+    api: string
     version: ApiVersion | undefined
-    state: VersionDraftState
-    change: VersionChange
-    // The name opened is that of the current version.
-    current: boolean
-    name: string
+    state: ContentDraftState
+    change: ContentChange
 }>()
 const emit = defineEmits<{ undo: []; readAgain: [] }>()
 const copy = useCopy()
+
+const address = computed(() => apiAddress(props.api, props.version?.name))
+// A table whose API is off answers as absent.
+const addressed = computed(
+    () => props.version?.tables.filter(({ table }) => props.schema.tables[table]?.api) ?? []
+)
 
 // The refs of the composables, read at the top level for the template.
 const { draft, dirty, placed, failure } = props.state
@@ -50,7 +55,7 @@ const serve = (tables: ServedTableDraft[]) => {
 <template>
     <div v-if="draft && version">
         <DetailHeader
-            :title="draft.name"
+            :title="versionLabel(api, version.name)"
             ident
             editable
             removable
@@ -61,44 +66,56 @@ const serve = (tables: ServedTableDraft[]) => {
             @undo="emit('undo')"
         >
             <template #badges>
+                <!-- Below lg, the back button of the header does it. -->
+                <IconLink
+                    tone="plain"
+                    named
+                    class="border border-(--edge) max-lg:hidden"
+                    :icon="ChevronLeft"
+                    :label="
+                        api === MAIN_API ? t('apis.backToMain') : t('apis.backToApi', { name: api })
+                    "
+                    :to="{ name: 'api', params: { api } }"
+                />
                 <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
                     t('schema.dirty')
                 }}</span>
             </template>
         </DetailHeader>
-        <div class="flex min-w-0 flex-col gap-4">
+        <div class="flex min-w-0 flex-col gap-4 pt-4">
             <ChangeAlert :failure="failure" :problems="others" @read-again="emit('readAgain')" />
             <div class="flex items-center gap-2">
-                <span class="sr-only">{{ t('versions.address') }}</span>
+                <span class="sr-only">{{ t('apis.address') }}</span>
                 <code class="min-w-0 grow break-all rounded-md bg-base-200 p-2.5 text-xs">{{
-                    versionAddress(draft.name)
+                    address
                 }}</code>
                 <IconButton
                     tone="plain"
                     :icon="Copy"
-                    :label="t('versions.copyAddress', { name: draft.name })"
-                    @click="copy(versionUrl(draft.name))"
+                    :label="t('apis.copyAddress', { name: version.name })"
+                    @click="copy(wholeUrl(address))"
                 />
             </div>
             <div class="flex flex-col">
                 <FormSwitch
                     class="min-h-11 justify-start"
                     :model-value="draft.on"
-                    :label="t('versions.active')"
+                    :label="t('apis.active')"
                     @update:model-value="switchOn"
                 />
-                <p class="text-xs text-base-content/65">{{ t('versions.activeHint') }}</p>
+                <p class="text-xs text-base-content/65">{{ t('apis.activeHint') }}</p>
                 <FormSwitch
                     class="min-h-11 justify-start"
                     :model-value="draft.deprecated"
-                    :label="t('versions.deprecated')"
+                    :label="t('apis.deprecated')"
                     @update:model-value="deprecate"
                 />
-                <p class="text-xs text-base-content/65">{{ t('versions.deprecatedHint') }}</p>
+                <p class="text-xs text-base-content/65">{{ t('apis.deprecatedHint') }}</p>
                 <p class="text-sm">{{ lastUseText(version) }}</p>
             </div>
+            <ApiAddresses :api="api" :version="version.name" :tables="addressed" />
             <ServedTables
-                :key="draft.name"
+                :key="`${api}/${version.name}`"
                 :schema="schema"
                 :problems="placed"
                 :model-value="draft.tables"
@@ -106,21 +123,7 @@ const serve = (tables: ServedTableDraft[]) => {
             />
         </div>
     </div>
-    <EmptyState
-        v-else-if="current"
-        :title="t('versions.isCurrentTitle')"
-        :message="t('versions.isCurrent', { name })"
-    >
-        <BackButton />
-        <IconLink
-            tone="plain"
-            named
-            :icon="Table2"
-            :label="t('versions.toTables')"
-            :to="{ name: 'tables' }"
-        />
-    </EmptyState>
-    <EmptyState v-else :title="t('versions.missingTitle')" :message="t('versions.missingMessage')">
+    <EmptyState v-else :title="t('apis.missingTitle')" :message="t('apis.missingMessage')">
         <BackButton />
     </EmptyState>
 </template>

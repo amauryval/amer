@@ -164,7 +164,7 @@ describe('the records of a table', () => {
                 path: '/records/items/a?sort=-title',
                 answer: undefined,
                 act: async () => {
-                    await press('Revenir à la liste')
+                    await press('Revenir')
                 },
                 name: 'records-table'
             }

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { RotateCw } from '@lucide/vue'
+import { MAIN_API } from '@/api/apis'
 import type { Problem } from '@/api/problems'
 import AlertMessage from './AlertMessage.vue'
 import IconButton from './IconButton.vue'
@@ -16,6 +17,11 @@ const serving = computed(() => {
     const names = props.failure?.code === 'served' ? props.failure.params.versions : undefined
     return Array.isArray(names) ? names.filter((name) => typeof name === 'string') : []
 })
+// `v1` is a version of the main API, `shop/v1` of another.
+const pageOf = (name: string) => {
+    const [api, version] = name.includes('/') ? name.split('/') : [MAIN_API, name]
+    return { name: 'api-version', params: { api, version } }
+}
 
 const lines = computed(() =>
     props.problems.flatMap((problem) => {
@@ -41,8 +47,8 @@ const lines = computed(() =>
             v-for="name in serving"
             :key="name"
             class="link inline-flex items-center text-sm pointer-coarse:min-h-11"
-            :to="{ name: 'version', params: { version: name } }"
-            >{{ t('versions.servedBy', { name }) }}</RouterLink
+            :to="pageOf(name)"
+            >{{ t('apis.servedBy', { name }) }}</RouterLink
         >
     </AlertMessage>
     <AlertMessage v-for="(line, position) in lines" :key="position" type="error" :message="line" />

@@ -27,9 +27,16 @@ describe('ChangeAlert', () => {
         )
         expect(linkTexts(wrapper)).toEqual(['Voir v1', 'Voir v2'])
         expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual([
-            '/versions/v1',
-            '/versions/v2'
+            '/apis/main/v1',
+            '/apis/main/v2'
         ])
+    })
+
+    it('links a version of another API to its page', async () => {
+        const wrapper = await mountAlert(served({ table: 'items', versions: ['shop/v2'] }))
+
+        expect(linkTexts(wrapper)).toEqual(['Voir shop/v2'])
+        expect(wrapper.get('a').attributes('href')).toBe('/apis/shop/v2')
     })
 
     it('names the field when the refusal names one', async () => {

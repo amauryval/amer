@@ -19,6 +19,8 @@ import {
 import { addressOf } from './api/address'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
+import ApisView from './views/apis/ApisView.vue'
+import { apiLabel, versionLabel } from './views/apis/apiTexts'
 import ArchivesView from './views/archives/ArchivesView.vue'
 import ExposureView from './views/channels/ExposureView.vue'
 import FunctionsView from './views/channels/FunctionsView.vue'
@@ -30,7 +32,6 @@ import RecordsView from './views/records/RecordsView.vue'
 import SettingsView from './views/settings/SettingsView.vue'
 import StateView from './views/state/StateView.vue'
 import TablesView from './views/tables/TablesView.vue'
-import VersionsView from './views/versions/VersionsView.vue'
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -65,7 +66,7 @@ export const NAV_GROUPS = [
                 labelKey: 'channels.title',
                 icon: SquareFunction
             },
-            { name: 'versions', section: 'versions', labelKey: 'versions.title', icon: Layers },
+            { name: 'apis', section: 'apis', labelKey: 'apis.title', icon: Layers },
             { name: 'jobs', section: 'jobs', labelKey: 'jobs.title', icon: Clock },
             { name: 'archives', section: 'archives', labelKey: 'archives.title', icon: Archive },
             {
@@ -81,9 +82,12 @@ export const NAV_GROUPS = [
 
 export const NAV_ENTRIES = NAV_GROUPS.flatMap((group) => [...group.entries])
 
-// The table, the function or the version a page has open, '' without one.
-export const openedName = ({ table, name, version }: RouteParams): string => {
-    const opened = table || name || version
+// What a page has open, '' without one: a table, a function, an API or one of its versions.
+export const openedName = ({ table, name, api, version }: RouteParams): string => {
+    if (typeof api === 'string' && api) {
+        return typeof version === 'string' && version ? versionLabel(api, version) : apiLabel(api)
+    }
+    const opened = table || name
     return typeof opened === 'string' ? opened : ''
 }
 
@@ -140,12 +144,13 @@ const routes: RouteRecordRaw[] = [
         ]
     },
     {
-        path: '/versions',
-        component: VersionsView,
-        meta: { titleKey: 'versions.title', section: 'versions' },
+        path: '/apis',
+        component: ApisView,
+        meta: { titleKey: 'apis.title', section: 'apis' },
         children: [
-            { path: '', name: 'versions', component: Nothing },
-            { path: ':version', name: 'version', component: Nothing }
+            { path: '', name: 'apis', component: Nothing },
+            { path: ':api', name: 'api', component: Nothing },
+            { path: ':api/:version', name: 'api-version', component: Nothing }
         ]
     },
     { path: '/jobs', name: 'jobs', component: JobsView, meta: { titleKey: 'jobs.title' } },

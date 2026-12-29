@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import type { VersionContent, VersionTable } from '@/api/apis'
 import { makeSchema, makeTable, NBSP } from '@/test/server'
-import { aSchema, aVersion, servedField, servedTable } from '@/test/versions'
+import { aMainApi, aNamedApi, aSchema, aVersion, servedField, servedTable } from '@/test/apis'
 import {
+    contentDraft,
     contentOf,
     fingerprint,
     lossesOf,
-    tableDraft,
-    versionDraft
-} from '@/views/versions/versionDraft'
+    savedOf,
+    tableDraft
+} from '@/views/apis/contentDraft'
+
+const ALL = ['read', 'create', 'update', 'delete']
 
 const itemsFields = (
     titre: { name: string; served: boolean } = { name: 'titre', served: true }
@@ -22,16 +26,20 @@ const itemsFields = (
     { field: 'nom', type: 'text', needed: false, served: false, name: 'nom' }
 ]
 
-const fingerprintOf = (fields: ReturnType<typeof servedField>[]) =>
-    fingerprint(versionDraft(aSchema(), aVersion({ tables: [servedTable('items', fields)] })))
+const draftOf = (tables: VersionTable[]) =>
+    contentDraft(aSchema(), 'shop', 'v1', { on: true, deprecated: false, tables })
 
-describe('the draft of a version', () => {
+const fingerprintOf = (fields: ReturnType<typeof servedField>[]) =>
+    fingerprint(draftOf([servedTable('items', fields)]))
+
+describe('the draft of an API version', () => {
     describe('a table', () => {
-        it('serves every field of a table added, under its own name', () => {
+        it('serves every field of a table added, under its own name, reading alone', () => {
             expect(tableDraft(aSchema(), 'items')).toEqual({
                 table: 'items',
                 name: 'items',
                 closed: false,
+                allows: ['read'],
                 fields: [
                     { field: 'titre', type: 'text', needed: true, served: true, name: 'titre' },
                     { field: 'nom', type: 'text', needed: false, served: true, name: 'nom' }
@@ -58,17 +66,21 @@ describe('the draft of a version', () => {
             expect(tableDraft(schema, 'items').fields.map(({ field }) => field)).toEqual(['titre'])
         })
 
-        it('keeps the name given and the fields served under their names', () => {
+        it('keeps the name given, the operations and the fields served under their names', () => {
             const draft = tableDraft(
                 aSchema(),
                 'items',
-                servedTable('items', [servedField('titre', 'title')], 'articles')
+                servedTable('items', [servedField('titre', 'title')], 'articles', [
+                    'read',
+                    'update'
+                ])
             )
 
             expect(draft).toEqual({
                 table: 'items',
                 name: 'articles',
                 closed: false,
+                allows: ['read', 'update'],
                 fields: [
                     { field: 'titre', type: 'text', needed: true, served: true, name: 'title' },
                     { field: 'nom', type: 'text', needed: false, served: false, name: 'nom' }
@@ -85,17 +97,16 @@ describe('the draft of a version', () => {
 
     describe('a version', () => {
         it('opens each table as it is served', () => {
-            const draft = versionDraft(
-                aSchema(),
-                aVersion({
-                    name: 'v1',
-                    on: false,
-                    tables: [servedTable('items', [servedField('titre', 'title')], 'articles')]
-                })
-            )
+            const draft = contentDraft(aSchema(), 'main', 'v1', {
+                on: false,
+                deprecated: false,
+                tables: [servedTable('items', [servedField('titre', 'title')], 'articles')]
+            })
 
             expect(draft).toEqual({
-                name: 'v1',
+                api: 'main',
+                version: 'v1',
+                isNew: false,
                 on: false,
                 deprecated: false,
                 tables: [
@@ -103,6 +114,7 @@ describe('the draft of a version', () => {
                         table: 'items',
                         name: 'articles',
                         closed: false,
+                        allows: ALL,
                         fields: itemsFields({ name: 'title', served: true })
                     }
                 ]
@@ -110,12 +122,9 @@ describe('the draft of a version', () => {
         })
 
         it('keeps only the fields served, under their names', () => {
-            const draft = versionDraft(
-                aSchema(),
-                aVersion({
-                    tables: [servedTable('items', [servedField('titre', 'title')], 'articles')]
-                })
-            )
+            const draft = draftOf([
+                servedTable('items', [servedField('titre', 'title')], 'articles')
+            ])
 
             expect(contentOf(draft)).toEqual({
                 on: true,
@@ -124,14 +133,16 @@ describe('the draft of a version', () => {
             })
         })
 
-        it('keeps a table added with all its fields', () => {
+        it('keeps a table added with all its fields, reading alone', () => {
             const draft = {
-                ...versionDraft(aSchema(), aVersion()),
+                ...draftOf([]),
                 tables: [tableDraft(aSchema(), 'comments')]
             }
 
             expect(contentOf(draft).tables).toEqual([
-                servedTable('comments', [servedField('texte'), servedField('statut')])
+                servedTable('comments', [servedField('texte'), servedField('statut')], 'comments', [
+                    'read'
+                ])
             ])
         })
 
@@ -147,10 +158,60 @@ describe('the draft of a version', () => {
             expect(fingerprintOf([servedField('titre'), servedField('nom')])).not.toBe(titre)
             expect(fingerprintOf([servedField('titre', 'title')])).not.toBe(titre)
         })
+
+        it('changes its fingerprint when an operation is allowed or not', () => {
+            const all = fingerprint(draftOf([servedTable('items', [servedField('titre')])]))
+            const readOnly = fingerprint(
+                draftOf([servedTable('items', [servedField('titre')], 'items', ['read'])])
+            )
+
+            expect(readOnly).not.toBe(all)
+        })
+    })
+
+    describe('the saved content of an API', () => {
+        it('is the tables of a named API current version', () => {
+            const tables = [servedTable('items', [servedField('titre')])]
+
+            expect(savedOf(aNamedApi({ tables }), '')).toEqual({
+                on: true,
+                deprecated: false,
+                tables,
+                last_used_at: null
+            })
+        })
+
+        it('is none for the current version of the main API, which follows the tables', () => {
+            expect(savedOf(aMainApi(), '')).toBeUndefined()
+        })
+
+        it('is a frozen version, with its switch and its deprecation', () => {
+            const api = aMainApi({
+                versions: [
+                    aVersion({
+                        name: 'v1',
+                        on: false,
+                        deprecated_at: '2026-06-01T10:00:00Z',
+                        last_used_at: '2026-12-28T10:00:00Z'
+                    })
+                ]
+            })
+
+            expect(savedOf(api, 'v1')).toEqual({
+                on: false,
+                deprecated: true,
+                tables: [],
+                last_used_at: '2026-12-28T10:00:00Z'
+            })
+        })
     })
 
     describe('the losses of a change', () => {
-        const content = (tables: ReturnType<typeof servedTable>[], on = true) => ({ on, tables })
+        const content = (tables: VersionTable[], on = true): VersionContent => ({
+            on,
+            deprecated: false,
+            tables
+        })
 
         it('tells nothing when things are only added', () => {
             const before = content([servedTable('items', [servedField('titre')])])
@@ -176,6 +237,17 @@ describe('the draft of a version', () => {
 
             expect(lossesOf(before, after)).toEqual([
                 `La table «${NBSP}items${NBSP}» devient «${NBSP}articles${NBSP}».`
+            ])
+        })
+
+        it('tells an operation no longer allowed', () => {
+            const before = content([servedTable('items', [servedField('titre')])])
+            const after = content([
+                servedTable('items', [servedField('titre')], 'items', ['read', 'create', 'update'])
+            ])
+
+            expect(lossesOf(before, after)).toEqual([
+                `La table «${NBSP}items${NBSP}» ne permet plus «${NBSP}Supprimer${NBSP}».`
             ])
         })
 

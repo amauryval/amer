@@ -8,7 +8,7 @@ import { jobs } from './frJobs'
 import { choices, links } from './frLinks'
 import { migrations } from './frMigrations'
 import { settings } from './frSettings'
-import { versions } from './frVersions'
+import { apis } from './frApis'
 import { access, app, nav, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
 
@@ -54,7 +54,7 @@ export const fr = {
         cancel: 'Annuler',
         confirm: 'Confirmer',
         close: 'Fermer',
-        back: 'Revenir à la liste',
+        back: 'Revenir',
         readAgain: 'Relire le schéma'
     },
     confirm: {
@@ -312,7 +312,7 @@ export const fr = {
     archives,
     migrations,
     settings,
-    versions,
+    apis,
     units: {
         kilobytes: '{value}\u00a0Ko',
         megabytes: '{value}\u00a0Mo',

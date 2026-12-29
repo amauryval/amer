@@ -68,7 +68,7 @@ describe('FunctionsView', () => {
     ])('has one way back from %s', async (_name, path) => {
         await open(path, makeSchema({}, { functions }))
 
-        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+        expect(document.querySelectorAll('[aria-label="Revenir"]')).toHaveLength(1)
     })
 
     it('the program lacks is closed, then leaves the list', async () => {

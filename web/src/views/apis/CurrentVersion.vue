@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowRight, Copy } from '@lucide/vue'
-import { nextVersion, versionAddress, versionUrl } from '@/api/versions'
+import { apiAddress, nextVersion, wholeUrl } from '@/api/apis'
 import { useCopy } from '@/components/composables/useCopy'
 import IconButton from '@/components/IconButton.vue'
 import { countText, t } from '@/i18n/text'
-import { lastUseText } from './versionTexts'
+import { lastUseText } from './apiTexts'
 
-// The version following the tables: read here, never opened. `tables` counts those it serves.
+// The current version of an API. `tables` counts those it serves.
 const props = defineProps<{
+    api: string
     name: string
     usedAt: string | null
     tables: number
     main: boolean
     freezing: boolean
+    follows: boolean
 }>()
 defineEmits<{ freeze: [] }>()
 const copy = useCopy()
-const address = computed(() => versionAddress(props.name))
+const address = computed(() => apiAddress(props.api, props.name))
 </script>
 
 <template>
@@ -26,20 +28,20 @@ const address = computed(() => versionAddress(props.name))
             <div class="flex min-w-0 flex-1 flex-col gap-1">
                 <span class="flex items-center justify-between gap-3">
                     <span class="ident truncate text-sm font-semibold">{{ name }}</span>
-                    <span class="badge badge-sm badge-info">{{ t('versions.current') }}</span>
+                    <span class="badge badge-sm badge-info">{{ t('apis.current') }}</span>
                 </span>
                 <code class="ident text-xs break-all">{{ address }}</code>
                 <span class="flex flex-wrap gap-x-3 text-xs text-base-content/65">
-                    <span>{{ countText('versions.tableCount', tables) }}</span>
+                    <span>{{ countText('apis.tableCount', tables) }}</span>
                     <span>{{ lastUseText({ last_used_at: usedAt }) }}</span>
-                    <span>{{ t('versions.follows') }}</span>
+                    <span v-if="follows">{{ t('apis.follows') }}</span>
                 </span>
             </div>
             <IconButton
                 tone="plain"
                 :icon="Copy"
-                :label="t('versions.copyAddress', { name })"
-                @click="copy(versionUrl(name))"
+                :label="t('apis.copyAddress', { name })"
+                @click="copy(wholeUrl(address))"
             />
         </div>
         <IconButton
@@ -47,7 +49,7 @@ const address = computed(() => versionAddress(props.name))
             named
             :class="{ 'border border-(--edge)': !main }"
             :icon="ArrowRight"
-            :label="t('versions.next', { name: nextVersion(name) })"
+            :label="t('apis.next', { name: nextVersion(name) })"
             :disabled="freezing"
             @click="$emit('freeze')"
         />

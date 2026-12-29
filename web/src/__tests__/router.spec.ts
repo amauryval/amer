@@ -61,8 +61,9 @@ describe('router', () => {
         ['/channels/tables/items', 'channel-table'],
         ['/channels', 'channels'],
         ['/channels/functions/contact', 'channel-function'],
-        ['/versions', 'versions'],
-        ['/versions/v1', 'version'],
+        ['/apis', 'apis'],
+        ['/apis/shop', 'api'],
+        ['/apis/shop/v1', 'api-version'],
         ['/jobs', 'jobs'],
         ['/archives', 'archives'],
         ['/migrations', 'migrations'],
@@ -83,8 +84,7 @@ describe('router', () => {
         ['/channels/functions/contact', 'contact · Fonctions · Amer'],
         ['/diagram', 'Schéma · Amer'],
         ['/migrations', 'Migrations · Amer'],
-        ['/versions', 'Versions d’API · Amer'],
-        ['/versions/v1', 'v1 · Versions d’API · Amer']
+        ['/apis', 'API · Amer']
     ])('titles %s as %s', async (path, title) => {
         const router = createAppRouter(createMemoryHistory())
         await router.push(path)

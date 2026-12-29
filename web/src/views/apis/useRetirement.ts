@@ -1,20 +1,19 @@
 import { ref } from 'vue'
-import { retireVersions, type Retirement, type VersionList } from '@/api/versions'
+import { retireVersions, type Api, type Retirement } from '@/api/apis'
 import { useAttempt } from '@/components/composables/useAttempt'
 import { useToast } from '@/components/composables/useToast'
 import { useToastFailure } from '@/components/composables/useToastFailure'
 import { countText } from '@/i18n/text'
 
 interface Context {
-    list: () => VersionList | null
+    api: () => Api | undefined
+    // The version of the schema read.
+    version: () => number
     read: () => Promise<void>
-    // The name opened, and the way back to the list once it is deleted.
-    selected: () => string
-    leave: () => Promise<unknown>
 }
 
-// Deprecating or deleting the former versions, all at once.
-export function useVersionRetirement({ list, read, selected, leave }: Context) {
+// Deprecating or deleting the former versions of an API, all at once.
+export function useRetirement({ api, version, read }: Context) {
     const asking = ref(false)
     const { pushToast } = useToast()
     const tell = useToastFailure()
@@ -23,14 +22,13 @@ export function useVersionRetirement({ list, read, selected, leave }: Context) {
     // A refusal reads the list again.
     const retire = (keep: string, how: Retirement) =>
         attempt(async () => {
-            const found = list()
+            const found = api()
             if (!found) return
             try {
-                const { versions } = await retireVersions(found.version, keep, how)
+                const { versions } = await retireVersions(found.name, version(), keep, how)
                 asking.value = false
-                const told = how === 'delete' ? 'versions.deletedToast' : 'versions.deprecatedToast'
+                const told = how === 'delete' ? 'apis.deletedToast' : 'apis.deprecatedToast'
                 pushToast(countText(told, versions.length))
-                if (how === 'delete' && versions.includes(selected())) await leave()
             } finally {
                 await read()
             }

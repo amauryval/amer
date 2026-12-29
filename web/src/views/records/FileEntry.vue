@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { nextTick, ref, useTemplateRef } from 'vue'
 import { Check, Download, Pencil, X } from '@lucide/vue'
 import { contentUrl, type AmerFile } from '@/api/files'
 import FormSwitch from '@/components/form/FormSwitch.vue'
@@ -18,8 +18,6 @@ const { busy, message, change } = useFileChange(
     () => props.file,
     (file) => emit('changed', file)
 )
-
-const address = computed(() => props.file.url ?? contentUrl(props.file))
 
 const renaming = ref(false)
 const typed = ref('')
@@ -73,7 +71,7 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
             <a
                 v-else
                 class="link min-w-0 truncate text-sm link-hover pointer-coarse:leading-11"
-                :href="address"
+                :href="file.url"
                 target="_blank"
                 rel="noopener noreferrer"
                 :title="t('files.open', { name: file.name })"
@@ -101,7 +99,7 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                 @click="startRenaming"
             />
             <a
-                v-if="!file.url"
+                v-if="file.digest !== null"
                 :class="buttonClasses('plain')"
                 :href="contentUrl(file, { download: true })"
                 :title="t('files.download', { name: file.name })"

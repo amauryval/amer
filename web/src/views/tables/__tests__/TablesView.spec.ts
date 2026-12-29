@@ -320,8 +320,8 @@ describe('TablesView', () => {
         serveSchema(items())
         const { router } = await open('/tables/items')
 
-        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
-        await press('Revenir à la liste')
+        expect(document.querySelectorAll('[aria-label="Revenir"]')).toHaveLength(1)
+        await press('Revenir')
         expect(router.currentRoute.value.fullPath).toBe('/tables')
     })
 
@@ -329,7 +329,7 @@ describe('TablesView', () => {
         serveSchema(items())
         await open('/tables/b')
 
-        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+        expect(document.querySelectorAll('[aria-label="Revenir"]')).toHaveLength(1)
     })
 
     it('opens the new form from the address, and drops the query', async () => {
@@ -338,7 +338,7 @@ describe('TablesView', () => {
 
         expect(router.currentRoute.value.fullPath).toBe('/tables')
         expect(isShown('Nom de la table')).toBe(true)
-        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+        expect(document.querySelectorAll('[aria-label="Revenir"]')).toHaveLength(1)
     })
 
     it('is linked to the new form from the list', async () => {

@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { Check, Undo2 } from '@lucide/vue'
-import type { Retirement, VersionList } from '@/api/versions'
+import type { Api, Retirement } from '@/api/apis'
 import AlertMessage from '@/components/AlertMessage.vue'
 import BaseModal from '@/components/BaseModal.vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
 import { countText, t } from '@/i18n/text'
-import { lastUseText } from './versionTexts'
+import { lastUseText } from './apiTexts'
 
 // A version read since then still has applications.
 const RECENT_MS = 30 * 24 * 3600 * 1000
 const CHOICES = [
-    { how: 'deprecate', label: 'versions.deprecate', hint: 'versions.deprecateHint' },
-    { how: 'delete', label: 'versions.delete', hint: 'versions.deleteHint' }
+    { how: 'deprecate', label: 'apis.deprecate', hint: 'apis.deprecateHint' },
+    { how: 'delete', label: 'apis.delete', hint: 'apis.deleteHint' }
 ] as const
 
-const props = defineProps<{ isOpen: boolean; list: VersionList; busy: boolean }>()
+const props = defineProps<{ isOpen: boolean; api: Api; busy: boolean }>()
 const emit = defineEmits<{ close: []; retire: [keep: string, how: Retirement] }>()
 
 const chosen = ref('')
@@ -26,7 +26,7 @@ const name = useId()
 watch(
     () => props.isOpen,
     () => {
-        chosen.value = props.list.current
+        chosen.value = props.api.current
         how.value = 'deprecate'
     },
     { immediate: true }
@@ -34,8 +34,8 @@ watch(
 
 // Keeping the oldest would retire nothing.
 const options = computed(() => [
-    { value: props.list.current, label: t('versions.currentOption', { name: props.list.current }) },
-    ...props.list.versions
+    { value: props.api.current, label: t('apis.currentOption', { name: props.api.current }) },
+    ...props.api.versions
         .slice(1)
         .reverse()
         .map((one) => ({ value: one.name, label: one.name }))
@@ -43,13 +43,13 @@ const options = computed(() => [
 // The current one when the one chosen is no longer among them, the list read again.
 const keep = computed({
     get: () =>
-        options.value.some((one) => one.value === chosen.value) ? chosen.value : props.list.current,
+        options.value.some((one) => one.value === chosen.value) ? chosen.value : props.api.current,
     set: (name: string) => (chosen.value = name)
 })
 
 // Those before the one kept, the latest first. The current one comes after them all.
 const concerned = computed(() => {
-    const { versions } = props.list
+    const { versions } = props.api
     const kept = versions.findIndex((one) => one.name === keep.value)
     return versions.slice(0, kept < 0 ? versions.length : kept).reverse()
 })
@@ -61,7 +61,7 @@ const recent = computed(() =>
 )
 
 const action = computed(() => {
-    const key = how.value === 'delete' ? 'versions.deleteCount' : 'versions.deprecateCount'
+    const key = how.value === 'delete' ? 'apis.deleteCount' : 'apis.deprecateCount'
     return countText(key, concerned.value.length)
 })
 
@@ -71,11 +71,11 @@ const useless = computed(
 </script>
 
 <template>
-    <BaseModal :is-open="isOpen" :title="t('versions.retire')" @close="emit('close')">
+    <BaseModal :is-open="isOpen" :title="t('apis.retire')" @close="emit('close')">
         <div class="flex flex-col gap-4 text-sm">
-            <FormSelect v-model="keep" :label="t('versions.keep')" :options="options" />
+            <FormSelect v-model="keep" :label="t('apis.keep')" :options="options" />
             <section>
-                <h3 class="eyebrow">{{ t('versions.concerned') }}</h3>
+                <h3 class="eyebrow">{{ t('apis.concerned') }}</h3>
                 <ul class="divide-y divide-(--rule)">
                     <li
                         v-for="version in concerned"
@@ -85,13 +85,13 @@ const useless = computed(
                         <span class="ident font-semibold">{{ version.name }}</span>
                         <span class="text-xs text-base-content/65">{{ lastUseText(version) }}</span>
                         <span v-if="version.deprecated_at" class="badge badge-sm badge-warning">{{
-                            t('versions.deprecated')
+                            t('apis.deprecated')
                         }}</span>
                     </li>
                 </ul>
             </section>
             <fieldset class="flex flex-col">
-                <legend class="sr-only">{{ t('versions.how') }}</legend>
+                <legend class="sr-only">{{ t('apis.how') }}</legend>
                 <label
                     v-for="choice in CHOICES"
                     :key="choice.how"
@@ -115,7 +115,7 @@ const useless = computed(
                 type="warning"
                 :message="
                     t(
-                        'versions.recentlyUsed',
+                        'apis.recentlyUsed',
                         { names: recent.map((one) => one.name).join(', ') },
                         recent.length
                     )
