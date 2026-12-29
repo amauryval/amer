@@ -296,4 +296,5 @@ hard to undo have a record.
 | The front of a project served by Amer, the head of a page completed in Go | chosen by the user: one deployment              | —                         |
 | Rate limits by Amer, the visitor's address believed from a declared proxy alone | chosen by the user                        | —                         |
 | The first instance goes on the user's server, behind their Caddy, with the image | chosen by the user                       | —                         |
+| The size of a file, the hour of the archive and the limit of requests are set in the administration, no longer in the environment (ADR-0031) | asked by the user | — |
 | Step 4 opens with the files, the instance online comes last           | chosen by the user                                  | —                         |

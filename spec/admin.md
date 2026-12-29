@@ -39,7 +39,8 @@ here. It configures what an instance stores and serves, then shows and edits its
 - **version**: Amer's, its commit and date, and SQLite's;
 - **storage**: the size of the database and of its journal, the writes since the start, the mean size of
   the groups and the commit latency (median and 99th percentile), refreshed every five seconds while the
-  page is visible.
+  page is visible;
+- **real time**: how many connections are open (step 4).
 
 When the server no longer answers, the last values stay, marked as old.
 
@@ -177,3 +178,9 @@ The archives (`engine-archives.md`), an entry of the navigation.
   service is cut a moment. The word shown there is typed to confirm. While the server is gone the page says so and waits; once it is back
   it says whether the restore was done, and the page is loaded again.
 - In the page of the jobs, `_archive` and `_restore` are named in words, without a button to start them.
+
+## §A8 Settings — step 4
+
+The settings of `engine.md` §10, an entry of the navigation, last. One form: each setting with its unit, what it does in a line and its default; a problem shows under its
+field. The limit of requests is a switch and a number, the switch off meaning none. Saving is offered once something changed, and applies at once, which the page says. It also
+says that what is secret or needed to start stays in the configuration of the server.

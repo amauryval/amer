@@ -233,6 +233,7 @@ What a change of the schema does to offline clients is `sync.md` §S7.
 | `_meta`, `_migrations`        | the epoch, the schema version, the rules of the tables; the files applied of each component                                                 | 1    |
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_files`, `_jobs`             | the files; the last runs of the jobs                                                                                                                            | 4    |
+| `_settings`                   | the settings changed from their default (§10)                                                                                               | 4    |
 | `_audit`                      | the writes of the administrator                                                                                                            | on demand |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
@@ -354,6 +355,8 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/files`        | the files, under the same rules as the data (`engine-files.md` §8.3)              | 4    |
 | `/api/archives`     | the archives and the restore (`engine-archives.md` §10.5), administrator          | 4    |
 | `/api/jobs`         | the jobs of the project, their runs, start and cancel (§9), administrator         | 4    |
+| `/api/settings`     | the settings of the administration (§10), administrator                           | 4    |
+| `/`, the rest       | the front of the project, when it has one (§10)                                    | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
@@ -380,6 +383,8 @@ alone.
 | 409    | `unsupported`, `in_use`, `component_table` | a change of the schema that cannot be made (§4.2); `params` name the `table` and the `field` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
+| 429    | `too_many_requests`  | more requests or connections from one address than the limit (§10)          |
+| 507    | `disk_full`          | the file would leave too little room on the disk (§10)                     |
 | 503    | `unavailable`        | the instance is stopping, or the sign-in provider does not answer          |
 
 A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch, and
@@ -592,11 +597,42 @@ In `engine-files.md`.
 
 ## §10 Running it
 
-- Rate limits per IP, 300 requests a minute to start from; a maximum size of messages and files. The address of a visitor is that given by the proxy
-  declared in the settings; what any other sender says of it is ignored (step 4).
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
 - **An archive a night**, and the restore, from the administration or on a blank machine: in `engine-archives.md` (step 4).
-- **The front of a project** is served at the root, from the files it gives; a project in Go may complete the head of a page (step 4).
+
+**The settings of the administration** (ADR-0031), step 4, are kept in the database, each with a default, and apply at once, without a restart. Each exists there alone: no variable,
+flag nor option of the package says it too. An archive holds them.
+
+| Setting       | Default | Takes                                                                     |
+| ------------- | ------- | ------------------------------------------------------------------------- |
+| `max_file_mb` | 50      | the largest file sent, in MiB, 1 to 10 240                                |
+| `archive_at`  | 03:00   | the hour of the archive of the night, `HH:MM`, in the server's time       |
+| `rate_limit`  | 300     | the requests a minute for one address: 0 for no limit, or 60 to 100 000, less locking the administrator out |
+
+`GET /api/settings` gives them all, and `PATCH /api/settings` changes those it names and gives them all back, for the administrator alone; a value refused is `invalid`, by the
+name of the setting, and changes none.
+
+**The visitor's address** is that of the connection. When it comes from a proxy the settings declare (addresses or ranges),
+it is the last address of `X-Forwarded-For` that is not one of them; what any other sender says of it is ignored. A request
+that passed by a proxy not declared, from this machine or a private network, is said once in the log: every visitor would share one limit.
+
+**The limits**, step 4:
+
+- **300 requests a minute for one address** by default (the setting), given back as time passes; an IPv6 address counts by its /64. Beyond, `too_many_requests`, with
+  `Retry-After`. What counts is what may cost: the API, the functions of the project, the opening of `/ws`. The files of the front and of the admin, and
+  the contents of the files, do not.
+- 100 connections of `/ws` for one address, refused beyond in the same way.
+- A file is refused (`disk_full`) when it would leave less than 1 GiB free on the disk of the work directory: a sender cannot stop the
+  instance by filling it. An archive is refused in the same way, its run failing.
+
+**The front of a project** is served at the root, step 4: from a directory for the ready binary, or from the files a project in Go gives.
+
+- An address of a function comes first, then the file of that name, then `index.html` for a path without an extension, which the front's router
+  reads; a path with one that no file has is `not_found`. `/api/`, `/_/` and `/ws` stay Amer's. No directory is listed, and a name beginning with a dot is never served.
+- What is under `assets/`, named by its content, is kept a year by the browser; the rest is asked again each time, and answered as unchanged by its digest.
+- **The head of a page**: a project in Go gives, for an address, a title, a description, an image and whether the page exists. They are put in `index.html`
+  as text, never as markup, for the search engines and the previews of a shared link; a page that does not exist answers 404 with the front, which shows it.
+  When the function fails, the page is served as it is and the log says so.
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
 instance). The first is measured by the benchmark kept in the repository:

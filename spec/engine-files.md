@@ -45,7 +45,7 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 | `PATCH /api/files/{id}`        | `_version`, then `name` or `private` | `{"item": {…}}`                                  |
 | `DELETE /api/files/{id}?_version=` |                     | 204                                                           |
 
-- A content is 50 MiB at most, a setting of the instance (`project.md` §5): beyond, 413 `too_large`, and nothing is kept.
+- A content is 50 MiB at most, a setting of the administration (`engine.md` §10): beyond, 413 `too_large`, and nothing is kept.
   An empty one is refused. The other requests keep the size of `engine.md` §6.1.
 - A content replaced has to be taken by every field that holds it (`accept`). The tables holding it are signalled as changed (`engine.md` §6.5).
 - **The content** is served by ranges, with `nosniff`, its digest as `ETag`, and a policy that forbids it to run anything. Images but

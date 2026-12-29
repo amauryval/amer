@@ -72,7 +72,8 @@ flags. The commands `serve`, `gen`, `archives` and `restore` take, each what con
 | `-workdir`    | `WORK_DIR`       | `data` beside the executable                                             |
 | `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
 | `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
-| `-max-file-size` | `MAX_FILE_SIZE` | `50`, the largest file sent, in MiB (`serve` only)                     |
+| `-trusted-proxy` | `TRUSTED_PROXY` | none; the addresses or ranges of the proxies in front, separated by commas (`serve` only) |
+| `-front`      | `FRONT_DIR`      | none; the directory of the built front served at the root (`serve` only) |
 | `-out`        |                  | the standard output (`gen` only)                                         |
 
 The sign-in is set under the names MyPortfolio uses, for `serve` alone; the secrets and the address are read from
@@ -89,16 +90,15 @@ the environment only:
 |                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
 
-The archives (`engine-archives.md`) are set for `serve`, and their storage for `archives` and `restore` too; but for the hour, from the environment only:
+The archives (`engine-archives.md`) are set for `serve`, and their storage for `archives` and `restore` too, from the environment only:
 
 | Flag          | Environment                                                        | Holds                                                   |
 | ------------- | ------------------------------------------------------------------ | ------------------------------------------------------- |
-| `-archive-at` | `ARCHIVE_AT`                                                       | the hour of the archive of the night, `03:00` by default, in the server's time |
 |               | `ARCHIVE_S3_ENDPOINT`, `ARCHIVE_S3_BUCKET`, `ARCHIVE_S3_REGION`, `ARCHIVE_S3_PREFIX` | the storage; none is used without an address; the region is `us-east-1` and the prefix empty by default |
 |               | `ARCHIVE_S3_ACCESS_KEY`, `ARCHIVE_S3_SECRET_KEY`                   | its keys                                                |
 |               | `ARCHIVE_KEY`                                                      | what encrypts the copies, 32 characters at least        |
 
-`LOG_LEVEL` sets the log's level.
+`LOG_LEVEL` sets the log's level. What an administrator may change without harm is not here but in the administration (`engine.md` §10, ADR-0031).
 
 ## §6 Continuous integration
 

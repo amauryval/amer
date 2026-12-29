@@ -56,6 +56,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0028](adr/0028-a-file-is-a-record-the-fields-point-at.md) | a file is a record the fields point at, and is opened by who reads one of them |
 | [0029](adr/0029-an-archive-a-night-with-its-files.md)      | an archive a night, files included, a copy encrypted elsewhere, no replication |
 | [0030](adr/0030-archives-encrypted-and-sent-by-amer-itself.md) | the archives are encrypted and sent by Amer itself, without a library |
+| [0031](adr/0031-the-harmless-settings-live-in-the-database.md) | the harmless settings live in the database, changed in the administration |
 
 ## Reading order
 
