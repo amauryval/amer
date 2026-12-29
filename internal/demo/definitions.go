@@ -106,12 +106,14 @@ func booksDefinition() schema.Definition {
 	price.Min = new(0.0)
 	cover := field("couverture", schema.File)
 	cover.Accept = []string{"image/*"}
+	documents := field("documents", schema.Files)
+	documents.Accept = []string{"text/plain", "application/pdf"}
 	definition := schema.Definition{
 		API: true, Realtime: true,
 		Fields: []schema.FieldDefinition{
 			required("titre", schema.Text), requiredRelation("auteur", authors, schema.Refuse),
 			{Name: "genres", Type: schema.Relations, Table: genres},
-			isbn, pages, price, field("parution", schema.Date), choice("etat", conditions()), cover,
+			isbn, pages, price, field("parution", schema.Date), choice("etat", conditions()), cover, documents,
 			field("resume", schema.Text), field("visible", schema.Boolean), field("note_interne", schema.Text),
 		},
 		Indexes: []schema.IndexDefinition{{Fields: []string{"titre"}}, {Fields: []string{"auteur"}}},

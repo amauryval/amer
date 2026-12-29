@@ -25,12 +25,13 @@ type library struct {
 	genres, authors, books, readers []string
 }
 
-// records are those of every table, each after those it references; covers are by genre.
-func records(now time.Time, covers []string) []store.Write {
+// records are those of every table, each after those it references; covers are by genre, documents
+// by the rank of their book.
+func records(now time.Time, covers []string, documents [][]string) []store.Write {
 	l := &library{now: now}
 	l.addGenres()
 	l.addAuthors()
-	l.addBooks(covers)
+	l.addBooks(covers, documents)
 	l.addReaders()
 	l.addLoans()
 	return l.writes
@@ -72,8 +73,13 @@ func (l *library) addAuthors() {
 	}
 }
 
-func (l *library) addBooks(covers []string) {
-	heads, tails, texts, states := titleHeads(), titleTails(), summaries(), conditions()
+func bookTitle(rank int) string {
+	heads, tails := titleHeads(), titleTails()
+	return heads[rank%len(heads)] + " " + tails[rank/len(heads)]
+}
+
+func (l *library) addBooks(covers []string, documents [][]string) {
+	texts, states := summaries(), conditions()
 	for i := range bookCount {
 		main := i % len(l.genres)
 		listed := []string{l.genres[main]}
@@ -84,14 +90,18 @@ func (l *library) addBooks(covers []string) {
 		if i%9 == 0 {
 			note = "Exemplaire à vérifier au prochain inventaire."
 		}
-		l.books = append(l.books, l.add(books, store.Record{
-			"titre":  heads[i%len(heads)] + " " + tails[i/len(heads)],
+		values := store.Record{
+			"titre":  bookTitle(i),
 			"auteur": l.authors[(i*7)%len(l.authors)], "genres": listed, "isbn": isbn(i),
 			"pages": 96 + (i*37)%620, "prix": float64(650+(i*130)%2400) / 100,
 			"parution": day(1995+(i*13)%28, 1+i%12, 1+i%28),
 			"etat":     states[(i/4)%len(states)], "couverture": covers[main],
 			"resume": texts[i%len(texts)], "visible": i%10 != 7, "note_interne": note,
-		}))
+		}
+		if len(documents[i]) > 0 {
+			values["documents"] = documents[i]
+		}
+		l.books = append(l.books, l.add(books, values))
 	}
 }
 

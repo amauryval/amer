@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"path"
 	"slices"
 	"testing"
 	"time"
@@ -35,7 +36,8 @@ var (
 type fakeContents struct{}
 
 func (fakeContents) Keep(_ io.Reader, name string) (store.FileData, error) {
-	return store.FileData{Content: name, Type: "image/png", Digest: name, Size: 1, Width: 160, Height: 240}, nil
+	kinds := map[string]string{".png": "image/png", ".txt": "text/plain", ".pdf": "application/pdf"}
+	return store.FileData{Content: name, Type: kinds[path.Ext(name)], Digest: name, Size: 1, Width: 160, Height: 240}, nil
 }
 
 type failingDiagram struct{ Store }

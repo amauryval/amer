@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"slices"
 
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -56,7 +57,7 @@ func (l *loading) keepCovers(ctx context.Context) ([]string, error) {
 			return nil, fmt.Errorf("keep the cover %q: %w", c.name, err)
 		}
 	}
-	return l.files, nil
+	return slices.Clone(l.files), nil
 }
 
 func (l *loading) keepCover(ctx context.Context, rank int, c colour) error {
@@ -64,21 +65,26 @@ func (l *loading) keepCover(ctx context.Context, rank int, c colour) error {
 	if err != nil {
 		return err
 	}
-	name := "couverture-" + c.name + ".png"
+	_, err = l.keepFile(ctx, "couverture-"+c.name+".png", content)
+	return err
+}
+
+// keepFile keeps a content as a public file, noted to be removed should the loading fail.
+func (l *loading) keepFile(ctx context.Context, name string, content []byte) (string, error) {
 	data, err := l.Contents.Keep(bytes.NewReader(content), name)
 	if err != nil {
-		return err
+		return "", err
 	}
 	file, err := l.Store.CreateFile(ctx, administrator(), store.NewFile{Name: name, Source: data})
 	if err != nil {
-		return err
+		return "", err
 	}
 	id, ok := file[schema.ColumnID].(string)
 	if !ok {
-		return errors.New("a file without id")
+		return "", errors.New("a file without id")
 	}
 	l.files = append(l.files, id)
-	return nil
+	return id, nil
 }
 
 // drawCover draws a spine, a title band and a shape of its own: a disc, a diamond or a triangle,
