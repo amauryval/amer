@@ -1,6 +1,6 @@
 # Pilot — Specification
 
-The first application on Amer: a notes application, some notes being published. It is proposed for
+The first application on Amer: a notes application, some notes being published. It is
 step 5 of `ROADMAP.md`; the column Step says when the engine offers what a screen needs. It is an
 application like any other: nothing of it enters the engine.
 
@@ -14,7 +14,7 @@ application like any other: nothing of it enters the engine.
 | Attachments      | the owner     | the files of a note, visible to all once it is published                  | 4    |
 | Search           | the owner     | the notes holding every word typed                                        | 5         |
 
-Its published notes exist since step 2; the rest is not begun.
+Every screen exists.
 
 ## §N2 Tables
 

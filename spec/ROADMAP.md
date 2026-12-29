@@ -28,7 +28,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 4 bis | migrations                       | B                      | built, the user's trial left |
 | 4 ter | versions of the API              | B                      | built, the user's trial left |
 | 4 quater | a prefix, several APIs        | B                      | built, the user's trial left |
-| 5    | a first application in use        | B                      | after step 4 quater      |
+| 5    | a first application in use        | B                      | done                     |
 | 6    | geometries, map                   | C                      | later, after step 5      |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
@@ -372,3 +372,4 @@ hard to undo have a record.
 | The first application, step 5, is the notes (`pilot.md`) | they are small, MyPortfolio is demanding and already in use | MyPortfolio, later |
 | What the notes met is fixed in Amer: a front not built yet only warns in development, the client is made from the migrations alone, `amer.OptionsFromEnv` reads what the ready binary does | asked by the user | — |
 | A list is searched by words in all its texts, `search`, reading the records as `contains` does, and folding the capitals alone | asked by the user; the need is met without an index to keep, to migrate and to restore | an index, once a table is too large; the accents |
+| Step 5 is done: every screen of the notes exists, over a published version of Amer; what their use shows is fixed on a branch of its own | decided by the user | — |
