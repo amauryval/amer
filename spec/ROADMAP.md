@@ -197,7 +197,8 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 | Part                                                                        | State |
 | --------------------------------------------------------------------------- | ----- |
 | The specs and the decisions (ADR-0037, ADR-0038)                             | done |
-| 1. The field: schema, values, changes, contract; its form without a map      | written and read again, not committed; its tests are on hold at the user's request, then `lint`, `test-all` and the audit |
+| 1. The field: schema, values, changes, contract; its form without a map      | code written and read again, not committed |
+| 1. Its tests: the engine (`schema`, `store`, `gen`) and the admin (tables, records, texts), then `lint`, `test-all` and the audit | to do, hardly begun |
 | 2. The reading by rectangle, its index and its benchmark on a million records | to do |
 | 3. The map: MapLibre, the background, the projections, the records shown     | to do |
 | 4. The drawing in the form, the snapping, the topological editing            | to do |
