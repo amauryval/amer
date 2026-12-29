@@ -119,8 +119,7 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen | done    |
 | The settings, the limits, the proxy, the project's front (`engine.md` §10) | done |
 
-**What is left**, on the branch `feat/step-4-files-production`: the exit criterion below, the user running the built binary, and the question of
-the application of step 5. The code is reviewed, back and front, and PocketBase compared (`engine.md` §10).
+**What is left**, on the branch `feat/step-4-files-production`: the exit criterion below, the user running the built binary. The code is reviewed, back and front, and PocketBase compared (`engine.md` §10).
 
 **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs, the archives, the
 settings.
@@ -182,7 +181,7 @@ found to lack; nothing else is added to it meanwhile.
 
 | Question             | At stake                                                      | Proposal                                    |
 | -------------------- | ------------------------------------------------------------- | ------------------------------------------- |
-| Which application?   | the notes are small, MyPortfolio is demanding and already in use | the notes (`pilot.md`), asked at the review of step 4 |
+| Which application?   | the notes are small, MyPortfolio is demanding and already in use | the notes (`pilot.md`), agreed by the user |
 
 **Exit:** the application is online and its owner uses it daily.
 
@@ -370,3 +369,4 @@ hard to undo have a record.
 | The main API says too what it allows on each table, everything at first; the administration is not bound by it | asked by the user | — |
 | A named API says what it allows on each table, read, create, change or delete, besides the rights, which stay read or write by role; the page gives every address of an API, to copy | asked by the user | rights split by operation, for the roles, if one is needed |
 | The records are at `/api/table/{table}`, no longer `/api/t/{table}` | asked by the user: `t` does not say what it is | — |
+| The first application, step 5, is the notes (`pilot.md`) | they are small, MyPortfolio is demanding and already in use | MyPortfolio, later |
