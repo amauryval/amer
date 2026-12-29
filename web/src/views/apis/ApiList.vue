@@ -8,10 +8,8 @@ import ListRow from '@/components/ListRow.vue'
 import { countText, t } from '@/i18n/text'
 import { apiLabel, lastUseText } from './apiTexts'
 
-// `served` counts the tables of the main API.
 const props = defineProps<{
     apis: Api[]
-    served: number
     query: string
     api: string
     // A new API is being typed: its form holds the main action.
@@ -22,9 +20,7 @@ const copy = useCopy()
 
 const rows = computed(() => {
     const wanted = props.query.trim().toLowerCase()
-    return props.apis
-        .filter(({ name }) => apiLabel(name).toLowerCase().includes(wanted))
-        .map((api) => ({ ...api, tableCount: api.tables?.length ?? props.served }))
+    return props.apis.filter(({ name }) => apiLabel(name).toLowerCase().includes(wanted))
 })
 </script>
 
@@ -56,7 +52,7 @@ const rows = computed(() => {
             </template>
             <span class="ident text-xs break-all">{{ apiAddress(row.name, row.current) }}</span>
             <span class="flex flex-wrap gap-x-3 text-xs text-base-content/65">
-                <span>{{ countText('apis.tableCount', row.tableCount) }}</span>
+                <span>{{ countText('apis.tableCount', row.tables.length) }}</span>
                 <span v-if="row.versions.length > 0">{{
                     countText('apis.formerCount', row.versions.length)
                 }}</span>

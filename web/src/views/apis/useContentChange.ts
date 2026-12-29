@@ -2,8 +2,10 @@
 import { shallowRef, watch } from 'vue'
 import {
     createApi,
+    MAIN_API,
     removeApi,
     removeVersion,
+    replaceAllowed,
     replaceApi,
     replaceVersion,
     type Api,
@@ -15,7 +17,7 @@ import { tellFailure } from '@/components/composables/useSchemaChange'
 import { useToast } from '@/components/composables/useToast'
 import { t } from '@/i18n/text'
 import { apiUses, lastUseText } from './apiTexts'
-import { contentOf, lossesOf, savedOf } from './contentDraft'
+import { changedAllows, contentOf, lossesOf, savedOf } from './contentDraft'
 import { placeProblems } from './contentProblems'
 import type { ContentDraftState } from './useContentDraft'
 
@@ -60,10 +62,12 @@ export function useContentChange({ state, api, read, reopen, go }: Context) {
         }
     })
 
-    const send = (name: string, version: string, content: VersionContent) =>
-        version
-            ? replaceVersion(name, version, state.version.value, content)
-            : replaceApi(name, state.version.value, content.tables)
+    const send = (name: string, version: string, content: VersionContent) => {
+        const from = state.version.value
+        if (version) return replaceVersion(name, version, from, content)
+        if (name !== MAIN_API) return replaceApi(name, from, content.tables)
+        return replaceAllowed(from, changedAllows(api()?.tables ?? [], content.tables))
+    }
 
     const make = (name: string, version: string, content: VersionContent) =>
         attempt(async (stillOpen) => {

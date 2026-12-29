@@ -125,7 +125,11 @@ describe('a file field of a record', () => {
         await press('Enregistrer')
 
         expect(changes()).toEqual([
-            { method: 'PATCH', url: '/api/table/items/a', body: { pics: ['p1'], _version: 1 } }
+            {
+                method: 'PATCH',
+                url: '/api/table/items/a?as=admin',
+                body: { pics: ['p1'], _version: 1 }
+            }
         ])
     })
 
@@ -138,7 +142,7 @@ describe('a file field of a record', () => {
         expect(changes()).toEqual([
             {
                 method: 'PATCH',
-                url: '/api/table/items/a',
+                url: '/api/table/items/a?as=admin',
                 body: { pics: ['p1', 'f1'], _version: 1 }
             }
         ])

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Table2 } from '@lucide/vue'
-import { MAIN_API, OPERATIONS, type Api } from '@/api/apis'
+import { Pencil, Table2 } from '@lucide/vue'
+import { MAIN_API, type Api } from '@/api/apis'
 import type { Schema } from '@/api/schema'
 import ChangeAlert from '@/components/ChangeAlert.vue'
 import DetailHeader from '@/components/DetailHeader.vue'
+import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import { t } from '@/i18n/text'
 import ApiAddresses from './ApiAddresses.vue'
@@ -12,6 +13,7 @@ import { apiLabel } from './apiTexts'
 import type { ServedTableDraft } from './contentDraft'
 import CurrentVersion from './CurrentVersion.vue'
 import FormerVersions from './FormerVersions.vue'
+import MainAllows from './MainAllows.vue'
 import ServedTables from './ServedTables.vue'
 import type { ContentChange } from './useContentChange'
 import type { ContentDraftState } from './useContentDraft'
@@ -28,6 +30,7 @@ const emit = defineEmits<{
     readAgain: []
     freeze: []
     retire: []
+    rename: []
     select: [version: string]
 }>()
 
@@ -36,17 +39,6 @@ const { draft, dirty, placed, failure } = props.state
 const { busy, save, remove } = props.change
 
 const main = computed(() => props.api.name === MAIN_API)
-// A table whose API is off answers as absent.
-const served = computed(() => {
-    const { tables } = props.schema
-    const own = props.api.tables
-    if (own) return own.filter(({ table }) => tables[table]?.api)
-    return Object.keys(tables)
-        .filter((name) => tables[name]?.api)
-        .sort()
-        .map((name) => ({ name, allows: OPERATIONS }))
-})
-const tableCount = computed(() => props.api.tables?.length ?? served.value.length)
 const others = computed(() => placed.value[''] ?? [])
 
 const serve = (tables: ServedTableDraft[]) => {
@@ -68,6 +60,15 @@ const serve = (tables: ServedTableDraft[]) => {
             @undo="emit('undo')"
         >
             <template #badges>
+                <IconButton
+                    v-if="!main"
+                    tone="plain"
+                    named
+                    class="border border-(--edge)"
+                    :icon="Pencil"
+                    :label="t('apis.rename')"
+                    @click="emit('rename')"
+                />
                 <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
                     t('schema.dirty')
                 }}</span>
@@ -79,7 +80,7 @@ const serve = (tables: ServedTableDraft[]) => {
                 :api="api.name"
                 :name="api.current"
                 :used-at="api.current_used_at"
-                :tables="tableCount"
+                :tables="api.tables.length"
                 :main="!dirty"
                 :freezing="freezing"
                 :follows="main"
@@ -96,9 +97,20 @@ const serve = (tables: ServedTableDraft[]) => {
                     :to="{ name: 'tables' }"
                 />
             </div>
-            <ApiAddresses :api="api.name" :version="api.current" current :tables="served" />
+            <ApiAddresses
+                :api="api.name"
+                :version="api.current"
+                current
+                :schema="schema"
+                :tables="api.tables"
+            />
+            <MainAllows
+                v-if="draft && main"
+                :model-value="draft.tables"
+                @update:model-value="serve"
+            />
             <ServedTables
-                v-if="draft"
+                v-else-if="draft"
                 :key="api.name"
                 :schema="schema"
                 :problems="placed"

@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Copy } from '@lucide/vue'
-import { apiAddress, socketUrl, wholeUrl } from '@/api/apis'
+import { apiAddress, socketUrl, wholeUrl, type VersionTable } from '@/api/apis'
+import type { Schema } from '@/api/schema'
 import { useCopy } from '@/components/composables/useCopy'
 import DetailSection from '@/components/DetailSection.vue'
 import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
 import AddressLine from './AddressLine.vue'
 import {
+    addressed,
     batchAddress,
     followable,
     openapiAddress,
     tableLines,
     writes,
-    type Addressed,
     type Line
 } from './addresses'
 
@@ -22,13 +23,15 @@ const props = defineProps<{
     api: string
     version: string
     current?: boolean
-    tables: Addressed[]
+    schema: Schema
+    tables: VersionTable[]
 }>()
 const copy = useCopy()
 
 const root = computed(() => apiAddress(props.api, props.version))
+const served = computed(() => addressed(props.schema, props.tables))
 const groups = computed(() =>
-    props.tables.map((table) => ({ name: table.name, lines: tableLines(root.value, table) }))
+    served.value.map((table) => ({ name: table.name, lines: tableLines(root.value, table) }))
 )
 
 const copyAll = (lines: Line[]) =>
@@ -43,10 +46,10 @@ const whole = (action: string, address: string, method?: string) => ({
 
 const others = computed(() => {
     const lines = []
-    if (writes(props.tables)) {
+    if (writes(served.value)) {
         lines.push(whole(t('apis.batch'), batchAddress(root.value), 'POST'))
     }
-    if (followable(props.tables)) {
+    if (followable(served.value)) {
         const url = socketUrl(props.api, props.version)
         lines.push({ action: t('apis.realtime'), method: undefined, address: url, url })
     }

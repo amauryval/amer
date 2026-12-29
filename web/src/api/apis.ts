@@ -39,8 +39,8 @@ export interface Api {
     name: string
     current: string
     current_used_at: string | null
-    // What the current version serves; null for `main`, which follows the tables.
-    tables: VersionTable[] | null
+    // What the current version serves; for `main`, the tables whose API is on, all their fields.
+    tables: VersionTable[]
     // The frozen ones, by number.
     versions: ApiVersion[]
 }
@@ -83,6 +83,13 @@ export const getApis = (signal?: AbortSignal): Promise<ApiList> => getJson('/api
 
 export const createApi = (version: number, name: string, tables: VersionTable[]) =>
     sendJson<Changed & { name: string }>('POST', '/api/apis', { version, name, tables })
+
+// What `main` allows on each table given, by its real name; a table left out stays as it is.
+export const replaceAllowed = (version: number, allows: Record<string, Operation[]>) =>
+    sendJson<Changed>('PUT', apiUrl(MAIN_API), { version, allows })
+
+export const renameApi = (api: string, version: number, name: string) =>
+    sendJson<Changed>('PUT', `${apiUrl(api)}/name`, { version, name })
 
 // What the current version of a named API serves.
 export const replaceApi = (api: string, version: number, tables: VersionTable[]) =>

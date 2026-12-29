@@ -48,6 +48,9 @@ export const tableAddress = (table: string) => addressOf(tableUrl(table))
 
 const recordUrl = (table: string, id: string) => `${tableUrl(table)}/${encodeURIComponent(id)}`
 
+// Outside what the main API allows its readers, for a write as for a read.
+const asAdmin = (url: string) => `${url}?as=admin`
+
 // The administration reads as such, so that it learns that its session ended.
 const readQuery = (include: string[] = []) => {
     const query = new URLSearchParams({ as: 'admin' })
@@ -78,10 +81,10 @@ export const readRecord = (
 ): Promise<RecordAnswer> => getJson(`${recordUrl(table, id)}?${readQuery(include)}`, signal)
 
 export const createRecord = (table: string, values: RecordData) =>
-    sendJson<RecordAnswer>('POST', tableUrl(table), values)
+    sendJson<RecordAnswer>('POST', asAdmin(tableUrl(table)), values)
 
 export const updateRecord = (table: string, id: string, version: number, values: RecordData) =>
-    sendJson<RecordAnswer>('PATCH', recordUrl(table, id), { ...values, _version: version })
+    sendJson<RecordAnswer>('PATCH', asAdmin(recordUrl(table, id)), { ...values, _version: version })
 
 export const removeRecord = (table: string, id: string, version: number) =>
-    sendJson('DELETE', `${recordUrl(table, id)}?_version=${version}`)
+    sendJson('DELETE', `${asAdmin(recordUrl(table, id))}&_version=${version}`)

@@ -12,11 +12,13 @@ import { t } from '@/i18n/text'
 import ApiDetail from './ApiDetail.vue'
 import ApiList from './ApiList.vue'
 import NewApi from './NewApi.vue'
+import RenameDialog from './RenameDialog.vue'
 import RetireDialog from './RetireDialog.vue'
 import SaveReviewDialog from './SaveReviewDialog.vue'
 import { useContentChange } from './useContentChange'
 import { useContentDraft } from './useContentDraft'
 import { useFreeze } from './useFreeze'
+import { useRename } from './useRename'
 import { useRetirement } from './useRetirement'
 import VersionDetail from './VersionDetail.vue'
 
@@ -31,9 +33,6 @@ const data = computed(() =>
     schema.value && list.value ? { schema: schema.value, list: list.value } : null
 )
 const errorCode = computed(() => listError.value ?? schemaError.value)
-const served = computed(
-    () => Object.values(schema.value?.tables ?? {}).filter((table) => table.api).length
-)
 
 const query = ref('')
 const param = (name: 'api' | 'version') => {
@@ -94,12 +93,35 @@ const {
     read: readAgain
 })
 
-// Freezing and retiring change the schema version: what is typed could not be saved after it.
+const renaming = useRename({
+    api,
+    version: schemaVersion,
+    read,
+    // The former address no longer exists: the new one takes its place in the history.
+    moved: async (from, to) => {
+        if (selected.value === from) await router.replace({ name: 'api', params: { api: to } })
+    }
+})
+const {
+    asking: askingName,
+    typed: newName,
+    placed: nameProblems,
+    failure: nameFailure,
+    busy: renamingBusy
+} = renaming
+
+// Renaming, freezing and retiring change the schema version: what is typed could not be saved after it.
 const goToNext = async () => {
     const found = api()
     if (!found || !(await confirmDiscard())) return
     reopen()
     await freeze(found)
+}
+const askName = async () => {
+    const found = api()
+    if (!found || !(await confirmDiscard())) return
+    reopen()
+    renaming.open(found.name)
 }
 const askRetirement = async () => {
     if (!(await confirmDiscard())) return
@@ -141,7 +163,6 @@ const close = async () => {
         <template #list="{ data: found }">
             <ApiList
                 :apis="found.list.apis"
-                :served="served"
                 :query="query"
                 :api="selected"
                 :creating="creating"
@@ -181,6 +202,7 @@ const close = async () => {
                 @read-again="readAgain"
                 @freeze="goToNext"
                 @retire="askRetirement"
+                @rename="askName"
                 @select="selectVersion(one.name, $event)"
             />
             <EmptyState
@@ -200,6 +222,19 @@ const close = async () => {
         :busy="retiring"
         @close="asking = false"
         @retire="retire"
+    />
+    <RenameDialog
+        v-for="one in list?.apis.filter(({ name }) => name === selected)"
+        :key="one.name"
+        v-model="newName"
+        :is-open="askingName"
+        :api="one"
+        :problems="nameProblems"
+        :failure="nameFailure"
+        :busy="renamingBusy"
+        @close="askingName = false"
+        @rename="renaming.rename"
+        @read-again="readAgain"
     />
     <SaveReviewDialog :review="review" :busy="busy" @confirm="confirm" @cancel="cancel" />
 </template>

@@ -48,7 +48,7 @@ export interface Saved extends VersionContent {
 export const savedOf = (api: Api, version: string): Saved | undefined => {
     if (!version) {
         const { tables, current_used_at: last_used_at } = api
-        return tables ? { on: true, deprecated: false, tables, last_used_at } : undefined
+        return { on: true, deprecated: false, tables, last_used_at }
     }
     const found = api.versions.find((one) => one.name === version)
     if (!found) return undefined
@@ -119,6 +119,17 @@ export const contentOf = ({ on, deprecated, tables }: ContentDraft): VersionCont
 
 export const fingerprint = (draft: ContentDraft): string =>
     JSON.stringify([draft.api, contentOf(draft)])
+
+// The tables whose operations are no longer those in place, by their real names.
+export const changedAllows = (before: VersionTable[], after: VersionTable[]) =>
+    Object.fromEntries(
+        after
+            .filter(({ table, allows }) => {
+                const was = before.find((one) => one.table === table)?.allows ?? []
+                return was.length !== allows.length || allows.some((one) => !was.includes(one))
+            })
+            .map(({ table, allows }) => [table, allows])
+    )
 
 const tableLosses = (before: VersionTable, after: VersionTable | undefined): string[] => {
     if (!after) return [t('apis.lostTable', { name: before.name })]

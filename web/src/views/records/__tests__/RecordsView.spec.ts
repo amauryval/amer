@@ -163,7 +163,7 @@ describe('RecordsView', () => {
             await press('Enregistrer')
 
             expect(changes()).toEqual([
-                { method: 'POST', url: '/api/table/items', body: { title: 'one\ntwo' } }
+                { method: 'POST', url: '/api/table/items?as=admin', body: { title: 'one\ntwo' } }
             ])
             expect(router.currentRoute.value.fullPath).toBe('/records/items/a')
             expect(screenText()).toContain('Enregistrement créé.')
@@ -179,7 +179,11 @@ describe('RecordsView', () => {
             await press('Enregistrer')
 
             expect(changes()).toEqual([
-                { method: 'PATCH', url: '/api/table/items/a', body: { done: null, _version: 1 } }
+                {
+                    method: 'PATCH',
+                    url: '/api/table/items/a?as=admin',
+                    body: { done: null, _version: 1 }
+                }
             ])
             expect(isShown('Annuler les modifications')).toBe(false)
         })
@@ -280,7 +284,9 @@ describe('RecordsView', () => {
         it('is confirmed, then shows the list', async () => {
             const { changes, router } = await remove(() => new Response(null, { status: 204 }))
 
-            expect(changes().map(({ url }) => url)).toEqual(['/api/table/items/a?_version=1'])
+            expect(changes().map(({ url }) => url)).toEqual([
+                '/api/table/items/a?as=admin&_version=1'
+            ])
             expect(router.currentRoute.value.fullPath).toBe('/records/items')
         })
 

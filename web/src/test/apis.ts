@@ -59,11 +59,16 @@ export const aVersion = (given: Partial<ApiVersion> = {}): ApiVersion => ({
     ...given
 })
 
+export const mainTables = () => [
+    servedTable('items', [servedField('titre'), servedField('nom')]),
+    servedTable('comments', [servedField('texte'), servedField('statut')])
+]
+
 export const aMainApi = (given: Partial<Api> = {}): Api => ({
     name: MAIN_API,
     current: 'v2',
     current_used_at: null,
-    tables: null,
+    tables: mainTables(),
     versions: [aVersion()],
     ...given
 })
@@ -95,10 +100,11 @@ export const listReads = (asked: Asked[]) => readsOf(asked, '/api/apis')
 
 export const serveApis = (
     lists: ApiList[],
-    answer: (asked: Asked) => Response | undefined = () => undefined
+    answer: (asked: Asked) => Response | undefined = () => undefined,
+    schema: ReturnType<typeof aSchema> = aSchema()
 ) => {
     let reads = 0
-    return serveSchema(aSchema(), (request) => {
+    return serveSchema(schema, (request) => {
         const given = answer(request)
         if (given) return given
         if (request.method === 'POST')
@@ -128,9 +134,10 @@ export const setupApisPage = () => {
     return async (
         path: string,
         lists: ApiList[],
-        answer?: (asked: Asked) => Response | undefined
+        answer?: (asked: Asked) => Response | undefined,
+        schema?: ReturnType<typeof aSchema>
     ) => {
-        const server = serveApis(lists, answer)
+        const server = serveApis(lists, answer, schema)
         const { router, wrapper } = await openPage(path)
         mounted = wrapper
         return { ...server, router, wrapper }

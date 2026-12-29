@@ -30,10 +30,6 @@ const emit = defineEmits<{ undo: []; readAgain: [] }>()
 const copy = useCopy()
 
 const address = computed(() => apiAddress(props.api, props.version?.name))
-// A table whose API is off answers as absent.
-const addressed = computed(
-    () => props.version?.tables.filter(({ table }) => props.schema.tables[table]?.api) ?? []
-)
 
 // The refs of the composables, read at the top level for the template.
 const { draft, dirty, placed, failure } = props.state
@@ -113,7 +109,12 @@ const serve = (tables: ServedTableDraft[]) => {
                 <p class="text-xs text-base-content/65">{{ t('apis.deprecatedHint') }}</p>
                 <p class="text-sm">{{ lastUseText(version) }}</p>
             </div>
-            <ApiAddresses :api="api" :version="version.name" :tables="addressed" />
+            <ApiAddresses
+                :api="api"
+                :version="version.name"
+                :schema="schema"
+                :tables="version.tables"
+            />
             <ServedTables
                 :key="`${api}/${version.name}`"
                 :schema="schema"

@@ -181,8 +181,13 @@ describe('the draft of an API version', () => {
             })
         })
 
-        it('is none for the current version of the main API, which follows the tables', () => {
-            expect(savedOf(aMainApi(), '')).toBeUndefined()
+        it('is the tables served by the current version of the main API', () => {
+            expect(savedOf(aMainApi(), '')).toEqual({
+                on: true,
+                deprecated: false,
+                tables: aMainApi().tables,
+                last_used_at: null
+            })
         })
 
         it('is a frozen version, with its switch and its deprecation', () => {
