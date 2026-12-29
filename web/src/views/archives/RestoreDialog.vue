@@ -45,13 +45,15 @@ const confirm = () => {
         </div>
         <template #footer>
             <IconButton
-                tone="move"
+                tone="plain"
+                named
                 :icon="Undo2"
                 :label="t('action.cancel')"
                 @click="emit('close')"
             />
             <IconButton
                 tone="danger"
+                named
                 :icon="ArchiveRestore"
                 :label="t('archives.confirmRestore')"
                 :disabled="!confirmed || busy"

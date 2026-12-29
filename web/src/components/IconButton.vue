@@ -1,18 +1,13 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { TONE_CLASSES, type ButtonTone } from './buttonTone'
+import ButtonFace from './ButtonFace.vue'
+import { buttonClasses, type ButtonTone } from './buttonTone'
 
-defineProps<{ icon: Component; label: string; tone: ButtonTone }>()
+defineProps<{ icon: Component; label: string; tone: ButtonTone; named?: boolean }>()
 </script>
 
 <template>
-    <button
-        type="button"
-        class="btn btn-sm btn-square"
-        :class="TONE_CLASSES[tone]"
-        :title="label"
-        :aria-label="label"
-    >
-        <component :is="icon" class="h-4 w-4" aria-hidden="true" />
+    <button type="button" :class="buttonClasses(tone, named)" :title="label" :aria-label="label">
+        <ButtonFace :icon="icon" :label="label" :named="named" />
     </button>
 </template>

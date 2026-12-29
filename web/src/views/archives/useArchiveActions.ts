@@ -7,27 +7,20 @@ import {
     unpinArchive,
     type Archive
 } from '@/api/archives'
-import { ApiError } from '@/api/http'
 import { useAttempt } from '@/components/composables/useAttempt'
 import { useConfirm } from '@/components/composables/useConfirm'
-import { useToast } from '@/components/composables/useToast'
+import { useToastFailure } from '@/components/composables/useToastFailure'
 import { formatDate } from '@/i18n/formats'
-import { errorText, t } from '@/i18n/text'
+import { t } from '@/i18n/text'
 
 // What is asked of the archives. `asked` follows every request, refused or not; each tells whether
 // it was accepted.
 export function useArchiveActions(asked: () => void) {
     const { confirmDialog } = useConfirm()
-    const { pushToast } = useToast()
     const { busy, attempt } = useAttempt({
         opening: ref(0),
         clear: () => {},
-        fail: (error) =>
-            pushToast(
-                error instanceof ApiError
-                    ? errorText(error.code, error.params)
-                    : errorText('unknown')
-            )
+        fail: useToastFailure()
     })
 
     const ask = async (request: () => Promise<void>) => {

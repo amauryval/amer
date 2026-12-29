@@ -21,9 +21,10 @@ import {
 } from '@/test/server'
 import { forgetMaxFileBytes, maxFileBytes } from '@/views/records/fileLimit'
 
-const SAVED: Settings = { max_file_mb: 50, archive_at: '03:00', rate_limit: 300 }
-const MAX = 'Taille maximale d’un fichier (Mo)'
-const ARCHIVE = 'Heure de l’archive de la nuit'
+const SAVED: Settings = { max_file_mb: 50, archive_every: 1, archive_at: '03:00', rate_limit: 300 }
+const MAX = 'Taille maximale d’un fichier'
+const DAYS = 'Nombre de jours entre deux archives'
+const ARCHIVE = 'Heure de l’archive'
 const LIMITED = 'Limiter les demandes'
 const RATE = 'Demandes par minute et par adresse'
 const SAVE = 'Enregistrer'
@@ -93,6 +94,7 @@ describe('SettingsView', () => {
             await open()
 
             expect(valueOf(MAX)).toBe('50')
+            expect(valueOf(DAYS)).toBe('1')
             expect(valueOf(ARCHIVE)).toBe('03:00')
             expect(isOn(LIMITED)).toBe(true)
             expect(valueOf(RATE)).toBe('300')
@@ -107,7 +109,8 @@ describe('SettingsView', () => {
 
         it.each<[string, MessageKey]>([
             [MAX, 'settings.maxFileHint'],
-            [ARCHIVE, 'settings.archiveAtHint'],
+            [DAYS, 'settings.cadenceHint'],
+            [ARCHIVE, 'settings.cadenceHint'],
             [RATE, 'settings.rateLimitHint']
         ])('ties the hint of the field %s to it', async (label, key) => {
             await open()
@@ -261,6 +264,69 @@ describe('SettingsView', () => {
             expect(document.querySelector('[role="alert"]')?.textContent).toContain(
                 'Le serveur a rencontré une erreur.'
             )
+        })
+    })
+
+    describe('The archives are said as a sentence, every so many days at an hour.', () => {
+        const sentence = () => {
+            const fieldset = byLabel(DAYS).closest('fieldset') as HTMLFieldSetElement
+            const copy = fieldset.cloneNode(true) as HTMLFieldSetElement
+            const values = [...fieldset.querySelectorAll('input')].map((input) => input.value)
+            copy.querySelectorAll('input').forEach((input, position) => {
+                input.replaceWith(` ${values[position] ?? ''} `)
+            })
+            return [...copy.querySelectorAll('div > span')]
+                .map((span) => span.textContent)
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+        }
+
+        it('reads the row as every so many days at an hour, in the server time', async () => {
+            await open()
+
+            expect(sentence()).toContain('Tous les 1 jours à 03:00 heure du serveur')
+        })
+
+        it('sends the number of days as a number, alone when it alone changed', async () => {
+            const { changes } = await open(accepting)
+            await type(DAYS, '2')
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ archive_every: 2 })])
+        })
+
+        it.each<[string, string, string]>([
+            ['an empty number', '', 'Obligatoire.'],
+            [
+                'a number not whole',
+                '1,5',
+                'Ce n’est pas une valeur du type «\u00a0Nombre entier\u00a0».'
+            ],
+            ['a word', 'deux', 'Ce n’est pas une valeur du type «\u00a0Nombre entier\u00a0».']
+        ])('says %s is refused under the row, and sends nothing', async (_, text, message) => {
+            const { changes } = await open(accepting)
+            await type(DAYS, text)
+            await press(SAVE)
+
+            expect(fieldOf(DAYS)).toContain(`Nombre de jours\u00a0: ${message}`)
+            expect(changes()).toEqual([])
+        })
+
+        it('shows the server refusal of the number of days under the row, marks only that input', async () => {
+            const problems = [{ path: 'archive_every', code: 'max', params: { max: 30 } }]
+            const { changes } = await open(({ method }) =>
+                method === 'PATCH'
+                    ? jsonResponse({ code: 'invalid', params: { problems } }, 400)
+                    : undefined
+            )
+            await type(DAYS, '31')
+            await press(SAVE)
+
+            expect(fieldOf(DAYS)).toContain('Nombre de jours\u00a0: Au maximum 30.')
+            expect(byLabel(DAYS).getAttribute('aria-invalid')).toBe('true')
+            expect(byLabel(ARCHIVE).getAttribute('aria-invalid')).toBe('false')
+            expect(changes()).toHaveLength(1)
         })
     })
 

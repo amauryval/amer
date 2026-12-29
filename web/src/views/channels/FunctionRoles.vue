@@ -30,10 +30,10 @@ const remove = (role: string) => (roles.value = roles.value.filter((other) => ot
     <fieldset class="min-w-0 space-y-2">
         <legend class="eyebrow">{{ t('channels.roles') }}</legend>
         <p class="text-sm text-base-content/65">{{ t('channels.functionRolesHint') }}</p>
-        <ul class="space-y-2">
+        <ul class="divide-y divide-(--rule)">
             <li v-for="role in roles" :key="role">
                 <div class="flex items-center gap-2">
-                    <span class="min-w-0 grow break-all text-sm">{{ role }}</span>
+                    <span class="ident min-w-0 grow break-all text-sm">{{ role }}</span>
                     <IconButton
                         tone="remove"
                         :icon="X"

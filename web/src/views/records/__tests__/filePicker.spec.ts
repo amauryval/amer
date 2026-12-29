@@ -12,7 +12,9 @@ const pdf = aFile({ id: 'f2', name: 'doc.pdf', type: 'application/pdf' })
 const held = aFile({ id: 'f3', name: 'held.png', type: 'image/png' })
 
 const FIRST_PAGE = '/api/files?as=admin&limit=24'
-const CHOOSE = 'Choisir un fichier déjà envoyé'
+const ADD = 'Ajouter des fichiers'
+const ADD_ONE = 'Ajouter un fichier'
+const ALREADY = 'Fichiers déjà envoyés'
 
 const listing = (items: RecordData[], next: string | null = null) => jsonResponse({ items, next })
 
@@ -70,7 +72,7 @@ describe('the picker of files', () => {
         answer: FileAnswer
     ) => {
         const opened = await mountRecord(field, value, answer)
-        await press(CHOOSE)
+        await press(ADD)
         return opened
     }
 
@@ -143,36 +145,57 @@ describe('the picker of files', () => {
         ['a next page, its first one being of no use', [], answerFiles([pdf], 'c2'), true],
         ['a read not answered yet', [], pendingFiles, false],
         ['a read that fails', [], failingFiles, true]
-    ])('shows the button for %s', async (name, value, answer, shown) => {
+    ])('offers the files already sent for %s', async (name, value, answer, shown) => {
         await mountRecord({ accept: ['image/*'] }, value, answer)
+        await press(ADD)
 
-        expect(isShown(CHOOSE), name).toBe(shown)
+        expect(screenText().includes(ALREADY), name).toBe(shown)
     })
 
-    it('asks again when the field changes, and the button goes once none is left', async () => {
+    it('asks again when the field changes, and the section goes once none is left', async () => {
         await open({ accept: ['image/*'] }, [], answerFiles([photo]))
         await press('Choisir photo.jpg')
 
-        expect(isShown(CHOOSE)).toBe(false)
+        expect(screenText().includes(ALREADY)).toBe(false)
     })
 
-    it('offers the choice again once the only file is unlinked', async () => {
+    it('offers the add button again once the only file is unlinked', async () => {
         await mountRecord({ type: 'file', accept: ['image/*'] }, 'f1', answerFiles([photo]), [
             photo
         ])
-        expect(isShown(CHOOSE)).toBe(false)
+        expect(isShown(ADD_ONE)).toBe(false)
 
         await press('Retirer le lien pics')
 
-        expect(isShown(CHOOSE)).toBe(true)
+        expect(isShown(ADD_ONE)).toBe(true)
     })
 
     it('closes after a choice, for a file', async () => {
-        await open({ type: 'file', accept: ['image/*'] }, '', answerFiles([photo]))
+        await mountRecord({ type: 'file', accept: ['image/*'] }, '', answerFiles([photo]))
+        await press(ADD_ONE)
         await press('Choisir photo.jpg')
 
         expect(dialog()).toBeNull()
         expect(screenText()).toContain('photo.jpg')
+    })
+
+    it('opens under the name of the file held, and the choice replaces it', async () => {
+        await mountRecord(
+            { type: 'file', accept: ['image/*'] },
+            'f1',
+            answerFiles([photo, other]),
+            [photo]
+        )
+        await press('Remplacer photo.jpg')
+
+        expect(dialog()?.textContent).toContain('Remplacer photo.jpg')
+        expect(isShown('Choisir photo.jpg')).toBe(false)
+
+        await press('Choisir other.jpg')
+
+        expect(dialog()).toBeNull()
+        expect(screenText()).toContain('other.jpg')
+        expect(screenText()).not.toContain('photo.jpg')
     })
 
     it('stays open after a choice, for files', async () => {

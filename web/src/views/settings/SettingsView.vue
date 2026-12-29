@@ -5,10 +5,12 @@ import ChangeAlert from '@/components/ChangeAlert.vue'
 import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import DetailHeader from '@/components/DetailHeader.vue'
-import FormInput from '@/components/form/FormInput.vue'
 import FormSwitch from '@/components/form/FormSwitch.vue'
 import PolledPage from '@/components/PolledPage.vue'
 import { problemTexts, t } from '@/i18n/text'
+import ArchiveCadence from './ArchiveCadence.vue'
+import SettingField from './SettingField.vue'
+import SettingSection from './SettingSection.vue'
 import { DEFAULT_RATE_LIMIT } from './settingsDraft'
 import { useSettings } from './useSettings'
 
@@ -16,7 +18,7 @@ const { draft, readAt, errorCode, failure, problems, dirty, busy, read, save, un
 
 useUnsavedGuard(dirty)
 
-const NAMES = ['max_file_mb', 'archive_at', 'rate_limit']
+const NAMES = ['max_file_mb', 'archive_every', 'archive_at', 'rate_limit']
 
 const placed = computed(() => {
     const byName: Partial<Record<string, Problem[]>> = {}
@@ -30,13 +32,16 @@ const fresh = useFreshProblems(
     (name) => {
         const typed = draft.value
         if (name === 'max_file_mb') return typed?.max_file_mb
+        if (name === 'archive_every') return typed?.archive_every
         if (name === 'archive_at') return typed?.archive_at
         return [typed?.limited, typed?.rate_limit]
     }
 )
 const errorsOf = (name: string) => fresh(name).flatMap(problemTexts)
 
-const type = (field: 'max_file_mb' | 'archive_at' | 'rate_limit', value: string) => {
+type Typed = 'max_file_mb' | 'archive_every' | 'archive_at' | 'rate_limit'
+
+const type = (field: Typed, value: string) => {
     if (draft.value) draft.value = { ...draft.value, [field]: value }
 }
 
@@ -49,64 +54,64 @@ const limit = (limited: boolean) => {
 
 <template>
     <PolledPage :read-at="readAt" :error-code="errorCode" @retry="read">
-        <div v-if="draft" class="flex flex-col gap-4">
+        <div v-if="draft" class="mx-auto flex w-full max-w-3xl flex-col gap-4">
             <DetailHeader
+                class="pt-3!"
                 :title="t('settings.form')"
                 editable
                 :removable="false"
                 :dirty="dirty"
                 :saving="busy"
-                :blocked="!dirty"
                 @save="save"
                 @undo="undo"
             />
-            <div class="flex flex-col gap-1 text-sm text-base-content/65">
-                <p>{{ t('settings.applies') }}</p>
-                <p>{{ t('settings.elsewhere') }}</p>
-            </div>
+            <p class="text-sm">{{ t('settings.applies') }}</p>
             <ChangeAlert :failure="failure" :problems="others" />
-            <fieldset
-                class="glass-panel flex min-w-0 flex-col gap-4 rounded-lg border p-4"
-                :disabled="busy"
-            >
-                <div class="max-w-md">
-                    <FormInput
+            <fieldset class="panel min-w-0 divide-y divide-(--rule) rounded-box" :disabled="busy">
+                <SettingSection :title="t('settings.files')">
+                    <SettingField
                         :model-value="draft.max_file_mb"
                         :label="t('settings.maxFile')"
+                        :unit="t('settings.megabytes')"
                         :hint="t('settings.maxFileHint')"
                         inputmode="numeric"
                         :errors="errorsOf('max_file_mb')"
                         @update:model-value="type('max_file_mb', $event)"
                     />
-                </div>
-                <div class="max-w-md">
-                    <FormInput
-                        :model-value="draft.archive_at"
-                        :label="t('settings.archiveAt')"
-                        :hint="t('settings.archiveAtHint')"
-                        type="time"
-                        :errors="errorsOf('archive_at')"
-                        @update:model-value="type('archive_at', $event)"
+                </SettingSection>
+                <SettingSection :title="t('settings.archives')">
+                    <ArchiveCadence
+                        :days="draft.archive_every"
+                        :hour="draft.archive_at"
+                        :days-errors="errorsOf('archive_every')"
+                        :hour-errors="errorsOf('archive_at')"
+                        @update:days="type('archive_every', $event)"
+                        @update:hour="type('archive_at', $event)"
                     />
-                </div>
-                <div class="flex max-w-md flex-col gap-1">
-                    <FormSwitch
-                        :model-value="draft.limited"
-                        :label="t('settings.limited')"
-                        @update:model-value="limit"
-                    />
-                    <p class="text-xs text-base-content/65">{{ t('settings.limitedHint') }}</p>
-                    <FormInput
+                </SettingSection>
+                <SettingSection :title="t('settings.requests')">
+                    <div class="flex flex-col">
+                        <FormSwitch
+                            class="min-h-11 justify-start"
+                            :model-value="draft.limited"
+                            :label="t('settings.limited')"
+                            @update:model-value="limit"
+                        />
+                        <p class="text-xs text-base-content/65">{{ t('settings.limitedHint') }}</p>
+                    </div>
+                    <SettingField
                         v-if="draft.limited"
                         :model-value="draft.rate_limit"
                         :label="t('settings.rateLimit')"
+                        :unit="t('settings.perMinute')"
                         :hint="t('settings.rateLimitHint')"
                         inputmode="numeric"
                         :errors="errorsOf('rate_limit')"
                         @update:model-value="type('rate_limit', $event)"
                     />
-                </div>
+                </SettingSection>
             </fieldset>
+            <p class="text-xs text-base-content/65">{{ t('settings.elsewhere') }}</p>
         </div>
     </PolledPage>
 </template>

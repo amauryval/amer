@@ -19,16 +19,23 @@ export interface FieldDraft {
     required: boolean
     unique: boolean
     defaultText: string
+    // The default is the empty text, which no default is not.
+    defaultEmpty: boolean
     pattern: string
     minText: string
     maxText: string
-    valuesText: string
+    // The values allowed, as typed; null when none are said. A text with them is a list of choices.
+    choices: string[] | null
     // A key to its own table, whatever its name: table is then empty.
     own: boolean
     table: string
     onDelete: OnDelete
     // Null: any content and no link.
     accept: string[] | null
+    // The name last proposed to a key, followed until another is typed.
+    proposed: string
+    // What a plain field was before it was made a key.
+    plainBefore: Pick<FieldDraft, 'type' | 'choices' | 'required' | 'unique'> | null
 }
 
 // A column of an index is the key of a field, or the name of a column every record has.
@@ -54,8 +61,11 @@ export interface TableDraft {
 let lastKey = 0
 const newKey = () => ++lastKey
 
-export const valuesToText = (type: FieldType, values: unknown[] | undefined): string =>
-    (values ?? []).map((value) => toText(type, value)).join('\n')
+export const choicesOf = (type: FieldType, values: unknown[] | undefined): string[] | null =>
+    values ? values.map((value) => toText(type, value)) : null
+
+export const isChoiceDraft = ({ type, choices }: FieldDraft): boolean =>
+    type === 'text' && choices !== null
 
 export const newField = (): FieldDraft => ({
     key: newKey(),
@@ -65,14 +75,17 @@ export const newField = (): FieldDraft => ({
     required: false,
     unique: false,
     defaultText: '',
+    defaultEmpty: false,
     pattern: '',
     minText: '',
     maxText: '',
-    valuesText: '',
+    choices: null,
     own: false,
     table: '',
     onDelete: 'refuse',
-    accept: null
+    accept: null,
+    proposed: '',
+    plainBefore: null
 })
 
 const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
@@ -83,10 +96,11 @@ const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
     required: field.required ?? false,
     unique: field.unique ?? false,
     defaultText: toText(field.type, field.default),
+    defaultEmpty: field.default === '',
     pattern: field.pattern ?? '',
     minText: toText('decimal', field.min),
     maxText: toText('decimal', field.max),
-    valuesText: valuesToText(field.type, field.values),
+    choices: choicesOf(field.type, field.values),
     own: field.table === tableName,
     table: field.table === tableName ? '' : (field.table ?? ''),
     onDelete: field.on_delete ?? 'refuse',
@@ -170,7 +184,7 @@ const TYPED_AS = {
     pattern: 'pattern',
     min: 'minText',
     max: 'maxText',
-    values: 'valuesText',
+    values: 'choices',
     table: 'table',
     on_delete: 'onDelete',
     accept: 'accept'
@@ -183,27 +197,3 @@ export const typedProperty = (field: FieldDraft, property: Property) =>
 export const isLink = ({ type }: FieldDraft): boolean => type === 'relation' || type === 'relations'
 
 export const newLink = (): FieldDraft => ({ ...newField(), type: 'relation' })
-
-// The choice of the table itself, which no table can be named.
-export const OWN_TABLE = '(self)'
-
-// A link takes the name of its table until it is given another one.
-export const linkTo = (link: FieldDraft, choice: string, tableName: string) => {
-    const own = choice === OWN_TABLE
-    const proposed = link.own ? tableName : link.table
-    if (link.name === '' || (!link.original && link.name === proposed)) {
-        link.name = own ? tableName : choice
-    }
-    link.own = own
-    link.table = own ? '' : choice
-}
-
-// A link to the table itself that nobody named follows the name of a new table.
-export const renameTable = (draft: TableDraft, name: string) => {
-    for (const field of draft.fields) {
-        if (isLink(field) && field.own && !field.original && field.name === draft.name) {
-            field.name = name
-        }
-    }
-    draft.name = name
-}

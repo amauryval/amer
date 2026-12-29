@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
+import CreateTableLink from '@/components/CreateTableLink.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
@@ -93,6 +94,9 @@ const select = (name: string) =>
         @close="close"
         @retry="readAgain"
     >
+        <template #create>
+            <CreateTableLink />
+        </template>
         <template #list="{ data }">
             <TableList
                 :schema="data"
@@ -111,6 +115,7 @@ const select = (name: string) =>
             <RecordDetail
                 v-else-if="isForm"
                 :schema="data"
+                :table="table"
                 :form="form"
                 :change="change"
                 @undo="undo"

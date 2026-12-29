@@ -1,4 +1,9 @@
+import { flushPromises } from '@vue/test-utils'
 import { vi } from 'vitest'
+import { jsonResponse, makeStatus } from './fixtures'
+import type { FileAnswer } from './files'
+
+export const LIMIT = 10
 
 export class FakeRequest {
     method = ''
@@ -59,4 +64,52 @@ export const answer = (request: FakeRequest, status: number, responseText = '') 
 export const fail = (request: FakeRequest) => {
     request.onerror?.()
     request.onloadend?.()
+}
+
+export const withLimit =
+    (other: FileAnswer = () => undefined): FileAnswer =>
+    (asked) =>
+        asked.url === '/api/status'
+            ? jsonResponse({ ...makeStatus(), files: { max_bytes: LIMIT } })
+            : other(asked)
+
+export const sized = (name: string, size: number, type = 'image/jpeg') =>
+    new File(['x'.repeat(size)], name, { type })
+
+export const input = () => {
+    const found = document.querySelector<HTMLInputElement>('input[type="file"]')
+    if (!found) throw new Error('no file input')
+    return found
+}
+
+export const fieldset = () => {
+    const control = document.querySelector(
+        'input[type="file"], [aria-label="Ajouter un fichier"], [aria-label="Ajouter des fichiers"], [aria-label="Ajouter un lien"]'
+    )
+    const found = control?.closest<HTMLElement>('fieldset')
+    if (!found) throw new Error('no file fieldset')
+    return found
+}
+
+export const choose = async (files: File[]) => {
+    const picked = input()
+    Object.defineProperty(picked, 'files', { value: files, configurable: true })
+    picked.dispatchEvent(new Event('change'))
+    await flushPromises()
+}
+
+export const drop = async (files: File[], target: Element = fieldset()) => {
+    const event = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: { files, types: ['Files'] } })
+    target.dispatchEvent(event)
+    await flushPromises()
+    return event
+}
+
+export const dragOver = async (target: Element) => {
+    const event = new Event('dragover', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'] } })
+    target.dispatchEvent(event)
+    await flushPromises()
+    return event
 }

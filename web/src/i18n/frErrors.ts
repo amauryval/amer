@@ -18,6 +18,9 @@ export const error = {
     running: 'Cette tâche tourne déjà.',
     not_running: 'Cette tâche ne tourne pas.',
     pinned: 'Cette archive est épinglée\u00a0: retirez l’épingle d’abord.',
+    not_writable: 'Les migrations ne sont pas écrites par cette instance.',
+    migrations_refused:
+        'Les migrations de l’application refusent cette archive\u00a0: rien n’a été changé.',
     conflict: 'La version en place a changé entre-temps.',
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
     unsupported:
@@ -41,6 +44,8 @@ export const problem = {
     acceptRecords:
         'Aucun enregistrement concerné. | 1 enregistrement contient un fichier que ce champ ne prendrait plus. | {count} enregistrements contiennent un fichier que ce champ ne prendrait plus.',
     duplicate: 'En double.',
+    noChoice: 'Une liste a au moins un choix.',
+    choices: 'Corrigez les choix signalés.',
     unknown: 'N’existe pas, ou n’est pas permis ici.',
     read_only: 'Réservé à Amer.',
     adminRole: 'C’est le rôle de l’administrateur\u00a0: il peut déjà tout faire.',

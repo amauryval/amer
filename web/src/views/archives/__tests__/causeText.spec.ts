@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MessageKey } from '@/i18n/keys'
 import { t } from '@/i18n/text'
+import { NBSP } from '@/test/server'
 import { causeText } from '@/views/archives/causeText'
 
 describe('causeText', () => {
@@ -26,5 +27,15 @@ describe('causeText', () => {
 
     it('keeps a message without a prefix, raw', () => {
         expect(causeText('boom')).toBe('boom')
+    })
+
+    it('says a refusal of the migrations with its detail', () => {
+        expect(causeText('migrations_refused: x')).toBe(
+            `Les migrations de l’application refusent cette archive, rien n’a été changé${NBSP}: x`
+        )
+    })
+
+    it('says a refusal of the migrations without detail by its error text', () => {
+        expect(causeText('migrations_refused')).toBe(t('error.migrations_refused'))
     })
 })

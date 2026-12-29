@@ -16,7 +16,7 @@ defineEmits<{ retry: [] }>()
         <template v-if="readAt">
             <slot />
             <!-- Last and stuck to the bottom: showing it moves nothing above. -->
-            <div v-if="errorCode" class="sticky bottom-3">
+            <div v-if="errorCode" class="sticky bottom-3 rounded-field bg-base-100 shadow-lg">
                 <AlertMessage v-if="waiting" type="info" :message="waiting" />
                 <AlertMessage
                     v-else
@@ -28,7 +28,8 @@ defineEmits<{ retry: [] }>()
 
         <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
             <IconButton
-                tone="open"
+                tone="plain"
+                named
                 :icon="RotateCw"
                 :label="t('common.retry')"
                 @click="$emit('retry')"

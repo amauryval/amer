@@ -193,6 +193,7 @@ describe('the roles of a channel', () => {
                 { items: served({ roles: { a: 'read' } }) },
                 refusedBy([{ path: 'roles.a', code, params }])
             )
+            await type(roleLabel('a'), 'write')
             await press('Enregistrer')
 
             expect(byLabel(roleLabel('a')).closest('fieldset')?.textContent).toContain(text)
@@ -203,10 +204,11 @@ describe('the roles of a channel', () => {
                 { items: served({ roles: { a: 'read' } }) },
                 refusedBy([{ path: 'roles.a', code: 'required', params: {} }])
             )
+            await type(roleLabel('a'), 'write')
             await press('Enregistrer')
             expect(screenText()).toContain('Obligatoire.')
 
-            await type(roleLabel('a'), 'write')
+            await type(roleLabel('a'), 'read')
 
             expect(screenText()).not.toContain('Obligatoire.')
         })
@@ -216,6 +218,7 @@ describe('the roles of a channel', () => {
                 { items: served({ roles: { a: 'read' } }) },
                 refusedBy([{ path: 'roles.gone', code: 'required', params: {} }])
             )
+            await type(roleLabel('a'), 'write')
             await press('Enregistrer')
 
             expect(screenText()).toContain('gone')

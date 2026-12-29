@@ -11,6 +11,11 @@ const NAME = 'Nom du lien'
 
 const typed = (label: string) => (byLabel(label) as HTMLInputElement).value
 
+const noFiles: FileAnswer = ({ method, url }) =>
+    method === 'GET' && url.startsWith('/api/files')
+        ? jsonResponse({ items: [], next: null })
+        : undefined
+
 describe('adding a link to a file field', () => {
     let mounted: VueWrapper | undefined
 
@@ -26,7 +31,12 @@ describe('adding a link to a file field', () => {
         files: RecordData[] = [],
         value: string | string[] = []
     ) => {
-        const opened = await openFileRecord(field, files, value, answer)
+        const opened = await openFileRecord(
+            field,
+            files,
+            value,
+            (asked) => noFiles(asked) ?? answer(asked)
+        )
         mounted = opened.wrapper
         return opened
     }
@@ -36,22 +46,54 @@ describe('adding a link to a file field', () => {
         await type(ADDRESS, address)
     }
 
+    const addLinkFromWindow = async (address: string) => {
+        await press('Ajouter des fichiers')
+        await addLink(address)
+    }
+
     it('offers a link where accept holds the star', async () => {
         await open({ accept: ['*'] })
+        await press('Ajouter des fichiers')
 
         expect(isShown('Ajouter un lien')).toBe(true)
     })
 
-    it('offers a link where accept holds a link type', async () => {
+    it('offers a link alone where accept holds a link type, its dialog opening at once', async () => {
         await open({ accept: ['link/page'] })
 
         expect(isShown('Ajouter un lien')).toBe(true)
+
+        await press('Ajouter un lien')
+
+        expect(isShown(ADDRESS)).toBe(true)
     })
 
     it('offers no link where accept holds contents only', async () => {
         await open({ accept: ['image/*'] })
+        await press('Ajouter des fichiers')
 
         expect(isShown('Ajouter un lien')).toBe(false)
+    })
+
+    it('opens the link dialog at once to replace a link, where links are the only way', async () => {
+        await open(
+            { type: 'file', accept: ['link/page'] },
+            undefined,
+            [aLink({ type: 'link/page' })],
+            'l1'
+        )
+        await press('Remplacer Doc')
+
+        expect(isShown(ADDRESS)).toBe(true)
+    })
+
+    it('closes the window and opens the link dialog, for the link chosen in it', async () => {
+        await open({ accept: ['*'] })
+        await press('Ajouter des fichiers')
+        await press('Ajouter un lien')
+
+        expect(isShown(ADDRESS)).toBe(true)
+        expect(isShown('Envoyer des fichiers')).toBe(false)
     })
 
     it.each(['link/page', 'link/video'])('offers no download of a held %s', async (kind) => {
@@ -63,7 +105,7 @@ describe('adding a link to a file field', () => {
 
     it('names the link after its host, until the name is typed', async () => {
         await open({ accept: ['*'] })
-        await addLink('https://example.com/doc')
+        await addLinkFromWindow('https://example.com/doc')
 
         expect(typed(NAME)).toBe('example.com')
         await type(NAME, 'Doc')
@@ -76,7 +118,7 @@ describe('adding a link to a file field', () => {
         const { changes } = await open({ accept: ['*'] }, ({ method }) =>
             method === 'POST' ? jsonResponse({ item: aLink() }, 201) : undefined
         )
-        await addLink('https://example.com/doc')
+        await addLinkFromWindow('https://example.com/doc')
         await press('Ajouter ce lien')
 
         expect(changes()).toEqual([
@@ -102,7 +144,7 @@ describe('adding a link to a file field', () => {
                   )
                 : undefined
         )
-        await addLink('https://example.com/doc')
+        await addLinkFromWindow('https://example.com/doc')
         await press('Ajouter ce lien')
 
         expect(isShown(ADDRESS)).toBe(true)

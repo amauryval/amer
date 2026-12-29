@@ -1,6 +1,8 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FieldDefinition, TableDescription } from '@/api/schema'
+import { t } from '@/i18n/text'
+import { card, dropOn, pointer, pull, stubDrops, unstubDrops } from '@/test/diagram'
 import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
@@ -17,25 +19,15 @@ import {
 
 const HANDLE = 'Créer une clé étrangère depuis items'
 
-const pointer = (name: string, at: number, pointerId = 1) =>
-    Object.assign(new MouseEvent(name, { bubbles: true, clientX: at, clientY: at }), { pointerId })
-
 describe('the diagram of the tables', () => {
     let mounted: VueWrapper | undefined
-    let under: Element | null = null
 
-    beforeEach(() => {
-        under = null
-        Object.defineProperty(document, 'elementFromPoint', {
-            configurable: true,
-            value: () => under
-        })
-    })
+    beforeEach(stubDrops)
 
     afterEach(() => {
         mounted?.unmount()
         mounted = undefined
-        Reflect.deleteProperty(document, 'elementFromPoint')
+        unstubDrops()
         vi.unstubAllGlobals()
     })
 
@@ -43,7 +35,8 @@ describe('the diagram of the tables', () => {
 
     const open = async (
         answer: (url: string) => Response | undefined = () => undefined,
-        given: Partial<TableDescription> = {}
+        given: Partial<TableDescription> = {},
+        path = '/diagram'
     ) => {
         const schema = makeSchema({
             items: makeTable({ fields: [title], ...given }),
@@ -63,20 +56,9 @@ describe('the diagram of the tables', () => {
                   ))
                 : undefined
         )
-        const page = await openPage('/diagram')
+        const page = await openPage(path)
         mounted = page.wrapper
         return { server, router: page.router }
-    }
-
-    const card = (name: string) => document.querySelector(`[data-table="${name}"]`)
-
-    const pull = async (onto: Element | null, end = 'pointerup') => {
-        byLabel(HANDLE).dispatchEvent(pointer('pointerdown', 0))
-        window.dispatchEvent(pointer('pointermove', 90))
-        under = onto
-        window.dispatchEvent(pointer('pointermove', 100))
-        window.dispatchEvent(pointer(end, 100))
-        await flushPromises()
     }
 
     const target = () => {
@@ -108,7 +90,7 @@ describe('the diagram of the tables', () => {
 
     it('creates the key pulled from a card onto another', async () => {
         const { server } = await open()
-        await pull(card('tags'))
+        await pull(HANDLE, card('tags'))
         expect(target()).toBe('tags')
         await press('Enregistrer')
 
@@ -117,7 +99,10 @@ describe('the diagram of the tables', () => {
             '/api/schema/tables/items'
         ])
         expect(server.changes()[1]?.body).toMatchObject({
-            fields: [title, { name: 'tags', type: 'relation', table: 'tags', on_delete: 'refuse' }]
+            fields: [
+                title,
+                { name: 'tags_id', type: 'relation', table: 'tags', on_delete: 'refuse' }
+            ]
         })
         expect(dialog()).toBeNull()
         expect(screenText()).toContain('Table enregistrée.')
@@ -125,7 +110,7 @@ describe('the diagram of the tables', () => {
 
     it('keeps the roles and the realtime of the table changed', async () => {
         const { server } = await open(undefined, { roles: { a: 'write' }, realtime: true })
-        await pull(card('tags'))
+        await pull(HANDLE, card('tags'))
         await press('Enregistrer')
 
         expect(server.changes()[1]?.body).toMatchObject({
@@ -139,7 +124,7 @@ describe('the diagram of the tables', () => {
         await press(HANDLE)
         expect(target()).toBe('')
         await press('Annuler')
-        await pull(card('items'))
+        await pull(HANDLE, card('items'))
 
         expect(target()).toBe('')
     })
@@ -149,7 +134,7 @@ describe('the diagram of the tables', () => {
         ['interrupted', 'pointercancel']
     ])('does nothing when %s', async (_, end) => {
         await open()
-        await pull(end === 'pointerup' ? document.body : card('tags'), end)
+        await pull(HANDLE, end === 'pointerup' ? document.body : card('tags'), end)
 
         expect(dialog()).toBeNull()
     })
@@ -161,7 +146,7 @@ describe('the diagram of the tables', () => {
         await flushPromises()
         expect(document.querySelector('path[stroke-dasharray]')).not.toBeNull()
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-        under = card('tags')
+        dropOn(card('tags'))
         window.dispatchEvent(pointer('pointerup', 100))
         await flushPromises()
 
@@ -172,7 +157,7 @@ describe('the diagram of the tables', () => {
     it('keeps what is typed when the key is refused, and says why', async () => {
         const problems = [{ path: 'fields.title', code: 'unique' }]
         const { server } = await open(() => jsonResponse({ changes: true, lost: {}, problems }))
-        await pull(card('tags'))
+        await pull(HANDLE, card('tags'))
         await type('Nom du champ', 'title')
         await press('Enregistrer')
 
@@ -183,7 +168,7 @@ describe('the diagram of the tables', () => {
 
     it('chooses the same table again after a conflict', async () => {
         const { server } = await open(() => jsonResponse({ code: 'conflict' }, 409))
-        await pull(card('tags'))
+        await pull(HANDLE, card('tags'))
         await press('Enregistrer')
         server.served.schema = { ...server.served.schema, version: 40 }
         await press('Relire le schéma')
@@ -195,7 +180,7 @@ describe('the diagram of the tables', () => {
 
     it('closes after a conflict when its table is gone', async () => {
         const { server } = await open(() => jsonResponse({ code: 'conflict' }, 409))
-        await pull(card('tags'))
+        await pull(HANDLE, card('tags'))
         await press('Enregistrer')
         server.served.schema = makeSchema({ tags: makeTable() })
         await press('Relire le schéma')
@@ -203,14 +188,79 @@ describe('the diagram of the tables', () => {
         expect(dialog()).toBeNull()
     })
 
-    it('is a tab beside the list, which tells the tables referenced', async () => {
+    it('lists the tables referenced, in the list of the tables', async () => {
         const { router } = await open()
-        expect(document.querySelector('nav [aria-current="page"]')?.textContent).toContain('Schéma')
         await router.push('/tables')
         await flushPromises()
 
-        expect(document.querySelector('nav [aria-current="page"]')?.textContent).toContain('Liste')
         expect(screenText()).toContain('→ items')
+    })
+
+    it('opens the table of a card, and Back brings the diagram back on that card', async () => {
+        const { router } = await open()
+        document.querySelector<HTMLElement>('[data-table="items"] a')?.click()
+        await flushPromises()
+
+        expect(router.currentRoute.value.fullPath).toBe('/tables/items')
+        router.back()
+        await flushPromises()
+        expect(router.currentRoute.value.fullPath).toBe('/diagram?table=items')
+    })
+
+    it('gives the keyboard to the name of the card the address names', async () => {
+        await open(undefined, {}, '/diagram?table=tags')
+
+        expect(document.activeElement).toBe(card('tags')?.querySelector('a'))
+    })
+
+    it('ignores a table the address names that does not exist', async () => {
+        await open(undefined, {}, '/diagram?table=nope')
+
+        expect(document.querySelectorAll('[data-table]')).toHaveLength(3)
+        expect(document.activeElement?.closest('[data-table]')).toBeNull()
+    })
+
+    it('asks before opening a table while a typed key is not saved', async () => {
+        await open()
+        await pull(HANDLE, card('tags'))
+        await type('Nom du champ', 'label')
+        document.querySelector<HTMLElement>('[data-table="items"] a')?.click()
+        await flushPromises()
+
+        expect(screenText()).toContain('Les abandonner')
+    })
+
+    it('shows a list of choices with its icon', async () => {
+        await open(undefined, { fields: [title, { name: 'level', type: 'text', values: ['a'] }] })
+
+        expect(isShown('Liste de choix')).toBe(true)
+    })
+
+    it('turns an existing field into the key, counts the values it empties, then saves on the table name', async () => {
+        const { server } = await open((url) =>
+            url.includes('dry_run')
+                ? jsonResponse({ changes: true, lost: { title: 2 }, problems: [] })
+                : undefined
+        )
+        await pull(HANDLE, card('tags'))
+        const holder = [...byLabel('Champ').querySelectorAll('option')].find(
+            (option) => option.textContent.trim() === 'title'
+        )
+        await type('Champ', holder?.value ?? '')
+        expect(screenText()).toContain('seront vidées')
+        await press('Enregistrer')
+
+        expect(screenText()).toContain('2 enregistrements perdent leur valeur')
+        await type(t('review.typeName', { name: 'items' }), 'items')
+        await press('Confirmer')
+
+        expect(server.changes().map(({ url }) => url)).toEqual([
+            '/api/schema/tables/items?dry_run=true',
+            '/api/schema/tables/items'
+        ])
+        expect(server.changes()[1]?.body).toMatchObject({
+            fields: [{ name: 'title', type: 'relation', table: 'tags', on_delete: 'refuse' }]
+        })
     })
 
     it('says that there is no table yet', async () => {

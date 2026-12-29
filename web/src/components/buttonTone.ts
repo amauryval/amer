@@ -1,11 +1,17 @@
-// The colour of an action says what it does, the same on every screen.
-export type ButtonTone = 'create' | 'save' | 'remove' | 'danger' | 'open' | 'move'
+// The look of an action says what it does: `main` creates, saves or confirms, `danger` confirms a
+// loss, `remove` asks for one, `plain` is every other action.
+export type ButtonTone = 'main' | 'danger' | 'remove' | 'plain'
 
-export const TONE_CLASSES: Record<ButtonTone, string> = {
-    create: 'btn-success',
-    save: 'btn-primary',
-    remove: 'btn-soft btn-error',
+const TONE_CLASSES: Record<ButtonTone, string> = {
+    main: 'btn-primary shadow-none not-disabled:hover:brightness-95 active:translate-none',
     danger: 'btn-error',
-    open: 'btn-soft btn-info',
-    move: 'btn-soft btn-accent'
+    remove: 'btn-ghost not-disabled:hover:bg-error/10 not-disabled:[&>svg]:text-error',
+    plain: 'btn-ghost not-disabled:text-base-content/75 not-disabled:hover:bg-base-content/8'
 }
+
+// A named button shows its label, and never gets wider than what holds it.
+export const buttonClasses = (tone: ButtonTone, named = false): string[] => [
+    'btn btn-sm',
+    named ? 'max-w-full' : 'btn-square',
+    TONE_CLASSES[tone]
+]

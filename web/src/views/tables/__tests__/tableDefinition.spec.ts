@@ -104,7 +104,8 @@ describe('tableDefinition', () => {
     it.each<[string, Partial<ReturnType<typeof newField>>, Partial<FieldDefinition>]>([
         ['a number', { type: 'integer', defaultText: '3' }, { default: 3 }],
         ['bounds', { type: 'decimal', minText: '0.5', maxText: '2' }, { min: 0.5, max: 2 }],
-        ['allowed values', { type: 'integer', valuesText: '1\n\n2' }, { values: [1, 2] }],
+        ['allowed values', { type: 'integer', choices: ['1', '2'] }, { values: [1, 2] }],
+        ['a list of text', { type: 'text', choices: ['a', ' b'] }, { values: ['a', ' b'] }],
         [
             'a relation',
             { type: 'relation', table: 'b', onDelete: 'cascade' },
@@ -121,12 +122,24 @@ describe('tableDefinition', () => {
         ['default', { type: 'integer', defaultText: 'x' }],
         ['min', { type: 'text', minText: 'x' }],
         ['max', { type: 'decimal', maxText: 'x' }],
-        ['values', { type: 'integer', valuesText: '1\nx' }],
+        ['values', { type: 'integer', choices: ['1', 'x'] }],
         ['default', { type: 'json', defaultText: '{a}' }]
     ])('tells a %s that is no value', (property, typed) => {
         expect(fieldDefinitionOf(typed).problems).toMatchObject([
             { path: `fields.a.${property}`, code: 'type' }
         ])
+    })
+
+    it.each<[string, Partial<ReturnType<typeof newField>>, string]>([
+        ['an empty line', { type: 'text', choices: ['a', ''] }, 'choices'],
+        ['a choice twice', { type: 'text', choices: ['a', 'a'] }, 'choices'],
+        ['no choice', { type: 'text', choices: [] }, 'noChoice']
+    ])('refuses a list with %s', (_name, typed, code) => {
+        expect(fieldDefinitionOf(typed).problems).toContainEqual({
+            path: 'fields.a.values',
+            code,
+            params: {}
+        })
     })
 })
 

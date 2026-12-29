@@ -14,7 +14,7 @@ const cardAt = ({ clientX, clientY }: PointerEvent): string | null =>
         ?.closest('[data-table]')
         ?.getAttribute('data-table') ?? null
 
-export function useLinkDrag(area: () => HTMLElement | null, release: Release) {
+export function useLinkDrag(area: () => HTMLElement | null, zoom: () => number, release: Release) {
     const source = ref<string | null>(null)
     // Where the pointer is in the diagram, once pulled.
     const pointer = shallowRef<Point | null>(null)
@@ -29,7 +29,10 @@ export function useLinkDrag(area: () => HTMLElement | null, release: Release) {
         if (!pointer.value && distance < PRESS_DISTANCE) return
         const box = area()?.getBoundingClientRect()
         if (!box) return
-        pointer.value = { x: event.clientX - box.left, y: event.clientY - box.top }
+        pointer.value = {
+            x: (event.clientX - box.left) / zoom(),
+            y: (event.clientY - box.top) / zoom()
+        }
         const card = cardAt(event)
         over.value = card === source.value ? null : card
     }

@@ -10,12 +10,16 @@ const emit = defineEmits<{ stop: [key: number] }>()
 </script>
 
 <template>
-    <ul v-if="uploads.length > 0" class="flex flex-col gap-1">
-        <li v-for="upload in uploads" :key="upload.key" class="flex items-center gap-2">
+    <ul v-if="uploads.length > 0" class="w-full divide-y divide-(--rule)">
+        <li
+            v-for="upload in uploads"
+            :key="upload.key"
+            class="flex items-center gap-2 py-1 pr-1 pl-3"
+        >
             <div class="flex min-w-0 grow flex-col">
                 <span class="truncate text-sm">{{ upload.name }}</span>
                 <progress
-                    class="progress w-full progress-primary"
+                    class="progress w-full progress-info"
                     :value="upload.progress"
                     max="1"
                     :aria-label="t('files.sending', { name: upload.name })"

@@ -37,11 +37,15 @@ export const publicChoices = (table: TableDefinition): string[] => [
     ...SYSTEM_FIELDS
 ]
 
-export const filterableFields = (table: TableDefinition): FieldDefinition[] =>
+const comparableFields = (table: TableDefinition) =>
     table.fields.filter((field) => COMPARABLE.includes(field.type))
 
+// The engine filters what is served on equality, which a file has too without being sortable.
+export const filterableFields = (table: TableDefinition): FieldDefinition[] =>
+    table.fields.filter((field) => field.type === 'file' || COMPARABLE.includes(field.type))
+
 export const sortableField = (table: TableDefinition): string | undefined => {
-    const comparable = [...filterableFields(table).map((field) => field.name), ...SYSTEM_FIELDS]
+    const comparable = [...comparableFields(table).map((field) => field.name), ...SYSTEM_FIELDS]
     return table.public?.fields.find((name) => comparable.includes(name))
 }
 

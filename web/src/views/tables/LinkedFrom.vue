@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetailSection from '@/components/DetailSection.vue'
 import { computed } from 'vue'
 import type { Schema } from '@/api/schema'
 import { t } from '@/i18n/text'
@@ -17,14 +18,16 @@ const links = computed(() =>
 </script>
 
 <template>
-    <section v-if="links.length > 0" class="space-y-2">
-        <h3 class="eyebrow">{{ t('links.from') }}</h3>
-        <ul class="space-y-1 text-sm">
+    <DetailSection v-if="links.length > 0" :title="t('links.from')">
+        <ul class="divide-y divide-(--rule) border-y border-(--rule) text-sm">
             <li v-for="link in links" :key="`${link.table}.${link.field}`">
-                <RouterLink class="link" :to="{ name: 'table', params: { table: link.table } }">
+                <RouterLink
+                    class="ident link-hover link flex min-h-10 items-center break-all pointer-coarse:min-h-11"
+                    :to="{ name: 'table', params: { table: link.table } }"
+                >
                     {{ t('links.reference', { from: link.table, field: link.field, to: name }) }}
                 </RouterLink>
             </li>
         </ul>
-    </section>
+    </DetailSection>
 </template>

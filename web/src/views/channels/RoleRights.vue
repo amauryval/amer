@@ -46,11 +46,12 @@ const remove = (name: string) =>
 
 <template>
     <fieldset class="min-w-0 space-y-2">
-        <legend class="eyebrow">{{ t('channels.roles') }}</legend>
+        <legend class="sr-only">{{ t('channels.roles') }}</legend>
         <p class="text-sm text-base-content/65">{{ t('channels.rolesHint') }}</p>
         <p v-if="!served" class="text-sm" role="status">{{ t('channels.noEffect') }}</p>
         <div v-for="(right, name) in roles" :key="name" class="flex items-start gap-2 break-all">
             <FormSelect
+                class="min-w-0 grow"
                 :model-value="right"
                 :label="t('channels.roleRight', { name })"
                 :options="rightOptions()"

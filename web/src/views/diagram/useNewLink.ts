@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import type { Problem } from '@/api/problems'
 import type { Schema } from '@/api/schema'
-import { linkTo, newLink, OWN_TABLE } from '@/views/tables/draft'
+import { newLink } from '@/views/tables/draft'
+import { holdKey, linkTo, OWN_TABLE } from '@/views/tables/keyDraft'
 import { fingerprint } from '@/views/tables/tableDefinition'
 import { useTableChange } from '@/views/tables/useTableChange'
 import { useTableDraft } from '@/views/tables/useTableDraft'
@@ -48,8 +49,8 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
         const draft = state.draft.value
         if (!draft) return cancel()
         const link = newLink()
-        linkTo(link, choice, name)
         draft.fields.push(link)
+        linkTo(draft, link, choice)
         source.value = name
         key.value = link.key
         opened.value = fingerprint(draft)
@@ -59,11 +60,19 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
         if (source.value === null) start(name, target)
     }
 
+    const hold = (holder: number | null) => {
+        const draft = state.draft.value
+        if (draft && field.value) key.value = holdKey(draft, field.value, holder)
+    }
+
     const reopen = () => {
         if (source.value === null) return
         const target = field.value?.table ?? ''
         const kept = schema()?.tables[target] ? target : ''
+        const held = field.value?.plainBefore ? field.value.name : ''
         start(source.value, field.value?.own ? OWN_TABLE : kept)
+        const holder = state.draft.value?.fields.find((one) => one.name === held)
+        if (held && holder) hold(holder.key)
     }
 
     const readAgain = async () => {
@@ -81,6 +90,8 @@ export function useNewLink(schema: () => Schema | null, read: () => Promise<void
 
     return {
         source,
+        draft: state.draft,
+        hold,
         field,
         dirty,
         problems,

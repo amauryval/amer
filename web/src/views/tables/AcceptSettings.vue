@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { FILE_KINDS, holdsKind, uncoveredTypes, type FileKind } from '@/components/fileKinds'
+import { FILE_KINDS, holdsKind, type FileKind } from '@/components/fileKinds'
 import FieldErrors from '@/components/form/FieldErrors.vue'
 import FormCheckbox from '@/components/form/FormCheckbox.vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import { t } from '@/i18n/text'
+import OtherTypes from './OtherTypes.vue'
 
 defineProps<{ errors: string[] }>()
 const accept = defineModel<string[] | null>({ required: true })
@@ -29,8 +30,6 @@ const groups = [
     { title: t('accept.filesGroup'), kinds: FILE_KINDS.filter((kind) => !kind.link) },
     { title: t('accept.linksGroup'), kinds: FILE_KINDS.filter((kind) => kind.link) }
 ]
-
-const others = computed(() => uncoveredTypes(accept.value ?? []).join(', '))
 
 const toggle = (kind: FileKind, checked: boolean) => {
     const types: readonly string[] = kind.types
@@ -60,9 +59,7 @@ const toggle = (kind: FileKind, checked: boolean) => {
                     />
                 </div>
             </fieldset>
-            <p v-if="others" class="text-sm break-all">
-                {{ t('accept.others', { types: others }) }}
-            </p>
+            <OtherTypes v-model="accept" />
         </template>
         <FieldErrors :errors="errors" />
     </div>

@@ -62,5 +62,5 @@ export function useFilePages() {
 
     onBeforeUnmount(cancel)
 
-    return { query, items, next, loading, errorCode, open, type, more, retry, cancel }
+    return { query, items, next, loading, errorCode, open, type, more, retry }
 }

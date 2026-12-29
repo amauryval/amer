@@ -23,50 +23,68 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
 </script>
 
 <template>
-    <article class="glass-panel flex flex-col gap-3 rounded-lg border p-4">
-        <div class="flex items-start gap-3">
-            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="font-semibold wrap-anywhere">{{ jobTitle(job.name) }}</h2>
-                    <RunBadge v-if="latest" :state="latest.state" />
+    <article
+        class="panel rounded-box border-l-3"
+        :class="{
+            'border-l-info': job.running,
+            'border-l-error': latest?.state === 'failed'
+        }"
+    >
+        <div class="flex flex-col gap-3 px-4 pt-3 sm:px-5">
+            <div class="flex items-start gap-3">
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2
+                            class="text-base font-semibold wrap-anywhere"
+                            :class="{ ident: !isArchiveWork(job.name) }"
+                        >
+                            {{ jobTitle(job.name) }}
+                        </h2>
+                        <RunBadge v-if="latest" :state="latest.state" />
+                    </div>
+                    <p class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-base-content/65">
+                        <span v-if="job.name !== RESTORE_JOB">{{
+                            scheduleText(job.schedule)
+                        }}</span>
+                        <span v-if="job.next_at" class="whitespace-nowrap text-base-content">{{
+                            t('jobs.next', { time: formatDate(job.next_at) })
+                        }}</span>
+                    </p>
                 </div>
-                <p v-if="job.name !== RESTORE_JOB" class="text-sm text-base-content/65">
-                    {{ scheduleText(job.schedule) }}
-                </p>
-                <p v-if="job.next_at" class="text-sm text-base-content/65">
-                    {{ t('jobs.next', { time: formatDate(job.next_at) }) }}
-                </p>
+                <IconLink
+                    v-if="isArchiveWork(job.name)"
+                    tone="plain"
+                    :icon="Archive"
+                    :label="t('jobs.toArchives')"
+                    :to="{ name: 'archives' }"
+                />
+                <IconButton
+                    v-if="!job.running && !isArchiveWork(job.name)"
+                    tone="plain"
+                    :icon="Play"
+                    :label="t('jobs.start', { name: job.name })"
+                    :disabled="busy"
+                    @click="start(job.name)"
+                />
+                <JobStop
+                    v-if="job.running"
+                    :name="job.name"
+                    :canceling="job.running.canceling"
+                    :busy="busy"
+                    @stop="stop(job.name)"
+                />
             </div>
-            <IconLink
-                v-if="isArchiveWork(job.name)"
-                tone="open"
-                :icon="Archive"
-                :label="t('jobs.toArchives')"
-                :to="{ name: 'archives' }"
+            <AlertMessage
+                v-if="failure"
+                type="error"
+                :message="errorText(failure.code, failure.params)"
             />
-            <IconButton
-                v-if="!job.running && !isArchiveWork(job.name)"
-                tone="create"
-                :icon="Play"
-                :label="t('jobs.start', { name: job.name })"
-                :disabled="busy"
-                @click="start(job.name)"
-            />
-            <JobStop
-                v-if="job.running"
-                :name="job.name"
-                :canceling="job.running.canceling"
-                :busy="busy"
-                @stop="stop(job.name)"
-            />
+            <JobProgress v-if="job.running" :name="job.name" :run="job.running" />
         </div>
-        <AlertMessage
-            v-if="failure"
-            type="error"
-            :message="errorText(failure.code, failure.params)"
-        />
-        <JobProgress v-if="job.running" :name="job.name" :run="job.running" />
         <JobRuns v-if="job.runs.length > 0" :name="job.name" :runs="job.runs" />
-        <p v-else-if="!job.running" class="text-sm text-base-content/65">{{ t('jobs.never') }}</p>
+        <p v-else-if="!job.running" class="px-4 pt-2 pb-3 text-sm text-base-content/65 sm:px-5">
+            {{ t('jobs.never') }}
+        </p>
+        <div v-else class="pb-3" />
     </article>
 </template>

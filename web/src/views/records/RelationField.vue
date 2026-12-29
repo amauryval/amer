@@ -42,19 +42,34 @@ const keep = (kept: string[]) => (value.value = many.value ? kept : (kept[0] ?? 
 <template>
     <fieldset class="fieldset w-full min-w-0">
         <FormLegend :text="label" />
-        <ChosenList
-            :items="items"
-            :many="many"
-            :unlink-label="t('records.unlink', { name: field.name })"
-            @change="keep"
-        />
-        <RelationPicker
-            :name="field.name"
-            :table-name="target"
-            :table="schema.tables[target]"
-            :excluded="many ? ids : []"
-            @choose="choose"
-        />
+        <div
+            class="min-w-0 divide-y divide-(--rule) rounded-field border"
+            :class="errors.length > 0 ? 'border-error' : 'border-(--edge)'"
+        >
+            <ChosenList
+                :items="items"
+                :many="many"
+                :unlink-label="t('records.unlink', { name: field.name })"
+                @change="keep"
+            />
+            <div
+                class="flex items-start [&_.input]:h-[calc(var(--size)-2px)] [&_.input]:border-0 [&_.input]:bg-transparent"
+            >
+                <span
+                    v-if="items.length === 0"
+                    class="flex shrink-0 items-center self-stretch border-r border-(--rule) px-3 text-base-content/55"
+                    >{{ t('records.nothing') }}</span
+                >
+                <RelationPicker
+                    class="min-w-0 grow"
+                    :name="field.name"
+                    :table-name="target"
+                    :table="schema.tables[target]"
+                    :excluded="many ? ids : []"
+                    @choose="choose"
+                />
+            </div>
+        </div>
         <FieldErrors :errors="errors" />
     </fieldset>
 </template>

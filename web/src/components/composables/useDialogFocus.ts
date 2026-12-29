@@ -8,10 +8,31 @@ const focusablesOf = (container: HTMLElement) =>
         (element) => !element.closest('[inert]')
     )
 
+const FIELD = 'input, select, textarea'
+
+// What the dialog marks as first, the first field of the body, else the first button of the footer that loses nothing; never the
+// button closing the dialog.
+const firstFocusOf = (root: HTMLElement) => {
+    const focusables = focusablesOf(root).filter(
+        (element) => !element.matches('[data-dialog-close]')
+    )
+    return (
+        focusables.find((element) => element.matches('[data-dialog-first]')) ??
+        focusables.find(
+            (element) => element.matches(FIELD) && element.closest('[data-dialog-body]')
+        ) ??
+        focusables.find(
+            (element) => element.closest('[data-dialog-footer]') && !element.matches('.btn-error')
+        ) ??
+        focusables[0] ??
+        root
+    )
+}
+
 const openDialogs: symbol[] = []
 
-// useDialogFocus holds a dialog's focus and the page under it while it is open: the focus moves to
-// its first control, Tab and Shift+Tab cycle among its controls, the page does not scroll; once
+// useDialogFocus holds a dialog's focus and the page under it while it is open: the focus moves into
+// it, Tab and Shift+Tab cycle among its controls, the page does not scroll; once
 // closed, the page scrolls again and the focus returns where it was. Of dialogs open over one
 // another, the last opened alone holds Tab.
 export function useDialogFocus(container: Ref<HTMLElement | null>, isOpen: () => boolean) {
@@ -46,7 +67,7 @@ export function useDialogFocus(container: Ref<HTMLElement | null>, isOpen: () =>
         openDialogs.push(self)
         document.addEventListener('keydown', keepFocus)
         await nextTick()
-        if (container.value) focusablesOf(container.value)[0]?.focus()
+        if (container.value) firstFocusOf(container.value).focus()
     }
 
     const release = () => {

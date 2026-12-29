@@ -12,9 +12,12 @@ const { shown, loading, run } = usePreview(props.state)
 </script>
 
 <template>
-    <section class="space-y-2">
+    <section class="space-y-3 rounded-box bg-base-200 p-3">
+        <h3 class="text-base font-semibold">{{ t('channels.previewTitle') }}</h3>
         <IconButton
-            tone="open"
+            tone="plain"
+            named
+            class="border border-(--edge)"
             :icon="Eye"
             :label="t('channels.preview')"
             :disabled="loading"
@@ -25,7 +28,7 @@ const { shown, loading, run } = usePreview(props.state)
             <p>{{ countText('channels.previewCount', shown.count) }}</p>
             <p v-if="shown.more">{{ t('channels.previewMore') }}</p>
             <pre
-                class="max-h-80 overflow-auto rounded-lg bg-base-200 p-3 text-xs"
+                class="ident max-h-96 overflow-auto rounded-md bg-base-100 p-3 text-xs"
                 tabindex="0"
                 :aria-label="t('channels.previewAnswer')"
                 >{{ shown.json }}</pre

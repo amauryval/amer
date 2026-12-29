@@ -2,7 +2,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, RouterView } from 'vue-router'
 import { createAppRouter } from '@/router'
-import { leafTexts, serveApi } from '@/test/fixtures'
+import { aReply, serveArchives } from '@/test/archives'
+import { leafTexts } from '@/test/fixtures'
 
 describe('router', () => {
     let mounted: VueWrapper | undefined
@@ -14,7 +15,7 @@ describe('router', () => {
     })
 
     const open = async (path: string) => {
-        serveApi()
+        serveArchives([aReply()])
         const router = createAppRouter(createMemoryHistory())
         await router.push(path)
         const wrapper = mount(RouterView, { global: { plugins: [router] } })
@@ -45,5 +46,45 @@ describe('router', () => {
 
         expect(router.currentRoute.value.name).toBe('state')
         expect(document.title).toBe('État · Amer')
+    })
+
+    it.each([
+        ['/', 'state'],
+        ['/tables', 'tables'],
+        ['/tables/items', 'table'],
+        ['/diagram', 'diagram'],
+        ['/records', 'records'],
+        ['/records/items', 'records-table'],
+        ['/records/items/a1', 'record'],
+        ['/new-record/items', 'record-new'],
+        ['/channels/tables', 'channel-tables'],
+        ['/channels/tables/items', 'channel-table'],
+        ['/channels', 'channels'],
+        ['/channels/functions/contact', 'channel-function'],
+        ['/jobs', 'jobs'],
+        ['/archives', 'archives'],
+        ['/migrations', 'migrations'],
+        ['/settings', 'settings']
+    ])('routes %s to the page %s, at the same path', (path, name) => {
+        const resolved = createAppRouter(createMemoryHistory()).resolve(path)
+
+        expect([resolved.name, resolved.path]).toEqual([name, path])
+    })
+
+    it.each([
+        ['/tables', 'Tables · Amer'],
+        ['/tables/items', 'items · Tables · Amer'],
+        ['/records/items', 'items · Tables · Amer'],
+        ['/channels/tables', 'Tables · Amer'],
+        ['/channels/tables/items', 'items · Tables · Amer'],
+        ['/channels', 'Fonctions · Amer'],
+        ['/channels/functions/contact', 'contact · Fonctions · Amer'],
+        ['/diagram', 'Schéma · Amer'],
+        ['/migrations', 'Migrations · Amer']
+    ])('titles %s as %s', async (path, title) => {
+        const router = createAppRouter(createMemoryHistory())
+        await router.push(path)
+
+        expect(document.title).toBe(title)
     })
 })

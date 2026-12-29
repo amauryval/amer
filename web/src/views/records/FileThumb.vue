@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { File, FileText, Film, Globe, Image, Music, Video } from '@lucide/vue'
 import { thumbnailUrl, type AmerFile } from '@/api/files'
 
-const props = defineProps<{ file: AmerFile }>()
+const props = defineProps<{ file: AmerFile; small?: boolean }>()
 
 const broken = ref(false)
 const source = computed(() => thumbnailUrl(props.file))
@@ -22,7 +22,8 @@ const icon = computed(() => {
 
 <template>
     <span
-        class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-base-200"
+        class="flex shrink-0 items-center justify-center overflow-hidden bg-base-200"
+        :class="small ? 'h-7 w-7 rounded-selector' : 'h-12 w-12 rounded-md'"
     >
         <img
             v-if="source && !broken"
@@ -32,6 +33,12 @@ const icon = computed(() => {
             class="h-full w-full object-cover"
             @error="broken = true"
         />
-        <component :is="icon" v-else class="h-5 w-5 text-base-content/65" aria-hidden="true" />
+        <component
+            :is="icon"
+            v-else
+            class="text-base-content/65"
+            :class="small ? 'h-4 w-4' : 'h-5 w-5'"
+            aria-hidden="true"
+        />
     </span>
 </template>

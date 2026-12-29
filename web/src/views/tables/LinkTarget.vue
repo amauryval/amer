@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import FormInput from '@/components/form/FormInput.vue'
+import { KeyRound } from '@lucide/vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import { t } from '@/i18n/text'
-import { linkTo, OWN_TABLE, type FieldDraft } from './draft'
+import type { FieldDraft, TableDraft } from './draft'
+import { linkTo, OWN_TABLE } from './keyDraft'
 import type { Place } from './placement'
 
 const props = defineProps<{
+    draft: TableDraft
     texts: (place: Place) => string[]
     tables: string[]
-    tableName: string
 }>()
 const field = defineModel<FieldDraft>({ required: true })
 
+const COLUMN = 'id'
+
 const targets = computed(() => {
     const names = [...new Set([...props.tables, field.value.table].filter(Boolean))]
-    const name = props.tableName
+    const name = props.draft.name
     return [
         { value: '', label: t('links.choose') },
         { value: OWN_TABLE, label: name ? t('links.itself', { name }) : t('links.itselfUnnamed') },
@@ -25,18 +28,20 @@ const targets = computed(() => {
 </script>
 
 <template>
-    <FormSelect
-        class="flex-1 basis-40"
-        :model-value="field.own ? OWN_TABLE : field.table"
-        :label="t('links.target')"
-        :options="targets"
-        :errors="texts('table')"
-        @update:model-value="linkTo(field, $event, tableName)"
-    />
-    <FormInput
-        v-model="field.name"
-        class="flex-1 basis-40"
-        :label="t('fieldProp.name')"
-        :errors="texts('row')"
-    />
+    <div class="min-w-0 rounded-box border border-(--rule) px-3 py-2">
+        <p class="eyebrow">{{ t('links.pointsTo') }}</p>
+        <FormSelect
+            :model-value="field.own ? OWN_TABLE : field.table"
+            :label="t('links.target')"
+            :caption="t('links.targetShort')"
+            :options="targets"
+            :errors="texts('table')"
+            @update:model-value="linkTo(draft, field, $event)"
+        />
+        <p class="mt-1 flex min-h-8 items-center gap-2 text-base-content/65">
+            <KeyRound class="h-3.5 w-3.5 shrink-0 text-mark" aria-hidden="true" />
+            <span class="ident">{{ COLUMN }}</span>
+            <span class="text-xs">{{ t('links.primaryKey') }}</span>
+        </p>
+    </div>
 </template>

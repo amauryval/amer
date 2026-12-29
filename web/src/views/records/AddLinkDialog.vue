@@ -42,13 +42,15 @@ const submit = () => {
         </div>
         <template #footer>
             <IconButton
-                tone="move"
+                tone="plain"
+                named
                 :icon="Undo2"
                 :label="t('action.cancel')"
                 @click="emit('close')"
             />
             <IconButton
-                tone="save"
+                tone="main"
+                named
                 :icon="Check"
                 :label="t('files.confirmLink')"
                 :disabled="incomplete"

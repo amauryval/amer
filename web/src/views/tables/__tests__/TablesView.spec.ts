@@ -5,6 +5,7 @@ import { jsonResponse } from '@/test/fixtures'
 import {
     accept,
     byLabel,
+    chooseRow,
     dialog,
     isPlan,
     isShown,
@@ -51,15 +52,19 @@ describe('TablesView', () => {
         it('shows the records, what is served and the component, and searches by name', async () => {
             serveSchema(
                 makeSchema({
-                    items: makeTable({ records: 1234, api: true }),
+                    items: makeTable({
+                        records: 1234,
+                        api: true,
+                        public: { fields: [], where: {} }
+                    }),
                     mail_logs: makeTable({ component: 'mail' })
                 })
             )
             await open('/tables')
 
-            expect(screenText()).toMatch(/items\s*Servie\s*1.234 enregistrements/)
+            expect(screenText()).toMatch(/items\s*Publique\s*1.234 enregistrements/)
             expect(screenText()).toMatch(
-                /mail_logs\s*Non servie\s*Aucun enregistrement\s*Composant mail/
+                /mail_logs\s*Fermée\s*Aucun enregistrement\s*Composant mail/
             )
             await type('Chercher une table', 'MAIL')
             expect(screenText()).not.toContain('items')
@@ -297,5 +302,125 @@ describe('TablesView', () => {
 
         expect(screenText()).toContain('lui seul la modifie')
         expect(['Enregistrer', 'Supprimer', 'Nom du champ'].some(isShown)).toBe(false)
+        expect(isShown('Dupliquer la table')).toBe(true)
+    })
+
+    it('keeps the Structure tab when another table is chosen in the list', async () => {
+        serveSchema(makeSchema({ items: makeTable(), other: makeTable() }))
+        const { router } = await open('/tables/items')
+        await chooseRow('other')
+
+        expect(router.currentRoute.value.fullPath).toBe('/tables/other')
+        expect(
+            byLabel('Vues de la table other').querySelector('[aria-current="page"]')?.textContent
+        ).toContain('Structure')
+    })
+
+    it('has one way back, which returns to the list', async () => {
+        serveSchema(items())
+        const { router } = await open('/tables/items')
+
+        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+        await press('Revenir à la liste')
+        expect(router.currentRoute.value.fullPath).toBe('/tables')
+    })
+
+    it('has one way back from a table the address does not name', async () => {
+        serveSchema(items())
+        await open('/tables/b')
+
+        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+    })
+
+    it('opens the new form from the address, and drops the query', async () => {
+        serveSchema(items())
+        const { router } = await open('/tables?create=1')
+
+        expect(router.currentRoute.value.fullPath).toBe('/tables')
+        expect(isShown('Nom de la table')).toBe(true)
+        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
+    })
+
+    it('is linked to the new form from the list', async () => {
+        serveSchema(items())
+        await open('/tables')
+
+        expect(byLabel('Créer une table').getAttribute('href')).toBe('/tables?create=1')
+    })
+
+    it('asks before creating a table over a change not saved', async () => {
+        serveSchema(items())
+        const { router } = await open('/tables/items')
+        await type('Nom du champ', 'label')
+        await press('Créer une table')
+
+        expect(dialog()?.textContent).toContain('Les abandonner')
+        await press('Annuler')
+        expect(router.currentRoute.value.fullPath).toBe('/tables/items')
+    })
+
+    it('lists the primary key first, then the fields', async () => {
+        serveSchema(items())
+        await open('/tables/items')
+
+        const key = [...document.querySelectorAll('li')].find((line) =>
+            line.textContent?.includes('Clé primaire')
+        )
+        const field = byLabel('Nom du champ').closest('li')
+        expect(key && field && key.compareDocumentPosition(field)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING
+        )
+    })
+
+    it.each([['Ajouter un champ'], ['Ajouter une clé étrangère'], ['Ajouter un index']])(
+        '%s brings the keyboard to the first control of the new line',
+        async (label) => {
+            serveSchema(items())
+            await open('/tables/items')
+            await press(label)
+
+            const focused = document.activeElement
+            expect(focused?.tagName).toMatch(/^(INPUT|SELECT)$/)
+            expect(focused?.closest('li')).toBe(focused?.closest('ul')?.lastElementChild)
+            expect(focused?.closest('li')?.querySelector('input, select')).toBe(focused)
+        }
+    )
+
+    it('says which values a type change empties, and counts them before saving', async () => {
+        const { changes } = serveSchema(items(), (asked) =>
+            isPlan(asked) ? plan({ lost: { title: 2 } }) : undefined
+        )
+        await open('/tables/items')
+        await type('Type', 'integer')
+        expect(screenText()).toContain(
+            'Les valeurs qui ne se convertissent pas seront vidées\u00a0; leur nombre s’affiche avant d’enregistrer.'
+        )
+        await type('Type', 'text')
+        expect(screenText()).not.toContain('Les valeurs qui ne se convertissent pas')
+
+        await type('Type', 'integer')
+        await press('Enregistrer')
+        expect(dialog()?.textContent).toContain('2 enregistrements perdent leur valeur')
+        expect(changes()).toHaveLength(1)
+    })
+
+    it('removes a key of a table, saved with the others', async () => {
+        const { changes } = serveSchema(
+            makeSchema({
+                tags: makeTable({
+                    fields: [
+                        { name: 'title', type: 'text' },
+                        { name: 'item', type: 'relation', table: 'items', on_delete: 'refuse' }
+                    ]
+                }),
+                items: makeTable()
+            }),
+            accept
+        )
+        await open('/tables/tags')
+        await press('Supprimer la clé étrangère')
+        await press('Enregistrer')
+
+        expect(changes()[1]?.body).toMatchObject({ fields: [{ name: 'title', type: 'text' }] })
     })
 })

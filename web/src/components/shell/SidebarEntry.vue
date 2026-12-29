@@ -15,15 +15,20 @@ defineProps<{
     <RouterLink
         :to="to"
         :title="reduced ? label : undefined"
-        class="flex w-full items-center gap-3 rounded-md px-3 py-2 transition-colors duration-150"
+        class="relative flex min-h-9 w-full items-center gap-3 rounded-field px-3 transition-colors duration-150 pointer-coarse:min-h-11"
         :class="[
             active
-                ? 'bg-base-content/6 text-base-content'
-                : 'text-base-content/78 hover:bg-base-content/4 hover:text-base-content',
+                ? 'bg-night-raised text-night-content before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-beacon'
+                : 'text-night-muted hover:bg-night-raised hover:text-night-content',
             reduced && 'sm:justify-center sm:px-0'
         ]"
     >
-        <component :is="icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+        <component
+            :is="icon"
+            class="h-4 w-4 shrink-0"
+            :class="{ 'text-beacon': active }"
+            aria-hidden="true"
+        />
         <span class="truncate text-sm font-medium" :class="{ 'sm:sr-only': reduced }">{{
             label
         }}</span>

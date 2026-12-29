@@ -8,7 +8,9 @@ const value = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-    <label class="label cursor-pointer text-sm text-base-content">
+    <label
+        class="label cursor-pointer text-[0.8125rem] font-medium text-base-content pointer-coarse:min-h-11"
+    >
         <input
             v-model="value"
             type="checkbox"

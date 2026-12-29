@@ -119,6 +119,8 @@ describe('the jobs page', () => {
         [{ every_seconds: 86400 }, 'Tous les jours'],
         [{ every_seconds: 60 }, 'Toutes les minutes'],
         [{ daily: '03:00' }, 'Chaque jour à 03:00, heure du serveur'],
+        [{ daily: '03:00', days: 1 }, 'Chaque jour à 03:00, heure du serveur'],
+        [{ daily: '03:00', days: 2 }, 'Tous les 2 jours à 03:00, heure du serveur'],
         [null, 'Lancée à la main ou par le projet']
     ])('says the schedule %j', async (schedule, text) => {
         await openJobs([[aJob({ schedule })]])

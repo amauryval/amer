@@ -1,7 +1,7 @@
 import { ARCHIVE_JOB, RESTORE_JOB } from '@/api/archives'
 import type { Run, RunState, Schedule } from '@/api/jobs'
 import type { MessageKey } from '@/i18n/keys'
-import { formatElapsed } from '@/i18n/formats'
+import { formatElapsed, formatNumber } from '@/i18n/formats'
 import { countText, t } from '@/i18n/text'
 
 // The jobs of Amer itself: named in words, started from their page, counting bytes.
@@ -39,9 +39,14 @@ const INTERVALS = [
     { seconds: 60, key: 'jobs.everyMinutes' }
 ] as const
 
+const dailyText = (time: string, days: number): string =>
+    days === 1
+        ? t('jobs.daily', { time })
+        : t('jobs.everyDaysAt', { count: formatNumber(days), time })
+
 export const scheduleText = (schedule: Schedule | null): string => {
     if (!schedule) return t('jobs.byHand')
-    if ('daily' in schedule) return t('jobs.daily', { time: schedule.daily })
+    if ('daily' in schedule) return dailyText(schedule.daily, schedule.days ?? 1)
     const every = schedule.every_seconds
     const unit = INTERVALS.find(({ seconds }) => every % seconds === 0)
     return unit ? countText(unit.key, every / unit.seconds) : countText('jobs.everySeconds', every)

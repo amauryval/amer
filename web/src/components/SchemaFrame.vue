@@ -30,7 +30,8 @@ const query = defineModel<string>('query', { required: true })
         <template v-if="data">
             <AlertMessage v-if="errorCode" type="warning" :message="errorText(errorCode)">
                 <IconButton
-                    tone="open"
+                    tone="plain"
+                    named
                     :icon="RotateCw"
                     :label="t('common.retry')"
                     @click="emit('retry')"
@@ -51,7 +52,8 @@ const query = defineModel<string>('query', { required: true })
         </template>
         <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
             <IconButton
-                tone="open"
+                tone="plain"
+                named
                 :icon="RotateCw"
                 :label="t('common.retry')"
                 @click="emit('retry')"

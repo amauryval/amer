@@ -31,19 +31,17 @@ const { isOpen, toggle, closeOnFocusOut } = useDismiss(root, trigger)
             aria-controls="account-panel"
             @click="toggle"
         >
-            <UserAvatarBadge />
+            <UserAvatarBadge :name="userName" />
         </button>
 
         <div
             v-if="isOpen"
             id="account-panel"
-            class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-base-content/14 bg-base-100 shadow-xl"
+            class="panel pop-in absolute top-full right-0 z-50 mt-2 w-64 overflow-hidden rounded-box shadow-xl"
         >
-            <div
-                class="flex items-center justify-between gap-2 border-b border-base-content/10 px-4 py-3"
-            >
+            <div class="flex items-center justify-between gap-2 border-b border-(--rule) px-4 py-3">
                 <div class="flex min-w-0 items-center gap-3">
-                    <UserAvatarBadge size="sm" />
+                    <UserAvatarBadge :name="userName" size="sm" />
                     <div class="flex min-w-0 flex-col">
                         <span
                             class="truncate text-sm font-semibold"

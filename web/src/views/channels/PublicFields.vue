@@ -24,25 +24,33 @@ const texts = (name: string) => fresh(name).flatMap(problemTexts)
 </script>
 
 <template>
-    <fieldset class="space-y-1">
-        <legend class="eyebrow">{{ t('channels.fields') }}</legend>
-        <div class="flex gap-2">
+    <fieldset class="min-w-0 space-y-2">
+        <legend class="eyebrow flex min-h-9 items-center sm:float-left">
+            {{ t('channels.fields') }}
+        </legend>
+        <div class="flex flex-wrap gap-1 sm:justify-end">
             <IconButton
-                tone="move"
+                tone="plain"
+                named
+                class="max-sm:px-2"
                 :icon="CheckCheck"
                 :label="t('channels.allFields')"
                 @click="checkAll"
             />
             <IconButton
-                tone="move"
+                tone="plain"
+                named
+                class="max-sm:px-2"
                 :icon="Square"
                 :label="t('channels.noFields')"
                 @click="checked = []"
             />
         </div>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
-            <li v-for="name in choices" :key="name">
-                <label class="label cursor-pointer text-sm text-base-content">
+        <ul class="clear-both grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4">
+            <li v-for="name in choices" :key="name" class="min-w-0">
+                <label
+                    class="label ident flex min-h-9 cursor-pointer text-sm text-base-content pointer-coarse:min-h-11"
+                >
                     <input
                         type="checkbox"
                         class="checkbox checkbox-sm"
@@ -50,7 +58,7 @@ const texts = (name: string) => fresh(name).flatMap(problemTexts)
                         :aria-label="name"
                         @change="toggle(name)"
                     />
-                    {{ name }}
+                    <span class="truncate" :title="name">{{ name }}</span>
                 </label>
                 <FieldErrors :errors="texts(name)" />
             </li>

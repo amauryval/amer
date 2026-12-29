@@ -1,16 +1,25 @@
 <script setup lang="ts">
+import DetailSection from '@/components/DetailSection.vue'
+import { Check, ListOrdered } from '@lucide/vue'
 import { holdsFiles, type FieldDefinition, type TableDefinition } from '@/api/schema'
+import FieldTypeIcon from '@/components/FieldTypeIcon.vue'
+import { isChoiceList, kindName } from '@/components/fieldKinds'
 import { toText } from '@/components/fieldValues'
 import { acceptText, t } from '@/i18n/text'
+import LedgerHead from './LedgerHead.vue'
+import { LEDGER_CELL, LEDGER_LINE } from './ledger'
 import PrimaryKey from './PrimaryKey.vue'
 
 defineProps<{ table: TableDefinition }>()
 
-const typeName = ({ type }: FieldDefinition) => t(`fieldType.${type || 'other'}`)
+const typeName = (field: FieldDefinition) => kindName(field.type, isChoiceList(field))
 
 const properties = (field: FieldDefinition): [string, string][] => {
     const all: [string, string][] = [
-        [t('fieldProp.default'), toText(field.type, field.default)],
+        [
+            t('fieldProp.default'),
+            field.default === '' ? t('fieldProp.emptyText') : toText(field.type, field.default)
+        ],
         [t('fieldProp.pattern'), field.pattern ?? ''],
         [t('fieldProp.min'), toText('decimal', field.min)],
         [t('fieldProp.max'), toText('decimal', field.max)],
@@ -24,45 +33,70 @@ const properties = (field: FieldDefinition): [string, string][] => {
 </script>
 
 <template>
-    <section class="space-y-2">
-        <h3 class="eyebrow">{{ t('tables.fields') }}</h3>
-        <PrimaryKey />
-        <p v-if="table.fields.length === 0" class="text-sm">{{ t('tables.noFields') }}</p>
-        <ul v-else class="space-y-2">
+    <DetailSection class="@container" :title="t('tables.fields')">
+        <div>
+            <LedgerHead
+                :titles="[t('tables.columnName'), t('fieldProp.type'), t('fieldProp.required')]"
+            />
+            <ul class="divide-y divide-(--rule) border-b border-(--rule)">
+                <PrimaryKey />
+                <li v-for="field in table.fields" :key="field.name">
+                    <div :class="LEDGER_LINE">
+                        <span :class="LEDGER_CELL"
+                            ><FieldTypeIcon :type="field.type" :choices="isChoiceList(field)"
+                        /></span>
+                        <span class="ident font-semibold break-all" :class="LEDGER_CELL">{{
+                            field.name
+                        }}</span>
+                        <span class="col-start-3" :class="LEDGER_CELL">{{ typeName(field) }}</span>
+                        <span
+                            v-if="field.required"
+                            class="col-start-3 @xl:col-start-4 @xl:justify-center"
+                            :class="LEDGER_CELL"
+                        >
+                            <Check class="h-4 w-4 max-@xl:hidden" aria-hidden="true" />
+                            <span class="text-xs @xl:sr-only">{{ t('fieldProp.required') }}</span>
+                        </span>
+                        <span
+                            v-if="field.unique"
+                            class="col-start-2 @xl:col-start-5"
+                            :class="LEDGER_CELL"
+                        >
+                            <span class="badge badge-sm">{{ t('fieldProp.unique') }}</span>
+                        </span>
+                    </div>
+                    <dl
+                        v-if="properties(field).length > 0"
+                        class="mb-2 ml-6 grid grid-cols-[auto_1fr] gap-x-3 text-xs break-all"
+                    >
+                        <template v-for="[label, value] in properties(field)" :key="label">
+                            <dt class="text-base-content/65">{{ label }}</dt>
+                            <dd>{{ value }}</dd>
+                        </template>
+                    </dl>
+                </li>
+            </ul>
+        </div>
+        <p v-if="table.fields.length === 0" class="text-sm text-base-content/65">
+            {{ t('tables.noFields') }}
+        </p>
+    </DetailSection>
+    <DetailSection :title="t('tables.indexes')">
+        <p v-if="table.indexes.length === 0" class="text-sm text-base-content/65">
+            {{ t('tables.noIndexes') }}
+        </p>
+        <ul v-else class="divide-y divide-(--rule) border-y border-(--rule)">
             <li
-                v-for="field in table.fields"
-                :key="field.name"
-                class="rounded-md border border-base-content/10 p-3 text-sm"
+                v-for="(index, position) in table.indexes"
+                :key="position"
+                class="flex min-h-10 flex-wrap items-center gap-2"
             >
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-semibold">{{ field.name }}</span>
-                    <span>{{ typeName(field) }}</span>
-                    <span v-if="field.required" class="badge badge-sm">{{
-                        t('fieldProp.required')
-                    }}</span>
-                    <span v-if="field.unique" class="badge badge-sm">{{
-                        t('fieldProp.unique')
-                    }}</span>
-                </div>
-                <dl class="grid grid-cols-[auto_1fr] gap-x-3 break-all">
-                    <template v-for="[label, value] in properties(field)" :key="label">
-                        <dt class="text-base-content/65">{{ label }}</dt>
-                        <dd>{{ value }}</dd>
-                    </template>
-                </dl>
-            </li>
-        </ul>
-    </section>
-    <section class="space-y-2">
-        <h3 class="eyebrow">{{ t('tables.indexes') }}</h3>
-        <p v-if="table.indexes.length === 0" class="text-sm">{{ t('tables.noIndexes') }}</p>
-        <ul v-else class="space-y-1 text-sm">
-            <li v-for="(index, position) in table.indexes" :key="position">
-                {{ index.fields.join(', ') }}
-                <span v-if="index.unique" class="badge badge-sm ml-2">{{
+                <ListOrdered class="h-3.5 w-3.5 text-base-content/60" aria-hidden="true" />
+                <span class="ident break-all">{{ index.fields.join(', ') }}</span>
+                <span v-if="index.unique" class="badge badge-sm">{{
                     t('tables.uniqueIndex')
                 }}</span>
             </li>
         </ul>
-    </section>
+    </DetailSection>
 </template>

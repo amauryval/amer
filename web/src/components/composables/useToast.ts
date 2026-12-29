@@ -1,8 +1,11 @@
 import { shallowRef } from 'vue'
 
+export type ToastType = 'done' | 'failed'
+
 export interface Toast {
     id: number
     message: string
+    type: ToastType
 }
 
 const TOAST_DURATION_MS = 4000
@@ -14,9 +17,9 @@ const removeToast = (id: number) => {
     toasts.value = toasts.value.filter((toast) => toast.id !== id)
 }
 
-const pushToast = (message: string) => {
+const pushToast = (message: string, type: ToastType = 'done') => {
     const id = nextId++
-    toasts.value = [...toasts.value, { id, message }]
+    toasts.value = [...toasts.value, { id, message, type }]
     setTimeout(() => removeToast(id), TOAST_DURATION_MS)
 }
 

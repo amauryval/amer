@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Schema } from '@/api/schema'
+import { accessOfFunction } from '@/components/access'
 import ListRow from '@/components/ListRow.vue'
+import SeaMark from '@/components/SeaMark.vue'
 import { t } from '@/i18n/text'
-import { callerBadge, callerOf } from './functionAccess'
+import { callerOf, callerText } from './functionAccess'
 
 const props = defineProps<{ functions: Schema['functions']; query: string; selected: string }>()
 defineEmits<{ select: [name: string] }>()
@@ -17,23 +19,23 @@ const rows = computed(() => {
 </script>
 
 <template>
-    <section v-if="rows.length > 0" class="flex shrink-0 flex-col gap-2">
-        <h3 class="eyebrow">{{ t('channels.functions') }}</h3>
-        <ListRow
-            v-for="[name, found] in rows"
-            :key="name"
-            :label="name"
-            :selected="name === selected"
-            @select="$emit('select', name)"
-        >
-            <template #badges>
-                <span class="badge badge-sm" :class="callerBadge(callerOf(found)).tone">{{
-                    callerBadge(callerOf(found)).text
-                }}</span>
-            </template>
+    <p v-if="rows.length === 0" class="text-sm">{{ t('channels.noMatch') }}</p>
+    <ListRow
+        v-for="[name, found] in rows"
+        :key="name"
+        :label="name"
+        ident
+        :selected="name === selected"
+        @select="$emit('select', name)"
+    >
+        <template #badges>
+            <SeaMark :access="accessOfFunction(found)" />
+        </template>
+        <span class="flex flex-wrap items-center gap-x-3 text-xs text-base-content/65">
+            {{ callerText(callerOf(found)) }}
             <span v-if="found.missing" class="badge badge-sm badge-warning">{{
                 t('channels.missing')
             }}</span>
-        </ListRow>
-    </section>
+        </span>
+    </ListRow>
 </template>

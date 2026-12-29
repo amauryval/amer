@@ -23,7 +23,8 @@ const lines = computed(() =>
 <template>
     <AlertMessage v-if="failure" type="error" :message="failureText(failure.code, failure.params)">
         <IconButton
-            tone="open"
+            tone="plain"
+            named
             v-if="failure.code === 'conflict'"
             :icon="RotateCw"
             :label="t('action.readAgain')"

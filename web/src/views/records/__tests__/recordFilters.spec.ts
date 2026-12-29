@@ -106,7 +106,7 @@ describe('the filters of the records', () => {
         'offers the operators of %s',
         async (_name, field, labels) => {
             await open('/records/items', undefined, recordsSchema([field]))
-            await press('Ajouter un filtre')
+            await press('Filtrer')
 
             expect(optionsOf('Condition du filtre 1')).toEqual(labels)
         }
@@ -122,7 +122,7 @@ describe('the filters of the records', () => {
                 { name: 'data', type: 'json', required: true }
             ])
         )
-        await press('Ajouter un filtre')
+        await press('Filtrer')
 
         expect(optionsOf('Champ du filtre 1')).toEqual([
             'title',
@@ -140,7 +140,7 @@ describe('the filters of the records', () => {
     it('applies a typed value once typing stops, replacing the address', async () => {
         const { router, urls } = await open('/records/items', undefined, schema)
         const replace = vi.spyOn(router, 'replace')
-        await press('Ajouter un filtre')
+        await press('Filtrer')
         vi.useFakeTimers()
         await type('Valeur du filtre 1', 'ab')
 
@@ -154,7 +154,7 @@ describe('the filters of the records', () => {
     it('applies a chosen value at once, pushed in the address', async () => {
         const { router, urls } = await open('/records/items', undefined, schema)
         const push = vi.spyOn(router, 'push')
-        await press('Ajouter un filtre')
+        await press('Filtrer')
         await choose('Champ du filtre 1', 'done')
         await choose('Valeur du filtre 1', 'Oui')
 
@@ -164,7 +164,7 @@ describe('the filters of the records', () => {
 
     it('applies an operator without a value at once', async () => {
         const { router, urls } = await open('/records/items', undefined, schema)
-        await press('Ajouter un filtre')
+        await press('Filtrer')
         await choose('Condition du filtre 1', 'est vide')
 
         expect(addressOf(router)).toBe('/records/items?filter[title][null]=true')
@@ -174,7 +174,7 @@ describe('the filters of the records', () => {
 
     it('tells a wrong value under its line, asks nothing and keeps the address', async () => {
         const { router, urls } = await open('/records/items', undefined, schema)
-        await press('Ajouter un filtre')
+        await press('Filtrer')
         await choose('Champ du filtre 1', 'n')
         vi.useFakeTimers()
         await type('Valeur du filtre 1', 'x')
@@ -205,7 +205,7 @@ describe('the filters of the records', () => {
 
     it('writes an instant as ISO UTC', async () => {
         const { urls } = await open('/records/items?sort=-title', undefined, schema)
-        await press('Ajouter un filtre')
+        await press('Filtrer')
         await choose('Champ du filtre 1', 'at')
         vi.useFakeTimers()
         await type('Valeur du filtre 1', '2026-01-31T10:00')
@@ -241,7 +241,7 @@ describe('the filters of the records', () => {
 
         it('is chosen among the labels containing what is typed, and withdrawn', async () => {
             const { router, urls } = await open('/records/items', search, schema)
-            await press('Ajouter un filtre')
+            await press('Filtrer')
             await choose('Champ du filtre 1', 'tag')
             vi.useFakeTimers()
             await type('Chercher pour tag', 'b')
@@ -297,5 +297,13 @@ describe('the filters of the records', () => {
 
         expect(router.currentRoute.value.query).toEqual({ sort: '-title' })
         expect(isShown('Valeur du filtre 1')).toBe(false)
+    })
+
+    it('offers to remove the conditions only while there are some', async () => {
+        await open('/records/items', undefined, schema)
+        expect(isShown('Retirer les filtres')).toBe(false)
+
+        await press('Filtrer')
+        expect(isShown('Retirer les filtres')).toBe(true)
     })
 })

@@ -4,12 +4,13 @@ import { Check, Download, Pencil, X } from '@lucide/vue'
 import { contentUrl, type AmerFile } from '@/api/files'
 import FormSwitch from '@/components/form/FormSwitch.vue'
 import IconButton from '@/components/IconButton.vue'
-import { TONE_CLASSES } from '@/components/buttonTone'
+import { buttonClasses } from '@/components/buttonTone'
 import { t } from '@/i18n/text'
 import { detailText } from './fileTexts'
 import FileThumb from './FileThumb.vue'
 import { useFileChange } from './useFileChange'
 
+// Its parts and its actions stand in the row of the list, the actions at the right.
 const props = defineProps<{ file: AmerFile }>()
 const emit = defineEmits<{ changed: [file: AmerFile] }>()
 
@@ -41,9 +42,9 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
 </script>
 
 <template>
-    <div class="flex min-w-0 items-center gap-2">
+    <div class="contents">
         <FileThumb :file="file" />
-        <div class="flex min-w-0 grow flex-col">
+        <div class="flex min-w-0 grow basis-40 flex-col">
             <div v-if="renaming" class="flex items-center gap-1">
                 <input
                     ref="input"
@@ -56,50 +57,32 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                     @keydown.esc.stop.prevent="renaming = false"
                 />
                 <IconButton
-                    tone="save"
+                    tone="plain"
                     :icon="Check"
                     :label="t('files.confirmName')"
                     :disabled="busy || typed === ''"
                     @click="rename"
                 />
                 <IconButton
-                    tone="move"
+                    tone="plain"
                     :icon="X"
                     :label="t('files.cancelName')"
                     @click="renaming = false"
                 />
             </div>
-            <div v-else class="flex min-w-0 items-center gap-1">
-                <a
-                    class="link min-w-0 truncate text-sm link-hover"
-                    :href="address"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :title="t('files.open', { name: file.name })"
-                    >{{ file.name }}</a
-                >
-                <a
-                    v-if="!file.url"
-                    class="btn btn-square btn-sm"
-                    :class="TONE_CLASSES.open"
-                    :href="contentUrl(file, { download: true })"
-                    :title="t('files.download', { name: file.name })"
-                    :aria-label="t('files.download', { name: file.name })"
-                >
-                    <Download class="h-4 w-4" aria-hidden="true" />
-                </a>
-                <IconButton
-                    tone="open"
-                    :icon="Pencil"
-                    :label="t('files.rename', { name: file.name })"
-                    @click="startRenaming"
-                />
-            </div>
-            <div class="flex flex-wrap items-center gap-x-3 text-xs text-base-content/65">
+            <a
+                v-else
+                class="link min-w-0 truncate text-sm link-hover pointer-coarse:leading-11"
+                :href="address"
+                target="_blank"
+                rel="noopener noreferrer"
+                :title="t('files.open', { name: file.name })"
+                >{{ file.name }}</a
+            >
+            <div
+                class="flex flex-wrap items-center gap-x-3 text-xs text-base-content/65 pointer-coarse:[&_label]:min-h-11"
+            >
                 <span class="break-all">{{ detailText(file) }}</span>
-                <span v-if="file.private" class="badge badge-sm">{{
-                    t('files.privateBadge')
-                }}</span>
                 <FormSwitch
                     :model-value="file.private"
                     :label="t('files.privateBadge')"
@@ -109,6 +92,23 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                 />
             </div>
             <p v-if="message" class="text-xs text-error" role="alert">{{ message }}</p>
+        </div>
+        <div v-if="!renaming" class="ml-auto flex shrink-0 gap-1">
+            <IconButton
+                tone="plain"
+                :icon="Pencil"
+                :label="t('files.rename', { name: file.name })"
+                @click="startRenaming"
+            />
+            <a
+                v-if="!file.url"
+                :class="buttonClasses('plain')"
+                :href="contentUrl(file, { download: true })"
+                :title="t('files.download', { name: file.name })"
+                :aria-label="t('files.download', { name: file.name })"
+            >
+                <Download class="h-4 w-4" aria-hidden="true" />
+            </a>
         </div>
     </div>
 </template>

@@ -10,10 +10,15 @@ export const archives = {
     storageError:
         'Le stockage ne répond pas\u00a0: seules les archives de ce serveur sont listées.',
     lastFailed: 'La dernière archive a échoué\u00a0: {cause}',
+    safe: 'Vos données sont à l’abri.',
+    atRisk: 'Vos données ne sont pas bien à l’abri.',
+    never: 'Aucune archive n’a encore été faite.',
+    noCopy: 'Aucune copie des archives n’est hors de ce serveur.',
+    list: 'Archives gardées',
     make: 'Faire une archive maintenant',
     empty: 'Aucune archive',
-    emptyHint: 'Une archive est faite chaque nuit, et à la demande.',
-    night: 'De la nuit',
+    emptyHint: 'Une archive est faite automatiquement, et à la demande.',
+    night: 'Automatique',
     asked: 'Demandée',
     restore: 'Avant une restauration',
     change: 'Avant une mise à jour',
@@ -46,5 +51,7 @@ export const archives = {
     unreadable: 'Cette archive ne peut pas être lue.',
     damaged: 'Cette archive est abîmée\u00a0: rien n’a été changé.',
     key: 'Cette archive est chiffrée avec une autre clé\u00a0: rien n’a été changé.',
-    newer: 'Cette archive vient d’une version plus récente\u00a0: rien n’a été changé.'
+    newer: 'Cette archive vient d’une version plus récente\u00a0: rien n’a été changé.',
+    migrationsRefused:
+        'Les migrations de l’application refusent cette archive, rien n’a été changé\u00a0: {detail}'
 }

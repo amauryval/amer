@@ -8,6 +8,7 @@ export const jobs = {
     everyHours: 'Toutes les heures | Toutes les {count} heures',
     everyDays: 'Tous les jours | Tous les {count} jours',
     daily: 'Chaque jour à {time}, heure du serveur',
+    everyDaysAt: 'Tous les {count} jours à {time}, heure du serveur',
     byHand: 'Lancée à la main ou par le projet',
     next: 'Prochaine fois\u00a0: {time}',
     start: 'Lancer {name}',

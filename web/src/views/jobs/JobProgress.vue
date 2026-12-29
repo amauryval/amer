@@ -15,7 +15,7 @@ const amount = computed(() => (isArchiveWork(props.name) ? formatSize : formatNu
         <p v-if="run.step" class="wrap-anywhere">{{ stepText(name, run.step) }}</p>
         <template v-if="run.total > 0">
             <progress
-                class="progress progress-primary w-full"
+                class="progress progress-info w-full"
                 :value="run.done"
                 :max="run.total"
                 :aria-label="t('jobs.progressOf', { name: jobTitle(name) })"

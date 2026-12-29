@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Schema, TableDescription } from '@/api/schema'
 import { jsonResponse } from '@/test/fixtures'
 import {
+    accept,
     byLabel,
+    chooseRow,
     dialog,
     isPlan,
     isShown,
@@ -12,13 +14,17 @@ import {
     openSchema,
     press,
     screenText,
-    type
+    selectOf,
+    type,
+    type Asked
 } from '@/test/server'
 
 const served = (given: Partial<TableDescription> = {}) =>
     makeTable({ api: true, public: { fields: ['title'], where: { title: 'x' } }, ...given })
 
-describe('ChannelsView', () => {
+const status = () => byLabel('État de la diffusion').textContent
+
+describe('ExposureView', () => {
     let mounted: VueWrapper | undefined
 
     afterEach(() => {
@@ -37,28 +43,23 @@ describe('ChannelsView', () => {
         return server
     }
 
-    const openItems = (table: TableDescription, answer?: Parameters<typeof serveSchema>[1]) =>
+    const openItems = (table: TableDescription, answer?: Parameters<typeof openSchema>[2]) =>
         open('/channels/tables/items', makeSchema({ items: table }), answer)
 
-    it('lists the tables and the functions, searched together', async () => {
-        const functions = {
-            admin: { public: false, users: false, roles: [] },
-            roles: { public: false, users: false, roles: ['a'] },
-            users: { public: false, users: true, roles: [] },
-            contact: { public: true, users: false, roles: [] },
-            gone: { public: true, users: false, roles: [], missing: true }
-        }
-        await open('/channels', makeSchema({ items: served() }, { functions }))
+    it('lists the tables alone, searched', async () => {
+        await open(
+            '/channels/tables',
+            makeSchema(
+                { items: served(), mail_logs: makeTable({ component: 'mail' }) },
+                { functions: { contact: { public: true, users: false, roles: [] } } }
+            )
+        )
 
-        expect(screenText()).toMatch(/items\s*Servie/)
-        expect(screenText()).toMatch(/admin\s*Administrateur/)
-        expect(screenText()).toMatch(/roles\s*Rôles/)
-        expect(screenText()).toMatch(/users\s*Connectés/)
-        expect(screenText()).toMatch(/contact\s*Public/)
-        expect(screenText()).toMatch(/gone\s*Public\s*Absente de ce programme/)
-        await type('Chercher une table ou une fonction', 'cont')
+        expect(screenText()).toMatch(/items\s*Publique/)
+        expect(screenText()).toMatch(/mail_logs\s*Fermée\s*Aucun enregistrement\s*Composant mail/)
+        expect(screenText()).not.toContain('contact')
+        await type('Chercher une table', 'MAIL')
         expect(screenText()).not.toContain('items')
-        expect(screenText()).toContain('contact')
     })
 
     it.each<[string, Partial<TableDescription>, string]>([
@@ -79,7 +80,7 @@ describe('ChannelsView', () => {
     it('switches a table on, its fields and indexes untouched', async () => {
         const table = makeTable({ indexes: [{ fields: ['title'] }], component: 'mail' })
         const { changes } = await openItems(table)
-        await press('API REST')
+        await press('Servir cette table par l’API')
         await press('Lecture par le public')
         await press('title')
         await press('Ajouter une condition')
@@ -115,7 +116,7 @@ describe('ChannelsView', () => {
 
     it('tells the fields no longer given when the API is switched off', async () => {
         await openItems(served())
-        await press('API REST')
+        await press('Servir cette table par l’API')
         await press('Enregistrer')
 
         expect(dialog()?.textContent).toMatch(/ne donnera plus ces champs au public\s*title/)
@@ -136,10 +137,52 @@ describe('ChannelsView', () => {
         await openItems(served(), (asked) =>
             isPlan(asked) ? jsonResponse({ code: 'invalid', params: { problems } }, 400) : undefined
         )
+        await type('Valeur du champ title', 'y')
         await press('Enregistrer')
 
         expect(screenText()).toContain('Ce n’est pas une valeur du type')
         expect(dialog()).toBeNull()
+    })
+
+    it('says the status of what is typed, and what the public reads', async () => {
+        await openItems(served({ public: null }))
+        expect(status()).toContain('Fermée')
+
+        await press('Lecture par le public')
+        expect(status()).toContain('Publique')
+        expect(status()).toContain('Tous les enregistrements sont ouverts au public.')
+
+        await press('Ajouter une condition')
+        await type('Valeur du champ title', 'x')
+        expect(status()).toContain('Tout le monde lit les enregistrements qui passent le filtre.')
+    })
+
+    it('checks and unchecks every public field', async () => {
+        await openItems(served())
+        await press('Tout décocher')
+        expect(byLabel('title')).toHaveProperty('checked', false)
+
+        await press('Tout cocher')
+        expect(byLabel('title')).toHaveProperty('checked', true)
+    })
+
+    it('keeps the Diffusion tab when another table is chosen in the list', async () => {
+        const { router } = await open(
+            '/channels/tables/items',
+            makeSchema({ items: served(), other: served() })
+        )
+        await chooseRow('other')
+
+        expect(router.currentRoute.value.fullPath).toBe('/channels/tables/other')
+        expect(
+            byLabel('Vues de la table other').querySelector('[aria-current="page"]')?.textContent
+        ).toContain('Diffusion')
+    })
+
+    it('has one way back from a table the program lacks', async () => {
+        await open('/channels/tables/gone', makeSchema({}))
+
+        expect(document.querySelectorAll('[aria-label="Revenir à la liste"]')).toHaveLength(1)
     })
 
     describe('the preview', () => {
@@ -167,6 +210,93 @@ describe('ChannelsView', () => {
         })
     })
 
+    describe('the file conditions', () => {
+        const REPORT = {
+            id: 'f1',
+            _version: 1,
+            name: 'report.pdf',
+            type: 'application/pdf',
+            size: 10,
+            digest: null,
+            url: null,
+            private: false
+        }
+
+        const withFiles = (given: Partial<TableDescription> = {}) =>
+            served({
+                fields: [
+                    { name: 'title', type: 'text' },
+                    { name: 'pic', type: 'file' },
+                    { name: 'docs', type: 'files' }
+                ],
+                public: { fields: ['title'], where: {} },
+                ...given
+            })
+
+        const answerWithFiles = (asked: Asked) =>
+            asked.method === 'GET' && asked.url.startsWith('/api/files')
+                ? jsonResponse({ items: [REPORT], next: null })
+                : accept(asked)
+
+        const pickReport = async () => {
+            await press('Ajouter une condition')
+            await type('Champ du filtre 1', 'pic')
+            await press('Choisir un fichier')
+            await press('Choisir report.pdf')
+        }
+
+        it('offers a file field as a condition, not the files ones', async () => {
+            await openItems(withFiles(), answerWithFiles)
+            await press('Ajouter une condition')
+
+            expect([...selectOf('Champ du filtre 1').options].map(({ value }) => value)).toEqual([
+                'title',
+                'pic'
+            ])
+        })
+
+        it('shows the name of the file picked, and reopens the picker on it', async () => {
+            await openItems(withFiles(), answerWithFiles)
+            await pickReport()
+
+            expect(isShown('report.pdf')).toBe(true)
+            await press('report.pdf')
+            expect(isShown('Choisir report.pdf')).toBe(true)
+        })
+
+        it('sends the id of the file picked, as an equality', async () => {
+            const { changes } = await openItems(withFiles(), answerWithFiles)
+            await pickReport()
+            await press('Enregistrer')
+
+            expect(changes().at(-1)?.body).toMatchObject({
+                public: { fields: ['title'], where: { pic: 'f1' } }
+            })
+        })
+
+        it('shows the name of the file a saved condition holds', async () => {
+            await openItems(
+                withFiles({ public: { fields: ['title'], where: { pic: 'f1' } } }),
+                answerWithFiles
+            )
+
+            expect(isShown('report.pdf')).toBe(true)
+        })
+
+        it('never sorts the example call on a file', async () => {
+            await openItems(withFiles({ public: { fields: ['pic', 'title'], where: {} } }))
+
+            expect(screenText()).toContain('sort=-title')
+            expect(screenText()).not.toContain('sort=-pic')
+        })
+
+        it('gives an example call with no sort when a file is the only public field', async () => {
+            await openItems(withFiles({ public: { fields: ['pic'], where: {} } }))
+
+            expect(screenText()).not.toContain('sort=')
+        })
+    })
+
     describe('the address', () => {
         it('is copied, with an example', async () => {
             const writeText = vi.fn(() => Promise.resolve())
@@ -190,52 +320,9 @@ describe('ChannelsView', () => {
 
         it('is not given while what is saved is not served', async () => {
             await openItems(served({ api: false }))
-            await press('API REST')
+            await press('Servir cette table par l’API')
 
             expect(isShown('Copier l’adresse')).toBe(false)
-        })
-    })
-
-    describe('a function', () => {
-        it('is opened to the public', async () => {
-            const { changes } = await open(
-                '/channels/functions/contact',
-                makeSchema(
-                    {},
-                    { functions: { contact: { public: false, users: false, roles: [] } } }
-                )
-            )
-            await press('Tout le monde')
-            await press('Enregistrer')
-
-            expect(changes()).toEqual(
-                ['?dry_run=true', ''].map((query) => ({
-                    method: 'PUT',
-                    url: `/api/schema/functions/contact${query}`,
-                    body: { version: 3, public: true, users: false, roles: [] }
-                }))
-            )
-        })
-
-        it('the program lacks is closed, then leaves the list', async () => {
-            const { served: state, router } = await open(
-                '/channels/functions/gone',
-                makeSchema(
-                    {},
-                    {
-                        functions: {
-                            gone: { public: true, users: false, roles: [], missing: true }
-                        }
-                    }
-                )
-            )
-            expect(screenText()).toContain('vous pouvez seulement la fermer')
-            await press('L’administrateur seul')
-            state.schema = makeSchema()
-            await press('Enregistrer')
-            await press('Confirmer')
-
-            expect(router.currentRoute.value.fullPath).toBe('/channels')
         })
     })
 })

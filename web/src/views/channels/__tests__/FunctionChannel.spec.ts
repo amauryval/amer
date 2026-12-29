@@ -230,6 +230,7 @@ describe('a function', () => {
                 { contact: setupFunction({ roles: ['a'] }) },
                 refusedBy([{ path: 'roles.a', code: 'required', params: {} }])
             )
+            await addRole('b')
             await press('Enregistrer')
 
             expect(byLabel('Retirer le rôle a').closest('li')?.textContent).toContain(
@@ -243,6 +244,7 @@ describe('a function', () => {
                 { contact: setupFunction({ roles: ['a'] }) },
                 refusedBy([{ path: 'roles.gone', code: 'required', params: {} }])
             )
+            await addRole('b')
             await press('Enregistrer')
 
             expect(screenText()).toContain('gone')

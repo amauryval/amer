@@ -10,6 +10,7 @@ const props = withDefaults(
     defineProps<{
         type: FieldType
         label: string
+        caption?: string
         allowed?: string[]
         errors?: string[]
         disabled?: boolean
@@ -52,6 +53,7 @@ const inputMode = computed(() => {
         v-if="choices.length > 0"
         v-model="value"
         :label="label"
+        :caption="caption"
         :options="options"
         :errors="errors"
         :disabled="disabled"
@@ -60,6 +62,7 @@ const inputMode = computed(() => {
         v-else-if="type === 'json'"
         v-model="value"
         :label="label"
+        :caption="caption"
         :errors="errors"
         :disabled="disabled"
     />
@@ -67,6 +70,7 @@ const inputMode = computed(() => {
         v-else
         v-model="value"
         :label="label"
+        :caption="caption"
         :type="inputType"
         :inputmode="inputMode"
         :errors="errors"

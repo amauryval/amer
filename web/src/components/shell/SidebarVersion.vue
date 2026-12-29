@@ -31,13 +31,15 @@ onMounted(async () => {
 
 <template>
     <div
-        class="flex shrink-0 items-baseline justify-between gap-2 border-t border-base-content/10 px-4 py-3"
+        class="flex shrink-0 items-baseline justify-between gap-2 border-t border-night-content/10 px-4 py-3"
         :class="{ 'sm:justify-center sm:px-1': reduced }"
         :title="tooltip"
     >
-        <span class="eyebrow" :class="{ 'sm:sr-only': reduced }">{{ t('shell.version') }}</span>
+        <span class="text-xs text-night-muted" :class="{ 'sm:sr-only': reduced }">{{
+            t('shell.version')
+        }}</span>
         <span
-            class="min-w-0 truncate text-xs text-base-content/70"
+            class="min-w-0 truncate font-mono text-xs text-night-muted"
             :class="{ 'sm:text-[10px]': reduced }"
             >{{ version?.version ?? '—' }}</span
         >

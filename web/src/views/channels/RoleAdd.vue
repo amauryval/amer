@@ -35,8 +35,9 @@ const add = () => {
         />
         <slot />
         <IconButton
-            class="sm:mt-7"
-            tone="create"
+            class="self-start sm:mt-7 sm:self-auto"
+            tone="plain"
+            named
             :icon="Plus"
             :label="t('channels.addRole')"
             @click="add"

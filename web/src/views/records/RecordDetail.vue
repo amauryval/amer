@@ -12,6 +12,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
+import TableHead from '@/components/TableHead.vue'
 import { formatDate } from '@/i18n/formats'
 import { errorText, problemTexts, t } from '@/i18n/text'
 import ConflictDialog from './ConflictDialog.vue'
@@ -22,24 +23,30 @@ import RecordInput from './RecordInput.vue'
 import type { RecordChange } from './useRecordChange'
 import type { RecordForm } from './useRecordForm'
 
-const props = defineProps<{ schema: Schema; form: RecordForm; change: RecordChange }>()
+// The table the address names, known before its record is read.
+const props = defineProps<{
+    schema: Schema
+    table: string
+    form: RecordForm
+    change: RecordChange
+}>()
 const emit = defineEmits<{ undo: []; retry: [] }>()
 
-const { table, record, fields, draft, included, dirty, placed, failure, opening } = props.form
+const { record, fields, draft, included, dirty, placed, failure, opening } = props.form
 const { loadError, notice, learn } = props.form
 const { busy, save, remove } = props.change
 const route = useRoute()
 
 const title = computed(() =>
-    record.value ? labelOf(props.schema.tables[table.value], record.value) : t('records.newTitle')
+    record.value ? labelOf(props.schema.tables[props.table], record.value) : t('records.newTitle')
 )
 const system = computed(() => {
     if (!record.value) return []
     const { created_at: created, updated_at: updated } = record.value
     return [
-        { label: t('records.id'), text: idOf(record.value) },
-        { label: t('records.createdAt'), text: formatDate(String(created)) },
-        { label: t('records.updatedAt'), text: formatDate(String(updated)) }
+        { label: t('records.id'), text: idOf(record.value), ident: true },
+        { label: t('records.createdAt'), text: formatDate(String(created)), ident: false },
+        { label: t('records.updatedAt'), text: formatDate(String(updated)), ident: false }
     ]
 })
 
@@ -62,11 +69,13 @@ const fresh = useFreshProblems(
 </script>
 
 <template>
-    <div v-if="draft" class="flex flex-col gap-4">
+    <TableHead :name="table" :schema="schema" />
+    <div v-if="draft" class="flex flex-col gap-4 pt-4">
         <DetailHeader
             :title="title"
             editable
             :removable="record !== null"
+            :fresh="record === null"
             :dirty="dirty"
             :saving="busy"
             :blocked="sending.length > 0"
@@ -79,36 +88,47 @@ const fresh = useFreshProblems(
                     t('schema.dirty')
                 }}</span>
                 <IconLink
-                    tone="open"
+                    tone="plain"
+                    class="max-sm:hidden"
                     :icon="List"
                     :label="t('records.list')"
                     :to="listRoute(table, route.query)"
                 />
             </template>
         </DetailHeader>
-        <AlertMessage v-if="notice" type="warning" :message="t(`records.${notice}`)" />
-        <p v-if="sending.length > 0" class="text-sm" role="status">{{ t('files.waiting') }}</p>
-        <ChangeAlert :failure="failure" :problems="placed.other" />
-        <dl v-if="system.length > 0" class="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            <template v-for="line in system" :key="line.label">
-                <dt class="text-base-content/65">{{ line.label }}</dt>
-                <dd class="min-w-0 break-all">{{ line.text }}</dd>
-            </template>
-        </dl>
-        <fieldset :key="opening" class="contents" :disabled="busy">
-            <RecordInput
-                v-for="field in fields"
-                :key="field.name"
-                :model-value="draft[field.name] ?? ''"
-                :schema="schema"
-                :field="field"
-                :included="included"
-                :errors="fresh(field.name).flatMap(problemTexts)"
-                @update:model-value="set(field.name, $event)"
-                @learn="learn"
-                @sending="setSending(field.name, $event)"
-            />
-        </fieldset>
+        <div class="flex w-full max-w-2xl flex-col gap-4">
+            <AlertMessage v-if="notice" type="warning" :message="t(`records.${notice}`)" />
+            <p v-if="sending.length > 0" class="text-sm" role="status">{{ t('files.waiting') }}</p>
+            <ChangeAlert :failure="failure" :problems="placed.other" />
+            <dl
+                v-if="system.length > 0"
+                class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-base-content/65"
+            >
+                <div v-for="line in system" :key="line.label" class="flex min-w-0 gap-1.5">
+                    <dt>{{ line.label }}</dt>
+                    <dd
+                        class="min-w-0 break-all text-base-content/85 tabular-nums"
+                        :class="{ ident: line.ident }"
+                    >
+                        {{ line.text }}
+                    </dd>
+                </div>
+            </dl>
+            <fieldset :key="opening" class="contents" :disabled="busy">
+                <RecordInput
+                    v-for="field in fields"
+                    :key="field.name"
+                    :model-value="draft[field.name] ?? ''"
+                    :schema="schema"
+                    :field="field"
+                    :included="included"
+                    :errors="fresh(field.name).flatMap(problemTexts)"
+                    @update:model-value="set(field.name, $event)"
+                    @learn="learn"
+                    @sending="setSending(field.name, $event)"
+                />
+            </fieldset>
+        </div>
         <ConflictDialog :schema="schema" :form="form" :change="change" />
     </div>
     <EmptyState
@@ -116,9 +136,10 @@ const fresh = useFreshProblems(
         :title="t('records.missingTitle')"
         :message="t('records.missingMessage')"
     />
-    <AlertMessage v-else-if="loadError" type="error" :message="errorText(loadError)">
+    <AlertMessage v-else-if="loadError" class="mt-4" type="error" :message="errorText(loadError)">
         <IconButton
-            tone="open"
+            tone="plain"
+            named
             :icon="RotateCw"
             :label="t('common.retry')"
             @click="emit('retry')"

@@ -95,7 +95,13 @@ export function useConditions(fields: () => FieldDefinition[]) {
         commit('push')
     }
 
+    const clear = () => {
+        stopAll()
+        conditions.value = []
+        commit('push')
+    }
+
     onBeforeUnmount(stopAll)
 
-    return { conditions, type, setField, setOperator, add, remove }
+    return { conditions, type, setField, setOperator, add, remove, clear }
 }

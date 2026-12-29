@@ -23,7 +23,7 @@ const { isReduced, toggle } = usePanel()
             @toggle-panel="toggle"
             @open-menu="open"
         />
-        <main class="flex-1 overflow-y-auto">
+        <main class="relative flex-1 overflow-y-auto">
             <RouterView />
         </main>
     </div>

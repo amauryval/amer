@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus } from '@lucide/vue'
+import { FilterX, ListFilter } from '@lucide/vue'
 import type { Problem } from '@/api/problems'
 import type { Schema } from '@/api/schema'
 import IconButton from '@/components/IconButton.vue'
@@ -12,14 +12,36 @@ import { useConditions } from './useConditions'
 const props = defineProps<{ schema: Schema; table: string; problems: Problem[] }>()
 
 const fields = computed(() => conditionFields(props.schema.tables[props.table]))
-const { conditions, type, setField, setOperator, add, remove } = useConditions(() => fields.value)
+const { conditions, type, setField, setOperator, add, remove, clear } = useConditions(
+    () => fields.value
+)
 </script>
 
 <template>
-    <div class="flex flex-col items-start gap-2">
+    <div class="flex shrink-0 flex-col gap-2">
+        <div class="flex items-center gap-1">
+            <IconButton
+                tone="plain"
+                named
+                class="border border-(--edge)"
+                :icon="ListFilter"
+                :label="t('filters.add')"
+                @click="add"
+            />
+            <IconButton
+                v-if="conditions.length > 0"
+                tone="plain"
+                :icon="FilterX"
+                :label="t('filters.clear')"
+                @click="clear"
+            />
+            <div class="ml-auto flex gap-1">
+                <slot />
+            </div>
+        </div>
         <ul
             v-if="conditions.length > 0"
-            class="flex w-full flex-col gap-3 sm:gap-1"
+            class="flex max-h-[40dvh] w-full flex-col divide-y divide-(--rule) overflow-y-auto border-l-2 border-mark pl-2 sm:divide-y-0"
             :aria-label="t('filters.title')"
         >
             <FilterCondition
@@ -36,6 +58,5 @@ const { conditions, type, setField, setOperator, add, remove } = useConditions((
                 @remove="remove(condition.key)"
             />
         </ul>
-        <IconButton tone="create" :icon="Plus" :label="t('filters.add')" @click="add" />
     </div>
 </template>

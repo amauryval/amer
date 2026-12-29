@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest'
+import type { Places } from '@/api/diagram'
 import type { FieldDefinition } from '@/api/schema'
 import { makeSchema, makeTable } from '@/test/server'
-import { CARD_WIDTH, layoutDiagram } from '../layout'
+import { CARD_WIDTH, type Card, layoutDiagram } from '../layout'
 
 const relation = (name: string, table: string, more: Partial<FieldDefinition> = {}) =>
     ({ name, type: 'relation', table, on_delete: 'refuse', ...more }) satisfies FieldDefinition
 
-const layout = (tables: Record<string, FieldDefinition[]>) =>
-    layoutDiagram(
-        makeSchema(
-            Object.fromEntries(
-                Object.entries(tables).map(([name, fields]) => [name, makeTable({ fields })])
-            )
+const schemaOf = (tables: Record<string, FieldDefinition[]>) =>
+    makeSchema(
+        Object.fromEntries(
+            Object.entries(tables).map(([name, fields]) => [name, makeTable({ fields })])
         )
     )
+
+const layout = (tables: Record<string, FieldDefinition[]>, places?: Places) =>
+    layoutDiagram(schemaOf(tables), places)
 
 const xOf = ({ cards }: ReturnType<typeof layout>, name: string) =>
     cards.find((card) => card.name === name)?.x ?? NaN
@@ -37,7 +39,27 @@ const pointsOf = (path: string) => {
     return points
 }
 
+const overlapping = (cards: Card[]) =>
+    cards.filter((one, index) =>
+        cards
+            .slice(index + 1)
+            .some(
+                (other) =>
+                    one.x < other.x + CARD_WIDTH &&
+                    other.x < one.x + CARD_WIDTH &&
+                    one.y < other.y + other.height &&
+                    other.y < one.y + one.height
+            )
+    )
+
 describe('layoutDiagram', () => {
+    it('draws the automatic layout when no place is kept, or none for a name there is', () => {
+        const tables = { a: [relation('b', 'b')], b: [], c: [] }
+
+        expect(layout(tables, {})).toEqual(layout(tables))
+        expect(layout(tables, { nope: { x: 10, y: 10 } })).toEqual(layout(tables))
+    })
+
     it('places a table before all those it references', () => {
         const diagram = layout({
             a: [relation('b', 'b'), relation('c', 'c')],
@@ -91,18 +113,7 @@ describe('layoutDiagram', () => {
 
         expect(cards).toHaveLength(200)
         expect(lines).toHaveLength(480)
-        const overlaps = cards.filter((one, index) =>
-            cards
-                .slice(index + 1)
-                .some(
-                    (other) =>
-                        one.x < other.x + CARD_WIDTH &&
-                        other.x < one.x + CARD_WIDTH &&
-                        one.y < other.y + other.height &&
-                        other.y < one.y + one.height
-                )
-        )
-        expect(overlaps).toEqual([])
+        expect(overlapping(cards)).toEqual([])
         const hidden = lines.filter(({ path }) =>
             pointsOf(path).some(
                 ({ x, y }) =>
@@ -120,4 +131,51 @@ describe('layoutDiagram', () => {
         expect(cards.every((card) => card.x + CARD_WIDTH < width)).toBe(true)
         expect(cards.every((card) => card.y + card.height < height)).toBe(true)
     })
+
+    it.each([
+        ['automatic', {}],
+        ['placed', { b: { x: 700, y: 900 } }]
+    ])('frames all the cards plus 48 when %s', (_, places) => {
+        const { cards, width, height } = layout({ a: [relation('b', 'b')], b: [], c: [] }, places)
+
+        expect(width).toBe(Math.max(...cards.map((card) => card.x + CARD_WIDTH)) + 48)
+        expect(height).toBe(Math.max(...cards.map((card) => card.y + card.height)) + 48)
+    })
+
+    it('keeps the placed cards where they are, the others below the lowest, none overlapping', () => {
+        const { cards } = layout(
+            { a: [relation('b', 'b')], b: [], c: [], d: [] },
+            { b: { x: 500, y: 40 }, d: { x: 0, y: 0 } }
+        )
+        const placed = cards.filter(({ name }) => name === 'b' || name === 'd')
+        const others = cards.filter(({ name }) => name === 'a' || name === 'c')
+        const lowest = Math.max(...placed.map(({ y, height }) => y + height))
+
+        expect(cards).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ name: 'b', x: 500, y: 40 }),
+                expect.objectContaining({ name: 'd', x: 0, y: 0 })
+            ])
+        )
+        expect(others).toHaveLength(2)
+        expect(Math.min(...others.map(({ y }) => y))).toBeGreaterThanOrEqual(lowest)
+        expect(overlapping(cards)).toEqual([])
+    })
+
+    it.each([-150, -40, 0, 40, 150])(
+        'keeps every line between two cards one above the other inside the frame, offset %i',
+        (offset) => {
+            for (const places of [
+                { a: { x: 300, y: 0 }, b: { x: 300 + offset, y: 400 } },
+                { a: { x: 300, y: 400 }, b: { x: 300 + offset, y: 0 } }
+            ]) {
+                const { lines, width } = layout({ a: [relation('b', 'b')], b: [] }, places)
+
+                expect(lines).toHaveLength(1)
+                for (const { path } of lines) {
+                    expect(pointsOf(path).every(({ x }) => x >= 0 && x <= width)).toBe(true)
+                }
+            }
+        }
+    )
 })

@@ -12,7 +12,7 @@ import type { useNewLink } from './useNewLink'
 const props = defineProps<{ link: ReturnType<typeof useNewLink>; tables: string[] }>()
 
 // The refs of the composable, read at the top level for the template.
-const { source, field, problems, elsewhere, failure, cancel, readAgain } = props.link
+const { source, draft, field, problems, elsewhere, failure, cancel, readAgain } = props.link
 const { review, busy, save, confirm, cancel: cancelReview } = props.link.change
 
 const title = computed(() => t('diagram.newKey', { table: source.value ?? '' }))
@@ -22,19 +22,27 @@ const title = computed(() => t('diagram.newKey', { table: source.value ?? '' }))
     <BaseModal :is-open="field !== null" :title="title" @close="cancel">
         <div class="flex flex-col gap-3">
             <ChangeAlert :failure="failure" :problems="elsewhere" @read-again="readAgain" />
-            <fieldset v-if="field" class="contents" :disabled="busy">
+            <fieldset v-if="draft && field" class="contents" :disabled="busy">
                 <LinkFields
                     :model-value="field"
+                    :draft="draft"
                     :problems="problems"
                     :tables="tables.filter((name) => name !== source)"
-                    :table-name="source ?? ''"
+                    @hold="link.hold"
                 />
             </fieldset>
         </div>
         <template #footer>
-            <IconButton tone="move" :icon="Undo2" :label="t('action.cancel')" @click="cancel" />
             <IconButton
-                tone="save"
+                tone="plain"
+                named
+                :icon="Undo2"
+                :label="t('action.cancel')"
+                @click="cancel"
+            />
+            <IconButton
+                tone="main"
+                named
                 :icon="Check"
                 :label="t('action.save')"
                 :disabled="busy"

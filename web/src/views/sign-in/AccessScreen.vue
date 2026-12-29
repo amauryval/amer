@@ -1,17 +1,36 @@
 <script setup lang="ts">
+import BeaconMark from '@/components/BeaconMark.vue'
 import { t } from '@/i18n/text'
+import DepthContours from './DepthContours.vue'
 </script>
 
 <template>
-    <main class="flex-1 overflow-y-auto">
-        <div class="flex min-h-full flex-col items-center justify-center gap-6 px-4 py-10">
-            <h1 class="text-2xl font-semibold tracking-tight">{{ t('app.name') }}</h1>
+    <main data-theme="ink" class="night-sea flex-1 overflow-y-auto text-night-content">
+        <div class="relative flex min-h-full flex-col overflow-hidden">
+            <DepthContours />
+            <div class="chart-edge chart-edge-night relative" aria-hidden="true" />
             <div
-                class="flex w-full max-w-sm flex-col items-center gap-4 text-center"
-                aria-live="polite"
+                class="relative flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center"
             >
-                <slot />
+                <div class="relative mb-2">
+                    <div
+                        class="beacon-sweep pointer-events-none absolute top-[17.5%] left-1/2 -mt-72 -ml-72 h-144 w-144"
+                        aria-hidden="true"
+                    />
+                    <BeaconMark lit class="relative h-24 w-24" />
+                </div>
+                <h1 class="text-[2.5rem] leading-tight font-semibold tracking-wide">
+                    {{ t('app.wordmark') }}
+                </h1>
+                <p class="text-night-muted">{{ t('auth.tagline') }}</p>
+                <div
+                    class="mt-6 flex w-full max-w-sm flex-col items-center gap-4"
+                    aria-live="polite"
+                >
+                    <slot />
+                </div>
             </div>
+            <div class="chart-edge chart-edge-night relative" aria-hidden="true" />
         </div>
     </main>
 </template>

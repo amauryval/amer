@@ -3,7 +3,7 @@
 import type { Problem } from '@/api/problems'
 import type { FieldDefinition, FieldType } from '@/api/schema'
 import { parseValue, toText } from '@/components/fieldValues'
-import { valuesToText, type FieldDraft, type TableDraft } from './draft'
+import { choicesOf, type FieldDraft, type TableDraft } from './draft'
 import { takes } from './properties'
 
 interface Built {
@@ -23,12 +23,17 @@ const addDefault = (built: Built, field: FieldDraft) => {
     const original = unchangedType(field)
     const untouched =
         original?.default !== undefined &&
-        field.defaultText === toText(field.type, original.default)
+        field.defaultText === toText(field.type, original.default) &&
+        field.defaultEmpty === (original.default === '')
     if (untouched) {
         built.definition.default = original.default
         return
     }
-    if (!takes(field.type, 'default') || field.defaultText === '') return
+    if (!takes(field.type, 'default')) return
+    if (field.defaultText === '') {
+        if (field.defaultEmpty && field.type === 'text') built.definition.default = ''
+        return
+    }
     const parsed = parseValue(field.type, field.defaultText)
     if (!parsed.ok) typeProblem(built, 'default', field.type)
     built.definition.default = parsed.ok ? parsed.value : field.defaultText
@@ -42,14 +47,28 @@ const addBound = (built: Built, field: FieldDraft, bound: 'min' | 'max') => {
     else typeProblem(built, bound, field.type === 'decimal' ? 'decimal' : 'integer')
 }
 
+const problemAt = (built: Built, property: string, code: string) =>
+    built.problems.push({ path: `fields.${built.definition.name}.${property}`, code, params: {} })
+
+// Every choice says something, and only once.
+const checkChoices = (built: Built, field: FieldDraft, lines: string[]) => {
+    if (lines.length === 0) {
+        if (field.type === 'text') problemAt(built, 'values', 'noChoice')
+    } else if (lines.includes('') || new Set(lines).size < lines.length) {
+        problemAt(built, 'values', 'choices')
+    }
+}
+
 const addValues = (built: Built, field: FieldDraft) => {
-    if (!takes(field.type, 'values')) return
+    const lines = field.choices
+    if (!takes(field.type, 'values') || lines === null) return
     const original = unchangedType(field)
-    if (original?.values && field.valuesText === valuesToText(field.type, original.values)) {
+    const read = choicesOf(field.type, original?.values)
+    if (original?.values && JSON.stringify(lines) === JSON.stringify(read)) {
         built.definition.values = original.values
         return
     }
-    const lines = field.valuesText.split('\n').filter((line) => line !== '')
+    checkChoices(built, field, lines)
     if (lines.length === 0) return
     built.definition.values = lines.map((line) => {
         const parsed = parseValue(field.type, line)

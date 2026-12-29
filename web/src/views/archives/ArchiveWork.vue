@@ -14,7 +14,7 @@ const { busy, failure, stop } = useJobControl(() => emit('asked'))
 </script>
 
 <template>
-    <section class="glass-panel flex flex-col gap-3 rounded-lg border p-4">
+    <section class="panel flex flex-col gap-3 rounded-box p-4">
         <div class="flex items-center gap-3">
             <h2 class="min-w-0 flex-1 font-semibold">{{ jobTitle(name) }}</h2>
             <JobStop :name="name" :canceling="run.canceling" :busy="busy" @stop="stop(name)" />

@@ -51,18 +51,24 @@ const reported = (status: number, text: string): ApiError => {
     return failure
 }
 
-const request = async (url: string, init: RequestInit) => {
+const answered = async (url: string, init: RequestInit) => {
     let response: Response
     try {
         response = await fetch(url, { credentials: 'same-origin', ...init })
     } catch {
         throw new ApiError(0, 'unreachable')
     }
-    if (response.ok) {
-        return response.status === 204 ? undefined : parseExactJson(await response.text())
-    }
+    if (response.ok) return response
     throw reported(response.status, await response.text().catch(() => ''))
 }
+
+const request = async (url: string, init: RequestInit) => {
+    const response = await answered(url, init)
+    return response.status === 204 ? undefined : parseExactJson(await response.text())
+}
+
+export const getText = async (url: string, signal?: AbortSignal): Promise<string> =>
+    (await answered(url, { signal })).text()
 
 export const getJson = <T>(url: string, signal?: AbortSignal): Promise<T> =>
     request(url, { signal })

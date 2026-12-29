@@ -2,7 +2,8 @@
 import { nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { t } from '@/i18n/text'
-import { NAV_ENTRIES } from '@/router'
+import BeaconMark from '@/components/BeaconMark.vue'
+import { NAV_GROUPS } from '@/router'
 import SidebarEntry from './SidebarEntry.vue'
 import SidebarVersion from './SidebarVersion.vue'
 
@@ -39,7 +40,8 @@ watch(
 
     <aside
         id="sidebar"
-        class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col border-r border-base-content/10 bg-base-100 duration-300 ease-in-out sm:glass-panel sm:visible sm:static sm:z-auto sm:translate-x-0 sm:transition-[width] motion-reduce:transition-none sm:motion-reduce:transition-none"
+        data-theme="ink"
+        class="fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-night text-night-content duration-300 ease-in-out sm:visible sm:static sm:z-auto sm:translate-x-0 sm:transition-[width] motion-reduce:transition-none sm:motion-reduce:transition-none"
         :class="[
             isOpen
                 ? 'visible translate-x-0 transition-transform'
@@ -48,35 +50,47 @@ watch(
         ]"
     >
         <div
-            class="flex h-14 shrink-0 items-center gap-3 border-b border-base-content/10 px-4"
+            class="flex h-14 shrink-0 items-center gap-2.5 px-4"
             :class="{ 'sm:justify-center sm:px-0': isReduced }"
         >
+            <BeaconMark class="h-7 w-7 shrink-0" />
             <span
-                class="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-base-content/14 text-xs font-semibold"
-                aria-hidden="true"
+                class="truncate text-lg font-semibold tracking-wide"
+                :class="{ 'sm:sr-only': isReduced }"
+                >{{ t('app.wordmark') }}</span
             >
-                {{ t('app.mark') }}
-            </span>
-            <span class="eyebrow truncate" :class="{ 'sm:sr-only': isReduced }">{{
-                t('app.name')
-            }}</span>
         </div>
 
         <nav
             ref="navigation"
-            class="flex-1 space-y-0.5 overflow-y-auto px-2 py-4"
+            class="flex-1 space-y-3 overflow-y-auto px-2 py-3"
             :aria-label="t('shell.navigation')"
         >
-            <SidebarEntry
-                v-for="entry in NAV_ENTRIES"
-                :key="entry.name"
-                :label="t(entry.labelKey)"
-                :icon="entry.icon"
-                :to="{ name: entry.name }"
-                :active="(route.meta.section ?? route.name) === entry.name"
-                :reduced="isReduced"
-                @click="emit('close')"
-            />
+            <div v-for="group in NAV_GROUPS" :key="group.id" class="space-y-0.5">
+                <template v-if="group.labelKey">
+                    <p
+                        class="px-3 pb-1 text-[0.6875rem] font-medium tracking-wider text-night-muted uppercase"
+                        :class="{ 'sm:sr-only': isReduced }"
+                    >
+                        {{ t(group.labelKey) }}
+                    </p>
+                    <hr
+                        v-if="isReduced"
+                        class="mx-2 mb-2 hidden border-night-content/15 sm:block"
+                        aria-hidden="true"
+                    />
+                </template>
+                <SidebarEntry
+                    v-for="entry in group.entries"
+                    :key="entry.name"
+                    :label="t(entry.labelKey)"
+                    :icon="entry.icon"
+                    :to="{ name: entry.name }"
+                    :active="(route.meta.section ?? route.name) === entry.section"
+                    :reduced="isReduced"
+                    @click="emit('close')"
+                />
+            </div>
         </nav>
 
         <SidebarVersion :reduced="isReduced" />

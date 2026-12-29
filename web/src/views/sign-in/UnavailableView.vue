@@ -16,7 +16,8 @@ const message = computed(() =>
 <template>
     <AlertMessage type="error" :message="message">
         <IconButton
-            tone="open"
+            tone="plain"
+            named
             :icon="RotateCw"
             :label="t('common.retry')"
             @click="emit('retry')"

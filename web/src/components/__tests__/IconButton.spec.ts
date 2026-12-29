@@ -8,7 +8,7 @@ const icon = markRaw(defineComponent({ render: () => null }))
 describe('IconButton', () => {
     it('gives its label as title and aria-label, with no text', () => {
         const wrapper = mount(IconButton, {
-            props: { icon, tone: 'move', label: 'Ouvrir le menu' }
+            props: { icon, tone: 'plain', label: 'Ouvrir le menu' }
         })
 
         expect(wrapper.attributes('title')).toBe('Ouvrir le menu')
@@ -16,23 +16,30 @@ describe('IconButton', () => {
         expect(wrapper.text()).toBe('')
     })
 
+    it('shows its label beside the icon when named', () => {
+        const wrapper = mount(IconButton, {
+            props: { icon, tone: 'main', label: 'Faire une archive maintenant', named: true }
+        })
+
+        expect(wrapper.text()).toBe('Faire une archive maintenant')
+        expect(wrapper.attributes('aria-label')).toBe('Faire une archive maintenant')
+    })
+
     it.each([
-        ['create', 'btn-success'],
-        ['save', 'btn-primary'],
-        ['remove', 'btn-error'],
+        ['main', 'btn-primary'],
         ['danger', 'btn-error'],
-        ['open', 'btn-info'],
-        ['move', 'btn-accent']
-    ] as const)('has the colour of what it does: %s', (tone, colour) => {
+        ['remove', 'hover:bg-error/10'],
+        ['plain', 'hover:bg-base-content/8']
+    ] as const)('has the look of its tone: %s', (tone, look) => {
         const wrapper = mount(IconButton, { props: { icon, tone, label: 'Réessayer' } })
 
-        expect(wrapper.classes()).toContain(colour)
+        expect(wrapper.classes().join(' ')).toContain(look)
     })
 
     it('emits its click to the listener of the parent', async () => {
         const onClick = vi.fn()
         const wrapper = mount(IconButton, {
-            props: { icon, tone: 'open', label: 'Réessayer' },
+            props: { icon, tone: 'plain', label: 'Réessayer' },
             attrs: { onClick }
         })
 

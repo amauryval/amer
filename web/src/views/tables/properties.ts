@@ -1,5 +1,5 @@
 // Which properties a field of a type takes (internal/schema).
-import { holdsFiles, isList, type FieldType } from '@/api/schema'
+import { FIELD_TYPES, holdsFiles, isList, type FieldType } from '@/api/schema'
 
 export type Property =
     | 'required'
@@ -30,3 +30,10 @@ const TAKEN_BY: Record<Property, (type: FieldType) => boolean> = {
 export const takes = (type: FieldType, property: Property): boolean => TAKEN_BY[property](type)
 
 export const isProperty = (name: string): name is Property => Object.hasOwn(TAKEN_BY, name)
+
+// The types a field may take, foreign keys apart: a saved one stays of files or out of them.
+export const reachableTypes = (saved: FieldType | undefined) =>
+    FIELD_TYPES.filter(
+        (type) =>
+            !takes(type, 'table') && (saved === undefined || holdsFiles(type) === holdsFiles(saved))
+    )

@@ -8,7 +8,7 @@ import {
     type SettingsDraft
 } from '@/views/settings/settingsDraft'
 
-const saved: Settings = { max_file_mb: 50, archive_at: '03:00', rate_limit: 300 }
+const saved: Settings = { max_file_mb: 50, archive_every: 1, archive_at: '03:00', rate_limit: 300 }
 const typed = (given: Partial<SettingsDraft> = {}): SettingsDraft => ({
     ...draftOf(saved),
     ...given
@@ -18,6 +18,7 @@ describe('draftOf', () => {
     it('reads a limit of 0 as off, with no number', () => {
         expect(draftOf({ ...saved, rate_limit: 0 })).toEqual({
             max_file_mb: '50',
+            archive_every: '1',
             archive_at: '03:00',
             limited: false,
             rate_limit: ''
@@ -27,6 +28,7 @@ describe('draftOf', () => {
     it('reads a positive limit as on, with its number', () => {
         expect(draftOf(saved)).toEqual({
             max_file_mb: '50',
+            archive_every: '1',
             archive_at: '03:00',
             limited: true,
             rate_limit: '300'
@@ -57,6 +59,13 @@ describe('changesOf', () => {
     it('sends the size changed as a number', () => {
         expect(changesOf(saved, typed({ max_file_mb: '80' }))).toEqual({
             values: { max_file_mb: 80 },
+            problems: []
+        })
+    })
+
+    it('sends the days between two archives changed as a number, alone', () => {
+        expect(changesOf(saved, typed({ archive_every: '2' }))).toEqual({
+            values: { archive_every: 2 },
             problems: []
         })
     })
@@ -97,6 +106,21 @@ describe('changesOf', () => {
             'a size that is not whole',
             { max_file_mb: '1.5' },
             { path: 'max_file_mb', code: 'type', params: { type: 'integer' } }
+        ],
+        [
+            'an empty number of days',
+            { archive_every: '' },
+            { path: 'archive_every', code: 'required', params: {} }
+        ],
+        [
+            'a number of days that is not whole',
+            { archive_every: '1,5' },
+            { path: 'archive_every', code: 'type', params: { type: 'integer' } }
+        ],
+        [
+            'a number of days spelt as a word',
+            { archive_every: 'deux' },
+            { path: 'archive_every', code: 'type', params: { type: 'integer' } }
         ],
         ['an empty time', { archive_at: '' }, { path: 'archive_at', code: 'required', params: {} }],
         [

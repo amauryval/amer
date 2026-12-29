@@ -3,8 +3,8 @@ import type { FunctionAccess } from '@/api/schema'
 import { NBSP } from '@/test/server'
 import {
     accessOf,
-    callerBadge,
     callerOf,
+    callerText,
     functionDraft,
     functionFingerprint,
     lacksRole,
@@ -161,14 +161,14 @@ describe('the callers a change takes away', () => {
     })
 })
 
-describe('the badge of a caller in the list', () => {
-    it.each<[Caller, string, string]>([
-        ['admin', 'Administrateur', 'badge-ghost'],
-        ['roles', 'Rôles', 'badge-info'],
-        ['users', 'Connectés', 'badge-info'],
-        ['anyone', 'Public', 'badge-success']
-    ])('%s is badged %s', (caller, text, tone) => {
-        expect(callerBadge(caller)).toEqual({ text, tone })
+describe('the text of a caller in the list', () => {
+    it.each<[Caller, string]>([
+        ['admin', 'Administrateur'],
+        ['roles', 'Rôles'],
+        ['users', 'Connectés'],
+        ['anyone', 'Public']
+    ])('%s is written %s', (caller, text) => {
+        expect(callerText(caller)).toBe(text)
     })
 })
 

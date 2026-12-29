@@ -2,6 +2,8 @@ import { getJson, sendJson } from './http'
 
 export interface Settings {
     max_file_mb: number
+    // Days between two archives.
+    archive_every: number
     archive_at: string
     // Requests a minute for one address, 0 for no limit.
     rate_limit: number

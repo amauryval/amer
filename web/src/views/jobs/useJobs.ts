@@ -2,7 +2,7 @@ import { getJobs } from '@/api/jobs'
 import { usePolling } from '@/components/composables/usePolling'
 
 const RUNNING_REFRESH_MS = 2000
-const IDLE_REFRESH_MS = 15_000
+export const IDLE_REFRESH_MS = 15_000
 
 // The jobs of the project, read more often while one runs.
 export function useJobs() {

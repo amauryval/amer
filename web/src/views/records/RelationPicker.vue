@@ -88,7 +88,7 @@ const onInput = (event: Event) => {
             :id="listId"
             role="listbox"
             :aria-label="t('records.results', { name })"
-            class="max-h-60 overflow-y-auto rounded-md border border-base-content/10 bg-base-100 p-1"
+            class="max-h-60 overflow-y-auto rounded-field border border-(--rule) bg-base-100 p-1 shadow-sm"
             @mousedown.prevent
         >
             <li
@@ -97,8 +97,8 @@ const onInput = (event: Event) => {
                 :key="idOf(record)"
                 role="option"
                 :aria-selected="position === active"
-                class="cursor-pointer truncate rounded px-2 py-1 text-sm hover:bg-base-content/8"
-                :class="{ 'bg-primary/15': position === active }"
+                class="cursor-pointer truncate rounded-selector px-2 py-1.5 text-sm hover:bg-base-content/8 pointer-coarse:min-h-11 pointer-coarse:py-3"
+                :class="{ 'bg-mark/15': position === active }"
                 @click="choose(record)"
             >
                 {{ labelOf(table, record) }}

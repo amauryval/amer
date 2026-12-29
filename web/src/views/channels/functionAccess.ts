@@ -60,14 +60,14 @@ export const withdrawnCallers = (before: FunctionAccess, after: FunctionAccess):
     return [...visitors, t(users)]
 }
 
-export const callerBadge = (caller: Caller): { text: string; tone: string } => {
-    const badges = {
-        admin: { text: t('channels.badgeAdmin'), tone: 'badge-ghost' },
-        roles: { text: t('channels.badgeRoles'), tone: 'badge-info' },
-        users: { text: t('channels.badgeUsers'), tone: 'badge-info' },
-        anyone: { text: t('channels.badgeAnyone'), tone: 'badge-success' }
+export const callerText = (caller: Caller): string => {
+    const texts = {
+        admin: t('channels.badgeAdmin'),
+        roles: t('channels.badgeRoles'),
+        users: t('channels.badgeUsers'),
+        anyone: t('channels.badgeAnyone')
     }
-    return badges[caller]
+    return texts[caller]
 }
 
 export interface FunctionPlaced {

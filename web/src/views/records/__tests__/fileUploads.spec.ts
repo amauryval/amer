@@ -1,46 +1,28 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { RecordData } from '@/api/records'
 import type { FieldDefinition } from '@/api/schema'
 import { formatNumber, formatSize } from '@/i18n/formats'
-import { jsonResponse, makeStatus } from '@/test/fixtures'
 import { aFile, openFileRecord, type FileAnswer } from '@/test/files'
-import { answer, fail, progress, serveUploads, type FakeRequest } from '@/test/uploads'
-import { byLabel, isShown, NBSP, press, screenText } from '@/test/server'
-
-const LIMIT = 10
-
-const withLimit =
-    (other: FileAnswer = () => undefined): FileAnswer =>
-    (asked) =>
-        asked.url === '/api/status'
-            ? jsonResponse({ ...makeStatus(), files: { max_bytes: LIMIT } })
-            : other(asked)
-
-const sized = (name: string, size: number, type = 'image/jpeg') =>
-    new File(['x'.repeat(size)], name, { type })
+import {
+    answer,
+    choose,
+    dragOver,
+    drop,
+    fail,
+    fieldset,
+    input,
+    LIMIT,
+    progress,
+    serveUploads,
+    sized,
+    withLimit,
+    type FakeRequest
+} from '@/test/uploads'
+import { byLabel, dialog, isShown, NBSP, press, screenText } from '@/test/server'
 
 const saved = (name: string, id: string, type = 'image/jpeg') =>
     JSON.stringify({ item: aFile({ id, name, type }) })
-
-const input = () => {
-    const found = document.querySelector<HTMLInputElement>('input[type="file"]')
-    if (!found) throw new Error('no file input')
-    return found
-}
-
-const choose = async (files: File[]) => {
-    const picked = input()
-    Object.defineProperty(picked, 'files', { value: files, configurable: true })
-    picked.dispatchEvent(new Event('change'))
-    await flushPromises()
-}
-
-const drop = async (files: File[]) => {
-    const event = new Event('drop', { bubbles: true, cancelable: true })
-    Object.defineProperty(event, 'dataTransfer', { value: { files, types: ['Files'] } })
-    input().closest('fieldset')?.dispatchEvent(event)
-    await flushPromises()
-}
 
 const saveButton = () => byLabel('Enregistrer') as HTMLButtonElement
 
@@ -57,10 +39,11 @@ describe('uploading files to a file field', () => {
     const open = async (
         field: Partial<FieldDefinition>,
         value: string | string[] = [],
-        other?: FileAnswer
+        other?: FileAnswer,
+        files: RecordData[] = []
     ) => {
         requests = serveUploads()
-        const opened = await openFileRecord(field, [], value, withLimit(other))
+        const opened = await openFileRecord(field, files, value, withLimit(other))
         mounted = opened.wrapper
         return opened
     }
@@ -205,12 +188,62 @@ describe('uploading files to a file field', () => {
         expect(requests.map(({ url }) => url)).toEqual(['/api/files?name=a.jpg'])
     })
 
+    it('shows in an empty zone only the button to add, its label as text', async () => {
+        await open({ accept: ['*'] })
+
+        expect(byLabel('Ajouter des fichiers').textContent).toContain('Ajouter des fichiers')
+        expect(screenText()).not.toContain('Des fichiers et des liens, de tout genre')
+    })
+
+    it('says to release while a file is dragged over the field, and not once it has left', async () => {
+        await open({ accept: ['*'] })
+        await dragOver(fieldset())
+        expect(screenText()).toContain('Lâchez pour envoyer')
+
+        const left = new Event('dragleave', { bubbles: true })
+        Object.defineProperty(left, 'relatedTarget', { value: null })
+        fieldset().dispatchEvent(left)
+        await flushPromises()
+        expect(screenText()).not.toContain('Lâchez pour envoyer')
+    })
+
+    it('offers the ways to replace the file held, from its row', async () => {
+        await open({ type: 'file', accept: ['*'] }, 'f1', undefined, [aFile()])
+        await press('Remplacer photo.jpg')
+
+        expect(dialog()?.textContent).toContain('Remplacer photo.jpg')
+        expect(screenText()).toContain('Envoyer un fichier')
+        expect(screenText()).toContain('Ajouter un lien')
+    })
+
+    it('replaces the file held by the one dropped on the field', async () => {
+        await open({ type: 'file', accept: ['*'] }, 'f1', undefined, [aFile()])
+        await drop([sized('a.jpg', 3)])
+        answer(requests[0], 201, saved('a.jpg', 'n1'))
+        await flushPromises()
+
+        expect(isShown('Remplacer photo.jpg')).toBe(false)
+        expect(screenText()).toContain('a.jpg')
+    })
+
     it('offers no upload where accept holds only links', async () => {
         await open({ accept: ['link/page'] })
 
         expect(document.querySelector('input[type="file"]')).toBeNull()
         expect(isShown('Envoyer des fichiers')).toBe(false)
         expect(isShown('Envoyer un fichier')).toBe(false)
+    })
+
+    it('refuses a file dragged or dropped on a field taking links alone', async () => {
+        await open({ accept: ['link/page'] })
+        const over = await dragOver(fieldset())
+
+        expect(over.defaultPrevented).toBe(true)
+        expect(screenText()).not.toContain('Lâchez pour envoyer')
+
+        const dropped = await drop([sized('a.jpg', 3)])
+        expect(dropped.defaultPrevented).toBe(true)
+        expect(requests).toHaveLength(0)
     })
 
     it('gives the input the kinds accept names, and several files for files', async () => {

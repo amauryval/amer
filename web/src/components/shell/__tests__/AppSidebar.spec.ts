@@ -5,9 +5,9 @@ import AppSidebar from '@/components/shell/AppSidebar.vue'
 import { createAppRouter } from '@/router'
 import { serveApi } from '@/test/fixtures'
 
-const mountSidebar = async (isReduced: boolean) => {
+const mountSidebar = async (isReduced: boolean, path = '/') => {
     const router = createAppRouter(createMemoryHistory())
-    await router.push('/')
+    await router.push(path)
     return mount(AppSidebar, {
         props: { isOpen: false, isReduced },
         global: { plugins: [router] }
@@ -41,6 +41,46 @@ describe('AppSidebar', () => {
         expect(reduced.get('#sidebar').get('a').attributes('title')).toBe('État')
         expect(reduced.get('#sidebar').get('a span').text()).toBe('État')
         expect(reduced.get('#sidebar').get('a span').classes()).toContain('sm:sr-only')
+    })
+
+    it('lists État alone, then the groups Données and Instance, each entry to its page', async () => {
+        const wrapper = await mountSidebar(false)
+        const navigation = wrapper.get('nav').element
+
+        const groups = [...navigation.children].map((group) => ({
+            heading: group.querySelector('p')?.textContent ?? null,
+            entries: [...group.querySelectorAll('a')].map((link) => link.textContent)
+        }))
+        expect(groups).toEqual([
+            { heading: null, entries: ['État'] },
+            { heading: 'Données', entries: ['Tables', 'Schéma'] },
+            {
+                heading: 'Instance',
+                entries: ['Fonctions', 'Tâches', 'Archives', 'Migrations', 'Réglages']
+            }
+        ])
+        expect(
+            [...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+        ).toEqual([
+            '/',
+            '/records',
+            '/diagram',
+            '/channels',
+            '/jobs',
+            '/archives',
+            '/migrations',
+            '/settings'
+        ])
+    })
+
+    it('marks the open page alone with aria-current', async () => {
+        const wrapper = await mountSidebar(false, '/jobs')
+
+        const current = wrapper
+            .findAll('nav a')
+            .filter((link) => link.attributes('aria-current') === 'page')
+            .map((link) => link.text())
+        expect(current).toEqual(['Tâches'])
     })
 
     it('ends with the version', async () => {

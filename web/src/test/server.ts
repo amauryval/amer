@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, RouterView } from 'vue-router'
+import type { Places } from '@/api/diagram'
 import type { Schema, TableDescription } from '@/api/schema'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
@@ -36,7 +37,7 @@ type Answer = (asked: Asked) => Response | Promise<Response> | undefined
 // A server whose answers the test gives, the schema and the status being served by default.
 export const serveSchema = (schema: Schema, answer: Answer = () => undefined) => {
     const asked: Asked[] = []
-    const served = { schema }
+    const served: { schema: Schema; cards: Places } = { schema, cards: {} }
     vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -46,6 +47,10 @@ export const serveSchema = (schema: Schema, answer: Answer = () => undefined) =>
             const given = await answer(request)
             if (given) return given
             if (url === '/api/schema') return jsonResponse(served.schema)
+            if (url === '/api/diagram') {
+                if (request.method === 'PUT') served.cards = (body as { cards: Places }).cards
+                return jsonResponse({ cards: served.cards })
+            }
             if (url === '/api/status') return jsonResponse(makeStatus())
             return jsonResponse({ code: 'not_found' }, 404)
         })
@@ -137,3 +142,46 @@ export const suggestions = () =>
 
 export const refusedBy = (problems: object[]) => (asked: Asked) =>
     isPlan(asked) ? jsonResponse({ changes: true, lost: {}, problems }) : undefined
+
+export const chooseRow = async (name: string) => {
+    const row = [...document.querySelectorAll('button')].find((button) =>
+        button.textContent?.trimStart().startsWith(name)
+    )
+    if (!row) throw new Error(`no row ${name}`)
+    row.click()
+    await flushPromises()
+}
+
+// The input of a checkbox or a radio, named by the text of its label.
+export const inputLabelled = (text: string, within: ParentNode = document) => {
+    const found = [...within.querySelectorAll('label')].find(
+        (label) => label.textContent.trim() === text
+    )
+    const input = found?.querySelector('input')
+    if (!input) throw new Error(`nothing labelled ${text}`)
+    return input
+}
+
+export const setChecked = async (text: string, checked = true, within: ParentNode = document) => {
+    const input = inputLabelled(text, within)
+    input.checked = checked
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+}
+
+export const selectOf = (label: string) => {
+    const select = byLabel(label)
+    if (!(select instanceof HTMLSelectElement)) throw new Error(`${label} is no select`)
+    return select
+}
+
+export const optionOf = (label: string, option: string) => {
+    const found = [...selectOf(label).options].find(
+        (choice) => choice.textContent.trim() === option
+    )
+    if (!found) throw new Error(`no option ${option}`)
+    return found
+}
+
+// Picks an option of a select by its text.
+export const pick = (label: string, option: string) => type(label, optionOf(label, option).value)

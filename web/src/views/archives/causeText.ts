@@ -7,10 +7,16 @@ const CAUSES: Partial<Record<string, MessageKey>> = {
     damaged: 'archives.damaged',
     key: 'archives.key',
     newer: 'archives.newer',
-    disk_full: 'error.disk_full'
+    disk_full: 'error.disk_full',
+    migrations_refused: 'error.migrations_refused'
 }
 
 export const causeText = (error: string): string => {
-    const cause = CAUSES[error.split(':', 1)[0] ?? '']
+    const code = error.split(':', 1)[0] ?? ''
+    const detail = error.slice(code.length + 1).trim()
+    if (code === 'migrations_refused' && detail) {
+        return t('archives.migrationsRefused', { detail })
+    }
+    const cause = CAUSES[code]
     return cause ? t(cause) : error
 }

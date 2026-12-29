@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ChevronLeft, Search } from '@lucide/vue'
-import { t } from '@/i18n/text'
-import IconButton from './IconButton.vue'
+import { Search } from '@lucide/vue'
+import { provideListReturn } from './listReturn'
 
 defineProps<{
     hasSelection: boolean
     searchPlaceholder: string
     emptyDetailMessage: string
 }>()
-defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [] }>()
+
+provideListReturn(() => emit('close'))
 
 const query = defineModel<string>('query', { required: true })
 </script>
@@ -32,23 +33,15 @@ const query = defineModel<string>('query', { required: true })
                 </label>
                 <slot name="create" />
             </div>
-            <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+            <div class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
                 <slot name="list" />
             </div>
         </div>
         <div
-            class="min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-base-content/10"
+            class="panel min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-box"
             :class="hasSelection ? 'flex' : 'hidden lg:flex'"
         >
-            <div v-if="hasSelection" class="shrink-0 px-3 pt-3 lg:hidden">
-                <IconButton
-                    tone="move"
-                    :icon="ChevronLeft"
-                    :label="t('action.back')"
-                    @click="$emit('close')"
-                />
-            </div>
-            <div class="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4 lg:px-6">
+            <div class="pane min-h-0 flex-1 overflow-y-auto">
                 <slot v-if="hasSelection" name="detail" />
                 <p
                     v-else

@@ -103,11 +103,36 @@ describe('the archives page', () => {
         expect(screenText().includes(`La dernière archive a échoué${NBSP}: disk full`)).toBe(shown)
     })
 
+    it.each<[string, ArchivesReply, string]>([
+        [
+            'on storage',
+            aReply({ archives: [anArchive({ on_storage: true })] }),
+            'Vos données sont à l’abri.'
+        ],
+        ['not on storage', listed, 'Vos données ne sont pas bien à l’abri.'],
+        ['no archive', aReply(), 'Vos données ne sont pas bien à l’abri.']
+    ])('tells whether the data is safe, %s', async (_, reply, text) => {
+        await openArchives([reply])
+
+        expect(screenText()).toContain(text)
+    })
+
+    it.each<[string, ArchivesReply]>([
+        ['with archives', listed],
+        ['with none', aReply()]
+    ])('shows one make button on screen, %s', async (_, reply) => {
+        await openArchives([reply])
+
+        expect(
+            document.querySelectorAll('[aria-label="Faire une archive maintenant"]')
+        ).toHaveLength(1)
+    })
+
     it('says that no archive is made yet', async () => {
         await openArchives([aReply()])
 
         expect(screenText()).toContain('Aucune archive')
-        expect(screenText()).toContain('Une archive est faite chaque nuit, et à la demande.')
+        expect(screenText()).toContain('Une archive est faite automatiquement, et à la demande.')
     })
 
     it('makes an archive on request, then reads the list at once', async () => {
@@ -178,7 +203,7 @@ describe('the archives page', () => {
     })
 
     it.each<[Archive['reason'], string]>([
-        ['night', 'De la nuit'],
+        ['night', 'Automatique'],
         ['asked', 'Demandée'],
         ['restore', 'Avant une restauration'],
         ['change', 'Avant une mise à jour']

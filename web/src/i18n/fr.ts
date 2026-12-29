@@ -1,32 +1,31 @@
+import { diagram } from './frDiagram'
 import { archives } from './frArchives'
 import { error, problem } from './frErrors'
+import { fieldProp, fieldType } from './frFields'
 import { accept, fileKind, files } from './frFiles'
 import { filters } from './frFilters'
 import { jobs } from './frJobs'
+import { choices, links } from './frLinks'
+import { migrations } from './frMigrations'
 import { settings } from './frSettings'
+import { access, app, nav, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
 
 export const fr = {
-    app: {
-        name: 'Amer',
-        mark: 'A',
-        pageTitle: '{page} · Amer'
-    },
-    shell: {
-        navigation: 'Navigation principale',
-        openMenu: 'Ouvrir le menu',
-        reducePanel: 'Réduire le panneau',
-        widenPanel: 'Agrandir le panneau',
-        version: 'Version',
-        versionDetails: 'Commit {commit} du {date}',
-        versionWithDetails: '{version} · {details}'
-    },
+    app,
+    shell,
+    nav,
+    search,
+    access,
     common: {
         loading: 'Chargement…',
-        retry: 'Réessayer'
+        retry: 'Réessayer',
+        copied: 'Copié.',
+        copyFailed: 'La copie a échoué\u00a0: sélectionnez le texte et copiez-le.'
     },
     auth: {
         accountMenu: 'Compte',
+        tagline: 'Un point fixe pour vos données.',
         intro: 'Connectez-vous pour administrer cette instance.',
         signIn: 'Se connecter',
         signOut: 'Se déconnecter',
@@ -61,20 +60,7 @@ export const fr = {
         title: 'Confirmation',
         discard: 'Des modifications ne sont pas enregistrées. Les abandonner ?'
     },
-    fieldType: {
-        text: 'Texte',
-        integer: 'Nombre entier',
-        decimal: 'Nombre à virgule',
-        boolean: 'Oui ou non',
-        date: 'Date',
-        instant: 'Date et heure',
-        json: 'Donnée structurée (JSON)',
-        relation: 'Clé étrangère (N → 1)',
-        relations: 'Clés étrangères (N → N)',
-        file: 'Fichier',
-        files: 'Fichiers',
-        other: 'Type non géré'
-    },
+    fieldType,
     value: {
         none: '—',
         yes: 'Oui',
@@ -85,16 +71,12 @@ export const fr = {
         unchanged: 'Rien à enregistrer.'
     },
     records: {
-        title: 'Données',
         selectOne: 'Choisissez une table dans la liste.',
         emptyTables: 'Créez d’abord une table sur la page Tables.',
         emptyTitle: 'Aucun enregistrement',
-        emptyMessage: 'Créez le premier avec le bouton +.',
+        emptyMessage: 'La table listera ce qui est créé ici ou par l’API.',
         add: 'Créer un enregistrement',
         refresh: 'Actualiser',
-        previous: 'Page précédente',
-        next: 'Page suivante',
-        page: 'Page {number}',
         createdAt: 'Créé le',
         updatedAt: 'Modifié le',
         id: 'Identifiant (id)',
@@ -126,29 +108,51 @@ export const fr = {
         unlink: 'Retirer le lien {name}',
         moveUp: 'Monter {name}',
         moveDown: 'Descendre {name}',
-        removeItem: 'Retirer {name}'
+        removeItem: 'Retirer {name}',
+        more: '+{count}',
+        requiredMark: 'obligatoire',
+        nothing: 'Aucun'
+    },
+    dataTable: {
+        previous: 'Page précédente',
+        next: 'Page suivante',
+        page: 'Page {number}',
+        range: '{from}–{to} sur {count}',
+        resize: 'Largeur de la colonne {name}',
+        resizeHint: 'Glissez, ou utilisez les flèches ; double-clic ou Entrée la remet',
+        columns: 'Choisir les colonnes',
+        searchColumns: 'Chercher une colonne',
+        shown: '{shown} affichées sur {total}',
+        noColumn: 'Aucune colonne ne porte ce nom.',
+        reset: 'Remettre les colonnes d’origine'
     },
     channels: {
-        title: 'Diffusion',
-        search: 'Chercher une table ou une fonction',
-        selectOne: 'Choisissez une table ou une fonction dans la liste.',
-        emptyTables: 'Créez d’abord une table sur la page Tables.',
+        title: 'Fonctions',
+        search: 'Chercher une fonction',
+        selectOne: 'Choisissez une fonction dans la liste.',
+        noMatch: 'Aucune fonction ne porte ce nom.',
+        emptyTitle: 'Aucune fonction',
+        emptyMessage:
+            'Une fonction est une route propre au projet, écrite en Go et déclarée à Amer. Cette page choisit ensuite qui peut l’appeler.',
         saved: 'Réglages enregistrés.',
-        table: 'Voir la structure de cette table',
-        api: 'API REST',
+        api: 'Servir cette table par l’API',
+        filtered: 'Tout le monde lit les enregistrements qui passent le filtre.',
+        filterFieldShort: 'Champ',
+        filterValueShort: 'Valeur',
         publicRead: 'Lecture par le public',
         apiOff: 'L’API est désactivée\u00a0: seul l’administrateur lit cette table.',
         adminOnly: 'La table est servie à l’administrateur seul.',
         everyRecord: 'Tous les enregistrements sont ouverts au public.',
         onlyId: 'Aucun champ public\u00a0: le public ne reçoit que l’identifiant (id).',
         fields: 'Champs publics',
-        allFields: 'Cocher tous les champs',
-        noFields: 'Décocher tous les champs',
+        allFields: 'Tout cocher',
+        noFields: 'Tout décocher',
         filter: 'Filtre de publication',
         filterHint: 'Seuls les enregistrements qui ont toutes ces valeurs sont publics.',
         filterField: 'Champ du filtre {position}',
         filterValue: 'Valeur du champ {name}',
         addFilter: 'Ajouter une condition',
+        chooseFile: 'Choisir un fichier',
         removeFilter: 'Retirer la condition sur {name}',
         preview: 'Voir la réponse au public',
         previewOff: 'Voici la réponse une fois l’API activée.',
@@ -159,15 +163,20 @@ export const fr = {
         example: 'Exemple d’appel',
         copyAddress: 'Copier l’adresse',
         copyExample: 'Copier l’exemple',
-        copied: 'Copié.',
-        copyFailed: 'La copie a échoué\u00a0: sélectionnez le texte et copiez-le.',
         notServed: 'Ce qui est enregistré n’est pas servi\u00a0: aucune adresse à donner.',
-        functions: 'Fonctions',
+        status: 'État de la diffusion',
+        public: 'Public',
+        previewTitle: 'Aperçu du visiteur',
+        realtimeOn: 'Prévenir les pages ouvertes',
         caller: 'Qui peut l’appeler',
         callerAdmin: 'L’administrateur seul',
         callerRoles: 'Des rôles',
         callerUsers: 'Toute personne connectée',
         callerAnyone: 'Tout le monde',
+        callerAdminHint: 'Personne d’autre ne peut l’appeler.',
+        callerRolesHint: 'Les personnes qui ont l’un des rôles choisis, et l’administrateur.',
+        callerUsersHint: 'Toute personne qui s’est connectée, avec ou sans rôle.',
+        callerAnyoneHint: 'Sans connexion\u00a0: la fonction est ouverte à tous.',
         badgeAdmin: 'Administrateur',
         badgeRoles: 'Rôles',
         badgeUsers: 'Connectés',
@@ -200,31 +209,37 @@ export const fr = {
     },
     tables: {
         title: 'Tables',
-        views: 'Vues des tables',
-        list: 'Liste',
-        diagram: 'Schéma',
-        references: '→ {names}',
-        referencesLabel: 'Référence\u00a0: {names}',
+        tabs: 'Vues de la table {name}',
+        tabData: 'Données',
+        tabStructure: 'Structure',
+        tabChannel: 'Diffusion',
         search: 'Chercher une table',
         add: 'Créer une table',
         duplicate: 'Dupliquer la table',
         selectOne: 'Choisissez une table dans la liste.',
         newTitle: 'Nouvelle table',
-        served: 'Servie',
-        notServed: 'Non servie',
         component: 'Composant {name}',
         records: 'Aucun enregistrement | 1 enregistrement | {count} enregistrements',
-        data: 'Voir et modifier les données de cette table',
         noMatch: 'Aucune table ne porte ce nom.',
+        references: '→ {names}',
+        referencesLabel: 'Référence\u00a0: {names}',
         emptyTitle: 'Aucune table',
-        emptyMessage: 'Créez la première avec le bouton + à côté de la recherche.',
+        emptyMessage: 'Créez la première pour commencer.',
         missingTitle: 'Table introuvable',
         missingMessage: 'Aucune table ne porte ce nom.',
-        channels: 'Voir la diffusion de cette table',
         componentOwned: 'Cette table appartient au composant « {name} » : lui seul la modifie.',
         saved: 'Table enregistrée.',
         dropped: 'Table supprimée.',
         name: 'Nom de la table',
+        columnName: 'Nom',
+        seeInDiagram: 'Voir dans le schéma',
+        typeChange:
+            'Les valeurs qui ne se convertissent pas seront vidées\u00a0; leur nombre s’affiche avant d’enregistrer.',
+        needsDefault:
+            'Un nouveau champ obligatoire a besoin d’une valeur par défaut, pour les enregistrements déjà là.',
+        fileNotRequired:
+            'Un nouveau champ fichier d’une table existante ne peut pas être obligatoire tout de suite.',
+        typeFromKey: 'La clé devient un champ simple\u00a0: chaque valeur garde son id, en texte.',
         fields: 'Champs',
         noFields: 'Aucun champ.',
         primaryKey: 'Clé primaire',
@@ -239,50 +254,10 @@ export const fr = {
         indexOrder: 'Ordre : {names}',
         uniqueIndex: 'Valeurs uniques'
     },
-    diagram: {
-        emptyMessage: 'Créez la première depuis l’onglet Liste.',
-        handle: 'Créer une clé étrangère depuis {name}',
-        newKey: 'Nouvelle clé étrangère de {table}'
-    },
-    links: {
-        title: 'Clés étrangères',
-        none: 'Aucune clé étrangère.',
-        add: 'Ajouter une clé étrangère',
-        remove: 'Supprimer la clé étrangère',
-        target: 'Table référencée',
-        choose: 'Choisir une table…',
-        itself: '{name} (cette table)',
-        itselfUnnamed: 'Cette table',
-        count: 'Cardinalité',
-        one: 'N → 1',
-        many: 'N → N (table de liaison)',
-        manyShort: 'N → N',
-        details: 'Réglages de la clé',
-        reference: '{from}.{field} → {to}.id',
-        onDelete: 'À la suppression (ON DELETE)',
-        refuse: 'Refuser (RESTRICT)',
-        empty: 'Vider la clé (SET NULL)',
-        cascade: 'Supprimer en cascade (CASCADE)',
-        required: 'Obligatoire (NOT NULL)',
-        unique: 'Unique (1 → 1)',
-        from: 'Référencée par'
-    },
-    fieldProp: {
-        name: 'Nom du champ',
-        type: 'Type',
-        required: 'Obligatoire',
-        unique: 'Unique',
-        default: 'Valeur par défaut',
-        pattern: 'Format (expression régulière)',
-        min: 'Minimum',
-        max: 'Maximum',
-        minLength: 'Longueur minimale',
-        maxLength: 'Longueur maximale',
-        values: 'Valeurs autorisées, une par ligne',
-        table: 'Table référencée',
-        onDelete: 'À la suppression (ON DELETE)',
-        accept: 'Ce champ accepte'
-    },
+    diagram,
+    links,
+    choices,
+    fieldProp,
     accept,
     fileKind,
     files,
@@ -312,13 +287,29 @@ export const fr = {
     },
     state: {
         title: 'État',
-        stale: 'Le serveur ne répond plus. Dernières valeurs\u00a0: {time}'
+        stale: 'Le serveur ne répond plus. Dernières valeurs\u00a0: {time}',
+        watch: 'La veille',
+        checking: 'Vérification en cours…',
+        well: 'Tout va bien.',
+        points: 'Un point demande votre attention. | {count} points demandent votre attention.',
+        unread: 'La veille est incomplète\u00a0: les tâches, les archives ou les tables n’ont pas pu être lues.',
+        checked: 'Tâches et archives vérifiées à {time}',
+        serverDown: 'Le serveur ne répond plus.',
+        jobFailed: 'La tâche «\u00a0{name}\u00a0» a échoué à sa dernière exécution.',
+        migrationsWaiting:
+            '1 migration faite ici manque à l’application. | {count} migrations faites ici manquent à l’application.',
+        open: 'Ce qui est ouvert',
+        noTables: 'Aucune table pour le moment.',
+        served: 'Aucune table servie sur {total} | 1 table servie sur {total} | {count} tables servies sur {total}',
+        publicRead: 'Le public n’en lit aucune. | Le public en lit 1. | Le public en lit {count}.',
+        seeTables: 'Voir les tables'
     },
     version,
     storage,
     realtime,
     jobs,
     archives,
+    migrations,
     settings,
     units: {
         kilobytes: '{value}\u00a0Ko',
@@ -331,6 +322,7 @@ export const fr = {
     },
     notFound: {
         title: 'Page introuvable',
+        lost: 'Perdu en mer',
         hint: 'Cette adresse ne correspond à aucune page.',
         back: 'Revenir à l’état de l’instance'
     }

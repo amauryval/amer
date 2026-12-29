@@ -79,8 +79,11 @@ const label = computed(() => t('filters.value', { position: props.position }))
 </script>
 
 <template>
-    <li v-if="field" class="flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-2">
-        <div class="min-w-0 sm:flex-1">
+    <li
+        v-if="field"
+        class="grid grid-cols-[1fr_1fr_auto] items-start gap-x-2 gap-y-1 py-1.5 sm:flex sm:py-0.5 [&_.fieldset]:py-0 [&_.fieldset-legend]:sr-only"
+    >
+        <div class="min-w-0 sm:w-44">
             <FormSelect
                 :model-value="condition.field"
                 :label="t('filters.field', { position })"
@@ -88,7 +91,7 @@ const label = computed(() => t('filters.value', { position: props.position }))
                 @update:model-value="emit('field', $event)"
             />
         </div>
-        <div class="min-w-0 sm:flex-1">
+        <div class="min-w-0 sm:w-44">
             <FormSelect
                 :model-value="condition.operator"
                 :label="t('filters.operator', { position })"
@@ -96,7 +99,7 @@ const label = computed(() => t('filters.value', { position: props.position }))
                 @update:model-value="chooseOperator"
             />
         </div>
-        <div class="min-w-0 sm:flex-[2]">
+        <div class="order-last col-span-3 min-w-0 sm:order-none sm:w-64">
             <FieldErrors v-if="isValueless(condition.operator)" :errors="errors" />
             <RelationCondition
                 v-else-if="isRelation"
@@ -126,7 +129,6 @@ const label = computed(() => t('filters.value', { position: props.position }))
         </div>
         <IconButton
             tone="remove"
-            class="self-end sm:mt-8 sm:self-start"
             :icon="X"
             :label="t('filters.remove', { position })"
             @click="emit('remove')"

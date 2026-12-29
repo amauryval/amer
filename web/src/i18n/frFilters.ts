@@ -1,7 +1,7 @@
 // What the catalog says of the conditions the records are filtered by.
 export const filters = {
     title: 'Filtres',
-    add: 'Ajouter un filtre',
+    add: 'Filtrer',
     clear: 'Retirer les filtres',
     emptyTitle: 'Aucun enregistrement ne correspond aux filtres.',
     emptyMessage: 'Changez une condition, ou retirez-les.',

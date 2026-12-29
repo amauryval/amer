@@ -6,20 +6,33 @@ const MIN_RATE_LIMIT = 60
 
 export interface SettingsDraft {
     max_file_mb: string
+    archive_every: string
     archive_at: string
     limited: boolean
     rate_limit: string
 }
 
-export const draftOf = ({ max_file_mb, archive_at, rate_limit }: Settings): SettingsDraft => ({
+export const draftOf = ({
+    max_file_mb,
+    archive_every,
+    archive_at,
+    rate_limit
+}: Settings): SettingsDraft => ({
     max_file_mb: String(max_file_mb),
+    archive_every: String(archive_every),
     archive_at,
     limited: rate_limit > 0,
     rate_limit: rate_limit > 0 ? String(rate_limit) : ''
 })
 
-export const fingerprintOf = ({ max_file_mb, archive_at, limited, rate_limit }: SettingsDraft) =>
-    JSON.stringify([max_file_mb, archive_at, limited ? rate_limit : null])
+export const fingerprintOf = ({
+    max_file_mb,
+    archive_every,
+    archive_at,
+    limited,
+    rate_limit
+}: SettingsDraft) =>
+    JSON.stringify([max_file_mb, archive_every, archive_at, limited ? rate_limit : null])
 
 const WHOLE = /^-?\d+$/
 
@@ -51,6 +64,10 @@ export const changesOf = (saved: Settings, draft: SettingsDraft) => {
     const size = wholeNumber('max_file_mb', draft.max_file_mb)
     if (typeof size !== 'number') problems.push(size)
     else if (size !== saved.max_file_mb) values.max_file_mb = size
+
+    const every = wholeNumber('archive_every', draft.archive_every)
+    if (typeof every !== 'number') problems.push(every)
+    else if (every !== saved.archive_every) values.archive_every = every
 
     if (draft.archive_at === '') problems.push(problem('archive_at', 'required'))
     else if (draft.archive_at !== saved.archive_at) values.archive_at = draft.archive_at

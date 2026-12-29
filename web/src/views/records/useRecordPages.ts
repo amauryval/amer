@@ -3,7 +3,7 @@ import { ApiError } from '@/api/http'
 import { readProblems, type Problem } from '@/api/problems'
 import { listRecords, type Included, type ListParams, type RecordData } from '@/api/records'
 
-const PAGE_SIZE = 50
+export const PAGE_SIZE = 50
 
 // What the address asks of the list.
 export type ListAsked = Pick<ListParams, 'sort' | 'filters'>

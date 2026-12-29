@@ -12,7 +12,7 @@ defineEmits<{ stop: [] }>()
     <span v-if="canceling" role="status" class="text-sm">{{ t('jobs.canceling') }}</span>
     <IconButton
         v-else
-        tone="danger"
+        tone="remove"
         :icon="Square"
         :label="t('jobs.stop', { name: jobTitle(name) })"
         :disabled="busy"

@@ -8,9 +8,9 @@ export function useCopy() {
     return async (text: string) => {
         try {
             await navigator.clipboard.writeText(text)
-            pushToast(t('channels.copied'))
+            pushToast(t('common.copied'))
         } catch {
-            pushToast(t('channels.copyFailed'))
+            pushToast(t('common.copyFailed'), 'failed')
         }
     }
 }

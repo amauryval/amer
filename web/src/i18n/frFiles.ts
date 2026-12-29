@@ -5,7 +5,13 @@ export const accept = {
     some: 'Certains genres seulement',
     filesGroup: 'Fichiers',
     linksGroup: 'Liens',
-    others: 'Autres\u00a0: {types}'
+    otherType: 'Autre type…',
+    type: 'Type de fichier',
+    typeHint: 'Comme application/zip, ou model/*',
+    addType: 'Ajouter le type',
+    removeType: 'Retirer le type {type}',
+    badType: 'Un type s’écrit type/sous-type, ou type/*, en minuscules.',
+    twice: 'Ce type est déjà accepté.'
 }
 
 export const fileKind = {
@@ -26,10 +32,14 @@ export const fileKind = {
 }
 
 export const files = {
-    choose: 'Choisir un fichier déjà envoyé',
+    add: 'Ajouter un fichier | Ajouter des fichiers',
+    already: 'Fichiers déjà envoyés',
     send: 'Envoyer un fichier | Envoyer des fichiers',
     addLink: 'Ajouter un lien',
-    drop: 'Ou déposez un fichier ici. | Ou déposez des fichiers ici.',
+    drop: 'Déposez un fichier ici | Déposez des fichiers ici',
+    release: 'Lâchez pour envoyer',
+    replace: 'Remplacer {name}',
+    takesUpTo: '{kinds} · {size} au plus',
     pickerTitle: 'Choisir un fichier',
     search: 'Chercher un fichier par une partie de son nom',
     results: 'Fichiers proposés',

@@ -15,7 +15,7 @@ export interface Run {
     canceling: boolean
 }
 
-export type Schedule = { every_seconds: number } | { daily: string }
+export type Schedule = { every_seconds: number } | { daily: string; days?: number }
 
 export interface Job {
     name: string

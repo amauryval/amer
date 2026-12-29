@@ -1,11 +1,28 @@
-import { Activity, Archive, Clock, Rows3, Settings, Share2, Table2 } from '@lucide/vue'
-import { createRouter, createWebHistory, type RouteRecordRaw, type RouterHistory } from 'vue-router'
+import {
+    Activity,
+    Archive,
+    Clock,
+    FileCode,
+    Network,
+    Settings,
+    SquareFunction,
+    Table2
+} from '@lucide/vue'
+import {
+    createRouter,
+    createWebHistory,
+    type RouteParams,
+    type RouteRecordRaw,
+    type RouterHistory
+} from 'vue-router'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ArchivesView from './views/archives/ArchivesView.vue'
-import ChannelsView from './views/channels/ChannelsView.vue'
+import ExposureView from './views/channels/ExposureView.vue'
+import FunctionsView from './views/channels/FunctionsView.vue'
 import DiagramView from './views/diagram/DiagramView.vue'
 import JobsView from './views/jobs/JobsView.vue'
+import MigrationsView from './views/migrations/MigrationsView.vue'
 import NotFoundView from './views/not-found/NotFoundView.vue'
 import RecordsView from './views/records/RecordsView.vue'
 import SettingsView from './views/settings/SettingsView.vue'
@@ -20,15 +37,51 @@ declare module 'vue-router' {
     }
 }
 
-export const NAV_ENTRIES = [
-    { name: 'state', labelKey: 'state.title', icon: Activity },
-    { name: 'tables', labelKey: 'tables.title', icon: Table2 },
-    { name: 'records', labelKey: 'records.title', icon: Rows3 },
-    { name: 'channels', labelKey: 'channels.title', icon: Share2 },
-    { name: 'jobs', labelKey: 'jobs.title', icon: Clock },
-    { name: 'archives', labelKey: 'archives.title', icon: Archive },
-    { name: 'settings', labelKey: 'settings.title', icon: Settings }
+// An entry is active for the pages of its section, which is the name of a route without one.
+export const NAV_GROUPS = [
+    {
+        id: 'state',
+        labelKey: null,
+        entries: [{ name: 'state', section: 'state', labelKey: 'state.title', icon: Activity }]
+    },
+    {
+        id: 'data',
+        labelKey: 'nav.data',
+        entries: [
+            { name: 'records', section: 'tables', labelKey: 'tables.title', icon: Table2 },
+            { name: 'diagram', section: 'diagram', labelKey: 'diagram.title', icon: Network }
+        ]
+    },
+    {
+        id: 'instance',
+        labelKey: 'nav.instance',
+        entries: [
+            {
+                name: 'channels',
+                section: 'functions',
+                labelKey: 'channels.title',
+                icon: SquareFunction
+            },
+            { name: 'jobs', section: 'jobs', labelKey: 'jobs.title', icon: Clock },
+            { name: 'archives', section: 'archives', labelKey: 'archives.title', icon: Archive },
+            {
+                name: 'migrations',
+                section: 'migrations',
+                labelKey: 'migrations.title',
+                icon: FileCode
+            },
+            { name: 'settings', section: 'settings', labelKey: 'settings.title', icon: Settings }
+        ]
+    }
 ] as const
+
+export const NAV_ENTRIES = NAV_GROUPS.flatMap((group) => [...group.entries])
+
+// The table or the function a page has open, '' without one.
+export const openedName = ({ table, name }: RouteParams): string => {
+    const opened = table || name
+    return typeof opened === 'string' ? opened : ''
+}
 
 // The pages of the tables, records and channels stay mounted from one address to the other: its children show nothing.
 const Nothing = { render: () => null }
@@ -49,12 +102,12 @@ const routes: RouteRecordRaw[] = [
         path: '/diagram',
         name: 'diagram',
         component: DiagramView,
-        meta: { titleKey: 'tables.title', section: 'tables' }
+        meta: { titleKey: 'diagram.title', section: 'diagram' }
     },
     {
         path: '/records',
         component: RecordsView,
-        meta: { titleKey: 'records.title', section: 'records' },
+        meta: { titleKey: 'tables.title', section: 'tables' },
         children: [
             { path: '', name: 'records', component: Nothing },
             { path: ':table', name: 'records-table', component: Nothing },
@@ -63,13 +116,22 @@ const routes: RouteRecordRaw[] = [
             { path: '/new-record/:table', name: 'record-new', component: Nothing }
         ]
     },
+    // The third tab of the tables.
+    {
+        path: '/channels/tables',
+        component: ExposureView,
+        meta: { titleKey: 'tables.title', section: 'tables' },
+        children: [
+            { path: '', name: 'channel-tables', component: Nothing },
+            { path: ':table', name: 'channel-table', component: Nothing }
+        ]
+    },
     {
         path: '/channels',
-        component: ChannelsView,
-        meta: { titleKey: 'channels.title', section: 'channels' },
+        component: FunctionsView,
+        meta: { titleKey: 'channels.title', section: 'functions' },
         children: [
             { path: '', name: 'channels', component: Nothing },
-            { path: 'tables/:table', name: 'channel-table', component: Nothing },
             { path: 'functions/:name', name: 'channel-function', component: Nothing }
         ]
     },
@@ -79,6 +141,12 @@ const routes: RouteRecordRaw[] = [
         name: 'archives',
         component: ArchivesView,
         meta: { titleKey: 'archives.title' }
+    },
+    {
+        path: '/migrations',
+        name: 'migrations',
+        component: MigrationsView,
+        meta: { titleKey: 'migrations.title' }
     },
     {
         path: '/settings',
@@ -100,7 +168,10 @@ export const createAppRouter = (
     const router = createRouter({ history, routes })
     router.afterEach((to) => {
         const { titleKey } = to.meta
-        document.title = titleKey ? t('app.pageTitle', { page: t(titleKey) }) : t('app.name')
+        const name = openedName(to.params)
+        if (!titleKey) document.title = t('app.name')
+        else if (name) document.title = t('app.detailTitle', { name, page: t(titleKey) })
+        else document.title = t('app.pageTitle', { page: t(titleKey) })
     })
     return router
 }

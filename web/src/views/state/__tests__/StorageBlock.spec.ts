@@ -6,7 +6,7 @@ import { leafTexts, makeStatus } from '@/test/fixtures'
 const storage = makeStatus().storage
 
 describe('StorageBlock', () => {
-    it('shows the six tiles with their formatted values', () => {
+    it('shows the storage figures with their formatted values', () => {
         const wrapper = mount(StorageBlock, { props: { storage } })
 
         expect(leafTexts(wrapper)).toEqual(

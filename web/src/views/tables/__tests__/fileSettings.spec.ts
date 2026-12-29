@@ -13,7 +13,6 @@ import {
     type Asked
 } from '@/test/server'
 
-const NBSP = '\u00a0'
 const WORD = [
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/msword'
@@ -134,14 +133,42 @@ describe('the settings of a file field', () => {
         expect(sentField(changes)).toHaveProperty('accept', WORD)
     })
 
-    it('shows a type no box covers as others, and keeps it on a save', async () => {
+    it('shows a type no box covers as a removable line, and keeps it on a save', async () => {
         const { changes } = await edit(filesSchema({ accept: ['application/zip'] }))
 
-        expect(screenText()).toContain(`Autres${NBSP}: application/zip`)
+        expect(screenText()).toContain('application/zip')
         await tick('Images')
         await press('Enregistrer')
 
         expect(sentField(changes)).toHaveProperty('accept', ['application/zip', 'image/*'])
+    })
+
+    it('adds another type, and removes it', async () => {
+        const { changes } = await edit(filesSchema())
+        await type('Ce champ accepte', 'some')
+        await press('Autre type…')
+        await type('Type de fichier', 'model/*')
+        await press('Ajouter le type')
+        await press('Retirer le type model/*')
+        await press('Enregistrer')
+
+        expect(sentField(changes)).toHaveProperty('accept', [])
+    })
+
+    it('refuses a type badly written, and a type already accepted', async () => {
+        await edit(filesSchema({ accept: ['application/zip'] }))
+        await press('Autre type…')
+        for (const typed of ['Zip', '*']) {
+            await type('Type de fichier', typed)
+            await press('Ajouter le type')
+            expect(screenText()).toContain(
+                'Un type s’écrit type/sous-type, ou type/*, en minuscules.'
+            )
+        }
+        await type('Type de fichier', 'application/zip')
+        await press('Ajouter le type')
+
+        expect(screenText()).toContain('Ce type est déjà accepté.')
     })
 
     it('shows the problem of the choice beneath it', async () => {

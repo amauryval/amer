@@ -5,6 +5,7 @@ import App from '@/App.vue'
 import { ApiError, getJson } from '@/api/http'
 import type { Session } from '@/api/session'
 import { createAppRouter } from '@/router'
+import { aList, anArchive } from '@/test/archives'
 import {
     administratorSession,
     controlledFetch,
@@ -14,6 +15,7 @@ import {
     serveApi,
     stubMatchMedia
 } from '@/test/fixtures'
+import { makeSchema, serveSchema } from '@/test/server'
 
 const WIDE = '(min-width: 40rem)'
 const PANEL_KEY = 'amer.panel'
@@ -25,6 +27,17 @@ const NOT_ADMINISTRATOR: Session = {
     profile: { name: 'Ada' }
 }
 
+// The administrator's pages read the jobs, the archives and the schema beside the status.
+const serveAdmin = (session: Session = administratorSession) =>
+    serveSchema(makeSchema(), ({ url }) => {
+        if (url === '/api/auth/session') return jsonResponse(session)
+        if (url === '/api/version') return jsonResponse(makeStatus().version)
+        if (url === '/api/jobs') return jsonResponse({ jobs: [] })
+        if (url === '/api/archives')
+            return jsonResponse(aList({ archives: [anArchive({ on_storage: true })] }))
+        return undefined
+    })
+
 describe('App', () => {
     let media: ReturnType<typeof stubMatchMedia>
     let mounted: VueWrapper | undefined
@@ -33,7 +46,7 @@ describe('App', () => {
     beforeEach(() => {
         localStorage.clear()
         media = stubMatchMedia()
-        serveApi()
+        serveAdmin()
     })
 
     afterEach(() => {
@@ -230,7 +243,7 @@ describe('App', () => {
 
             const wrapper = await mountApp()
 
-            expect(wrapper.get('h1').text()).toBe('Amer')
+            expect(wrapper.get('h1').text()).toBe('amer')
             expect(leafTexts(wrapper)).toContain('Chargement…')
             expect(wrapper.find('#sidebar').exists()).toBe(false)
             expect(wrapper.find('header').exists()).toBe(false)
@@ -243,7 +256,7 @@ describe('App', () => {
 
             const wrapper = await mountApp()
 
-            expect(wrapper.get('h1').text()).toBe('Amer')
+            expect(wrapper.get('h1').text()).toBe('amer')
             expect(leafTexts(wrapper)).toContain('Connectez-vous pour administrer cette instance.')
             expect(signInLink(wrapper).text()).toBe('Se connecter')
             expect(document.activeElement).toBe(signInLink(wrapper).element)
@@ -272,7 +285,7 @@ describe('App', () => {
             reads.answer(jsonResponse({ code: 'unavailable' }, 503))
             await flushPromises()
 
-            expect(alert(wrapper).text()).toBe(
+            expect(alert(wrapper).get('p').text()).toBe(
                 'Connexion impossible pour le moment\u00a0: le service qui vérifie les comptes ne répond pas.'
             )
             expect(alert(wrapper).element.closest('[aria-live="polite"]')).not.toBeNull()
@@ -286,7 +299,7 @@ describe('App', () => {
             reads.answer(new TypeError('Failed to fetch'))
             await flushPromises()
 
-            expect(alert(wrapper).text()).toBe('Le serveur ne répond pas.')
+            expect(alert(wrapper).get('p').text()).toBe('Le serveur ne répond pas.')
             expect(retryButton(wrapper).exists()).toBe(true)
         })
 
@@ -393,7 +406,7 @@ describe('App', () => {
         ])(
             'marks the sign-in as simulated only for the demo provider, %s',
             async (provider, simulated) => {
-                serveApi(makeStatus(), { ...administratorSession, user: { provider, id: '1' } })
+                serveAdmin({ ...administratorSession, user: { provider, id: '1' } })
 
                 const wrapper = await mountApp()
 

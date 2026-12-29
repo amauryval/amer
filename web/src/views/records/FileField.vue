@@ -13,6 +13,7 @@ import FileEntry from './FileEntry.vue'
 import FileUploads from './FileUploads.vue'
 import { fileLabel } from './recordText'
 import type { DraftValue } from './recordValues'
+import { useFileDrop } from './useFileDrop'
 import { useUploads } from './useUploads'
 
 const props = defineProps<{
@@ -65,64 +66,73 @@ const sendFiles = (files: File[]) => {
 watch(sending, (now) => emit('sending', now))
 onBeforeUnmount(() => emit('sending', false))
 
-const over = ref(false)
-const accepting = computed(() => takesContents(props.field.accept))
+const empty = computed(() => items.value.length === 0)
+const problems = computed(() => [...props.errors, ...failures.value, ...refused.value])
 
-const dragged = (event: DragEvent) => {
-    if (!accepting.value || !event.dataTransfer?.types.includes('Files')) return
-    event.preventDefault()
-    over.value = true
-}
+const boxed = computed(() => !empty.value || uploads.value.length > 0)
 
-// Passing over a child leaves the field too: only what goes outside it counts.
-const left = ({ currentTarget, relatedTarget }: DragEvent) => {
-    const inside =
-        currentTarget instanceof Node &&
-        relatedTarget instanceof Node &&
-        currentTarget.contains(relatedTarget)
-    if (!inside) over.value = false
-}
-
-const dropped = (event: DragEvent) => {
-    over.value = false
-    const files = [...(event.dataTransfer?.files ?? [])]
-    if (!accepting.value || files.length === 0) return
-    event.preventDefault()
-    sendFiles(files)
-}
+const { over, dragged, left, dropped } = useFileDrop(
+    () => takesContents(props.field.accept),
+    sendFiles
+)
 </script>
 
 <template>
-    <fieldset
-        class="fieldset w-full min-w-0 rounded-md"
-        :class="{ 'outline-2 outline-primary outline-dashed': over }"
-        @dragover="dragged"
-        @dragleave="left"
-        @drop="dropped"
-    >
+    <fieldset class="fieldset w-full min-w-0" @dragover="dragged" @dragleave="left" @drop="dropped">
         <FormLegend :text="label" />
-        <ChosenList
-            :items="items"
-            :many="many"
-            :unlink-label="t('records.unlink', { name: field.name })"
-            @change="keep"
+        <div
+            class="relative min-w-0"
+            :class="
+                boxed && [
+                    'rounded-field border',
+                    problems.length > 0 ? 'border-error' : 'border-(--edge)'
+                ]
+            "
         >
-            <template #default="{ item }">
-                <FileEntry v-if="item.file" :file="item.file" @changed="learn" />
-                <span v-else class="block truncate text-sm">{{ item.label }}</span>
-            </template>
-        </ChosenList>
-        <p v-if="items.length > 0" class="text-xs text-base-content/65">
-            {{ t('files.privateHint') }}
-        </p>
-        <FileUploads :uploads="uploads" @stop="stop" />
-        <FileAdd
-            :accept="field.accept"
-            :many="many"
-            :excluded="ids"
-            @choose="add"
-            @send="sendFiles"
-        />
-        <FieldErrors :errors="[...errors, ...failures, ...refused]" />
+            <ChosenList
+                :items="items"
+                :many="many"
+                spread
+                :unlink-label="t('records.unlink', { name: field.name })"
+                @change="keep"
+            >
+                <template #default="{ item }">
+                    <FileEntry v-if="item.file" :file="item.file" @changed="learn" />
+                    <span v-else class="block min-w-0 grow truncate text-sm">{{ item.label }}</span>
+                </template>
+                <template v-if="!many" #actions="{ item }">
+                    <FileAdd
+                        :replaced="item.label"
+                        :accept="field.accept"
+                        :many="false"
+                        :excluded="ids"
+                        @choose="add"
+                        @send="sendFiles"
+                    />
+                </template>
+            </ChosenList>
+            <FileUploads
+                :class="{ 'border-t border-(--rule)': !empty }"
+                :uploads="uploads"
+                @stop="stop"
+            />
+            <div v-if="many || !boxed" :class="{ 'border-t border-(--rule) px-2 py-1': boxed }">
+                <FileAdd
+                    :accept="field.accept"
+                    :many="many"
+                    :excluded="ids"
+                    @choose="add"
+                    @send="sendFiles"
+                />
+            </div>
+            <FieldErrors :class="boxed ? 'px-3 pb-2' : 'mt-1'" :errors="problems" />
+            <div
+                v-if="over"
+                class="pointer-events-none absolute -inset-px z-30 flex items-center justify-center rounded-field border-2 border-mark bg-[color-mix(in_oklch,var(--mark)_12%,var(--color-base-100))] text-sm font-medium"
+            >
+                {{ t('files.release') }}
+            </div>
+        </div>
+        <p v-if="!empty" class="text-xs text-base-content/65">{{ t('files.privateHint') }}</p>
     </fieldset>
 </template>

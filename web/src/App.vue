@@ -13,8 +13,7 @@ const { state, retry } = useSession()
 </script>
 
 <template>
-    <div class="relative flex h-dvh overflow-hidden bg-base-100">
-        <div class="app-canvas" aria-hidden="true" />
+    <div class="app-canvas relative flex h-dvh overflow-hidden">
         <AdminShell
             v-if="state.kind === 'administrator'"
             :user-name="displayName(state.session)"

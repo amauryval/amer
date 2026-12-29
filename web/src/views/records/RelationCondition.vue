@@ -60,6 +60,7 @@ const choose = (chosen: RecordData) => {
         <FormLegend :text="label" />
         <ChosenList
             v-if="value"
+            class="rounded-field border border-(--edge)"
             :items="items"
             :many="false"
             :unlink-label="t('records.unlink', { name: field.name })"

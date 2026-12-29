@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { KeyRound } from '@lucide/vue'
 import { t } from '@/i18n/text'
+import { LEDGER_CELL, LEDGER_LINE } from './ledger'
 
 const COLUMN = 'id'
 </script>
 
 <template>
-    <p class="flex items-center gap-2 text-sm">
-        <KeyRound class="h-4 w-4 shrink-0 text-base-content/65" aria-hidden="true" />
-        <span class="font-semibold">{{ COLUMN }}</span>
-        <span class="text-base-content/65">{{ t('tables.primaryKey') }}</span>
-    </p>
+    <li :class="LEDGER_LINE">
+        <span :class="LEDGER_CELL">
+            <KeyRound class="h-3.5 w-3.5 shrink-0 text-mark" aria-hidden="true" />
+        </span>
+        <span class="ident font-semibold" :class="LEDGER_CELL">{{ COLUMN }}</span>
+        <span class="text-base-content/65" :class="LEDGER_CELL">{{ t('tables.primaryKey') }}</span>
+    </li>
 </template>

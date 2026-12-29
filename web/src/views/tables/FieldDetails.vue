@@ -1,76 +1,72 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import FormCheckbox from '@/components/form/FormCheckbox.vue'
-import FormInput from '@/components/form/FormInput.vue'
-import FormTextarea from '@/components/form/FormTextarea.vue'
-import ValueInput from '@/components/ValueInput.vue'
 import { t } from '@/i18n/text'
 import AcceptSettings from './AcceptSettings.vue'
-import type { FieldDraft } from './draft'
+import ChoiceEditor from './ChoiceEditor.vue'
+import DefaultValue from './DefaultValue.vue'
+import { isChoiceDraft, type FieldDraft } from './draft'
+import FieldBounds from './FieldBounds.vue'
 import type { Place } from './placement'
 import { takes } from './properties'
 
-defineProps<{ texts: (place: Place) => string[] }>()
+const props = defineProps<{ texts: (place: Place) => string[] }>()
 const field = defineModel<FieldDraft>({ required: true })
 
 const allowed = computed(() =>
     takes(field.value.type, 'values')
-        ? field.value.valuesText.split('\n').filter((line) => line !== '')
+        ? (field.value.choices ?? []).filter((line) => line !== '')
         : []
 )
 
-const isText = computed(() => field.value.type === 'text')
+const isChoices = computed(() => isChoiceDraft(field.value))
+const listed = computed(() => isChoices.value || field.value.type === 'integer')
+
+// The constraints of a text are folded on a list of choices, open when it has some.
+const bounded = ref(!!(field.value.pattern || field.value.minText || field.value.maxText))
+const refused = computed(() =>
+    (['pattern', 'min', 'max'] as const).some((place) => props.texts(place).length > 0)
+)
 </script>
 
 <template>
-    <div class="mt-2 grid gap-x-3 sm:grid-cols-2">
+    <div class="mt-2 grid gap-x-3 @md:grid-cols-2">
+        <ChoiceEditor
+            v-if="listed"
+            v-model="field.choices"
+            class="@md:col-span-2"
+            :label="t(isChoices ? 'choices.title' : 'fieldProp.values')"
+            :inputmode="isChoices ? 'text' : 'numeric'"
+            :needed="isChoices"
+            :errors="texts('values')"
+        />
         <FormCheckbox
             v-if="takes(field.type, 'unique')"
             v-model="field.unique"
-            class="sm:col-span-2"
+            class="@md:col-span-2"
             :label="t('fieldProp.unique')"
             :errors="texts('unique')"
         />
         <AcceptSettings
             v-if="takes(field.type, 'accept')"
             v-model="field.accept"
-            class="sm:col-span-2"
+            class="@md:col-span-2"
             :errors="texts('accept')"
         />
-        <ValueInput
+        <DefaultValue
             v-if="takes(field.type, 'default')"
-            v-model="field.defaultText"
-            :type="field.type"
+            v-model="field"
             :allowed="allowed"
-            :label="t('fieldProp.default')"
             :errors="texts('default')"
         />
-        <FormInput
-            v-if="takes(field.type, 'pattern')"
-            v-model="field.pattern"
-            :label="t('fieldProp.pattern')"
-            :errors="texts('pattern')"
-        />
-        <FormInput
-            v-if="takes(field.type, 'min')"
-            v-model="field.minText"
-            inputmode="decimal"
-            :label="t(isText ? 'fieldProp.minLength' : 'fieldProp.min')"
-            :errors="texts('min')"
-        />
-        <FormInput
-            v-if="takes(field.type, 'max')"
-            v-model="field.maxText"
-            inputmode="decimal"
-            :label="t(isText ? 'fieldProp.maxLength' : 'fieldProp.max')"
-            :errors="texts('max')"
-        />
-        <FormTextarea
-            v-if="takes(field.type, 'values')"
-            v-model="field.valuesText"
-            class="sm:col-span-2"
-            :label="t('fieldProp.values')"
-            :errors="texts('values')"
-        />
+        <details v-if="isChoices" class="@md:col-span-2" :open="bounded || refused">
+            <summary class="cursor-pointer py-2 text-sm font-medium pointer-coarse:py-3">
+                {{ t('fieldProp.textBounds') }}
+            </summary>
+            <div class="grid gap-x-3 @md:grid-cols-2">
+                <FieldBounds v-model="field" :texts="texts" />
+            </div>
+        </details>
+        <FieldBounds v-else v-model="field" :texts="texts" />
     </div>
 </template>

@@ -29,6 +29,8 @@ const work = computed(() => {
     return job?.running ? { name: job.name, run: job.running } : null
 })
 
+const makeable = computed(() => !work.value && !awaited.value)
+
 const waiting = computed(() => (awaited.value ? t('archives.restarting') : null))
 
 const savePin = async (name: string, label: string) => {
@@ -45,7 +47,18 @@ const confirmRestore = async (name: string) => {
 <template>
     <PolledPage :read-at="readAt" :error-code="errorCode" :waiting="waiting" @retry="read">
         <template v-if="value">
-            <ArchivesSummary :list="value.list" :last-run="value.archiveJob?.runs[0]" />
+            <ArchivesSummary :list="value.list" :last-run="value.archiveJob?.runs[0]">
+                <IconButton
+                    v-if="makeable && value.list.archives.length > 0"
+                    tone="main"
+                    named
+                    class="shrink-0 self-start sm:self-center"
+                    :icon="Plus"
+                    :label="t('archives.make')"
+                    :disabled="busy"
+                    @click="actions.make"
+                />
+            </ArchivesSummary>
             <AlertMessage v-if="outcome" :type="outcome.type" :message="outcome.message" />
             <ArchiveWork
                 v-if="work"
@@ -54,30 +67,36 @@ const confirmRestore = async (name: string) => {
                 :run="work.run"
                 @asked="readAfresh"
             />
-            <div v-else-if="!awaited" class="flex justify-end">
+            <EmptyState
+                v-if="value.list.archives.length === 0"
+                :title="t('archives.empty')"
+                :message="t('archives.emptyHint')"
+            >
                 <IconButton
-                    tone="create"
+                    v-if="makeable"
+                    tone="main"
+                    named
                     :icon="Plus"
                     :label="t('archives.make')"
                     :disabled="busy"
                     @click="actions.make"
                 />
-            </div>
-            <EmptyState
-                v-if="value.list.archives.length === 0"
-                :title="t('archives.empty')"
-                :message="t('archives.emptyHint')"
-            />
-            <ArchiveCard
-                v-for="archive in value.list.archives"
-                :key="archive.name"
-                :archive="archive"
-                :busy="busy"
-                @pin="pinning = archive"
-                @unpin="actions.unpin(archive.name)"
-                @restore="restoring = archive"
-                @remove="actions.remove(archive)"
-            />
+            </EmptyState>
+            <section v-else aria-labelledby="ledger-title" class="space-y-2">
+                <h2 id="ledger-title" class="eyebrow">{{ t('archives.list') }}</h2>
+                <div class="panel divide-y divide-(--rule) rounded-box">
+                    <ArchiveCard
+                        v-for="archive in value.list.archives"
+                        :key="archive.name"
+                        :archive="archive"
+                        :busy="busy"
+                        @pin="pinning = archive"
+                        @unpin="actions.unpin(archive.name)"
+                        @restore="restoring = archive"
+                        @remove="actions.remove(archive)"
+                    />
+                </div>
+            </section>
             <PinDialog :archive="pinning" :busy="busy" @close="pinning = null" @save="savePin" />
             <RestoreDialog
                 :archive="restoring"
