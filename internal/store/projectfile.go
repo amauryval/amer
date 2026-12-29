@@ -80,6 +80,15 @@ type projectStep struct {
 	acceptLoss bool
 }
 
+// Any reports at least one file given.
+func (m Migrations) Any() (bool, error) {
+	if !m.given() {
+		return false, nil
+	}
+	names, err := m.names()
+	return len(names) > 0, err
+}
+
 // names lists the files given, in the order they are applied.
 func (m Migrations) names() ([]string, error) {
 	entries, err := fs.ReadDir(m.Files, ".")
