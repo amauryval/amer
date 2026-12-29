@@ -80,15 +80,20 @@ func send[T any](ctx context.Context, s *Store, queue chan<- T, value T) error {
 
 func (s *Store) run() {
 	defer close(s.stopped)
+	due := time.NewTicker(usesEvery)
+	defer due.Stop()
 	for {
 		s.runJobs()
 		select {
 		case job := <-s.jobs:
 			job()
+		case <-due.C:
+			s.writeUses()
 		case first, open := <-s.queue:
 			// A job waiting goes first: the writes queued with it see what it leaves.
 			s.runJobs()
 			if !open {
+				s.writeUses()
 				return
 			}
 			s.commitGroup(s.gather(first))

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 // migrate applies the missing files of the components, then those of the project.
@@ -38,7 +40,7 @@ func (s *Store) applyPending(ctx context.Context, pending []migration, project p
 	apply := func() error {
 		var wrote string
 		err := s.transaction(ctx, current+added, func(ctx context.Context) error {
-			if err := s.applyFiles(ctx, pending); err != nil {
+			if err := s.applyComponentFiles(ctx, pending); err != nil {
 				return err
 			}
 			return s.applyProject(ctx, project, &wrote)
@@ -53,6 +55,34 @@ func (s *Store) applyPending(ctx context.Context, pending []migration, project p
 		return apply()
 	}
 	return s.applyArchived(ctx, current, apply)
+}
+
+// applyComponentFiles applies the files of the components, unless they would leave a version of the
+// API serving what is gone, or of another type.
+func (s *Store) applyComponentFiles(ctx context.Context, pending []migration) error {
+	versions, err := readVersions(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	if len(versions) == 0 || len(pending) == 0 {
+		return s.applyFiles(ctx, pending)
+	}
+	before, err := resolveSchema(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	if err := s.applyFiles(ctx, pending); err != nil {
+		return err
+	}
+	after, err := resolveSchema(ctx, s.writer)
+	if err != nil {
+		return err
+	}
+	if err := schema.CheckServed(before.schema, after.schema, nil); err != nil {
+		return fmt.Errorf("the files of the components, which the versions must first let go of under "+
+			"the former binary: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) applyFiles(ctx context.Context, pending []migration) error {

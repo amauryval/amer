@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // Instance is what a change is made from.
@@ -12,6 +13,10 @@ type Instance struct {
 	Functions  map[string]FunctionAccess // those opened to someone
 	Components []string                  // their tables are changed by their own files
 	AdminRole  string                    // the administrator's role, which no rule names
+	Versions   []Version                 // the frozen ones of the API, by number
+	// LastVersion is the number of the last version ever frozen, deleted ones included.
+	LastVersion int
+	Now         time.Time // the time of a deprecation
 }
 
 // reserved are the prefixes no new table may take.
@@ -34,13 +39,14 @@ func (in Instance) Component(table string) string {
 	return ""
 }
 
-// Change puts or drops a table, or sets who may call a function.
+// Change puts or drops a table, sets who may call a function, or changes a version of the API.
 type Change struct {
 	Table    string
 	Put      *Definition
 	Drop     bool
 	Function string
 	Access   FunctionAccess
+	API      *VersionChange
 }
 
 // Effect is what a change does: the statements and the rules to apply, and what to count in the
@@ -51,6 +57,8 @@ type Effect struct {
 	Lost       map[string]string // by field or table, the query counting the records losing a value
 	Checks     []Check
 	Rename     *TableRename // made once the rest is applied under the former name, nil when none
+	Created    string       // the name of the version of the API frozen, "" otherwise
+	Retired    []string     // the names of the versions of the API before the one a retirement keeps
 }
 
 // Empty reports a change of nothing.
@@ -89,8 +97,23 @@ func (e *ComponentTableError) Error() string {
 // Generate tells what a change does, or what is wrong with it.
 func Generate(in Instance, change Change) (*Effect, []Problem, error) {
 	switch {
+	case change.API != nil:
+		return generateVersion(in, *change.API)
 	case change.Function != "":
 		return generateFunction(in, change)
+	}
+	effect, problems, err := generateTable(in, change)
+	if err != nil || len(problems) > 0 {
+		return effect, problems, err
+	}
+	if err := followVersions(in, change, effect); err != nil {
+		return nil, nil, err
+	}
+	return effect, nil, nil
+}
+
+func generateTable(in Instance, change Change) (*Effect, []Problem, error) {
+	switch {
 	case change.Drop && in.Component(change.Table) != "":
 		return nil, nil, &ComponentTableError{Table: change.Table}
 	case change.Drop:

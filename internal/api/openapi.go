@@ -24,6 +24,10 @@ import (
 func (s *server) openAPI(w http.ResponseWriter, r *http.Request) {
 	current, version := s.schema.Current()
 	described, err := gen.OpenAPI(current, version, s.addresses())
+	s.answerDescription(w, r, described, err)
+}
+
+func (s *server) answerDescription(w http.ResponseWriter, r *http.Request, described []byte, err error) {
 	if err != nil {
 		s.fail(w, r, err)
 		return

@@ -10,12 +10,25 @@ import (
 	"github.com/amauryval/amer"
 )
 
-// generate writes the TypeScript client to out, or to stdout when out is "", once it is whole.
-func generate(ctx context.Context, app *amer.App, out string, stdout io.Writer) error {
+// genTarget is what gen writes: the client of /api, or of a version, and where.
+type genTarget struct {
+	api string // "" for /api
+	out string // "" for the standard output
+}
+
+// generate writes the TypeScript client to its target once it is whole.
+func generate(ctx context.Context, app *amer.App, target genTarget, stdout io.Writer) error {
 	var types bytes.Buffer
-	if err := app.GenerateTypeScript(ctx, &types); err != nil {
+	write := app.GenerateTypeScript
+	if target.api != "" {
+		write = func(ctx context.Context, w io.Writer) error {
+			return app.GenerateVersionTypeScript(ctx, w, target.api)
+		}
+	}
+	if err := write(ctx, &types); err != nil {
 		return err
 	}
+	out := target.out
 	if out == "" {
 		_, err := stdout.Write(types.Bytes())
 		return err

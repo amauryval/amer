@@ -34,6 +34,7 @@ type Config struct {
 	Diagram  Diagram
 	// Migrations tells and gathers the migrations of the project.
 	Migrations Migrations
+	Versions   Versions
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -75,6 +76,7 @@ type server struct {
 	settings     Settings
 	diagram      Diagram
 	migrations   Migrations
+	versions     Versions
 	limits       *limits.Guard
 	front        *front
 }
@@ -92,6 +94,7 @@ func New(config Config) http.Handler {
 		settings:     config.Settings,
 		diagram:      config.Diagram,
 		migrations:   config.Migrations,
+		versions:     config.Versions,
 		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,
@@ -120,7 +123,7 @@ func New(config Config) http.Handler {
 	if config.GuardHost {
 		handler = s.hostGuard(handler)
 	}
-	return secureHeaders(handler)
+	return secureHeaders(s.announceDeprecation(handler))
 }
 
 func secureHeaders(next http.Handler) http.Handler {

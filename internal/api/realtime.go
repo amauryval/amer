@@ -15,6 +15,9 @@ import (
 	"github.com/amauryval/amer/internal/store"
 )
 
+// paramAPIVersion names the version of the API a real time connection goes by.
+const paramAPIVersion = "version"
+
 var errNotUpgrade = errors.New("not a WebSocket upgrade")
 
 // Hub keeps the real time connections.
@@ -63,18 +66,29 @@ func (s *server) opening(w http.ResponseWriter, r *http.Request) (realtime.Sessi
 	if err := s.origins.Check(asWrite); err != nil {
 		return realtime.Session{}, errors.Join(errOriginRefused, err)
 	}
-	visitor, err := followsAsVisitor(r)
-	if err != nil || visitor {
+	visitor, version, err := followed(r)
+	if err != nil {
 		return realtime.Session{}, err
+	}
+	if version != nil && !s.answersVersion(*version) {
+		return realtime.Session{}, store.ErrNotFound
+	}
+	session := realtime.Session{}
+	if version != nil {
+		session.Version = *version
+	}
+	if visitor {
+		return session, nil
 	}
 	caller, recheck := s.signIn.Session(w, r.WithContext(context.WithoutCancel(r.Context())))
 	switch caller.Kind {
 	case auth.Unavailable:
 		return realtime.Session{}, errSignInUnavailable
 	case auth.Visitor:
-		return realtime.Session{}, nil
+		return session, nil
 	}
-	return realtime.Session{Who: rightsOf(caller), Check: checkOf(recheck)}, nil
+	session.Who, session.Check = rightsOf(caller), checkOf(recheck)
+	return session, nil
 }
 
 func checkOf(recheck func(context.Context) auth.Caller) func(context.Context) (rules.Who, error) {
@@ -87,23 +101,27 @@ func checkOf(recheck func(context.Context) auth.Caller) func(context.Context) (r
 	}
 }
 
-// followsAsVisitor reads the one parameter the route takes, as=visitor.
-func followsAsVisitor(r *http.Request) (bool, error) {
+// followed reads the parameters the route takes: as=visitor, and version, nil when not given.
+func followed(r *http.Request) (visitor bool, version *string, err error) {
 	params, err := queryParams(r)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	var problems schema.Problems
 	for _, name := range slices.Sorted(maps.Keys(params)) {
 		switch values := params[name]; {
-		case name != rules.ParamAs || values[0] != rules.AsVisitor:
+		case name != paramAPIVersion && (name != rules.ParamAs || values[0] != rules.AsVisitor):
 			problems.Unknown(name)
 		case len(values) > 1:
 			problems.Add(name, schema.CodeDuplicate, nil)
 		}
 	}
 	if len(problems) > 0 {
-		return false, &store.InvalidError{Problems: problems}
+		return false, nil, &store.InvalidError{Problems: problems}
 	}
-	return params.Has(rules.ParamAs), nil
+	if params.Has(paramAPIVersion) {
+		given := params.Get(paramAPIVersion)
+		version = &given
+	}
+	return params.Has(rules.ParamAs), version, nil
 }

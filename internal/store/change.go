@@ -8,12 +8,13 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/amauryval/amer/internal/schema"
 )
 
-// SchemaChange is a change of the tables or of who may call the functions, made from a version of the
-// schema.
+// SchemaChange is a change of the tables, of who may call the functions or of a version of the API,
+// made from a version of the schema.
 type SchemaChange struct {
 	schema.Change
 	Version int
@@ -70,44 +71,55 @@ func (s *Store) Plan(ctx context.Context, change SchemaChange) (SchemaPlan, erro
 // Change applies a change to the database and returns the new version of the schema. It must not be
 // called from within a write.
 func (s *Store) Change(ctx context.Context, change SchemaChange) (int, error) {
+	version, _, err := s.change(ctx, change)
+	return version, err
+}
+
+// change also returns what the change did, nil when it is refused.
+func (s *Store) change(ctx context.Context, change SchemaChange) (int, *schema.Effect, error) {
 	var version int
+	var effect *schema.Effect
 	var touched []string
 	var failure error
 	err := s.onWriter(ctx, func(ctx context.Context) {
-		version, touched, failure = s.changeSchema(ctx, change)
+		version, effect, touched, failure = s.changeSchema(ctx, change)
 	})
-	if s.listener != nil && len(touched) > 0 {
+	if s.listener != nil && touched != nil {
 		s.listener.Changed(touched)
 	}
-	return version, errors.Join(err, failure)
+	return version, effect, errors.Join(err, failure)
 }
 
 // changeSchema plans again on the writer, between two groups, where nothing moves under it. It
-// returns the tables touched by the change it applied.
-func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, []string, error) {
+// returns its effect and the tables touched by the change it applied.
+func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, *schema.Effect, []string, error) {
 	planned, effect, err := s.plan(ctx, s.writer, s.catalog.Load(), change)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if len(planned.Problems) > 0 {
-		return 0, nil, &InvalidError{Problems: planned.Problems}
+		return 0, nil, nil, &InvalidError{Problems: planned.Problems}
 	}
 	if effect.Empty() {
-		return change.Version, nil, nil
+		return change.Version, effect, nil, nil
 	}
 	if err := checkFingerprint(ctx, s.writer); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	version, err := s.applyChange(ctx, change.Change, effect, planned.loses())
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
-	return version, touchedTables(change, effect), nil
+	return version, effect, touchedTables(change, effect), nil
 }
 
-// touchedTables names the table changed or dropped, and the former name of one renamed.
+// touchedTables names the table changed or dropped, and the former name of one renamed. A change of
+// a version of the API touches no table: it is an empty list, not nil.
 func touchedTables(change SchemaChange, effect *schema.Effect) []string {
-	if change.Function != "" {
+	switch {
+	case change.API != nil:
+		return []string{}
+	case change.Function != "":
 		return nil
 	}
 	tables := []string{change.Table}
@@ -129,8 +141,14 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	if drop && current.tables[change.Table] == nil {
 		return planned, nil, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
+	if api := change.API; api != nil && api.Name != "" {
+		if _, known := current.schema.APIVersion(api.Name); !known {
+			return planned, nil, ErrNotFound
+		}
+	}
 	instance := schema.Instance{Tables: current.existing, Functions: current.schema.Functions,
-		Components: s.components(), AdminRole: s.adminRole}
+		Components: s.components(), AdminRole: s.adminRole,
+		Versions: current.schema.Versions, LastVersion: current.schema.LastVersion, Now: time.Now()}
 	effect, problems, err := schema.Generate(instance, change.Change)
 	if err != nil {
 		return planned, nil, err

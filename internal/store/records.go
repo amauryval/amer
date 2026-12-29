@@ -96,6 +96,9 @@ func (s *Store) readRecords(ctx context.Context, table string, who rules.Who,
 	fn func(context.Context, records) error,
 ) error {
 	return s.read(ctx, func(ctx context.Context, tx *sql.Tx, current *catalog) error {
+		if err := current.bound(ctx); err != nil {
+			return err
+		}
 		view, ok := rules.Read(current.schema, table, who)
 		if !ok {
 			return ErrNotFound

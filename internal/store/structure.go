@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 
 	"github.com/amauryval/amer/internal/schema"
 )
@@ -42,7 +43,19 @@ func readStructure(ctx context.Context, db querier) (structure, error) {
 			return nil, err
 		}
 	}
-	return content, nil
+	return content, content.addVersions(current.schema)
+}
+
+func (s structure) addVersions(current *schema.Schema) (err error) {
+	for _, version := range current.Versions {
+		if s["version "+version.Name], err = written(version.VersionContent); err != nil {
+			return err
+		}
+	}
+	if current.LastVersion > 0 {
+		s["version last"] = strconv.Itoa(current.LastVersion)
+	}
+	return nil
 }
 
 // contentOf leaves out the order of the columns, which is not part of a definition.

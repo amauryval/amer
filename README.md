@@ -37,6 +37,7 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 ./bin/amer serve                                        # data in bin/data/, http://127.0.0.1:3000/_/
 ./bin/amer serve -workdir /srv/app
 ./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
+./bin/amer gen -workdir /srv/app -api v1 -out client.ts  # that of a version of the API
 ```
 
 The file of `amer gen` depends on nothing and holds two clients: `createClient()` reads, calls and follows as a visitor;
@@ -98,6 +99,21 @@ beginning with a dot are never served, and what is under `assets/` is kept a yea
 
 They are created and changed in the admin, in development as in production. Without migrations they live in the database
 alone (ADR-0023): there is no file to write, deploy or keep in step, and each instance has its own.
+
+## Versions of the API
+
+So that a front keeps working while the tables change, the API has numbered versions. **Start your front on
+`/api/v1`**: it is the current version, which follows the tables as `/api` does, and costs nothing. **Before renaming or
+removing** a table or a field, go to v2 in the admin: v1 is frozen as the tables are and keeps its address and names,
+on the same records, with the same rights, while `/api/v2` and `/api` follow the changes.
+
+A version is `/api/v<n>/t/{table}`, `/api/v<n>/batch` and `/ws?version=v<n>`. What a frozen one serves can be neither
+deleted nor retyped. `amer gen -api v1` writes its client, and a program using the package calls
+`GenerateVersionTypeScript`. The files, the functions and the sign-in have no version.
+
+A former version is retired in the admin, one or all of those before a given one (`POST /api/versions/retire`).
+Deprecated, it answers as before, each answer carrying the `Deprecation` header (RFC 9745), and its OpenAPI and client
+say so; deleted, it answers `not_found`. Nothing is retired by itself.
 
 ## Migrations
 

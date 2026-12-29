@@ -1,0 +1,112 @@
+package versions
+
+import (
+	"context"
+	"errors"
+	"net/url"
+
+	"github.com/amauryval/amer/internal/rules"
+	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
+)
+
+// Source gives the schema in place and its version, read together.
+type Source interface {
+	Current() (*schema.Schema, int)
+}
+
+// Records reads the records of the tables, by their real names.
+type Records interface {
+	List(ctx context.Context, table string, who rules.Who, params url.Values) (store.Page, error)
+	Find(ctx context.Context, table, id string, who rules.Who, params url.Values) (store.Item, error)
+}
+
+// Writes applies writes made in the real names, all or none.
+type Writes interface {
+	Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error)
+}
+
+// Access reads and writes the records by the names of one version, the current one's being those of
+// the tables. A version that does not exist, or switched off, is store.ErrNotFound.
+type Access struct {
+	Version string
+	Source  Source
+	Records Records
+	Writes  Writes
+}
+
+// atOneState runs a request under one state of the schema, again when it moved: as it is for the
+// current version, translated for a frozen one, which the current one may become meanwhile.
+func atOneState[T any](ctx context.Context, a Access,
+	asIs func(context.Context) (T, error), translated func(context.Context, Names) (T, error),
+) (T, error) {
+	for {
+		current, at := a.Source.Current()
+		bound := store.AtSchema(ctx, at)
+		var answer T
+		var err error
+		if _, standing := current.Named(a.Version); standing == schema.CurrentVersion {
+			answer, err = asIs(bound)
+		} else if names, ok := Of(current, a.Version); ok {
+			answer, err = translated(bound, names)
+		} else {
+			return answer, store.ErrNotFound
+		}
+		if !errors.Is(err, store.ErrSchemaMoved) {
+			return answer, err
+		}
+	}
+}
+
+// List reads one page of the table served under that name.
+func (a Access) List(ctx context.Context, name string, who rules.Who, params url.Values) (store.Page, error) {
+	asIs := func(ctx context.Context) (store.Page, error) { return a.Records.List(ctx, name, who, params) }
+	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Page, error) {
+		t := n.asked(name)
+		page, err := a.Records.List(ctx, t.real, who, n.params(t, params))
+		if err != nil {
+			return store.Page{}, t.readFailure(err)
+		}
+		page.Items, page.Included = t.records(page.Items), n.includedRecords(page.Included)
+		return page, nil
+	})
+}
+
+// Find reads one record of the table served under that name.
+func (a Access) Find(ctx context.Context, name, id string, who rules.Who, params url.Values) (store.Item, error) {
+	asIs := func(ctx context.Context) (store.Item, error) { return a.Records.Find(ctx, name, id, who, params) }
+	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Item, error) {
+		t := n.asked(name)
+		item, err := a.Records.Find(ctx, t.real, id, who, n.params(t, params))
+		if err != nil {
+			return store.Item{}, t.readFailure(err)
+		}
+		item.Item, item.Included = t.record(item.Item), n.includedRecords(item.Included)
+		return item, nil
+	})
+}
+
+// Apply runs writes made in the served names.
+func (a Access) Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error) {
+	asIs := func(ctx context.Context) ([]store.Record, error) { return a.Writes.Apply(ctx, by, writes) }
+	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) ([]store.Record, error) {
+		tables, real := make([]table, len(writes)), make([]store.Write, len(writes))
+		for i, write := range writes {
+			tables[i] = n.asked(write.Table)
+			write.Table, write.Values = tables[i].real, tables[i].values(write.Values)
+			real[i] = write
+		}
+		records, err := a.Writes.Apply(ctx, by, real)
+		var failed *store.WriteError
+		if errors.As(err, &failed) {
+			return nil, &store.WriteError{Index: failed.Index, Err: n.writeFailure(tables[failed.Index], failed.Err)}
+		}
+		if err != nil {
+			return nil, err
+		}
+		for i := range records {
+			records[i] = tables[i].record(records[i])
+		}
+		return records, nil
+	})
+}

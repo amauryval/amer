@@ -127,6 +127,9 @@ func readBlock(script string) (*schema.Block, error) {
 	if err != nil {
 		return nil, fmt.Errorf("/* amer block: %w", err)
 	}
+	if len(block.Versions()) > 0 {
+		return nil, errors.New("/* amer block: a component says no version of the API")
+	}
 	return block, nil
 }
 

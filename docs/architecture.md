@@ -41,6 +41,7 @@ flowchart TB
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
     RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
+    VN["Noms d'une version /api/v<br/>internal/api/versioned.go<br/>internal/versions"]:::module
     RU["Règles en SQL<br/>internal/rules"]:::module
     SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module
     J["Tâches /api/jobs<br/>internal/api/jobs.go"]:::module
@@ -63,6 +64,7 @@ flowchart TB
   AC -- oui --> R --> Q
   AC -- oui --> F
   AC -- oui --> RE --> Q
+  AC -- oui --> VN --> RE
   Q --> RU
   AC -- oui --> SI
   AC -- oui --> WS["Temps réel /ws<br/>internal/api/realtime.go · internal/realtime"]:::module
@@ -82,7 +84,7 @@ flowchart TB
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
 possède que `_meta`, `_migrations`, `_files`, `_jobs`, `_settings`, `_diagram`,
-`_changes_applied` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
+`_changes_applied`, `_api_versions`, `_api_uses` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -93,6 +95,7 @@ classDiagram
     schema_fingerprint
     component_rules
     project_rules
+    api_last_version
   }
   class _migrations {
     component
@@ -143,6 +146,14 @@ classDiagram
     x
     y
   }
+  class _api_versions {
+    number
+    content
+  }
+  class _api_uses {
+    number
+    used_at
+  }
   class _rel_table_champ {
     record
     position
@@ -165,6 +176,29 @@ s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure 
 `_diagram` garde la place des cartes du schéma qu'on a déplacées (`internal/store/diagram.go`,
 `internal/api/diagram.go`). Elle suit le renommage de sa table, sans changer la version du schéma ; celle d'une table
 qui n'existe plus est ignorée.
+
+Les versions de l'API sont numérotées. La courante, `v<n+1>` après la dernière figée, suit les tables et n'est
+enregistrée nulle part ; `Schema.Named` (`internal/schema/version.go`) dit seul ce qu'un nom désigne : la courante, une
+figée ou rien. `_api_versions` garde les figées : les tables et les champs que chacune sert, et sous quels noms. Elles
+sont lues avec le schéma et changées comme lui, par `/api/versions` (`internal/api/versions.go`), qui fige la courante. `POST /api/versions/retire`
+(`internal/api/retire.go`, `internal/schema/retire.go`) déprécie ou supprime d'un seul changement les figées qui
+précèdent celle gardée. Une version dépréciée garde l'heure où elle l'est devenue ; chacune de ses réponses la dit par
+l'en-tête `Deprecation` (`internal/api/deprecation.go`), posé avant les gardes, comme son OpenAPI et son client.
+`_meta` garde le dernier numéro figé, qui ne sert pas deux fois. `_api_uses` garde la dernière utilisation de chaque
+version, la courante comprise, tenue en mémoire et écrite au plus une fois par minute, puis à la fermeture, sans changer
+la version du schéma (`internal/store/uses.go`).
+
+La version courante répond sous `/api/v<n>` et `/ws?version=v<n>` comme `/api` et `/ws`, sans traduction ; une requête
+pendant laquelle elle est figée est reprise sous les noms qu'elle a alors.
+
+Une version figée sert les enregistrements sous `/api/v<n>`, avec les gestionnaires et les gardes de `/api`
+(`internal/api/versioned.go`). Les noms sont traduits au bord (`internal/versions`) : les paramètres et les valeurs à
+l'entrée, les enregistrements et les refus à la sortie ; un nom que la version ne donne pas est inconnu. La traduction
+et la lecture ou l'écriture se font sur le même état du schéma : le stockage refuse ce qui est lié à un état remplacé
+(`internal/store/moved.go`), et la requête est traduite de nouveau. `/ws?version=v1` suit les tables sous les noms de
+la version (`internal/realtime/versions.go`) ; un changement de la version signale ce qui est suivi, et une version
+éteinte ou supprimée ferme ses connexions. Au démarrage, des fichiers de composant qui laisseraient une version servir
+ce qui n'est plus sont refusés (`internal/store/migrate.go`).
 
 Sans migrations données, la base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
 en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
@@ -401,6 +435,11 @@ lit, écrit, appelle et suit un utilisateur portant tous les rôles nommés (`in
 partie fixe est `internal/gen/client.ts` (lectures, client du visiteur), `internal/gen/user.ts` (écritures,
 session) et `internal/gen/follow.ts` (abonnement à `/ws`, repris après une coupure).
 
+La description et le client d'une version (`/api/v1/openapi.json`, `amer gen -api v1`) sont faits des mêmes, depuis le
+schéma en place pour la courante, projeté sous ses noms pour une figée (`internal/schema/project.go`,
+`internal/gen/version.go`) ; les fichiers,
+les fonctions et la connexion y gardent leurs adresses.
+
 # Écriture
 
 Une seule goroutine écrit. Elle prend tout ce qui attend, jusqu'à cent demandes, et les valide ensemble :
@@ -451,6 +490,10 @@ la même transaction, avec le fichier qui le refait : ses instructions et un com
 renommage et les requêtes comptant les valeurs perdues (`internal/store/keep.go`, `internal/store/title.go`). Là où les
 migrations s'écrivent, le fichier est écrit avant la validation et retiré si elle échoue
 (`internal/disk/dir.go`). Les derniers peuvent être réunis en un seul (`internal/store/gather.go`).
+Les versions de l'API suivent un renommage dans le même changement, et la suppression ou le changement de type de ce
+qu'elles servent est refusé (`internal/schema/served.go`). Une migration les écrit sous la clé `versions`, et le
+démarrage refuse une étape qui les casserait.
+
 L'administrateur les liste, les télécharge et les réunit par HTTP (`internal/api/migrations.go`). Une base qui a
 déjà des migrations enregistrées continue de l'être même quand un démarrage n'en donne aucune.
 

@@ -134,6 +134,16 @@ func holding(table string, field *schema.Field, values []any) []clause {
 	return clauses
 }
 
+// RenameFilter writes a filter parameter with its field renamed; any other parameter is returned as
+// it is.
+func RenameFilter(param string, rename func(string) string) string {
+	at := filterParam.FindStringSubmatchIndex(param)
+	if at == nil {
+		return param
+	}
+	return param[:at[2]] + rename(param[at[2]:at[3]]) + param[at[3]:]
+}
+
 // filter turns one parameter into its conditions, none when something is wrong with it.
 func (v *View) filter(param string, texts []string, p *schema.Problems) []clause {
 	parts := filterParam.FindStringSubmatch(param)

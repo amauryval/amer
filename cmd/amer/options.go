@@ -94,19 +94,20 @@ func parseArchiveOptions(command string, args []string, arguments int, output io
 	return options, flags.Arg(0), err
 }
 
-// parseGenOptions reads the flags of gen: the data directory, and where to write, "" for the
-// standard output.
-func parseGenOptions(args []string, output io.Writer) (amer.Options, string, error) {
+// parseGenOptions reads the flags of gen: the data directory, and what to write where.
+func parseGenOptions(args []string, output io.Writer) (amer.Options, genTarget, error) {
 	var options amer.Options
+	var target genTarget
 	flags := newFlags(commandGen, output)
 	workDir := workDirFlag(flags)
-	out := flags.String("out", "", "File to write (default the standard output)")
+	flags.StringVar(&target.out, "out", "", "File to write (default the standard output)")
+	flags.StringVar(&target.api, "api", "", "Version of the API, as v1 (default the tables, under /api)")
 	if err := parseFlags(flags, args, output); err != nil {
-		return options, "", err
+		return options, target, err
 	}
 	var err error
 	options.WorkDir, err = workDirectory(*workDir)
-	return options, *out, err
+	return options, target, err
 }
 
 func newFlags(command string, output io.Writer) *flag.FlagSet {

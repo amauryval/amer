@@ -30,6 +30,17 @@ func titleWords(made madeChange) []string {
 		return []string{rename.From, "change"}
 	}
 	switch {
+	case change.API != nil && change.API.Retire != nil:
+		if change.API.Retire.Delete {
+			return []string{"versions", "drop"}
+		}
+		return []string{"versions", "deprecate"}
+	case change.API != nil && change.API.Name == "":
+		return []string{made.effect.Created, "create"}
+	case change.API != nil && change.API.Drop:
+		return []string{change.API.Name, "drop"}
+	case change.API != nil:
+		return []string{change.API.Name, "change"}
 	case change.Function != "":
 		return []string{"function", change.Function}
 	case change.Drop:

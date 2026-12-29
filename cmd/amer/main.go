@@ -71,7 +71,14 @@ func run(args []string, output io.Writer) error {
 	if err := installLogger(output); err != nil {
 		return err
 	}
-	options, argument, err := parseCommandOptions(command, args[1:], output)
+	var options amer.Options
+	var argument string
+	var target genTarget
+	if command == commandGen {
+		options, target, err = parseGenOptions(args[1:], output)
+	} else {
+		options, argument, err = parseCommandOptions(command, args[1:], output)
+	}
 	if err != nil {
 		return err
 	}
@@ -83,7 +90,7 @@ func run(args []string, output io.Writer) error {
 	app := amer.New(options)
 	switch command {
 	case commandGen:
-		return generate(ctx, app, argument, os.Stdout)
+		return generate(ctx, app, target, os.Stdout)
 	case commandArchives:
 		return listArchives(ctx, app, os.Stdout)
 	case commandRestore:
@@ -93,12 +100,9 @@ func run(args []string, output io.Writer) error {
 	}
 }
 
-// parseCommandOptions reads the flags of a command; argument is where gen writes, or what restore
-// brings back.
+// parseCommandOptions reads the flags of a command but gen; argument is what restore brings back.
 func parseCommandOptions(command string, args []string, output io.Writer) (amer.Options, string, error) {
 	switch command {
-	case commandGen:
-		return parseGenOptions(args, output)
 	case commandArchives:
 		options, _, err := parseArchiveOptions(command, args, 0, output)
 		return options, "", err

@@ -17,6 +17,8 @@ const (
 )
 
 type document struct {
+	// base is the path the records are served under.
+	base    string
 	paths   object
 	schemas object
 }
@@ -24,7 +26,11 @@ type document struct {
 // OpenAPI describes in OpenAPI 3.1 the tables switched on, the batch and the public functions of a
 // schema, at that version, each function where served says it is; one not served is left out.
 func OpenAPI(s *schema.Schema, version int, served map[string]Address) ([]byte, error) {
-	d := document{paths: object{}, schemas: object{problemName: problemSchema()}}
+	return openAPI(apiBase, s, version, served)
+}
+
+func openAPI(base string, s *schema.Schema, version int, served map[string]Address) ([]byte, error) {
+	d := document{base: base, paths: object{}, schemas: object{problemName: problemSchema()}}
 	for _, name := range tableNames(s) {
 		if s.Tables[name].API {
 			d.table(s, name)
@@ -36,12 +42,27 @@ func OpenAPI(s *schema.Schema, version int, served map[string]Address) ([]byte, 
 			d.function(name, at)
 		}
 	}
+	if s.Deprecated {
+		d.deprecate()
+	}
 	return json.Marshal(object{
 		"openapi":    "3.1.0",
 		"info":       object{"title": "Amer tables", "version": strconv.Itoa(version)},
 		"paths":      d.paths,
 		"components": object{"schemas": d.schemas, "responses": failureResponses()},
 	})
+}
+
+// deprecate marks the operations of the version; the functions have none.
+func (d *document) deprecate() {
+	for address, path := range d.paths {
+		if !strings.HasPrefix(address, d.base+"/") {
+			continue
+		}
+		for _, operation := range path.(object) {
+			operation.(object)["deprecated"] = true
+		}
+	}
 }
 
 // component names a component: the kind, then the name with every byte a component cannot hold
@@ -78,7 +99,7 @@ func (d *document) batch(s *schema.Schema) {
 			access = accessRules
 		}
 	}
-	d.paths["/api/batch"] = object{"post": operation{
+	d.paths[d.base+"/batch"] = object{"post": operation{
 		id: "batch", access: access, body: batchSchema(),
 		success:  jsonResponse("200", "One record per write, null for a delete", batchAnswerSchema()),
 		failures: []int{400, 401, 403, 404, 405, 409, 413, 422, 500, 503},

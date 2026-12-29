@@ -33,6 +33,9 @@ func (s *Store) guardStep(ctx context.Context, before, after *catalog, rename *s
 	if err := s.guardComponents(before, after); err != nil {
 		return err
 	}
+	if err := schema.CheckServed(before.schema, after.schema, rename); err != nil {
+		return err
+	}
 	return s.checkTightened(ctx, before, after, rename)
 }
 

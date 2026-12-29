@@ -18,6 +18,8 @@ const maxQueued = 64
 type connection struct {
 	socket *websocket.Conn
 	who    rules.Who
+	// version is the version of the API whose names the connection goes by, "" for /api.
+	version string
 	// ctx bounds the reads and the writes of the socket: abort drops it without a closing handshake.
 	ctx   context.Context
 	abort context.CancelFunc
@@ -27,7 +29,8 @@ type connection struct {
 	wake chan struct{}
 
 	mu        sync.Mutex
-	following map[string]bool // the tables
+	following map[string]bool // the tables, by the names of the connection
+	seen      schema.VersionContent
 	channels  map[string]bool
 	waiting   map[string]bool // the tables to signal, several signals of one being one
 	queue     []message       // the replies and messages, in order
@@ -81,6 +84,9 @@ func (c *connection) follow(judged *schema.Schema, current func() *schema.Schema
 	if current() != judged {
 		return false
 	}
+	if served, ok := judged.ServedVersion(c.version); ok {
+		c.seen = served.VersionContent
+	}
 	c.followLocked(asked)
 	c.queueLocked(message{Type: typeSubscribed})
 	return true
@@ -124,11 +130,12 @@ func (c *connection) written(current *schema.Schema, tables map[string]bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for table, visitorSees := range tables {
-		if !c.following[table] {
+		name, followed := c.followedAs(current, table)
+		if !followed {
 			continue
 		}
 		if may, whole := rules.Follows(current, table, c.who); may && (whole || visitorSees) {
-			c.markLocked(table)
+			c.markLocked(name)
 		}
 	}
 }
@@ -136,6 +143,10 @@ func (c *connection) written(current *schema.Schema, tables map[string]bool) {
 func (c *connection) changed(tables []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.changedLocked(tables)
+}
+
+func (c *connection) changedLocked(tables []string) {
 	for _, table := range tables {
 		if c.following[table] {
 			c.markLocked(table)

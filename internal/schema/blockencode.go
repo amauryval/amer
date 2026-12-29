@@ -13,7 +13,11 @@ func (b *Block) Encode() (string, error) {
 		fields := tables[rename.Table]["fields"].(map[string]any)
 		fields[rename.Name].(map[string]any)["was"] = rename.Was
 	}
-	data, err := json.Marshal(map[string]any{"tables": tables, "functions": functions})
+	said := map[string]any{"tables": tables, "functions": functions}
+	if len(b.versions) > 0 {
+		said["versions"] = b.versions
+	}
+	data, err := json.Marshal(said)
 	if err != nil {
 		return "", fmt.Errorf("write the block: %w", err)
 	}

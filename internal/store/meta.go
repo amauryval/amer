@@ -16,6 +16,8 @@ const (
 	// The rules of the tables: what the components say, and what the administrator set.
 	metaComponentRules = "component_rules"
 	metaProjectRules   = "project_rules"
+	// The number of the last version of the API frozen, which no other takes again.
+	metaLastVersion = "api_last_version"
 )
 
 type querier interface {
@@ -54,6 +56,8 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 			total INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '')`,
 		`CREATE TABLE IF NOT EXISTS _changes_applied (name TEXT PRIMARY KEY, digest TEXT NOT NULL,
 			script TEXT NOT NULL, applied_at TEXT NOT NULL, origin TEXT NOT NULL, opened TEXT NOT NULL)`,
+		"CREATE TABLE IF NOT EXISTS _api_versions (number INTEGER PRIMARY KEY, content TEXT NOT NULL)",
+		"CREATE TABLE IF NOT EXISTS _api_uses (number INTEGER PRIMARY KEY, used_at TEXT NOT NULL)",
 	} {
 		if _, err := conn.ExecContext(ctx, statement); err != nil {
 			return fmt.Errorf("create the system tables: %w", err)
@@ -65,6 +69,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		metaFingerprint:    fingerprintOf(nil),
 		metaComponentRules: "{}",
 		metaProjectRules:   "{}",
+		metaLastVersion:    "0",
 	}
 	for key, value := range defaults {
 		_, err := conn.ExecContext(ctx, "INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)", key, value)
@@ -91,15 +96,19 @@ func writeMeta(ctx context.Context, conn *sql.Conn, key, value string) error {
 }
 
 func readSchemaVersion(ctx context.Context, db querier) (int, error) {
-	value, err := readMeta(ctx, db, metaVersion)
+	return readNumber(ctx, db, metaVersion)
+}
+
+func readNumber(ctx context.Context, db querier, key string) (int, error) {
+	value, err := readMeta(ctx, db, key)
 	if err != nil {
 		return 0, err
 	}
-	version, err := strconv.Atoi(value)
+	number, err := strconv.Atoi(value)
 	if err != nil {
-		return 0, fmt.Errorf("read %s: %w", metaVersion, err)
+		return 0, fmt.Errorf("read %s: %w", key, err)
 	}
-	return version, nil
+	return number, nil
 }
 
 // readApplied returns the files applied.

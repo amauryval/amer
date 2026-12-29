@@ -60,7 +60,7 @@ func (s *server) deleteRecord(w http.ResponseWriter, r *http.Request, by rules.W
 func (s *server) writeOne(w http.ResponseWriter, r *http.Request, by rules.Who, status int,
 	write store.Write,
 ) {
-	records, err := s.writes.Apply(r.Context(), by, []store.Write{write})
+	records, err := s.writesOf(r).Apply(r.Context(), by, []store.Write{write})
 	var failed *store.WriteError
 	switch {
 	case errors.As(err, &failed):
@@ -85,7 +85,7 @@ func (s *server) batch(w http.ResponseWriter, r *http.Request, by rules.Who) {
 		s.fail(w, r, err)
 		return
 	}
-	records, err := s.writes.Apply(r.Context(), by, writes)
+	records, err := s.writesOf(r).Apply(r.Context(), by, writes)
 	if err != nil {
 		s.fail(w, r, inBatch(err))
 		return

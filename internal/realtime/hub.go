@@ -29,8 +29,10 @@ var ErrStopped = errors.New("the instance is stopping")
 // Session is who opens a connection. Check tells who holds the session now; it is nil for a
 // visitor, who is never checked.
 type Session struct {
-	Who   rules.Who
-	Check func(context.Context) (rules.Who, error)
+	Who rules.Who
+	// Version is the version of the API whose names the connection goes by, "" for /api.
+	Version string
+	Check   func(context.Context) (rules.Who, error)
 }
 
 // Channel is who may follow the messages of one channel, besides the administrator.
@@ -82,6 +84,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, session Session) err
 		return fmt.Errorf("upgrade: %w", err)
 	}
 	c := newConnection(socket, session.Who)
+	c.version = session.Version
 	h.add(c)
 	defer h.remove(c)
 	h.run(c, session.Check)
@@ -98,12 +101,18 @@ func (h *Hub) Written(tables map[string]bool) {
 	}
 }
 
-// Changed signals the tables a change of the schema touched to all who follow them.
+// Changed signals the tables a change of the schema touched to all who follow them; none touched is
+// a change of the versions of the API.
 func (h *Hub) Changed(tables []string) {
+	current := h.current()
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	for c := range h.connections {
-		c.changed(tables)
+		if c.version == "" {
+			c.changed(tables)
+		} else {
+			c.revised(current, tables)
+		}
 	}
 }
 
@@ -174,6 +183,9 @@ func (h *Hub) add(c *connection) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.connections[c] = struct{}{}
+	if c.version != "" {
+		c.revised(h.current(), nil)
+	}
 	if h.stopped {
 		c.end(websocket.StatusGoingAway, "")
 	}

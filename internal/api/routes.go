@@ -30,7 +30,8 @@ func Routes() []Route {
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
 	return append(slices.Concat(s.recordRoutes(), s.fileRoutes(), s.schemaRoutes(), s.jobRoutes(),
-		s.archiveRoutes(), s.settingsRoutes(), s.diagramRoutes(), s.migrationRoutes()), []Route{
+		s.archiveRoutes(), s.settingsRoutes(), s.diagramRoutes(), s.migrationRoutes(),
+		s.versionRoutes()), []Route{
 		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
@@ -46,15 +47,20 @@ func (s *server) routes() []Route {
 }
 
 func (s *server) recordRoutes() []Route {
+	return s.recordRoutesUnder("/api")
+}
+
+// recordRoutesUnder are the routes of the records, those of /api or of its versions.
+func (s *server) recordRoutesUnder(base string) []Route {
 	get, post := http.MethodGet, http.MethodPost
-	table, record := "/api/t/{table}", "/api/t/{table}/{id}"
+	table, record := base+"/t/{table}", base+"/t/{table}/{id}"
 	routes := []Route{
 		{Method: get, Pattern: table, Access: AccessRules, handle: s.listRecords},
 		{Method: post, Pattern: table, Access: AccessRules, handle: s.signedIn(s.createRecord)},
 		{Method: get, Pattern: record, Access: AccessRules, handle: s.findRecord},
 		{Method: http.MethodPatch, Pattern: record, Access: AccessRules, handle: s.signedIn(s.updateRecord)},
 		{Method: http.MethodDelete, Pattern: record, Access: AccessRules, handle: s.signedIn(s.deleteRecord)},
-		{Method: post, Pattern: "/api/batch", Access: AccessRules, handle: s.signedIn(s.batch)},
+		{Method: post, Pattern: base + "/batch", Access: AccessRules, handle: s.signedIn(s.batch)},
 	}
 	for i := range routes {
 		routes[i].Records = true
@@ -66,7 +72,7 @@ func (s *server) mux(functions *http.ServeMux) *http.ServeMux {
 	mux := http.NewServeMux()
 	admin := Route{Method: http.MethodGet, Pattern: adminPrefix, Access: AccessPublic, handle: s.serveAdmin}
 	s.register(mux, append(s.routes(), admin))
-	mux.HandleFunc("/api/", s.notFound)
+	mux.HandleFunc("/api/", s.versioned())
 	mux.HandleFunc("/ws/", s.notFound)
 	mux.HandleFunc("/", limitBody(maxBodyBytes, s.addressed(functions)))
 	return mux

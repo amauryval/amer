@@ -21,13 +21,13 @@ type Records interface {
 // The routes of the tables are described by the OpenAPI the instance makes (ADR-0022), not by swag.
 func (s *server) listRecords(w http.ResponseWriter, r *http.Request) {
 	s.answerRead(w, r, func(who rules.Who, params url.Values) (any, error) {
-		return s.records.List(r.Context(), r.PathValue("table"), who, params)
+		return s.recordsOf(r).List(r.Context(), r.PathValue("table"), who, params)
 	})
 }
 
 func (s *server) findRecord(w http.ResponseWriter, r *http.Request) {
 	s.answerRead(w, r, func(who rules.Who, params url.Values) (any, error) {
-		return s.records.Find(r.Context(), r.PathValue("table"), r.PathValue("id"), who, params)
+		return s.recordsOf(r).Find(r.Context(), r.PathValue("table"), r.PathValue("id"), who, params)
 	})
 }
 

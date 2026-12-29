@@ -163,10 +163,11 @@ func splitSteps(script string) []string {
 	return kept
 }
 
-// stepComment is the JSON of a step's comment; tables and functions are those of a block.
+// stepComment is the JSON of a step's comment; tables, functions and versions are those of a block.
 type stepComment struct {
 	Tables     json.RawMessage     `json:"tables,omitempty"`
 	Functions  json.RawMessage     `json:"functions,omitempty"`
+	Versions   json.RawMessage     `json:"versions,omitempty"`
 	Rename     *schema.TableRename `json:"rename,omitempty"`
 	Counts     map[string]string   `json:"counts,omitempty"`
 	AcceptLoss bool                `json:"accept_loss,omitempty"`
@@ -188,7 +189,7 @@ func decodeStep(script string) (projectStep, error) {
 		return step, errors.New("/* amer block: data after the JSON value")
 	}
 	step.rename, step.counts, step.acceptLoss = said.Rename, said.Counts, said.AcceptLoss
-	rules, err := json.Marshal(stepComment{Tables: said.Tables, Functions: said.Functions})
+	rules, err := json.Marshal(stepComment{Tables: said.Tables, Functions: said.Functions, Versions: said.Versions})
 	if err == nil {
 		step.block, err = schema.DecodeBlock(rules)
 	}

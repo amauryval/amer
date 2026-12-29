@@ -42,6 +42,9 @@ func (e *WriteError) Unwrap() error {
 func (s *Store) Apply(ctx context.Context, by rules.Who, writes []Write) ([]Record, error) {
 	records := make([]Record, len(writes))
 	err := s.Write(ctx, func(tx *Tx) error {
+		if err := tx.catalog.bound(ctx); err != nil {
+			return err
+		}
 		if err := tx.allowed(by, writes); err != nil {
 			return err
 		}

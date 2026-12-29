@@ -95,5 +95,11 @@ func resolveSchema(ctx context.Context, db querier) (*resolved, error) {
 	if err != nil {
 		return nil, err
 	}
+	if current.Versions, err = readVersions(ctx, db); err != nil {
+		return nil, err
+	}
+	if current.LastVersion, err = readLastVersion(ctx, db); err != nil {
+		return nil, err
+	}
 	return &resolved{schema: current, columns: columns, rules: rules}, nil
 }

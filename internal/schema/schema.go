@@ -31,6 +31,10 @@ type Column struct {
 type Schema struct {
 	Tables    map[string]*Table
 	Functions map[string]FunctionAccess // those opened to someone
+	Versions  []Version                 // the frozen ones of the API, by number
+	// LastVersion is the number of the last version ever frozen, deleted ones included.
+	LastVersion int
+	Deprecated  bool // a contract of a deprecated version
 }
 
 // Table is one table: its fields without the system columns, and the channels it is served on.

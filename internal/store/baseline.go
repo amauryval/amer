@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 // applyBaseline records the structure in place as the first migration, written now or given.
@@ -49,11 +51,30 @@ func (s *Store) startScript(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	rules, err := kept.project.Encode()
+	rules, err := s.startRules(ctx, kept.project)
 	if err != nil {
 		return "", err
 	}
 	return encodeStep(statements, rules, projectStep{})
+}
+
+// startRules writes the rules of the project with every number of version ever taken, those deleted
+// as such, so that the next one stays right.
+func (s *Store) startRules(ctx context.Context, project *schema.Rules) (string, error) {
+	rules, err := project.Encode()
+	if err != nil {
+		return "", err
+	}
+	versions, err := everyVersion(ctx, s.writer)
+	if err != nil || len(versions) == 0 {
+		return rules, err
+	}
+	block, err := schema.DecodeBlock([]byte(rules))
+	if err != nil {
+		return "", err
+	}
+	block.SetVersions(versions)
+	return block.Encode()
 }
 
 func (s *Store) ownStatements(ctx context.Context) (statements []string, err error) {

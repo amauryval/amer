@@ -104,6 +104,9 @@ func (s *Store) applyStep(ctx context.Context, next step) error {
 	if err := fillLists(ctx, s.writer, current, moved); err != nil {
 		return err
 	}
+	if err := writeVersions(ctx, s.writer, next.block.Versions()); err != nil {
+		return err
+	}
 	return indexFileColumns(ctx, s.writer, current)
 }
 

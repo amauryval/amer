@@ -14,6 +14,7 @@ import (
 type Block struct {
 	tables    map[string]tableBlock
 	functions map[string]*FunctionAccess
+	versions  map[string]*VersionContent // by name, nil for one deleted
 }
 
 // tableBlock holds the keys a block says: nil is left out, a JSON null withdraws.
@@ -47,7 +48,7 @@ type publicBlock struct {
 
 // DecodeBlock reads the JSON of a block; unknown keys and trailing data are refused.
 func DecodeBlock(data []byte) (*Block, error) {
-	top, err := object(data, "tables", "functions")
+	top, err := object(data, "tables", "functions", "versions")
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,28 @@ func DecodeBlock(data []byte) (*Block, error) {
 	if block.functions, err = each(top["functions"], "function", decodeFunction); err != nil {
 		return nil, err
 	}
+	if block.versions, err = each(top["versions"], "version", decodeVersion); err != nil {
+		return nil, err
+	}
+	for name := range block.versions {
+		if _, known := VersionNumber(name); !known {
+			return nil, fmt.Errorf("version %q: no name of a version", name)
+		}
+	}
 	return block, nil
+}
+
+// Versions are the versions of the API the block changes, by name, nil for one deleted.
+func (b *Block) Versions() map[string]*VersionContent {
+	if b == nil {
+		return nil
+	}
+	return b.versions
+}
+
+// SetVersions has the block say these versions of the API.
+func (b *Block) SetVersions(versions map[string]*VersionContent) {
+	b.versions = versions
 }
 
 // object reads one JSON object holding only the allowed keys; no key allows any.

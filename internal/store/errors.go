@@ -33,6 +33,11 @@ type ConflictError struct {
 	table   string
 }
 
+// Table is the table of the current record when it may be another than the one written, "" otherwise.
+func (e *ConflictError) Table() string {
+	return e.table
+}
+
 func (e *ConflictError) Error() string {
 	return fmt.Sprintf("version conflict: the current version is %v", e.Current[columnVersion])
 }

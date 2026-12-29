@@ -134,7 +134,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 
 	config := a.served(kept)
 	config.State, config.Records, config.Writes, config.Files, config.Schema = storage, storage, storage, storage, storage
-	config.Diagram, config.Migrations = storage, storage
+	config.Diagram, config.Migrations, config.Versions = storage, storage, storage
 	config.Contents, config.Jobs, config.Archives, config.SignIn, config.Hub = contents, scheduler, own, signIn, hub
 	config.Admin = admin
 	return a.serve(ctx, api.New(config), hub, port)

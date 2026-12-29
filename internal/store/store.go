@@ -80,6 +80,7 @@ type Store struct {
 	beforeFiles func(context.Context, func(context.Context, string) error) (func() error, error)
 	guard       guard
 	stats       stats
+	uses        uses
 
 	queue     chan *request
 	stopped   chan struct{}

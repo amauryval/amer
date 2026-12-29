@@ -38,6 +38,7 @@ const (
 	codeTooManyRequests  = "too_many_requests"
 	codeDiskFull         = "disk_full"
 	codeNotWritable      = "not_writable"
+	codeServed           = "served"
 )
 
 var (
@@ -73,6 +74,7 @@ func conflictOfSchema(err error) (Problem, bool) {
 	var unsupported *schema.UnsupportedError
 	var inUse *store.InUseError
 	var component *schema.ComponentTableError
+	var served *schema.ServedError
 	switch {
 	case errors.As(err, &stale):
 		return Problem{Code: codeConflict, Params: map[string]any{"version": stale.Current}}, true
@@ -83,9 +85,20 @@ func conflictOfSchema(err error) (Problem, bool) {
 		return Problem{Code: codeInUse, Params: map[string]any{keyTable: inUse.Table}}, true
 	case errors.As(err, &component):
 		return Problem{Code: codeComponentTable, Params: map[string]any{keyTable: component.Table}}, true
+	case errors.As(err, &served):
+		return servedProblem(served), true
 	default:
 		return Problem{}, false
 	}
+}
+
+// servedProblem names the field only when one is served, the table otherwise.
+func servedProblem(served *schema.ServedError) Problem {
+	params := map[string]any{keyTable: served.Table, "versions": served.Versions}
+	if served.Field != "" {
+		params["field"] = served.Field
+	}
+	return Problem{Code: codeServed, Params: params}
 }
 
 // conflictOfState is the answer to what cannot be done in the present state, if err is one.
