@@ -10,13 +10,12 @@ import (
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/disk"
+	"github.com/amauryval/amer/internal/env"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
 )
-
-const defaultHost = "127.0.0.1"
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
 // nil Logger slog.Default(). Auth is needed by Run alone. TrustedProxies are the addresses or ranges
@@ -80,7 +79,7 @@ type App struct {
 // New creates an instance; nothing is opened before Run.
 func New(options Options) *App {
 	if options.Host == "" {
-		options.Host = defaultHost
+		options.Host = env.DefaultHost
 	}
 	if options.Logger == nil {
 		options.Logger = slog.Default()

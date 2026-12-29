@@ -16,6 +16,7 @@ flowchart TB
   n_internal_auth_authtest["internal/auth/authtest"]:::module
   n_internal_demo["internal/demo"]:::module
   n_internal_disk["internal/disk"]:::module
+  n_internal_env["internal/env"]:::module
   n_internal_files["internal/files"]:::module
   n_internal_gen["internal/gen"]:::module
   n_internal_jobs["internal/jobs"]:::module
@@ -36,6 +37,7 @@ flowchart TB
   n_amer --> n_internal_auth
   n_amer --> n_internal_demo
   n_amer --> n_internal_disk
+  n_amer --> n_internal_env
   n_amer --> n_internal_files
   n_amer --> n_internal_gen
   n_amer --> n_internal_jobs
@@ -50,6 +52,7 @@ flowchart TB
   n_amer --> n_internal_store
   n_amer --> n_web
   n_cmd_amer --> n_amer
+  n_cmd_amer --> n_internal_env
   n_internal_api --> n_internal_archives
   n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_disk

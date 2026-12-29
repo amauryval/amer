@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer/internal/auth"
+	vars "github.com/amauryval/amer/internal/env"
 )
 
 var archiveEnvKeys = []string{
@@ -21,7 +22,7 @@ var archiveEnvKeys = []string{
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	keys := append([]string{
-		workDirEnv, hostEnv, portEnv, logLevelEnv, trustedProxyEnv, frontEnv, migrationsEnv, writeMigrationsEnv, demoEnv, basePathEnv,
+		vars.WorkDir, vars.Host, vars.Port, logLevelEnv, vars.TrustedProxy, vars.FrontDir, vars.MigrationsDir, vars.WriteMigrations, vars.Demo, vars.BasePath,
 		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
 		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
 	}, archiveEnvKeys...)
@@ -35,7 +36,7 @@ func setupDataDir(t *testing.T) string {
 	executable, err := os.Executable()
 	require.NoError(t, err)
 
-	return filepath.Join(filepath.Dir(executable), defaultWorkDir)
+	return filepath.Join(filepath.Dir(executable), vars.DefaultWorkDir)
 }
 
 func Test_parseOptions(t *testing.T) {
@@ -56,35 +57,35 @@ func Test_parseOptions(t *testing.T) {
 		{
 			name: "environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080",
+				vars.WorkDir: "/env/work", vars.Host: "0.0.0.0", vars.Port: "8080",
 			},
 			wantWorkDir: "/env/work", wantHost: "0.0.0.0", wantPort: 8080,
 		},
 		{
 			name: "flags over environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080",
+				vars.WorkDir: "/env/work", vars.Host: "0.0.0.0", vars.Port: "8080",
 			},
 			args:        []string{"-workdir", "/flag/work", "-host", "::1", "-port", "9000"},
 			wantWorkDir: "/flag/work", wantHost: "::1", wantPort: 9000,
 		},
 		{
 			name:        "trusted proxies from environment",
-			env:         map[string]string{trustedProxyEnv: "10.0.0.1, 172.20.0.0/24,,"},
+			env:         map[string]string{vars.TrustedProxy: "10.0.0.1, 172.20.0.0/24,,"},
 			wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000,
 			wantProxies: []string{"10.0.0.1", "172.20.0.0/24"},
 		},
 		{
 			name:        "trusted proxies flag over environment",
-			env:         map[string]string{trustedProxyEnv: "10.0.0.1"},
+			env:         map[string]string{vars.TrustedProxy: "10.0.0.1"},
 			args:        []string{"-trusted-proxy", "192.168.0.0/16"},
 			wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000,
 			wantProxies: []string{"192.168.0.0/16"},
 		},
-		{name: "base path from environment", env: map[string]string{basePathEnv: "/env"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/env"},
-		{name: "base path flag over environment", env: map[string]string{basePathEnv: "/env"}, args: []string{"-base-path", "/flag"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/flag"},
-		{name: "port is not a number", env: map[string]string{portEnv: "abc"}, wantMsg: "PORT"},
-		{name: "port out of range", env: map[string]string{portEnv: "70000"}, wantMsg: "PORT"},
+		{name: "base path from environment", env: map[string]string{vars.BasePath: "/env"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/env"},
+		{name: "base path flag over environment", env: map[string]string{vars.BasePath: "/env"}, args: []string{"-base-path", "/flag"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/flag"},
+		{name: "port is not a number", env: map[string]string{vars.Port: "abc"}, wantMsg: "PORT"},
+		{name: "port out of range", env: map[string]string{vars.Port: "70000"}, wantMsg: "PORT"},
 		{name: "unknown flag", args: []string{"-bogus"}, wantErr: errUsage},
 		{name: "extra argument", args: []string{"extra"}, wantErr: errUsage},
 		{name: "help", args: []string{"-h"}, wantErr: flag.ErrHelp},
@@ -126,8 +127,8 @@ func Test_parseGenOptions(t *testing.T) {
 		{name: "auth provider is not a gen flag", args: []string{"-auth-provider", "pocketid"}, wantErr: errUsage},
 		{name: "auth demo is not a gen flag", args: []string{"-auth-demo"}, wantErr: errUsage},
 		{name: "workdir is a gen flag", args: []string{"-workdir", t.TempDir()}},
-		{name: "base path from environment", env: map[string]string{basePathEnv: "/env"}, wantBasePath: "/env"},
-		{name: "base path flag over environment", env: map[string]string{basePathEnv: "/env"}, args: []string{"-base-path", "/flag"}, wantBasePath: "/flag"},
+		{name: "base path from environment", env: map[string]string{vars.BasePath: "/env"}, wantBasePath: "/env"},
+		{name: "base path flag over environment", env: map[string]string{vars.BasePath: "/env"}, args: []string{"-base-path", "/flag"}, wantBasePath: "/flag"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

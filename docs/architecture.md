@@ -253,7 +253,8 @@ Au démarrage puis toutes les heures, ce que rien ne tient depuis un jour est re
 # Couches
 
 Le paquet racine `amer` est la seule porte d'entrée : la commande `cmd/amer`, un projet et un composant
-métier passent tous par lui. Il assemble l'API et le stockage, qui ne le connaissent pas.
+métier passent tous par lui. Il assemble l'API et le stockage, qui ne le connaissent pas. Les variables d'environnement d'une instance sont lues par
+`internal/env`, pour le binaire comme pour un projet (`amer.OptionsFromEnv`, `env.go`).
 
 `example/` est un tel projet, un module Go à part ; son utilisateur le lance par `cd example && AUTH_DEMO=true go run -tags authdemo .`
 
@@ -277,7 +278,10 @@ flowchart TB
   WEB["web<br/>administration embarquée"]:::bin
   AU["internal/auth<br/>qui demande, connexion"]:::module
   DM["internal/demo<br/>la démonstration"]:::module
+  ENV["internal/env<br/>variables d'environnement"]:::module
   CMD --> A
+  CMD --> ENV
+  A --> ENV
   P --> A
   A --> DM --> ST
   DM --> SC
@@ -431,7 +435,9 @@ sans interroger le fournisseur.
 `internal/rules` ne touche pas la base : il dit ce que l'appelant voit d'une table et traduit la requête en SQL
 paramétré, filtres, tri, curseur et relations à joindre. `internal/store/records.go` l'exécute dans une
 transaction, avec le catalogue du schéma qu'elle voit. Les listes de relations sont lues par la même requête, et
-les enregistrements joints par une requête par table visée.
+les enregistrements joints par une requête par table visée. Une recherche (`internal/rules/search.go`) est une
+condition de plus, sur les seuls textes que l'appelant lit, que `amer_holds` (`internal/store/functions.go`) vérifie une
+fois par enregistrement.
 
 Les pages sont découpées par les valeurs de tri du dernier enregistrement, jamais par un décalage.
 
@@ -453,7 +459,8 @@ flowchart TB
 
 `internal/gen` écrit, depuis le schéma seul, la description OpenAPI des tables servies, donnée par
 `/api/openapi.json` (`internal/api/openapi.go`), et un fichier TypeScript. `amer gen` (`generate.go`) lit
-la base du répertoire de travail, sans rien y écrire, que l'instance tourne ou non.
+les migrations du projet quand il en est donné, appliquées à une base temporaire, sinon la base du répertoire de travail,
+sans rien y écrire, que l'instance tourne ou non.
 
 Ce fichier tient les types et deux clients : celui d'un visiteur et celui des utilisateurs, typé par ce que
 lit, écrit, appelle et suit un utilisateur portant tous les rôles nommés (`internal/gen/typescript.go`). Sa
@@ -607,7 +614,8 @@ La commande `amer restore` (`restore.go`) fait le même travail, l'instance éta
 
 Un projet peut servir son front à la racine : un répertoire (`FRONT_DIR`) pour le binaire, des fichiers donnés en Go
 sinon. Le fichier du chemin est servi, avec son empreinte, sinon `index.html` pour un chemin sans extension
-(`internal/api/front.go`) ; les fonctions à leur adresse passent avant. Rien qui commence par un point n'est servi.
+(`internal/api/front.go`) ; les fonctions à leur adresse passent avant. Rien qui commence par un point n'est servi. Un
+front sans `index.html` arrête le démarrage ; avec la connexion simulée, l'instance tourne sans front (`page.go`).
 
 Un projet en Go dit la tête d'une page (`App.Page`, `page.go`) : titre, description et image, placés dans
 `index.html` comme du texte (`internal/api/pages.go`, `internal/api/head.go`).

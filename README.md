@@ -39,6 +39,7 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 ./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
 ./bin/amer gen -workdir /srv/app -api v1 -out client.ts  # that of a version of the API
 ./bin/amer gen -workdir /srv/app -api shop -out shop.ts  # that of a named API, or shop/v1
+./bin/amer gen -migrations ./migrations -out client.ts   # from the migrations, without a database
 ```
 
 The file of `amer gen` depends on nothing and holds two clients: `createClient()` reads, calls and follows as a visitor;
@@ -61,7 +62,7 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 covers, its books open to visitors, only on an instance without tables and never beside migrations.
 The mise task `dev-demo` runs it on `./data/demo`, with the simulated sign-in.
 
-All but `-workdir` are those of `serve`, `-base-path` being also that of `gen`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
+All but `-workdir` are those of `serve`, `-base-path` and `-migrations` being also those of `gen`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
 requests per address are changed in the administration, without a restart.
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
@@ -191,6 +192,9 @@ app.Function("add-item", func(w http.ResponseWriter, r *http.Request) error {
 err := app.Run(ctx)
 ```
 
+`amer.OptionsFromEnv()` reads the options from the variables of the ready binary, the sign-in and the archives
+included, with `data` where the program is started as data directory; the program then sets what it embeds.
+
 A component carries its tables as numbered SQL files embedded in the program, `0001_items.sql`, applied at the start. Its
 tables take its name for prefix, and declare the columns Amer fills in:
 
@@ -208,6 +212,9 @@ CREATE TABLE shop_items (
 The function answers `POST /api/rpc/add-item`. `app.FunctionAt("order", "GET /orders/{id}", fn)` gives one an address of
 its own instead, its parameters read with `r.PathValue("id")`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
+
+While the repository is private, tell Go to ask GitHub itself, `GOPRIVATE=github.com/amauryval/*`, and git needs a right to read it: your
+usual credentials, or in a CI a token with read access to this repository.
 
 `app.Channel(amer.Channel{Name: "news", Public: true})`, before the start, declares a channel the clients of `/ws` may
 follow: `Public`, or else the `Roles` listed, the administrator always. `app.Send("news", data)` then sends them `data`

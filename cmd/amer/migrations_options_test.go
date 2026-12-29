@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer"
+	vars "github.com/amauryval/amer/internal/env"
 )
 
 const (
@@ -50,14 +51,14 @@ func Test_parseOptions_migrations(t *testing.T) {
 		wantWritten string
 	}{
 		{name: "directory from the flag", present: true, args: []string{"-migrations", migrationsDir}, wantReads: true},
-		{name: "directory from the environment", present: true, env: map[string]string{migrationsEnv: migrationsDir}, wantReads: true},
+		{name: "directory from the environment", present: true, env: map[string]string{vars.MigrationsDir: migrationsDir}, wantReads: true},
 		{name: "no directory"},
 		{name: "missing directory", args: []string{"-migrations", missingMigrDir}, wantErr: errUsage},
 		{name: "written to the directory", present: true, args: []string{"-migrations", migrationsDir, "-write-migrations"}, wantWritten: migrationsDir},
-		{name: "written from the environment", present: true, env: map[string]string{migrationsEnv: migrationsDir, writeMigrationsEnv: "true"}, wantWritten: migrationsDir},
+		{name: "written from the environment", present: true, env: map[string]string{vars.MigrationsDir: migrationsDir, vars.WriteMigrations: "true"}, wantWritten: migrationsDir},
 		{name: "written without a directory", args: []string{"-write-migrations"}, wantErr: errUsage},
 		{name: "written to a missing directory", args: []string{"-migrations", missingMigrDir, "-write-migrations"}, wantWritten: missingMigrDir},
-		{name: "written value not a boolean", env: map[string]string{writeMigrationsEnv: "yes"}, wantErrText: writeMigrationsEnv},
+		{name: "written value not a boolean", env: map[string]string{vars.WriteMigrations: "yes"}, wantErrText: vars.WriteMigrations},
 	}
 	for _, p := range parsers {
 		for _, c := range cases {

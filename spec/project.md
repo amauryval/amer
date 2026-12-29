@@ -78,7 +78,7 @@ flags. The commands `serve`, `gen`, `archives` and `restore` take, each what con
 | `-out`        |                  | the standard output (`gen` only)                                         |
 
 `gen` also takes `-migrations` (`MIGRATIONS_DIR`). A project with its own binary reads the same variables, the sign-in and the archives included, by `amer.OptionsFromEnv`, with the same defaults
-but the data directory, `data` where it is started; it then sets what it embeds, its front and its migrations. A wrong value is an error naming its variable.
+but the data directory, `data` where it is started; it then sets what it embeds, its front and its migrations. A wrong value is an error.
 
 The sign-in is set under the names MyPortfolio uses, for `serve` alone; the secrets and the address are read from
 the environment only:

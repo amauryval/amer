@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/amauryval/amer"
+	"github.com/amauryval/amer/internal/env"
 )
 
 // migrationSettings are the flags of the project's migrations.
@@ -17,15 +18,20 @@ type migrationSettings struct {
 
 func migrationFlags(flags *flag.FlagSet) (*migrationSettings, error) {
 	settings := &migrationSettings{}
-	write, err := envBool(writeMigrationsEnv)
+	write, err := env.Bool(env.WriteMigrations)
 	if err != nil {
 		return nil, err
 	}
-	flags.StringVar(&settings.directory, "migrations", os.Getenv(migrationsEnv),
-		"Directory of the project's migrations (MIGRATIONS_DIR)")
+	settings.directoryFlag(flags)
 	flags.BoolVar(&settings.write, "write-migrations", write,
 		"Write there the changes of the tables, for development (WRITE_MIGRATIONS)")
 	return settings, nil
+}
+
+// directoryFlag declares the flag of the directory, the only one of a command writing none.
+func (m *migrationSettings) directoryFlag(flags *flag.FlagSet) {
+	flags.StringVar(&m.directory, "migrations", os.Getenv(env.MigrationsDir),
+		"Directory of the project's migrations (MIGRATIONS_DIR)")
 }
 
 // apply gives the options the directory, which must be there unless it is written.
@@ -37,15 +43,12 @@ func (m *migrationSettings) apply(options *amer.Options, output io.Writer) error
 	case m.write:
 		options.WriteMigrations = m.directory
 		return nil
-	case m.directory == "":
-		return nil
 	}
-	root, err := os.OpenRoot(m.directory)
+	files, err := env.Directory(env.MigrationsDir, m.directory)
 	if err != nil {
-		_, _ = fmt.Fprintf(output, "%s=%q: %v\n", migrationsEnv, m.directory, err)
+		_, _ = fmt.Fprintln(output, err)
 		return errUsage
 	}
-	// It stays open as long as the process runs.
-	options.Migrations = root.FS()
+	options.Migrations = files
 	return nil
 }

@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	vars "github.com/amauryval/amer/internal/env"
 )
 
 func setupDefaultLogger(t *testing.T) {
@@ -68,7 +70,7 @@ func Test_run(t *testing.T) {
 		{name: "serve help", args: []string{"serve", "-h"}, wantExit: 0},
 		{name: "top help", args: []string{"-h"}, wantExit: 0},
 		{name: "invalid log level", args: []string{"serve"}, env: map[string]string{logLevelEnv: "loud"}, wantExit: exitFailure, wantMsg: "LOG_LEVEL"},
-		{name: "invalid port", args: []string{"serve"}, env: map[string]string{portEnv: "abc"}, wantExit: exitFailure, wantMsg: "PORT"},
+		{name: "invalid port", args: []string{"serve"}, env: map[string]string{vars.Port: "abc"}, wantExit: exitFailure, wantMsg: "PORT"},
 		{name: "gen without a database", args: []string{"gen", "-workdir", "data"}, wantExit: exitFailure, wantMsg: "no database"},
 		{name: "archives with an argument", args: []string{"archives", "extra"}, wantExit: exitUsage},
 		{name: "restore without archive", args: []string{"restore"}, wantExit: exitUsage},

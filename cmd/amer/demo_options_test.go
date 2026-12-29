@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	vars "github.com/amauryval/amer/internal/env"
 )
 
 func Test_parseOptions_demo(t *testing.T) {
@@ -19,13 +21,13 @@ func Test_parseOptions_demo(t *testing.T) {
 		wantErrText string
 	}{
 		{name: "flag", args: []string{"-demo"}, wantDemo: true},
-		{name: "environment", env: map[string]string{demoEnv: "true"}, wantDemo: true},
-		{name: "environment false", env: map[string]string{demoEnv: "false"}},
+		{name: "environment", env: map[string]string{vars.Demo: "true"}, wantDemo: true},
+		{name: "environment false", env: map[string]string{vars.Demo: "false"}},
 		{name: "unset", wantDemo: false},
-		{name: "flag over environment", args: []string{"-demo"}, env: map[string]string{demoEnv: "false"}, wantDemo: true},
-		{name: "value not a boolean", env: map[string]string{demoEnv: "peut"}, wantErrText: demoEnv},
+		{name: "flag over environment", args: []string{"-demo"}, env: map[string]string{vars.Demo: "false"}, wantDemo: true},
+		{name: "value not a boolean", env: map[string]string{vars.Demo: "peut"}, wantErrText: vars.Demo},
 		{name: "flag with migrations", present: true, args: []string{"-demo", "-migrations", migrationsDir}, wantErr: errUsage},
-		{name: "environment with migrations", present: true, args: []string{"-demo"}, env: map[string]string{migrationsEnv: migrationsDir}, wantErr: errUsage},
+		{name: "environment with migrations", present: true, args: []string{"-demo"}, env: map[string]string{vars.MigrationsDir: migrationsDir}, wantErr: errUsage},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -78,7 +80,7 @@ func Test_parseOtherCommands_demo(t *testing.T) {
 		})
 		t.Run(p.name+" ignores the environment", func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			setupEnv(t, map[string]string{demoEnv: "peut"})
+			setupEnv(t, map[string]string{vars.Demo: "peut"})
 
 			assert.NoError(t, p.parse(nil))
 		})

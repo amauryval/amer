@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	vars "github.com/amauryval/amer/internal/env"
 )
 
 const frontIndex = "<html>front</html>"
@@ -62,7 +64,7 @@ func Test_parseOptions_front(t *testing.T) {
 			if c.flag {
 				args = []string{"-front", dir}
 			} else {
-				env[frontEnv] = dir
+				env[vars.FrontDir] = dir
 			}
 			setupEnv(t, env)
 
