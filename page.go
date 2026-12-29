@@ -3,6 +3,7 @@ package amer
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 
 	"github.com/amauryval/amer/internal/api"
@@ -32,8 +33,20 @@ func (a *App) checkFront() error {
 	switch {
 	case a.options.Front == nil && len(a.pages) > 0:
 		return errors.New("a page is added without a front")
-	case a.options.Front != nil && !api.HasIndex(a.options.Front):
-		return errors.New("the front holds no index.html")
+	case a.options.Front == nil || api.HasIndex(a.options.Front):
+		return nil
+	case a.options.Auth.Demo:
+		a.options.Logger.Warn("The front is not built: running without it")
+		return nil
+	default:
+		return errors.New("the front holds no index.html: build it first")
 	}
-	return nil
+}
+
+// servedFront is the front served and the heads of its pages, none while it is not built.
+func (a *App) servedFront() (fs.FS, map[string]api.PageFunc) {
+	if a.options.Front == nil || !api.HasIndex(a.options.Front) {
+		return nil, nil
+	}
+	return a.options.Front, a.pages
 }

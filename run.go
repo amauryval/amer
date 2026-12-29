@@ -99,7 +99,8 @@ func (a *App) checkTakenAPIs(current *schema.Schema) error {
 	if a.options.BasePath != "" {
 		return nil
 	}
-	taken := api.TakenNames(a.functions, a.pages)
+	_, pages := a.servedFront()
+	taken := api.TakenNames(a.functions, pages)
 	for _, name := range current.APINames() {
 		if holder := taken[name]; holder != "" {
 			return fmt.Errorf("the API %q and %s have the same address: rename the latter, or give a base path",
@@ -181,6 +182,7 @@ func (a *App) follow(kept *settings.Keeper, scheduler *jobs.Scheduler) {
 // served is what the handler takes from the options, the settings and the storage of an instance.
 func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 	rate := func() int { return kept.Current().RateLimit }
+	front, pages := a.servedFront()
 	return api.Config{
 		State: storage, Records: storage, Writes: storage, Files: storage, Schema: storage,
 		Diagram: storage, Migrations: storage, Versions: storage,
@@ -189,8 +191,8 @@ func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 		Room:         a.diskRoom().Take,
 		Limits:       limits.NewGuard(limits.Config{Proxies: a.proxies, Rate: rate, Logger: a.options.Logger}),
 		Functions:    a.functions,
-		Front:        a.options.Front,
-		Pages:        a.pages,
+		Front:        front,
+		Pages:        pages,
 		PublicOrigin: auth.PublicOrigin(a.options.Auth),
 		BasePath:     a.options.BasePath,
 		GuardHost:    a.options.Auth.Demo,

@@ -41,7 +41,7 @@ func Test_App_Page(t *testing.T) {
 			app.Page("/notes/{id}", head)
 		}, wantErr: `page "/notes/{id}"`},
 		{name: "page without a front", register: func(app *amer.App) { app.Page("/notes", head) }, wantErr: "a page is added without a front"},
-		{name: "front without index", front: fstest.MapFS{"app.js": {Data: []byte("")}}, wantErr: "the front holds no index.html"},
+		{name: "front without index", front: fstest.MapFS{"app.js": {Data: []byte("")}}, wantErr: "the front holds no index.html: build it first"},
 		{name: "trusted proxy not an address", front: setupFront(), proxies: []string{"nope"}, wantErr: `"nope"`},
 	}
 	for _, c := range cases {
