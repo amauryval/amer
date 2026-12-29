@@ -42,7 +42,8 @@ never before.
 
 ## Writing
 
-- `<script setup lang="ts">`, never the Options API. No comment in the code.
+- `<script setup lang="ts">`, never the Options API.
+- A comment is short and tells why, or what the code cannot say; never what it does, nor its history.
 - Files under ~300 lines; a component past it is split.
 - **No type assertion** (`x as T`) nor non-null `!`; `as const` is allowed. An `unknown` is read with
   `typeof`, `instanceof` or `Array.isArray`. Templates are guarded with `v-if`.
