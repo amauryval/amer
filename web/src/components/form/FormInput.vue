@@ -7,6 +7,7 @@ withDefaults(
     defineProps<{
         label: string
         errors?: string[]
+        hint?: string
         type?: string
         inputmode?: 'text' | 'numeric' | 'decimal'
         disabled?: boolean
@@ -15,6 +16,7 @@ withDefaults(
     }>(),
     {
         errors: () => [],
+        hint: undefined,
         type: 'text',
         inputmode: undefined,
         suggestions: () => [],
@@ -25,6 +27,7 @@ withDefaults(
 const value = defineModel<string>({ required: true })
 
 const listId = useId()
+const hintId = useId()
 </script>
 
 <template>
@@ -41,11 +44,13 @@ const listId = useId()
             autocomplete="off"
             :aria-label="label"
             :aria-invalid="errors.length > 0"
+            :aria-describedby="hint ? hintId : undefined"
             :list="suggestions.length > 0 ? listId : undefined"
         />
         <datalist v-if="suggestions.length > 0" :id="listId">
             <option v-for="suggestion in suggestions" :key="suggestion" :value="suggestion" />
         </datalist>
+        <p v-if="hint" :id="hintId" class="text-xs text-base-content/65">{{ hint }}</p>
         <FieldErrors :errors="errors" />
     </fieldset>
 </template>

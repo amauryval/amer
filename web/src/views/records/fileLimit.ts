@@ -1,4 +1,4 @@
-// The largest content the instance keeps, read once.
+// The largest content the instance keeps, read once until the settings change.
 import { getStatus } from '@/api/status'
 
 let reading: Promise<number | null> | null = null
@@ -15,3 +15,5 @@ const read = async (): Promise<number | null> => {
 }
 
 export const maxFileBytes = (): Promise<number | null> => (reading ??= read())
+
+export const forgetMaxFileBytes = () => (reading = null)

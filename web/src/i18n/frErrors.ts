@@ -13,6 +13,8 @@ export const error = {
     origin_refused: 'La demande vient d’un autre site : elle a été refusée.',
     method_not_allowed: 'Le serveur n’accepte pas cette demande.',
     too_large: 'La demande est trop volumineuse.',
+    too_many_requests: 'Trop de demandes en peu de temps\u00a0: réessayez dans un instant.',
+    disk_full: 'Il ne reste plus assez de place sur le disque du serveur.',
     running: 'Cette tâche tourne déjà.',
     not_running: 'Cette tâche ne tourne pas.',
     pinned: 'Cette archive est épinglée\u00a0: retirez l’épingle d’abord.',

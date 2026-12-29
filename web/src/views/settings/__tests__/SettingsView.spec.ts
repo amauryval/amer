@@ -1,0 +1,287 @@
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Settings } from '@/api/settings'
+import { t } from '@/i18n/text'
+import type { MessageKey } from '@/i18n/keys'
+import { NAV_ENTRIES } from '@/router'
+import { jsonResponse } from '@/test/fixtures'
+import type { Answer } from '@/test/records'
+import {
+    type Asked,
+    byLabel,
+    dialog,
+    isShown,
+    makeSchema,
+    openPage,
+    press,
+    readsOf,
+    screenText,
+    serveSchema,
+    type
+} from '@/test/server'
+import { forgetMaxFileBytes, maxFileBytes } from '@/views/records/fileLimit'
+
+const SAVED: Settings = { max_file_mb: 50, archive_at: '03:00', rate_limit: 300 }
+const MAX = 'Taille maximale d’un fichier (Mo)'
+const ARCHIVE = 'Heure de l’archive de la nuit'
+const LIMITED = 'Limiter les demandes'
+const RATE = 'Demandes par minute et par adresse'
+const SAVE = 'Enregistrer'
+const PATH = '/api/settings'
+
+const accepting: Answer = ({ method, body }) =>
+    method === 'PATCH' ? jsonResponse({ ...SAVED, ...(body as Partial<Settings>) }) : undefined
+
+const valueOf = (label: string) => (byLabel(label) as HTMLInputElement).value
+const isOn = (label: string) => (byLabel(label) as HTMLInputElement).checked
+const saveDisabled = () => (byLabel(SAVE) as HTMLButtonElement).disabled
+const fieldOf = (label: string) => byLabel(label).closest('fieldset')?.textContent ?? ''
+const describedBy = (label: string) => {
+    const id = byLabel(label).getAttribute('aria-describedby')
+    return id ? document.getElementById(id)?.textContent : null
+}
+const sent = (body: object) => ({ method: 'PATCH', url: PATH, body })
+
+const setupSettings = () => {
+    let mounted: VueWrapper | undefined
+
+    beforeEach(() => forgetMaxFileBytes())
+    afterEach(() => {
+        mounted?.unmount()
+        mounted = undefined
+        vi.unstubAllGlobals()
+    })
+
+    return async (answer: Answer = () => undefined, current: Settings = SAVED) => {
+        const server = serveSchema(
+            makeSchema(),
+            (asked: Asked) =>
+                answer(asked) ??
+                (asked.method === 'GET' && asked.url === PATH ? jsonResponse(current) : undefined)
+        )
+        const { router, wrapper } = await openPage('/settings')
+        mounted = wrapper
+        return { ...server, router }
+    }
+}
+
+describe('SettingsView', () => {
+    const open = setupSettings()
+
+    it('is the last navigation entry, under « Réglages »', () => {
+        expect(NAV_ENTRIES.at(-1)?.name).toBe('settings')
+        expect(t('settings.title')).toBe('Réglages')
+    })
+
+    describe('the read', () => {
+        it('shows the message of a failed read, and reads again on retry', async () => {
+            let fails = true
+            const { asked } = await open(({ method, url }) =>
+                fails && method === 'GET' && url === PATH
+                    ? jsonResponse({ code: 'internal' }, 500)
+                    : undefined
+            )
+            expect(screenText()).toContain('Le serveur a rencontré une erreur.')
+
+            fails = false
+            await press('Réessayer')
+            expect(readsOf(asked, PATH)).toBe(2)
+            expect(valueOf(MAX)).toBe('50')
+        })
+
+        it('fills the fields with the saved values', async () => {
+            await open()
+
+            expect(valueOf(MAX)).toBe('50')
+            expect(valueOf(ARCHIVE)).toBe('03:00')
+            expect(isOn(LIMITED)).toBe(true)
+            expect(valueOf(RATE)).toBe('300')
+        })
+
+        it('shows the switch off and no number field for a limit of 0', async () => {
+            await open(undefined, { ...SAVED, rate_limit: 0 })
+
+            expect(isOn(LIMITED)).toBe(false)
+            expect(isShown(RATE)).toBe(false)
+        })
+
+        it.each<[string, MessageKey]>([
+            [MAX, 'settings.maxFileHint'],
+            [ARCHIVE, 'settings.archiveAtHint'],
+            [RATE, 'settings.rateLimitHint']
+        ])('ties the hint of the field %s to it', async (label, key) => {
+            await open()
+
+            expect(describedBy(label)).toBe(t(key))
+        })
+    })
+
+    describe('saving', () => {
+        it('is disabled until a value changes', async () => {
+            await open()
+            expect(saveDisabled()).toBe(true)
+
+            await type(MAX, '80')
+            expect(saveDisabled()).toBe(false)
+        })
+
+        it('has no change when the switch goes off and on again on the saved number', async () => {
+            await open()
+            await press(LIMITED)
+            await press(LIMITED)
+
+            expect(valueOf(RATE)).toBe('300')
+            expect(saveDisabled()).toBe(true)
+        })
+
+        it('saves with Ctrl+S', async () => {
+            const { changes } = await open(accepting)
+            await type(MAX, '80')
+            document.body.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true })
+            )
+            await flushPromises()
+
+            expect(changes()).toEqual([sent({ max_file_mb: 80 })])
+        })
+
+        it('sends only the size changed, as a number', async () => {
+            const { changes } = await open(accepting)
+            await type(MAX, '80')
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ max_file_mb: 80 })])
+        })
+
+        it('sends a limit of 0 when the switch goes off', async () => {
+            const { changes } = await open(accepting)
+            await press(LIMITED)
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ rate_limit: 0 })])
+        })
+
+        it('proposes 300 when the switch goes on, and sends it', async () => {
+            const { changes } = await open(accepting, { ...SAVED, rate_limit: 0 })
+            await press(LIMITED)
+            expect(valueOf(RATE)).toBe('300')
+
+            await press(SAVE)
+            expect(changes()).toEqual([sent({ rate_limit: 300 })])
+        })
+
+        it('refills from the answer, disables save, and says the change applies now', async () => {
+            await open(accepting)
+            await type(MAX, '80')
+            await press(SAVE)
+
+            expect(valueOf(MAX)).toBe('80')
+            expect(saveDisabled()).toBe(true)
+            expect(screenText()).toContain(t('settings.saved'))
+        })
+
+        it('reads the file size limit again once saved', async () => {
+            const { asked } = await open(accepting)
+            await maxFileBytes()
+            await type(MAX, '80')
+            await press(SAVE)
+            await maxFileBytes()
+
+            expect(readsOf(asked, '/api/status')).toBe(2)
+        })
+
+        it('says there is nothing to save when only the spelling of the number changed', async () => {
+            const { changes } = await open(accepting)
+            await type(MAX, '050')
+            await press(SAVE)
+
+            expect(changes()).toEqual([])
+            expect(screenText()).toContain('Rien à enregistrer.')
+        })
+    })
+
+    describe('refusals before sending', () => {
+        it('says an empty field is required, under it, and sends nothing', async () => {
+            const { changes } = await open(accepting)
+            await type(MAX, '')
+            await press(SAVE)
+
+            expect(fieldOf(MAX)).toContain('Obligatoire.')
+            expect(changes()).toEqual([])
+        })
+
+        it.each([['abc'], ['1.5']])(
+            'says %s is not an integer, under the field, and sends nothing',
+            async (text) => {
+                const { changes } = await open(accepting)
+                await type(MAX, text)
+                await press(SAVE)
+
+                expect(fieldOf(MAX)).toContain(
+                    'Ce n’est pas une valeur du type «\u00a0Nombre entier\u00a0».'
+                )
+                expect(changes()).toEqual([])
+            }
+        )
+
+        it('says a limit switched on cannot be 0, and sends nothing', async () => {
+            const { changes } = await open(accepting)
+            await type(RATE, '0')
+            await press(SAVE)
+
+            expect(fieldOf(RATE)).toContain('Au minimum 60.')
+            expect(changes()).toEqual([])
+        })
+    })
+
+    describe('refusals of the server', () => {
+        it('shows a refused field under it, until it is typed again', async () => {
+            const problems = [{ path: 'max_file_mb', code: 'max', params: { max: 10240 } }]
+            const { changes } = await open(({ method }) =>
+                method === 'PATCH'
+                    ? jsonResponse({ code: 'invalid', params: { problems } }, 400)
+                    : undefined
+            )
+            await type(MAX, '20000')
+            await press(SAVE)
+            expect(fieldOf(MAX)).toContain('Au maximum 10240.')
+            expect(changes()).toHaveLength(1)
+
+            await type(MAX, '60')
+            expect(fieldOf(MAX)).not.toContain('Au maximum 10240.')
+        })
+
+        it('shows another failure in an alert above the form', async () => {
+            await open(({ method }) =>
+                method === 'PATCH' ? jsonResponse({ code: 'internal' }, 500) : undefined
+            )
+            await type(MAX, '80')
+            await press(SAVE)
+
+            expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+                'Le serveur a rencontré une erreur.'
+            )
+        })
+    })
+
+    describe('leaving', () => {
+        it('restores the saved values with the undo', async () => {
+            await open()
+            await type(MAX, '80')
+            await press('Annuler les modifications')
+
+            expect(valueOf(MAX)).toBe('50')
+            expect(saveDisabled()).toBe(true)
+        })
+
+        it('asks before leaving what is not saved', async () => {
+            const { router } = await open()
+            await type(MAX, '80')
+            void router.push('/state')
+            await flushPromises()
+
+            expect(dialog()?.textContent).toContain(t('confirm.discard'))
+            expect(router.currentRoute.value.fullPath).toBe('/settings')
+        })
+    })
+})

@@ -11,11 +11,16 @@ export interface StorageStatus {
     commit_p99_ms: number
 }
 
+export interface RealtimeStatus {
+    connections: number
+}
+
 export interface Status {
     version: Version & { sqlite: string }
     storage: StorageStatus
     // The largest content a file may have.
     files?: { max_bytes: number }
+    realtime?: RealtimeStatus
 }
 
 export const getStatus = (signal?: AbortSignal): Promise<Status> => getJson('/api/status', signal)

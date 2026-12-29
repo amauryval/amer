@@ -67,4 +67,21 @@ describe('StateView', () => {
         await settle()
         expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     })
+
+    it('shows the realtime block with the open connections', async () => {
+        const wrapper = mountView()
+        reads.answer(jsonResponse({ ...makeStatus(), realtime: { connections: 3 } }))
+        await settle()
+
+        expect(wrapper.text()).toContain('Temps réel')
+        expect(leafTexts(wrapper)).toEqual(expect.arrayContaining(['Connexions ouvertes', '3']))
+    })
+
+    it('has no realtime block without realtime figures', async () => {
+        const wrapper = mountView()
+        reads.answer(jsonResponse(makeStatus()))
+        await settle()
+
+        expect(wrapper.text()).not.toContain('Temps réel')
+    })
 })

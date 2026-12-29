@@ -21,3 +21,8 @@ export const storage = {
     p99: 'Latence, 99ᵉ centile',
     p99Hint: '99 validations sur 100 sont plus rapides.'
 }
+
+export const realtime = {
+    title: 'Temps réel',
+    connections: 'Connexions ouvertes'
+}

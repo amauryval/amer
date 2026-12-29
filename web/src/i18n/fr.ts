@@ -3,7 +3,8 @@ import { error, problem } from './frErrors'
 import { accept, fileKind, files } from './frFiles'
 import { filters } from './frFilters'
 import { jobs } from './frJobs'
-import { storage, version } from './frState'
+import { settings } from './frSettings'
+import { realtime, storage, version } from './frState'
 
 export const fr = {
     app: {
@@ -315,8 +316,10 @@ export const fr = {
     },
     version,
     storage,
+    realtime,
     jobs,
     archives,
+    settings,
     units: {
         kilobytes: '{value}\u00a0Ko',
         megabytes: '{value}\u00a0Mo',

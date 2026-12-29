@@ -5,6 +5,7 @@ import type { Run } from '@/api/jobs'
 import AlertMessage from '@/components/AlertMessage.vue'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
+import { causeText } from './causeText'
 
 const props = defineProps<{ list: ArchiveList; lastRun: Run | undefined }>()
 
@@ -34,7 +35,7 @@ const latest = computed(() => props.list.archives[0])
         <AlertMessage
             v-if="lastRun?.state === 'failed'"
             type="warning"
-            :message="t('archives.lastFailed', { cause: lastRun.error })"
+            :message="t('archives.lastFailed', { cause: causeText(lastRun.error) })"
         />
     </div>
 </template>

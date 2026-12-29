@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue'
 import type { Job, Run } from '@/api/jobs'
-import type { MessageKey } from '@/i18n/keys'
 import { t } from '@/i18n/text'
+import { causeText } from './causeText'
 import { reloadSoon } from './reload'
 
 export interface Outcome {
@@ -9,19 +9,11 @@ export interface Outcome {
     message: string
 }
 
-const REFUSALS: Partial<Record<string, MessageKey>> = {
-    unreadable: 'archives.unreadable',
-    damaged: 'archives.damaged',
-    key: 'archives.key',
-    newer: 'archives.newer'
-}
-
 const outcomeOf = ({ state, error }: Run): Outcome => {
     if (state === 'done') return { type: 'info', message: t('archives.restored') }
     if (state === 'canceled') return { type: 'warning', message: t('archives.canceled') }
     if (state === 'interrupted') return { type: 'warning', message: t('archives.interrupted') }
-    const refusal = REFUSALS[error.split(':', 1)[0] ?? '']
-    return { type: 'error', message: refusal ? t(refusal) : error }
+    return { type: 'error', message: causeText(error) }
 }
 
 // Tells a run from the others, a restored database numbering its own.
