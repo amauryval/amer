@@ -14,7 +14,7 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
 
 ## §10.2 When, and how long
 
-- **Every night**, at an hour of the server, 03:00 unless set otherwise; one missed is made at the next start. It is a job of Amer, `_archive`, shown with
+- **Every night**, at an hour of the server, a setting of the administration, 03:00 by default; one missed is made at the next start. It is a job of Amer, `_archive`, shown with
   those of the project (§9), with its progress. The administrator starts the same job to ask for one.
 - **What is kept**, on the disk and on the storage alike: of those of the night, the last of each of the seven last days that have one, and the last of each of the four last weeks that have one;
   of the others, the last five. The rest is removed once a new one is made, never before.
@@ -23,7 +23,7 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
 ## §10.3 The storage
 
 - Set by an address, a bucket, a region, a prefix, two keys, and **the key of the archives**, 32 characters at least, without which the start is refused. All are read from the environment only.
-- **An archive is encrypted by Amer before it leaves**, by pieces that can neither be changed, cut nor moved unseen. The key is not kept by Amer elsewhere than in its settings: lost, the copies are worth nothing.
+- **An archive is encrypted by Amer before it leaves**, by pieces that can neither be changed, cut nor moved unseen. Its name and the label of its pin are there in clear. The key is not kept by Amer elsewhere than in its settings: lost, the copies are worth nothing.
 - Each night, and after each archive asked, what is on the disk and not there is sent, pins included, then what is no longer to be kept there is removed.
   **What is missing from the disk is never a reason to remove it there**: a blank machine empties nothing.
 - A copy that fails fails the job, with its cause; the archive on the disk stays, and is sent the next time.
@@ -33,8 +33,9 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
 - **An archive is checked before anything is touched**: it is unpacked aside, whole, every content being the one its record says (size and digest), then opened as an instance would, its integrity and its foreign keys verified and the missing files
   of the components applied. One that fails any of this is refused, `params.reason` saying which: `unreadable`, `damaged`, `key` (encrypted with another key), `newer` (made by files this binary does not have).
 - Then what is in place is archived (`restore`), the instance stops as in any stop, everything is replaced in one go, and it starts again by itself. A machine without a database has nothing to archive.
+  What is written between that archive and the stop, a few seconds, is lost. A database so broken that it cannot be archived refuses the restore: the command says to move it away first.
 - **An interruption at any point** leaves the former data, or the restored ones whole: a replacement begun is finished at the next start.
-- The database restored takes a new epoch (`sync.md` §S8), and holds the run of the job `_restore` that brought it.
+- The database restored takes a new epoch (`sync.md` §S8), and holds the run of the job `_restore` that brought it; the run that made the archive is `done` there.
 - It is the job `_restore`, which has no schedule, with its progress; one from the storage is first brought back. Whether started from the
   administration or by the command, it is the same work.
 - **By command**: `amer restore <archive>`, the instance being stopped, `<archive>` being a name, on the disk or on the storage, or the path of a file, encrypted or

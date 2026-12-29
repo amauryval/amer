@@ -123,14 +123,34 @@ func Test_server_jobAction(t *testing.T) {
 }
 
 func Test_server_startJob(t *testing.T) {
-	fake := &fakeJobs{}
-	handler, _ := setupAPI(t, Config{Jobs: fake})
+	cases := []struct {
+		name        string
+		job         string
+		wantStatus  int
+		wantBody    string
+		wantStarted string
+	}{
+		{name: "a declared job", job: "a", wantStatus: http.StatusNoContent, wantStarted: "a"},
+		{name: "the archive of Amer", job: jobs.ArchiveJob, wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
+		{name: "the restore of Amer", job: jobs.RestoreJob, wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			fake := &fakeJobs{}
+			handler, _ := setupAPI(t, Config{Jobs: fake})
 
-	rec := serve(handler, setupRequest(t, http.MethodPost, "/api/jobs/a/start", "", nil))
+			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/jobs/"+c.job+"/start", "", nil))
 
-	assert.Equal(t, http.StatusNoContent, rec.Code)
-	assert.Equal(t, "a", fake.started)
-	assert.Equal(t, store.StartedByAdministrator, fake.startedBy)
+			assert.Equal(t, c.wantStatus, rec.Code)
+			assert.Equal(t, c.wantStarted, fake.started)
+			if c.wantStarted != "" {
+				assert.Equal(t, store.StartedByAdministrator, fake.startedBy)
+			}
+			if c.wantBody != "" {
+				assert.JSONEq(t, c.wantBody, rec.Body.String())
+			}
+		})
+	}
 }
 
 func Test_server_jobsAccess(t *testing.T) {

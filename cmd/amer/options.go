@@ -48,6 +48,24 @@ func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	return options, err
 }
 
+// parseArchiveOptions reads the flags of archives and restore, then their arguments.
+func parseArchiveOptions(command string, args []string, arguments int, output io.Writer) (
+	amer.Options, string, error,
+) {
+	var options amer.Options
+	flags := newFlags(command, output)
+	workDir := workDirFlag(flags)
+	var err error
+	if options.Archives, err = amer.ArchivesFromEnv(); err != nil {
+		return options, "", err
+	}
+	if err := parseArguments(flags, args, arguments, output); err != nil {
+		return options, "", err
+	}
+	options.WorkDir, err = workDirectory(*workDir)
+	return options, flags.Arg(0), err
+}
+
 // parseGenOptions reads the flags of gen: the data directory, and where to write, "" for the
 // standard output.
 func parseGenOptions(args []string, output io.Writer) (amer.Options, string, error) {
@@ -75,14 +93,23 @@ func workDirFlag(flags *flag.FlagSet) *string {
 
 // parseFlags takes flags alone, a mistake being of usage.
 func parseFlags(flags *flag.FlagSet, args []string, output io.Writer) error {
+	return parseArguments(flags, args, 0, output)
+}
+
+// parseArguments takes flags, then as many arguments as said.
+func parseArguments(flags *flag.FlagSet, args []string, arguments int, output io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return err
 		}
 		return errUsage
 	}
-	if flags.NArg() > 0 {
-		_, _ = fmt.Fprintf(output, "unexpected argument %q\n", flags.Arg(0))
+	if flags.NArg() > arguments {
+		_, _ = fmt.Fprintf(output, "unexpected argument %q\n", flags.Arg(arguments))
+		return errUsage
+	}
+	if flags.NArg() < arguments {
+		_, _ = fmt.Fprintf(output, "%s: an argument is missing\n", flags.Name())
 		return errUsage
 	}
 	return nil
@@ -100,6 +127,11 @@ func serveFlags(flags *flag.FlagSet, options *amer.Options) error {
 	if err := authFlags(flags, &options.Auth); err != nil {
 		return err
 	}
+	if options.Archives, err = amer.ArchivesFromEnv(); err != nil {
+		return err
+	}
+	flags.StringVar(&options.Archives.At, "archive-at", options.Archives.At,
+		"Hour of the archive of the night, in the server's time (ARCHIVE_AT)")
 	host := cmp.Or(os.Getenv(hostEnv), defaultHost)
 	flags.StringVar(&options.Host, "host", host, "Host to listen on (HOST)")
 	flags.IntVar(&options.Port, "port", port, "Port to listen on (PORT)")

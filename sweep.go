@@ -3,7 +3,6 @@ package amer
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -17,22 +16,16 @@ const (
 	unheldDelay = 24 * time.Hour
 )
 
-// keepFiles opens the directory of the contents and cleans it now, then every hour. stop ends the
-// cleaning, waits for it and closes the directory.
-func keepFiles(ctx context.Context, storage *store.Store, workDir string, logger *slog.Logger) (
-	contents *files.Dir, stop func() error, err error,
-) {
-	if contents, err = files.Open(workDir); err != nil {
-		return nil, nil, fmt.Errorf("open the files: %w", err)
-	}
+// keepFiles cleans the directory of the contents now, then every hour. stop ends the cleaning and
+// waits for it.
+func keepFiles(ctx context.Context, storage *store.Store, contents *files.Dir, logger *slog.Logger) (stop func()) {
 	ctx, cancel := context.WithCancel(ctx)
 	var sweeping sync.WaitGroup
 	sweeping.Go(func() { sweepUntilDone(ctx, storage, contents, logger) })
-	return contents, func() error {
+	return func() {
 		cancel()
 		sweeping.Wait()
-		return contents.Close()
-	}, nil
+	}
 }
 
 func sweepUntilDone(ctx context.Context, storage *store.Store, contents *files.Dir, logger *slog.Logger) {

@@ -12,7 +12,7 @@ import (
 )
 
 func cacheOf(path string) string {
-	return filepath.Join(filepath.Dir(path), cacheDirectory)
+	return filepath.Join(filepath.Dir(path), CacheDirectory)
 }
 
 func writeAged(t *testing.T, name string, old bool) {

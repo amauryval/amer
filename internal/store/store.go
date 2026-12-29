@@ -16,9 +16,11 @@ import (
 )
 
 const (
-	databaseFile  = "amer.db"
 	queueCapacity = 100
 )
+
+// DatabaseFile is the name of the database in its work directory.
+const DatabaseFile = "amer.db"
 
 // Options holds what a store is opened with.
 type Options struct {
@@ -30,6 +32,9 @@ type Options struct {
 	AdminRole string
 	// Listener is told what changed once it is committed, nil when nobody listens.
 	Listener Listener
+	// BeforeFiles is called before the missing files of the components are applied to a database
+	// that holds tables, nil making no copy. undo is called when they are undone.
+	BeforeFiles func(ctx context.Context, snapshot func(context.Context, string) error) (undo func() error, err error)
 }
 
 // Listener is told, on the goroutine that asked for it, what a commit changed.
@@ -61,8 +66,10 @@ type Store struct {
 	adminRole string
 	listener  Listener
 	jobs      chan func()
-	guard     guard
-	stats     stats
+	// beforeFiles is Options.BeforeFiles.
+	beforeFiles func(context.Context, func(context.Context, string) error) (func() error, error)
+	guard       guard
+	stats       stats
 
 	queue     chan *request
 	stopped   chan struct{}
@@ -95,15 +102,16 @@ func newStore(opts Options) *Store {
 		logger = slog.Default()
 	}
 	return &Store{
-		path:      filepath.Join(opts.Dir, databaseFile),
-		logger:    logger,
-		queue:     make(chan *request, queueCapacity),
-		series:    opts.Series,
-		adminRole: opts.AdminRole,
-		listener:  opts.Listener,
-		jobs:      make(chan func(), queueCapacity),
-		stopped:   make(chan struct{}),
-		closing:   make(chan struct{}),
+		path:        filepath.Join(opts.Dir, DatabaseFile),
+		logger:      logger,
+		queue:       make(chan *request, queueCapacity),
+		series:      opts.Series,
+		adminRole:   opts.AdminRole,
+		listener:    opts.Listener,
+		jobs:        make(chan func(), queueCapacity),
+		stopped:     make(chan struct{}),
+		closing:     make(chan struct{}),
+		beforeFiles: opts.BeforeFiles,
 	}
 }
 
@@ -118,7 +126,7 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 	if err := s.openWriter(ctx); err != nil {
 		return err
 	}
-	if err := s.migrate(ctx, opts.Dir); err != nil {
+	if err := s.migrate(ctx); err != nil {
 		return err
 	}
 	loaded, err := loadCatalog(ctx, s.writer)

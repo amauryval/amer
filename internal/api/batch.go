@@ -16,6 +16,7 @@ const (
 	keyOp     = "op"
 	keyTable  = "table"
 	keyMin    = "min"
+	keyMax    = "max"
 	keyID     = "id"
 	keyValues = "values"
 )
@@ -53,7 +54,7 @@ func batchWrites(body map[string]any) ([]store.Write, error) {
 	case len(list) == 0:
 		p.Add(keyWrites, schema.CodeMin, map[string]any{keyMin: 1})
 	case len(list) > rules.MaxBatchWrites:
-		p.Add(keyWrites, schema.CodeMax, map[string]any{"max": rules.MaxBatchWrites})
+		p.Add(keyWrites, schema.CodeMax, map[string]any{keyMax: rules.MaxBatchWrites})
 	default:
 		for i, element := range list {
 			writes = append(writes, p.write(writePath(i), element))

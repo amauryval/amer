@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/realtime"
@@ -28,6 +29,7 @@ const (
 	codeReferenced       = "referenced"
 	codeRunning          = "running"
 	codeNotRunning       = "not_running"
+	codePinned           = "pinned"
 	codeTooLarge         = "too_large"
 	codeInternal         = "internal"
 	codeUnavailable      = "unavailable"
@@ -89,6 +91,8 @@ func answerOf(err error) (int, Problem) {
 		return http.StatusConflict, Problem{Code: codeRunning}
 	case errors.Is(err, jobs.ErrNotRunning):
 		return http.StatusConflict, Problem{Code: codeNotRunning}
+	case errors.Is(err, archives.ErrPinned):
+		return http.StatusConflict, Problem{Code: codePinned}
 	}
 	var refusal *store.Refusal
 	var conflict *store.ConflictError

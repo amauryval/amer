@@ -4,11 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 )
 
 // migrate applies the missing files of the components.
-func (s *Store) migrate(ctx context.Context, dir string) error {
+func (s *Store) migrate(ctx context.Context) error {
 	if err := initMeta(ctx, s.writer); err != nil {
 		return err
 	}
@@ -33,10 +32,10 @@ func (s *Store) migrate(ctx context.Context, dir string) error {
 		})
 	}
 	// A database at version 0 holds no table yet.
-	if current == 0 {
+	if current == 0 || s.beforeFiles == nil {
 		return apply()
 	}
-	return s.applyBackedUp(ctx, dir, current, apply)
+	return s.applyArchived(ctx, current, apply)
 }
 
 func (s *Store) applyFiles(ctx context.Context, pending []migration) error {
@@ -52,21 +51,23 @@ func (s *Store) applyFiles(ctx context.Context, pending []migration) error {
 	return nil
 }
 
-// applyBackedUp removes the copy when the files are undone: a start failing again and again would
-// otherwise push out the older copies.
-func (s *Store) applyBackedUp(ctx context.Context, dir string, current int, apply func() error) error {
-	copied, err := backup(ctx, s.writer, dir, current)
+// applyArchived undoes the archive when the files are undone: a start failing again and again would
+// otherwise push out the older ones.
+func (s *Store) applyArchived(ctx context.Context, current int, apply func() error) error {
+	undo, err := s.beforeFiles(ctx, func(ctx context.Context, path string) error {
+		return snapshotFile(ctx, s.path, path)
+	})
 	if err != nil {
-		return err
+		return fmt.Errorf("archive before the files: %w", err)
 	}
 	err = apply()
 	if err == nil {
 		return nil
 	}
-	// An error may also follow the commit: the copy then stays.
+	// An error may also follow the commit: the archive then stays.
 	left, readErr := readSchemaVersion(context.WithoutCancel(ctx), s.writer)
 	if readErr == nil && left == current {
-		err = errors.Join(err, os.Remove(copied))
+		err = errors.Join(err, undo())
 	}
 	return err
 }

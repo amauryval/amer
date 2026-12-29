@@ -96,7 +96,7 @@ func (s *Scheduler) startDue() time.Duration {
 		if !at.Before(e.next) {
 			due := e.next
 			if e.under == nil {
-				s.launch(e, store.StartedBySchedule, at)
+				s.launch(e, e.job, store.StartedBySchedule, at)
 			}
 			e.next = e.schedule.Next(later(at, due), at)
 		}

@@ -154,6 +154,6 @@ func (p *problems) fileName(name string) {
 	case length == 0:
 		p.Add(paramName, schema.CodeMin, map[string]any{keyMin: 1})
 	case length > maxNameLength:
-		p.Add(paramName, schema.CodeMax, map[string]any{"max": maxNameLength})
+		p.Add(paramName, schema.CodeMax, map[string]any{keyMax: maxNameLength})
 	}
 }

@@ -36,6 +36,7 @@ flowchart TB
     RU["Règles en SQL<br/>internal/rules"]:::module
     SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module
     J["Tâches /api/jobs<br/>internal/api/jobs.go"]:::module
+    AR["Archives /api/archives<br/>internal/api/archives.go · internal/archives"]:::module
     PL["Planification<br/>internal/jobs"]:::module
     W["Écrivain unique<br/>internal/store/writer.go"]:::module
     Q["Lectures<br/>internal/store/query.go"]:::module
@@ -58,6 +59,8 @@ flowchart TB
   SCH --> Q
   SI --> OP(["Fournisseur OIDC"])
   AC -- oui --> J --> PL --> W
+  AC -- oui --> AR --> PL
+  AR --> S3(["Stockage S3"])
   F --> W --> DB
   F --> Q --> DB
 ```
@@ -172,6 +175,14 @@ flowchart TB
   P --> A
   A --> API --> ST
   A --> J --> ST
+  A --> ARC["internal/archives<br/>archives et restauration"]:::module
+  API --> ARC
+  ARC --> ST
+  ARC --> FI
+  ARC --> S3["internal/s3<br/>stockage distant"]:::module
+  ARC --> SE["internal/sealed<br/>chiffrement des copies"]:::module
+  A --> S3
+  A --> SE
   API --> J
   A --> OUT["internal/outgoing<br/>appels à d'autres serveurs"]:::module
   A --> ST
@@ -243,6 +254,44 @@ unique : une ligne au départ, close à la fin. Celles qu'un arrêt brutal laiss
 démarrage suivant. `App.StartJob` n'écrit rien lui-même, un crochet peut l'appeler.
 
 L'administrateur les liste, les lance et les arrête par `/api/jobs` (`internal/api/jobs.go`).
+
+Amer a deux tâches à lui, à côté de celles du projet (`archiving.go`) : `_archive`, chaque nuit, et `_restore`, sans
+horaire. Elles ne se lancent que par les routes des archives, et un projet ne peut pas prendre leur nom.
+
+# Archives
+
+Une archive est un fichier zip dans `archives/` : un manifeste, une copie de la base prise d'un bloc par `VACUUM
+INTO` pendant que l'écrivain continue (`internal/store/snapshot.go`), puis les contenus que cette copie nomme
+(`internal/archives/make.go`). Aucun contenu n'est retiré pendant qu'elle se fait (`internal/files/files.go`). Son nom
+dit l'heure et la raison, et la conservation se décide sur les noms seuls (`internal/archives/retention.go`). Une
+archive épinglée a son libellé dans `<nom>.pinned`, à côté d'elle, sur le disque comme sur le stockage.
+
+Une seule opération à la fois touche les archives. La tâche de la nuit en fait une, élague le disque, envoie au
+stockage ce qui lui manque, chiffré (`internal/sealed`, `internal/s3`), puis élague le stockage d'après sa propre
+liste (`internal/archives/sync.go`). Rien n'y est retiré parce que le disque ne l'a pas.
+
+La restauration déballe et contrôle l'archive dans `restoring/`, ouvre la base comme le ferait une instance, lui donne
+une nouvelle époque et y note sa propre exécution (`internal/archives/restore.go`, `stage.go`). Ce qui est en place est
+alors archivé, puis un seul renommage en `restored/` valide le remplacement. L'instance s'arrête, et le remplacement
+s'applique avant l'ouverture de la suivante (`internal/archives/apply.go`) : une coupure à tout moment laisse les
+anciennes données, ou les restaurées en entier.
+
+```mermaid
+flowchart TB
+  classDef root fill:#dfeaf6,stroke:#2f6fb3,color:#1b2130
+  classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
+  classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
+  classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  F["Disque ou stockage<br/>internal/archives/bring.go"]:::module
+  U["Déballage contrôlé<br/>internal/archives/stage.go"]:::module
+  O["Ouverture et vérification<br/>internal/archives/restore.go"]:::module
+  A["Archive de ce qui est en place<br/>internal/archives/make.go"]:::module
+  C["Validation par renommage"]:::module
+  R["Redémarrage<br/>run.go"]:::root
+  AP["Remplacement<br/>internal/archives/apply.go"]:::module
+  DB[("amer.db et files/")]:::storage
+  F --> U --> O --> A --> C --> R --> AP --> DB
+```
 
 # Appels à d'autres serveurs
 
@@ -364,14 +413,15 @@ flowchart TB
 # Stockage
 
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
-interdit une seconde instance (`internal/store/lock.go`), `backups`, où la base est copiée avant que
-les fichiers d'un composant soient appliqués, et `files`, les contenus des fichiers
+interdit une seconde instance (`internal/store/lock.go`), `archives`, les archives et leurs épingles
+(`internal/archives`), `restoring` et `restored`, le temps d'une restauration, et `files`, les contenus des fichiers
 (`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites, peut être supprimé
 à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu.
 
 # Démarrage
 
-La connexion est préparée d'abord : des réglages incorrects arrêtent tout, un fournisseur muet non. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
+Les réglages des archives sont contrôlés avant tout, puis la connexion est préparée : des réglages incorrects arrêtent
+tout, un fournisseur muet non. Une restauration validée est appliquée sous le verrou, avant l'ouverture. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
 l'instance ne démarre pas.
 
 ```mermaid
@@ -380,19 +430,23 @@ flowchart TB
   classDef module fill:#dcf0e7,stroke:#23805f,color:#1b2130
   classDef storage fill:#f4e6d6,stroke:#9a5f22,color:#1b2130
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
+  RS["Restauration à finir<br/>internal/archives/apply.go"]:::module
   L["Verrou et ouverture<br/>internal/store/open.go"]:::module
   PL["Fichiers manquants des composants<br/>internal/store/plan.go"]:::module
-  S["Copie de la base<br/>internal/store/backup.go"]:::module
+  S["Archive avant les fichiers<br/>archiving.go · internal/archives"]:::module
   M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
   F["Contenus et passe horaire<br/>sweep.go"]:::root
   J["Tâches dues<br/>jobs.go · internal/jobs"]:::module
   R["Écoute du port<br/>run.go"]:::root
-  L --> PL --> S --> M --> F --> J --> R
+  RS --> L --> PL --> S --> M --> F --> J --> R
 ```
 
 À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer. Les tâches, dont
 le contexte est annulé dès la demande d'arrêt, sont ensuite attendues dix secondes au plus, puis la passe horaire, et la
-base se ferme.
+base se ferme. Une restauration arrête l'instance de la même façon, puis `Run` en ouvre une autre sur le même port.
+
+La commande `amer restore` (`restore.go`) fait le même travail, l'instance étant arrêtée ; `amer archives`
+(`cmd/amer/archives.go`) les liste.
 
 # Front
 

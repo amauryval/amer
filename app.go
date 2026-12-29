@@ -32,6 +32,7 @@ type Options struct {
 	Auth        Auth
 	Logger      *slog.Logger
 	MaxFileSize int
+	Archives    Archives
 }
 
 func (o Options) maxFileBytes() (int64, error) {

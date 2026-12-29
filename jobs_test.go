@@ -43,6 +43,7 @@ func Test_App_Job(t *testing.T) {
 		{name: "both Every and Daily", jobs: []amer.Job{{Name: "a", Every: time.Hour, Daily: "03:00", Run: valid.Run}}},
 		{name: "a period under a minute", jobs: []amer.Job{{Name: "a", Every: 30 * time.Second, Run: valid.Run}}},
 		{name: "a daily hour of 24:00", jobs: []amer.Job{{Name: "a", Daily: "24:00", Run: valid.Run}}},
+		{name: "a reserved name", jobs: []amer.Job{{Name: "_x", Run: valid.Run}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -68,6 +69,8 @@ func Test_App_StartJob(t *testing.T) {
 		{name: "before Run", job: "a", wantErr: amer.ErrClosed},
 		{name: "a declared job", started: true, job: "a"},
 		{name: "an unknown name", started: true, job: "missing", wantErr: amer.ErrNotFound},
+		{name: "an archive of Amer", started: true, job: "_archive", wantErr: amer.ErrNotFound},
+		{name: "a restore of Amer", started: true, job: "_restore", wantErr: amer.ErrNotFound},
 		{name: "a run under way", started: true, job: "a", twice: true, wantErr: amer.ErrJobRunning},
 		{name: "after Run", started: true, stopped: true, job: "a", wantErr: amer.ErrClosed},
 	}

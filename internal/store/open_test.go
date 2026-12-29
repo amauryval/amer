@@ -30,7 +30,7 @@ func Test_Open_Directories(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), name)
 			setupStore(t, setupOptions(dir, setupItemsSeries()))
-			_, err := os.Stat(filepath.Join(dir, databaseFile))
+			_, err := os.Stat(filepath.Join(dir, DatabaseFile))
 			require.NoError(t, err)
 		})
 	}
@@ -97,7 +97,7 @@ func Test_olderVersion(t *testing.T) {
 func Test_Open_ChangedByAnotherTool(t *testing.T) {
 	dir := t.TempDir()
 	setupMigrated(t, dir, setupItemsSeries())
-	db, err := sql.Open("sqlite", filepath.Join(dir, databaseFile))
+	db, err := sql.Open("sqlite", filepath.Join(dir, DatabaseFile))
 	require.NoError(t, err)
 	_, err = db.Exec("ALTER TABLE items ADD COLUMN z TEXT")
 	require.NoError(t, err)

@@ -10,15 +10,20 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 	"uuid"
 
 	"github.com/amauryval/amer/internal/store"
 )
 
+const temporaryPrefix = "tmp-"
+
+// Directory is that of the contents in the work directory, CacheDirectory that of the
+// reduced images, which may be deleted at any time.
 const (
-	directory       = "files"
-	temporaryPrefix = "tmp-"
+	Directory      = "files"
+	CacheDirectory = "cache"
 )
 
 var (
@@ -33,11 +38,13 @@ type Dir struct {
 	root  *os.Root
 	cache string
 	slots chan struct{}
+	// removal is held while contents are removed, and alone while none may be.
+	removal sync.RWMutex
 }
 
 // Open creates the directory of the contents of a work directory and opens it.
 func Open(workDir string) (*Dir, error) {
-	path := filepath.Join(workDir, directory)
+	path := filepath.Join(workDir, Directory)
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		return nil, fmt.Errorf("create the directory of the files: %w", err)
 	}
@@ -50,7 +57,7 @@ func Open(workDir string) (*Dir, error) {
 	}
 	return &Dir{
 		root:  root,
-		cache: filepath.Join(workDir, cacheDirectory),
+		cache: filepath.Join(workDir, CacheDirectory),
 		slots: make(chan struct{}, reductionsAtOnce),
 	}, nil
 }
@@ -103,11 +110,21 @@ func (d *Dir) Open(id string) (io.ReadSeekCloser, error) {
 	return file, nil
 }
 
-// Remove removes the content of an identifier.
+// Hold waits for the removals under way and keeps any content until release is called.
+func (d *Dir) Hold() (release func()) {
+	d.removal.Lock()
+	return d.removal.Unlock
+}
+
+// Remove removes the content of an identifier; one held is left to Clean.
 func (d *Dir) Remove(id string) error {
 	if err := checkID(id); err != nil {
 		return err
 	}
+	if !d.removal.TryRLock() {
+		return nil
+	}
+	defer d.removal.RUnlock()
 	if err := d.root.Remove(id); err != nil {
 		return fmt.Errorf("remove a content: %w", err)
 	}
@@ -116,8 +133,12 @@ func (d *Dir) Remove(id string) error {
 
 // Clean removes what was last written before the instant and is not among the named contents, which
 // are asked once the directory is read, so that nothing newly named is lost. Then it removes from the
-// cache what belongs to a content no longer there.
+// cache what belongs to a content no longer there. It skips its turn while the contents are held.
 func (d *Dir) Clean(before time.Time, named func() ([]string, error)) error {
+	if !d.removal.TryRLock() {
+		return nil
+	}
+	defer d.removal.RUnlock()
 	entries, err := fs.ReadDir(d.root.FS(), ".")
 	if err != nil {
 		return fmt.Errorf("list the contents: %w", err)

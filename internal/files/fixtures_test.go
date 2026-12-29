@@ -40,7 +40,7 @@ func setupDir(t *testing.T) (*Dir, string) {
 	dir, err := Open(workDir)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, dir.Close()) })
-	return dir, filepath.Join(workDir, directory)
+	return dir, filepath.Join(workDir, Directory)
 }
 
 func keepOf(t *testing.T, dir *Dir, content []byte, name string) store.FileData {

@@ -13,7 +13,7 @@ import (
 // ReadSchema reads the schema of a work directory, taking no lock and writing nothing to its
 // database, whether or not an instance runs on it.
 func ReadSchema(ctx context.Context, dir string) (read *schema.Schema, err error) {
-	path := filepath.Join(dir, databaseFile)
+	path := filepath.Join(dir, DatabaseFile)
 	// SQLite would not tell a missing database from an unreadable one.
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("no database to read in %q: %w", dir, err)

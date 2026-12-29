@@ -102,7 +102,13 @@ func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
 //	@x-access	"admin"
 //	@Router		/jobs/{name}/start [post]
 func (s *server) startJob(w http.ResponseWriter, r *http.Request) {
-	s.answerJob(w, r, s.jobs.Start(r.PathValue("name"), store.StartedByAdministrator))
+	name := r.PathValue("name")
+	// Those of Amer are started by the routes of what they do.
+	if jobs.Reserved(name) {
+		s.fail(w, r, store.ErrNotFound)
+		return
+	}
+	s.answerJob(w, r, s.jobs.Start(name, store.StartedByAdministrator))
 }
 
 // cancelJob asks the run under way of a job to stop.

@@ -185,7 +185,7 @@ func Test_Store_Change_FileComponentUndescribed(t *testing.T) {
 func Test_Open_FilesTable(t *testing.T) {
 	dir := t.TempDir()
 	setupMigrated(t, dir)
-	db, err := sql.Open("sqlite", filepath.Join(dir, databaseFile))
+	db, err := sql.Open("sqlite", filepath.Join(dir, DatabaseFile))
 	require.NoError(t, err)
 	_, err = db.Exec("DROP TABLE _files")
 	require.NoError(t, err)

@@ -19,6 +19,12 @@ type underWay struct {
 
 // Start starts a job and returns at once, writing nothing on the caller's goroutine.
 func (s *Scheduler) Start(name string, by store.JobStarter) error {
+	return s.StartWith(name, by, nil)
+}
+
+// StartWith starts a job with run in place of its own, what a start asks of it being held there;
+// nil keeps its own.
+func (s *Scheduler) StartWith(name string, by store.JobStarter, run func(context.Context, *Run) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := s.find(name)
@@ -29,7 +35,11 @@ func (s *Scheduler) Start(name string, by store.JobStarter) error {
 		return ErrRunning
 	}
 	at := now()
-	s.launch(e, by, at)
+	job := e.job
+	if run != nil {
+		job.Run = run
+	}
+	s.launch(e, job, by, at)
 	e.next = e.schedule.Next(at, at)
 	return nil
 }
@@ -63,17 +73,26 @@ func (s *Scheduler) find(name string) (*entry, error) {
 }
 
 // launch puts a run of the job under way. The lock is held.
-func (s *Scheduler) launch(e *entry, by store.JobStarter, at time.Time) {
+func (s *Scheduler) launch(e *entry, job Job, by store.JobStarter, at time.Time) {
 	ctx, cancel := context.WithCancel(s.ctx)
 	under := &underWay{cancel: cancel, record: store.JobRecord{
-		ID: uuid.NewV7().String(), Job: e.job.Name, StartedAt: at, StartedBy: by, State: store.JobRunning,
+		ID: uuid.NewV7().String(), Job: job.Name, StartedAt: at, StartedBy: by, State: store.JobRunning,
 	}}
+	ctx = context.WithValue(ctx, recordKey{}, under.record)
 	e.under = under
 	s.working.Go(func() {
 		defer cancel()
 		defer s.release(e)
-		s.carry(ctx, e.job, under)
+		s.carry(ctx, job, under)
 	})
+}
+
+type recordKey struct{}
+
+// RecordOf is the run the context of a job belongs to, as it was started.
+func RecordOf(ctx context.Context) store.JobRecord {
+	record, _ := ctx.Value(recordKey{}).(store.JobRecord)
+	return record
 }
 
 // carry records the start of a run, runs the job, then records how it ended.

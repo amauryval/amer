@@ -28,6 +28,7 @@ type Config struct {
 	MaxFileBytes int64
 	Schema       Schema
 	Jobs         Jobs
+	Archives     Archives
 	Functions    map[string]Function
 	SignIn       SignIn
 	Hub          Hub
@@ -44,6 +45,7 @@ type server struct {
 	contents  Contents
 	schema    Schema
 	jobs      Jobs
+	archives  Archives
 	functions map[string]Function
 	signIn    SignIn
 	hub       Hub
@@ -66,6 +68,7 @@ func New(config Config) http.Handler {
 		writes:       config.Writes,
 		schema:       config.Schema,
 		jobs:         config.Jobs,
+		archives:     config.Archives,
 		functions:    config.Functions,
 		signIn:       config.SignIn,
 		hub:          config.Hub,

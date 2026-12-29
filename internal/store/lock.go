@@ -6,18 +6,32 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 )
 
-const lockFile = "amer.lock"
+// LockName is the file of a work directory its lock is taken on.
+const LockName = "amer.lock"
 
 type fileLock struct {
 	db   *sql.DB
 	conn *sql.Conn
 }
 
+// LockDir locks a work directory, creating it, ErrLocked while another holds it.
+func LockDir(ctx context.Context, dir string) (release func() error, err error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("create the work directory: %w", err)
+	}
+	lock, err := acquireLock(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	return lock.release, nil
+}
+
 func acquireLock(ctx context.Context, dir string) (*fileLock, error) {
-	db, err := openDB(filepath.Join(dir, lockFile), url.Values{busyParam: {"0"}})
+	db, err := openDB(filepath.Join(dir, LockName), url.Values{busyParam: {"0"}})
 	if err != nil {
 		return nil, err
 	}

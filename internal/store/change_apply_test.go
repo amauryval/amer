@@ -162,5 +162,5 @@ func Test_ReadSchema(t *testing.T) {
 	empty := t.TempDir()
 	_, err := ReadSchema(context.Background(), empty)
 	assert.ErrorContains(t, err, "no database to read")
-	assert.NoFileExists(t, empty+"/"+databaseFile)
+	assert.NoFileExists(t, empty+"/"+DatabaseFile)
 }

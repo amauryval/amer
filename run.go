@@ -15,9 +15,12 @@ import (
 	"time"
 
 	"github.com/amauryval/amer/internal/api"
+	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
 	"github.com/amauryval/amer/web"
 )
 
@@ -27,10 +30,14 @@ const (
 	idleTimeout       = 2 * time.Minute
 )
 
+// errRestart ends an instance for another to start on the data restored.
+var errRestart = errors.New("start again after a restore")
+
 // Run asks the sign-in provider, running without it while it does not answer, opens the storage and
 // serves until ctx is done, then stops: no new connection, up to 10 s for the requests under way and
-// the real time connections to close, then the storage closes.
-func (a *App) Run(ctx context.Context) (err error) {
+// the real time connections to close, then the storage closes. A restore stops it the same way and
+// starts it again.
+func (a *App) Run(ctx context.Context) error {
 	if err := a.start(); err != nil {
 		return err
 	}
@@ -38,8 +45,28 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	if err := a.options.Archives.check(); err != nil {
+		return err
+	}
+	port := a.options.Port
+	for {
+		instance, cancel := context.WithCancelCause(ctx)
+		err := a.runInstance(instance, func() { cancel(errRestart) }, maxFileBytes, &port)
+		restart := errors.Is(context.Cause(instance), errRestart)
+		cancel(nil)
+		if !restart || ctx.Err() != nil {
+			return err
+		}
+		if err != nil {
+			a.options.Logger.Warn("stop before starting again", "error", err)
+		}
+		a.options.Logger.Info("Starting again")
+	}
+}
+
+// runInstance serves one opening of the storage until ctx is done; port is the one listened on,
+// kept from an instance to the next.
+func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, maxFileBytes int64, port *int) (err error) {
 	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.roleNames, a.options.Logger)
 	if err != nil {
 		return err
@@ -48,8 +75,20 @@ func (a *App) Run(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
+	if err := a.finishRestore(ctx); err != nil {
+		return err
+	}
+	contents, err := files.Open(a.options.WorkDir)
+	if err != nil {
+		return fmt.Errorf("open the files: %w", err)
+	}
+	defer func() { err = errors.Join(err, contents.Close()) }() // run once the storage is closed
+	keeper, err := a.newArchives()
+	if err != nil {
+		return err
+	}
 	hub := realtime.New(a.currentSchema, a.channels)
-	storage, err := a.open(ctx, a.options.WorkDir, hub)
+	storage, err := a.open(ctx, a.options.WorkDir, hub, beforeFiles(keeper, contents))
 	if err != nil {
 		return err
 	}
@@ -59,15 +98,13 @@ func (a *App) Run(ctx context.Context) (err error) {
 	defer func() { err = errors.Join(err, storage.Close()) }()
 	current, _ := storage.Current()
 	a.warnMissingFunctions(current.Functions)
-	contents, stopSweeping, err := keepFiles(ctx, storage, a.options.WorkDir, a.options.Logger)
+	defer keepFiles(ctx, storage, contents, a.options.Logger)() // stopped before the storage closes
+	own := &archiving{Archives: keeper, app: a, storage: storage, contents: contents, restart: restart}
+	scheduler, err := a.keepJobs(ctx, storage, own.jobs())
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, stopSweeping()) }() // run before the storage closes
-	scheduler, err := a.keepJobs(ctx, storage)
-	if err != nil {
-		return err
-	}
+	own.scheduler = scheduler
 	defer scheduler.Stop(stopTimeout) // run before the storage closes
 
 	return a.serve(ctx, api.New(api.Config{
@@ -78,6 +115,7 @@ func (a *App) Run(ctx context.Context) (err error) {
 		Contents:     contents,
 		Schema:       storage,
 		Jobs:         scheduler,
+		Archives:     own,
 		MaxFileBytes: maxFileBytes,
 		Functions:    a.functions,
 		SignIn:       signIn,
@@ -85,7 +123,17 @@ func (a *App) Run(ctx context.Context) (err error) {
 		Admin:        admin,
 		GuardHost:    a.options.Auth.Demo,
 		Logger:       a.options.Logger,
-	}), hub)
+	}), hub, port)
+}
+
+// finishRestore carries out a restore committed and not yet applied.
+func (a *App) finishRestore(ctx context.Context) (err error) {
+	release, err := store.LockDir(ctx, a.options.WorkDir)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, release()) }()
+	return archives.Apply(a.options.WorkDir)
 }
 
 // currentSchema is the schema in place, for who only asks while the storage is open.
@@ -127,9 +175,9 @@ func (a *App) adminFiles() (fs.FS, error) {
 	return files, nil
 }
 
-func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub) error {
+func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub, port *int) error {
 	var config net.ListenConfig
-	listener, err := config.Listen(ctx, "tcp", net.JoinHostPort(a.options.Host, strconv.Itoa(a.options.Port)))
+	listener, err := config.Listen(ctx, "tcp", net.JoinHostPort(a.options.Host, strconv.Itoa(*port)))
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
@@ -139,9 +187,12 @@ func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub
 		IdleTimeout:       idleTimeout,
 		ErrorLog:          slog.NewLogLogger(a.options.Logger.Handler(), slog.LevelError),
 	}
+	if tcp, ok := listener.Addr().(*net.TCPAddr); ok {
+		*port = tcp.Port
+	}
 	failed := make(chan error, 1)
 	go func() { failed <- server.Serve(listener) }()
-	a.logListening(listener.Addr())
+	a.logListening(listener.Addr(), *port)
 
 	select {
 	case err := <-failed:
@@ -154,11 +205,7 @@ func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub
 	}
 }
 
-func (a *App) logListening(address net.Addr) {
-	port := a.options.Port
-	if tcp, ok := address.(*net.TCPAddr); ok {
-		port = tcp.Port
-	}
+func (a *App) logListening(address net.Addr, port int) {
 	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + "/_/"
 	a.options.Logger.Info("Listening", "address", address.String(), "admin", admin)
 }

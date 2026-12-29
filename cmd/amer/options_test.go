@@ -13,13 +13,18 @@ import (
 	"github.com/amauryval/amer/internal/auth"
 )
 
+var archiveEnvKeys = []string{
+	"ARCHIVE_AT", "ARCHIVE_KEY", "ARCHIVE_S3_ENDPOINT", "ARCHIVE_S3_BUCKET", "ARCHIVE_S3_REGION",
+	"ARCHIVE_S3_PREFIX", "ARCHIVE_S3_ACCESS_KEY", "ARCHIVE_S3_SECRET_KEY",
+}
+
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	keys := []string{
+	keys := append([]string{
 		workDirEnv, hostEnv, portEnv, maxFileSizeEnv, logLevelEnv,
 		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
 		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
-	}
+	}, archiveEnvKeys...)
 	for _, key := range keys {
 		t.Setenv(key, env[key])
 	}

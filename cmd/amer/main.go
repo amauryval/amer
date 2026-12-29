@@ -1,4 +1,5 @@
-// Command amer is the ready binary: serve runs an instance, gen writes the TypeScript client of its tables.
+// Command amer is the ready binary: serve runs an instance, gen writes the TypeScript client of its tables,
+// archives lists the archives and restore brings one back.
 //
 //	@title			Amer API
 //	@version		1
@@ -24,14 +25,19 @@ const (
 	commandServe = "serve"
 	commandGen   = "gen"
 
+	commandArchives = "archives"
+	commandRestore  = "restore"
+
 	exitFailure = 1
 	exitUsage   = 2
 
 	usage = `usage: amer <command> [flags]
 
 commands:
-  serve  serve the API and the admin
-  gen    write the TypeScript client of the tables and exit
+  serve              serve the API and the admin
+  gen                write the TypeScript client of the tables and exit
+  archives           list the archives and exit
+  restore <archive>  replace the data by those of an archive, the instance being stopped
 
 amer <command> -h lists its flags.
 `
@@ -63,13 +69,7 @@ func run(args []string, output io.Writer) error {
 	if err := installLogger(output); err != nil {
 		return err
 	}
-	var options amer.Options
-	var out string
-	if command == commandGen {
-		options, out, err = parseGenOptions(args[1:], output)
-	} else {
-		options, err = parseOptions(args[1:], output)
-	}
+	options, argument, err := parseCommandOptions(command, args[1:], output)
 	if err != nil {
 		return err
 	}
@@ -81,16 +81,37 @@ func run(args []string, output io.Writer) error {
 	app := amer.New(options)
 	switch command {
 	case commandGen:
-		return generate(ctx, app, out, os.Stdout)
+		return generate(ctx, app, argument, os.Stdout)
+	case commandArchives:
+		return listArchives(ctx, app, os.Stdout)
+	case commandRestore:
+		return app.Restore(ctx, argument)
 	default:
 		return app.Run(ctx)
+	}
+}
+
+// parseCommandOptions reads the flags of a command; argument is where gen writes, or what restore
+// brings back.
+func parseCommandOptions(command string, args []string, output io.Writer) (amer.Options, string, error) {
+	switch command {
+	case commandGen:
+		return parseGenOptions(args, output)
+	case commandArchives:
+		options, _, err := parseArchiveOptions(command, args, 0, output)
+		return options, "", err
+	case commandRestore:
+		return parseArchiveOptions(command, args, 1, output)
+	default:
+		options, err := parseOptions(args, output)
+		return options, "", err
 	}
 }
 
 func parseCommand(args []string, output io.Writer) (string, error) {
 	if len(args) > 0 {
 		switch args[0] {
-		case commandServe, commandGen:
+		case commandServe, commandGen, commandArchives, commandRestore:
 			return args[0], nil
 		case "-h", "-help", "--help":
 			_, _ = fmt.Fprint(output, usage)

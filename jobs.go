@@ -3,6 +3,7 @@ package amer
 import (
 	"context"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/amauryval/amer/internal/jobs"
@@ -52,12 +53,18 @@ func (a *App) StartJob(name string) error {
 	if scheduler == nil {
 		return ErrClosed
 	}
+	// Those of Amer are the administrator's alone.
+	if jobs.Reserved(name) {
+		return ErrNotFound
+	}
 	return scheduler.Start(name, store.StartedByProject)
 }
 
-// keepJobs runs the jobs of the project from now on.
-func (a *App) keepJobs(ctx context.Context, storage *store.Store) (*jobs.Scheduler, error) {
-	scheduler, err := jobs.Open(ctx, storage, a.jobs, a.options.Logger)
+// keepJobs runs the jobs of the project and those of Amer from now on.
+func (a *App) keepJobs(ctx context.Context, storage *store.Store, own map[string]jobs.Job) (*jobs.Scheduler, error) {
+	declared := maps.Clone(own)
+	maps.Copy(declared, a.jobs)
+	scheduler, err := jobs.Open(ctx, storage, declared, a.options.Logger)
 	if err != nil {
 		return nil, fmt.Errorf("open the jobs: %w", err)
 	}

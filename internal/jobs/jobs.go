@@ -5,6 +5,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,6 +17,19 @@ var (
 	ErrRunning    = errors.New("job already running")
 	ErrNotRunning = errors.New("job not running")
 )
+
+// Amer's own jobs, under a prefix a project's job cannot take.
+const (
+	ArchiveJob = reservedPrefix + "archive"
+	RestoreJob = reservedPrefix + "restore"
+
+	reservedPrefix = "_"
+)
+
+// Reserved reports whether the name is that of a job of Amer.
+func Reserved(name string) bool {
+	return strings.HasPrefix(name, reservedPrefix)
+}
 
 // Job is one declared job.
 type Job struct {

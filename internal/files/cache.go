@@ -14,9 +14,6 @@ import (
 	"time"
 )
 
-// cacheDirectory is that of the reduced images, which may be deleted at any time.
-const cacheDirectory = "cache"
-
 type inMemory struct{ *bytes.Reader }
 
 func (inMemory) Close() error { return nil }

@@ -27,6 +27,8 @@ func Test_parseCommand(t *testing.T) {
 	}{
 		{name: "serve", args: []string{"serve"}, wantCommand: commandServe},
 		{name: "gen", args: []string{"gen"}, wantCommand: commandGen},
+		{name: "archives", args: []string{"archives"}, wantCommand: commandArchives},
+		{name: "restore", args: []string{"restore"}, wantCommand: commandRestore},
 		{name: "no command", wantErr: errUsage, wantUsage: true},
 		{name: "unknown command", args: []string{"bogus"}, wantErr: errUsage, wantUsage: true},
 		{name: "-h", args: []string{"-h"}, wantErr: flag.ErrHelp, wantUsage: true},
@@ -68,6 +70,14 @@ func Test_run(t *testing.T) {
 		{name: "invalid log level", args: []string{"serve"}, env: map[string]string{logLevelEnv: "loud"}, wantExit: exitFailure, wantMsg: "LOG_LEVEL"},
 		{name: "invalid port", args: []string{"serve"}, env: map[string]string{portEnv: "abc"}, wantExit: exitFailure, wantMsg: "PORT"},
 		{name: "gen without a database", args: []string{"gen", "-workdir", "data"}, wantExit: exitFailure, wantMsg: "no database"},
+		{name: "archives with an argument", args: []string{"archives", "extra"}, wantExit: exitUsage},
+		{name: "restore without archive", args: []string{"restore"}, wantExit: exitUsage},
+		{name: "restore with two archives", args: []string{"restore", "a", "b"}, wantExit: exitUsage},
+		{name: "archives lists nothing", args: []string{"archives", "-workdir", "data"}},
+		{name: "restore an unknown archive", args: []string{"restore", "-workdir", "data", "missing"}, wantExit: exitFailure},
+		{name: "a bad archive hour", args: []string{"serve", "-archive-at", "25:00"}, wantExit: exitFailure, wantMsg: "archives"},
+		{name: "a bad archive hour of the environment", args: []string{"archives", "-workdir", "data"},
+			env: map[string]string{"ARCHIVE_AT": "25:00"}, wantExit: exitFailure, wantMsg: "archives"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
