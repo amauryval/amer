@@ -25,7 +25,7 @@ unrecorded finding is a lost finding.
 
 The specs are read-only during an audit. They are indexed by `spec/README.md`, and
 `spec/project.md` covers everything outside the code: product identity and naming, repository layout,
-toolchain and `mise` tasks, Docker, CI, outward-facing documentation. A section whose step of
+toolchain and `mise` tasks, CI, outward-facing documentation. A section whose step of
 `spec/ROADMAP.md` is not done yet is not a contract: its absence from the code is no finding.
 
 Every finding lands in **one** file, `spec/findings.md`, under the section of its kind, one row with
@@ -41,7 +41,7 @@ its scope:
 The scope is where the fix lands: `engine`, `admin`, a module's name, or `project` alone. A mismatch
 between what the server serves and what the admin expects is an engine finding if the server violates
 its spec, an admin finding otherwise. A finding is `project` when fixing it touches the repository
-around the code: a name, a task, an image, a workflow, a `README`. An application's notion found in the
+around the code: a name, a task, a workflow, a `README`. An application's notion found in the
 core, the core importing a module, or an internal type shown by the root package is a `todo`.
 
 ## Procedure
@@ -54,7 +54,7 @@ core, the core importing a module, or an internal type shown by the root package
 3. **Read `spec/findings.md`** before auditing. It tells you what is already recorded and what the
    next free id is. Never re-report a finding that already has an id.
 4. **Audit the code.** Go by the spec's sections, not by directory order. Run `mise run lint`,
-   `mise run test-go`, or read `mise.toml`, `Dockerfile` and `.github/workflows/` (project) — a failing
+   `mise run test-go`, or read `mise.toml` and `.github/workflows/` (project) — a failing
    check is a finding. `mise run check-api-doc-generated` and a reading of `docs/architecture.md`
    against the code (`app-docs`) belong to every code audit: a stale map is a `todo`. So do the
    **Checks** of the `essentials` skill, each hit read; a violation of the essential rules is a `todo`.

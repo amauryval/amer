@@ -17,7 +17,7 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `sync.md`      | the offline protocol and its SDK                                               |
 | `pilot.md`     | the first application on Amer, a notes application                             |
 | `portfolio.md` | what Amer must be able to do to replace MyPortfolio's backend one day          |
-| `project.md`   | everything around the code: identity, layout, toolchain, image, CI, docs       |
+| `project.md`   | everything around the code: identity, layout, toolchain, deployment, CI, docs  |
 | `findings.md`  | the audit findings: blockers, limitations, todo, improvements                  |
 | `adr/`         | the decisions behind the specs, one file each                                  |
 
@@ -35,7 +35,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0005](adr/0005-known-vulnerabilities-gate-the-build.md)   | a known vulnerability in what ships gates the build; a version waits 14 days |
 | [0006](adr/0006-api-described-by-swag-from-comments.md)    | the API is described by swag from the handlers' comments, and never lags    |
 | [0007](adr/0007-architecture-map-kept-with-the-code.md)    | the architecture map is kept with the code and shown alone                  |
-| [0008](adr/0008-any-tag-builds-the-image.md)               | any tag builds the image, without running the tests again                   |
+| [0008](adr/0008-any-tag-builds-the-image.md)               | superseded by 0036: any tag builds the image, without running the tests again |
 | [0009](adr/0009-no-open-administration-by-default.md)      | superseded by 0019: without sign-in, a loopback host only                   |
 | [0010](adr/0010-a-spec-says-what-the-code-says-how.md)     | a spec says what the application does, the code says how                    |
 | [0011](adr/0011-amer-is-standalone.md)                     | Amer is standalone and takes on as much as it can itself                    |
@@ -63,6 +63,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0033](adr/0033-the-application-gives-its-migrations.md)   | the application gives its migrations, written by the administration          |
 | [0034](adr/0034-a-version-of-the-api-is-a-contract.md)     | a version of the API is a contract over the tables, not a copy of them       |
 | [0035](adr/0035-the-addresses-of-amer-fit-under-one-prefix.md) | the addresses of Amer fit under one prefix, chosen at the start          |
+| [0036](adr/0036-amer-builds-no-image.md)                   | Amer is a Go package and a ready binary, without a container image           |
 
 ## Reading order
 

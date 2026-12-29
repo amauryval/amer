@@ -38,8 +38,7 @@ For each advisory:
 ## 2. Fix
 
 - **Go module**: `go get <module>@<version>` then `go mod tidy`. **Go standard library**: raise the
-  patch of `go` in `mise.toml` and of the `golang:` image of the `Dockerfile` together, to the
-  version `govulncheck` names as "Fixed in" (or a later one 14 days old), then `mise install`.
+  patch of `go` in `mise.toml` to the version `govulncheck` names as "Fixed in" (or a later one 14 days old), then `mise install`.
 - **The SQLite driver**: check the SQLite version it embeds (`spec/engine.md` §3 gives the minimum).
 - **An unused dependency** is removed rather than upgraded.
 - **A mise tool**: pinned to an exact version 14 days old (`proxy.golang.org/<module>/@v/list` then

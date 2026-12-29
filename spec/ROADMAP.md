@@ -348,7 +348,7 @@ hard to undo have a record.
 | The front of a project served by Amer, the head of a page completed in Go | chosen by the user: one deployment              | —                         |
 | Rate limits by Amer, the visitor's address believed from a declared proxy alone | chosen by the user                        | —                         |
 | Going online leaves step 4: the user does it alone, when they choose | asked by the user | — |
-| The first instance goes on the user's server, behind their Caddy, with the image | chosen by the user                       | —                         |
+| The first instance goes on the user's server, behind their Caddy | chosen by the user                       | —                         |
 | The size of a file, the hour of the archive and the limit of requests are set in the administration, no longer in the environment (ADR-0031) | asked by the user | — |
 | Step 4 opens with the files, the instance online comes last           | chosen by the user                                  | —                         |
 | The administration redrawn with an identity of its own, the seamark; its main actions named in words (ADR-0032) | asked by the user, even at the cost of redoing everything | — |
@@ -373,3 +373,4 @@ hard to undo have a record.
 | What the notes met is fixed in Amer: a front not built yet only warns in development, the client is made from the migrations alone, `amer.OptionsFromEnv` reads what the ready binary does | asked by the user | — |
 | A list is searched by words in all its texts, `search`, reading the records as `contains` does, and folding the capitals alone | asked by the user; the need is met without an index to keep, to migrate and to restore | an index, once a table is too large; the accents |
 | Step 5 is done: every screen of the notes exists, over a published version of Amer; what their use shows is fixed on a branch of its own | decided by the user | — |
+| Amer builds no container image (ADR-0036) | asked by the user: it is imported as a Go package | — |

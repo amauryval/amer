@@ -1,6 +1,6 @@
 # ADR-0008 — Any tag builds the image, without running the tests again
 
-Status: Accepted
+Status: Superseded by ADR-0036
 
 ## Context
 

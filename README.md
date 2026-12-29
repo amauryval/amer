@@ -90,7 +90,7 @@ introspection. While it does not answer, the instance serves its visitors and no
 **In development**, the sign-in is simulated: signing in is picking, without a password, `demo-admin`, the
 administrator, a `demo-<role>` for each role the tables, functions and channels name, or `demo-none`, without any. It
 takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
-loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
+loopback host. The task `dev` turns it on. The release build does not have the tag.
 
 ## A front at the root
 
@@ -235,16 +235,6 @@ app.Page("/notes/{id}", func(r *http.Request) (amer.Page, error) {
 they are the administrator. Ask before answering, and return its error as is. A hook reads who writes in
 `change.Author`, nil for a write made outside any request.
 
-## Docker
-
-```sh
-docker build -t amer .
-docker run -d -p 3000:3000 -v amer-data:/data --env-file amer.env amer
-```
-
-`amer.env` holds the settings of the [sign-in](#sign-in), without which the container does not start. The
-container runs as uid 10001 and keeps its data in `/data`. To put it on the Internet, see [Going online](#going-online).
-
 ## Archives
 
 Every night, Amer makes an archive of the database and of the files in `archives/`, in the data directory. Its hour, in
@@ -277,72 +267,31 @@ An archive, as a file sent, is refused when it would leave less than 1 GiB free 
 
 ## Going online
 
-The image behind [Caddy](https://caddyserver.com/), which obtains the certificate. Amer's port is not published: only
-Caddy reaches it, over a network of a fixed subnet that `TRUSTED_PROXY` declares.
-
-```yaml
-# compose.yaml
-services:
-  amer:
-    image: ghcr.io/my-ava-portfolio/amer:${AMER_VERSION}
-    restart: unless-stopped
-    env_file: amer.env
-    environment:
-      TRUSTED_PROXY: 172.30.0.0/24
-      TZ: Europe/Paris
-    volumes:
-      - amer-data:/data
-    networks: [web]
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-    networks: [web]
-volumes:
-  amer-data:
-  caddy-data:
-networks:
-  web:
-    ipam:
-      config:
-        - subnet: 172.30.0.0/24
-```
+The program behind [Caddy](https://caddyserver.com/), which obtains the certificate, on the same machine. Amer listens on
+`127.0.0.1` by default: only Caddy reaches it.
 
 ```
 # Caddyfile
 app.example.com
-reverse_proxy amer:3000
+reverse_proxy 127.0.0.1:3000
 ```
 
-- `amer.env` holds the [sign-in](#sign-in) and the [archives](#archives), with
-  `AUTH_REDIRECT_URL=https://app.example.com`. `AMER_VERSION` is a tag of the image.
+- The environment of the program holds the [sign-in](#sign-in) and the [archives](#archives), with
+  `AUTH_REDIRECT_URL=https://app.example.com`, and `TRUSTED_PROXY=127.0.0.1`: without it, every visitor shares one limit of
+  requests, and the log says so once.
 - At the sign-in provider, declare the callback `https://app.example.com/api/auth/callback` and the logout
   `https://app.example.com/api/auth/signed-out`.
-- Without `TRUSTED_PROXY`, every visitor shares one limit of requests, and the log says so once.
-- `TZ` sets the time zone of the hour of the archive, UTC without it.
-- The data is the volume `amer-data`.
-- **Upgrading**: change `AMER_VERSION`, then `docker compose up -d`.
-- **Restoring on a blank machine**: put back `compose.yaml`, the `Caddyfile` and `amer.env`, its `ARCHIVE_` variables
-  included, then run
-
-  ```sh
-  docker compose run --rm amer archives            # the names kept on the storage
-  docker compose run --rm amer restore <name>
-  docker compose up -d
-  ```
+- The hour of the archive follows the time zone of the server; `TZ` sets another.
+- **Upgrading**: replace the program, then start it again.
+- **Restoring on a blank machine**: put back the program, the `Caddyfile` and the environment, its `ARCHIVE_` variables included,
+  then `amer archives` gives the names kept on the storage and `amer restore <name>` puts one back, before the start.
 
 ## Continuous integration
 
 - [tests.yml](.github/workflows/tests.yml) runs the lint, the audit and the tests on every push of a
   branch.
-- [docker_image_registry.yml](.github/workflows/docker_image_registry.yml), on any tag, builds and
-  pushes the image to `ghcr.io/my-ava-portfolio/amer`, tagged by the git tag. It needs the `CR_PAT`
-  secret.
 - [publish_module.yml](.github/workflows/publish_module.yml), on demand and given a version, tags `vX.Y.Z` the
-  Go package with its built admin. Such a tag builds no image, and never changes once published.
+  Go package with its built admin. Such a tag never changes once published.
 
 ## Documentation
 

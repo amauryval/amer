@@ -1,7 +1,7 @@
 name: Tests
 
 on:
-    # Branches only, never a tag (ADR-0008).
+    # Branches only, never a tag (ADR-0036).
     push:
         branches:
             - '**'

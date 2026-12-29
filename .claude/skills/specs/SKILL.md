@@ -29,7 +29,7 @@ spec/
                         the administration, the offline protocol, the optional modules
   pilot.md, portfolio.md
                         what the engine is measured against: the pilot, MyPortfolio's needs
-  project.md            everything around the code: identity, layout, toolchain, image, CI, docs
+  project.md            everything around the code: identity, layout, toolchain, deployment, CI, docs
   findings.md           the audit findings (the `audit` skill)
   adr/NNNN-<title>.md   one decision each
 ```

@@ -1,6 +1,6 @@
 # Project — Specification
 
-The target state of everything around the code: identity, layout, toolchain, image, CI,
+The target state of everything around the code: identity, layout, toolchain, deployment, CI,
 documentation. What the application does is `engine.md` and the specs beside it. Read-only during an
 audit.
 
@@ -23,7 +23,6 @@ administration and serves what one chooses of them. It provides no application (
 | Go module | `github.com/amauryval/amer`         |
 | Package   | the root, `amer` (ADR-0014)         |
 | Binary    | `cmd/amer`                          |
-| Image     | `ghcr.io/my-ava-portfolio/amer`     |
 | Data      | the work directory, one per project |
 
 ## §2 Repository layout
@@ -49,8 +48,8 @@ administration and serves what one chooses of them. It provides no application (
 `build-prod` adds `audit-deps`, the tests and the build. `check-specs` refuses a spec over 700 lines or
 holding a block of code (ADR-0010).
 
-- Dependencies follow ADR-0005: `go` in `mise.toml` and the `golang:` image of the `Dockerfile` name
-  the same patch release.
+- Dependencies follow ADR-0005: `go` in `mise.toml` names
+  its patch release.
 - The front (ADR-0013) has its part of `lint`, `test-all`, `format` and `audit-deps`; `build-app` builds it
   before the binary. What is built is not committed (ADR-0018): a binary built without it logs a warning,
   serves the API and answers 404 at `/_/`.
@@ -61,10 +60,9 @@ The administration needs a sign-in on every host (ADR-0019, `engine.md` §5.4): 
 simulated in development, where the task `dev` turns it on. No option opens it to everyone. What an instance serves
 to visitors is what its rules open.
 
-## §5 Image and deployment
+## §5 Deployment
 
-The `Dockerfile` builds the admin, then the binary, and runs it as uid 10001 over `/data`, on port 3000 and
-`HOST=0.0.0.0`. Secrets are passed as environment variables, never as
+Amer is a Go package and a ready binary; it builds no image (ADR-0036). Secrets are passed as environment variables, never as
 flags. The commands `serve`, `gen`, `archives` and `restore` take, each what concerns it:
 
 | Flag          | Environment      | Default                                                                  |
@@ -107,15 +105,15 @@ The archives (`engine-archives.md`) are set for `serve`, and their storage for `
 ## §6 Continuous integration
 
 `tests.yml` runs `lint`, `audit-deps` then `test-all` on the push of a branch, never of a tag, and on
-demand. `docker_image_registry.yml` builds and pushes the image of any tag (ADR-0008), with `CR_PAT`.
+demand.
 
 `publish_module.yml`, on demand and given a version, publishes the Go package: it builds the admin, commits it apart
-from any branch over the chosen commit, and tags that commit `vX.Y.Z`, the form Go asks for (ADR-0018). A tag of that
-form builds no image. A project importing that version shows it, its commit and its date as those of Amer.
+from any branch over the chosen commit, and tags that commit `vX.Y.Z`, the form Go asks for (ADR-0018).
+A project importing that version shows it, its commit and its date as those of Amer.
 
 ## §7 Documentation
 
-- `README.md` — the requirements, the main `mise` tasks, running the executable, Docker, CI.
+- `README.md` — the requirements, the main `mise` tasks, running the executable, going online, CI.
 - `docs/architecture.md` — the architecture map (ADR-0007), in French; `docs/swagger.json` — the API
   description of the fixed routes (ADR-0006), that of the tables being served by the instance (ADR-0022);
   `docs/packages.md` — the packages and their imports, generated and never served.

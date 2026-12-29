@@ -311,7 +311,7 @@ Zitadel, named by the settings of `project.md` §5.
 - **In development**, the sign-in is simulated: signed out, one is a visitor; signing in, without a password,
   offers by their names alone the administrator, a user of each role the tables or the functions name, and a user without any. A front under development is thus seen as its visitors see it. It takes
   both a binary built with the tag `authdemo` and `AUTH_DEMO`, refuses a provider configured beside it and a host that
-  is not loopback, and answers only to a loopback name. The image is never built with that tag.
+  is not loopback, and answers only to a loopback name. The release build never has that tag.
 
 ### §5.5 The functions — step 3
 

@@ -90,8 +90,8 @@ front architecture on its own.
 ## In this repository
 
 1. The package is `internal/version`.
-2. `scripts/ldflags.sh` gives the flags to `build-app` and `dev-server`; the `Dockerfile` takes them as build
-   arguments, which `docker_image_registry.yml` computes.
+2. `scripts/ldflags.sh` gives the flags to `build-app` and `dev-server`; `scripts/publish-module.sh`
+   writes them in the source of a published version.
 3. `GET /api/version` serves the three fields (`spec/engine.md` §6.1).
 4. The admin's shell shows the version at all times, `web/src/components/shell/SidebarVersion.vue`.
 
