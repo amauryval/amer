@@ -3,6 +3,7 @@ package jobs
 import (
 	"testing"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,6 +46,37 @@ func Test_NewSchedule(t *testing.T) {
 			} else {
 				assert.NoError(t, err)
 			}
+		})
+	}
+}
+
+func Test_Schedule_AfterSuccess(t *testing.T) {
+	paris, err := time.LoadLocation("Europe/Paris")
+	require.NoError(t, err)
+	local := time.Local
+	time.Local = paris
+	t.Cleanup(func() { time.Local = local })
+
+	daily := setupSchedule(t, 0, "15:00")
+	cases := []struct {
+		name     string
+		schedule Schedule
+		started  time.Time
+		want     time.Time
+	}{
+		{name: "a success at the hour is due 7 days later", schedule: daily.EveryDays(7), started: setupClock(10, 15, 0), want: setupClock(17, 15, 0)},
+		{name: "a success before the hour is due at the hour of the sixth day after", schedule: daily.EveryDays(7), started: setupClock(10, 12, 0), want: setupClock(16, 15, 0)},
+		{name: "a success after the hour is due at the hour 7 days later", schedule: daily.EveryDays(7), started: setupClock(10, 16, 0), want: setupClock(17, 15, 0)},
+		{name: "an hour every day is due the next day", schedule: daily.EveryDays(1), started: setupClock(10, 15, 0), want: setupClock(11, 15, 0)},
+		{name: "no days given is due the next day", schedule: daily.EveryDays(0), started: setupClock(10, 15, 0), want: setupClock(11, 15, 0)},
+		{name: "the hour holds across the change of clocks", schedule: daily.EveryDays(7),
+			started: time.Date(2026, time.March, 28, 15, 0, 0, 0, time.Local), want: time.Date(2026, time.April, 4, 15, 0, 0, 0, time.Local)},
+		{name: "a schedule of no hour is never due", schedule: setupSchedule(t, time.Hour, "").EveryDays(7), started: setupClock(10, 15, 0)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := c.schedule.AfterSuccess(c.started)
+			assert.True(t, c.want.Equal(got), "got %v, want %v", got, c.want)
 		})
 	}
 }

@@ -39,7 +39,23 @@ type entry struct {
 	job      Job
 	schedule Schedule
 	next     time.Time
+	last     lastRun
 	under    *underWay // nil while the job does not run
+}
+
+// lastRun is the latest run ended of a job, the zero value when it never ran.
+type lastRun struct {
+	startedAt time.Time
+	succeeded bool
+}
+
+// due is when the job is due from a start, never sooner than its last success allows.
+func (e *entry) due(start, at time.Time) time.Time {
+	next := e.schedule.Next(start, at)
+	if e.last.succeeded {
+		next = later(next, e.schedule.AfterSuccess(e.last.startedAt))
+	}
+	return next
 }
 
 // Open says interrupted the runs left running and reads when each job is due. The jobs are asked
@@ -52,24 +68,32 @@ func Open(ctx context.Context, storage Storage, declared map[string]Job, logger 
 	if err != nil {
 		return nil, err
 	}
-	lasts := map[string]time.Time{}
-	for _, run := range runs {
-		if _, seen := lasts[run.Job]; !seen {
-			lasts[run.Job] = run.StartedAt
-		}
-	}
+	lasts := lastRuns(runs)
 	s := &Scheduler{storage: storage, logger: logger, entries: map[string]*entry{},
 		changed: make(chan struct{}, 1)}
 	s.ctx, s.cancel = context.WithCancel(ctx)
 	for name, job := range declared {
-		schedule, err := NewSchedule(job.Every, job.Daily)
+		schedule, err := job.schedule()
 		if err != nil {
 			s.cancel()
 			return nil, err
 		}
-		s.entries[name] = &entry{job: job, schedule: schedule, next: schedule.Next(lasts[name], now())}
+		e := &entry{job: job, schedule: schedule, last: lasts[name]}
+		e.next = e.due(e.last.startedAt, now())
+		s.entries[name] = e
 	}
 	return s, nil
+}
+
+// lastRuns is the latest of each job, the runs being given latest first.
+func lastRuns(runs []store.JobRecord) map[string]lastRun {
+	lasts := map[string]lastRun{}
+	for _, run := range runs {
+		if _, seen := lasts[run.Job]; !seen {
+			lasts[run.Job] = lastRun{startedAt: run.StartedAt, succeeded: run.State == store.JobDone}
+		}
+	}
+	return lasts
 }
 
 // Schedule starts the jobs when they are due, the ones missed at once.
@@ -108,8 +132,9 @@ func (s *Scheduler) startDue() time.Duration {
 	return wait
 }
 
-// SetDaily changes the hour of a job run each day, due next when that hour comes.
-func (s *Scheduler) SetDaily(name, daily string) error {
+// Reschedule changes the hour of a job and the days between its runs. It is next due when the hour
+// comes, not before what its last success allows.
+func (s *Scheduler) Reschedule(name, daily string, days int) error {
 	schedule, err := NewSchedule(0, daily)
 	if err != nil {
 		return err
@@ -117,11 +142,11 @@ func (s *Scheduler) SetDaily(name, daily string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := s.find(name)
-	if err != nil || e.job.Daily == daily {
+	if err != nil || e.job.Daily == daily && e.job.Days == days {
 		return err
 	}
-	e.job.Daily, e.schedule = daily, schedule
-	e.next = schedule.Next(time.Time{}, now())
+	e.job.Daily, e.job.Days, e.schedule = daily, days, schedule.EveryDays(days)
+	e.next = e.due(time.Time{}, now())
 	select {
 	case s.changed <- struct{}{}:
 	default:

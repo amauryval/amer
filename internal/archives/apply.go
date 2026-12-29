@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -33,7 +34,7 @@ func Apply(workDir string) error {
 	if err != nil {
 		return fmt.Errorf("end the restore: %w", err)
 	}
-	return syncDirectory(workDir)
+	return disk.SyncDirectory(workDir)
 }
 
 // putDatabase replaces the database while the restored one is still aside: once moved, the log beside
@@ -49,13 +50,13 @@ func putDatabase(workDir, replaced string) error {
 	if err := errors.Join(removeIfThere(database+"-wal"), removeIfThere(database+"-shm")); err != nil {
 		return err
 	}
-	if err := syncDirectory(workDir); err != nil {
+	if err := disk.SyncDirectory(workDir); err != nil {
 		return err
 	}
 	if err := os.Rename(staged, database); err != nil {
 		return fmt.Errorf("replace the database: %w", err)
 	}
-	return syncDirectory(workDir)
+	return disk.SyncDirectory(workDir)
 }
 
 func putContents(workDir, replaced string) error {
@@ -72,5 +73,5 @@ func putContents(workDir, replaced string) error {
 	if err := os.Rename(staged, target); err != nil {
 		return fmt.Errorf("replace the files: %w", err)
 	}
-	return errors.Join(syncDirectory(replaced), syncDirectory(workDir))
+	return errors.Join(disk.SyncDirectory(replaced), disk.SyncDirectory(workDir))
 }

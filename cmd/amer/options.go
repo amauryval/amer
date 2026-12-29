@@ -23,6 +23,10 @@ const (
 	trustedProxyEnv = "TRUSTED_PROXY"
 	frontEnv        = "FRONT_DIR"
 
+	migrationsEnv      = "MIGRATIONS_DIR"
+	writeMigrationsEnv = "WRITE_MIGRATIONS"
+	demoEnv            = "DEMO"
+
 	defaultWorkDir = "data"
 	defaultHost    = "127.0.0.1"
 	defaultPort    = 3000
@@ -39,11 +43,21 @@ func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	proxies := flags.String("trusted-proxy", os.Getenv(trustedProxyEnv),
 		"Addresses or ranges of the proxies in front, separated by commas (TRUSTED_PROXY)")
 	front := flags.String("front", os.Getenv(frontEnv), "Directory of the built front served at the root (FRONT_DIR)")
+	migrations, err := migrationFlags(flags)
+	if err != nil {
+		return options, err
+	}
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, err
 	}
+	if err := migrations.apply(&options, output); err != nil {
+		return options, err
+	}
+	if options.Demo && migrations.directory != "" {
+		_, _ = fmt.Fprintln(output, "-demo cannot be given with -migrations")
+		return options, errUsage
+	}
 	options.TrustedProxies = listOf(*proxies)
-	var err error
 	if options.Front, err = frontFiles(*front); err != nil {
 		return options, err
 	}
@@ -62,8 +76,19 @@ func parseArchiveOptions(command string, args []string, arguments int, output io
 	if options.Archives, err = amer.ArchivesFromEnv(); err != nil {
 		return options, "", err
 	}
+	var migrations *migrationSettings
+	if command == commandRestore {
+		if migrations, err = migrationFlags(flags); err != nil {
+			return options, "", err
+		}
+	}
 	if err := parseArguments(flags, args, arguments, output); err != nil {
 		return options, "", err
+	}
+	if migrations != nil {
+		if err := migrations.apply(&options, output); err != nil {
+			return options, "", err
+		}
 	}
 	options.WorkDir, err = workDirectory(*workDir)
 	return options, flags.Arg(0), err
@@ -129,6 +154,11 @@ func serveFlags(flags *flag.FlagSet, options *amer.Options) error {
 	if options.Archives, err = amer.ArchivesFromEnv(); err != nil {
 		return err
 	}
+	demo, err := envBool(demoEnv)
+	if err != nil {
+		return err
+	}
+	flags.BoolVar(&options.Demo, "demo", demo, "Load the demonstration on an instance without tables (DEMO)")
 	host := cmp.Or(os.Getenv(hostEnv), defaultHost)
 	flags.StringVar(&options.Host, "host", host, "Host to listen on (HOST)")
 	flags.IntVar(&options.Port, "port", port, "Port to listen on (PORT)")
@@ -157,6 +187,19 @@ func frontFiles(directory string) (fs.FS, error) {
 		return nil, fmt.Errorf("%s=%q: %w", frontEnv, directory, err)
 	}
 	return root.FS(), nil
+}
+
+// envBool reads a boolean variable, false when unset.
+func envBool(name string) (bool, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return false, nil
+	}
+	read, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("%s=%q: not a boolean", name, value)
+	}
+	return read, nil
 }
 
 func envPort() (int, error) {

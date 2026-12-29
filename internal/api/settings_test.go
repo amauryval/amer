@@ -1,0 +1,140 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/settings"
+	"github.com/amauryval/amer/internal/store"
+)
+
+const notObjectBody = `{"code":"invalid","params":{"problems":[{"path":"","code":"type","params":{"type":"object"}}]}}`
+
+const settingsDocument = `{"max_file_mb":50,"archive_every":1,"archive_at":"03:00","rate_limit":300}`
+
+type fakeSettings struct {
+	values settings.Values
+	err    error
+	patch  map[string]any
+}
+
+func (s *fakeSettings) Current() settings.Values {
+	return s.values
+}
+
+func (s *fakeSettings) Change(_ context.Context, patch map[string]any) (settings.Values, error) {
+	s.patch = patch
+	return s.values, s.err
+}
+
+type memorySettings struct{ kept map[string]string }
+
+func (m *memorySettings) ReadSettings(context.Context) (map[string]string, error) {
+	return m.kept, nil
+}
+
+func (m *memorySettings) WriteSettings(_ context.Context, changed map[string]string, removed []string) error {
+	for name, value := range changed {
+		m.kept[name] = value
+	}
+	for _, name := range removed {
+		delete(m.kept, name)
+	}
+	return nil
+}
+
+func setupSettingsAPI(t *testing.T, signIn SignIn, settingsOf Settings) http.Handler {
+	t.Helper()
+	handler, _ := setupAPI(t, Config{SignIn: signIn, Settings: settingsOf})
+	return handler
+}
+
+func Test_server_settings(t *testing.T) {
+	cases := []struct {
+		name       string
+		method     string
+		body       string
+		caller     auth.Caller
+		err        error
+		wantStatus int
+		wantBody   string
+		wantAllow  string
+		wantPatch  map[string]any
+	}{
+		{name: "the settings read", method: http.MethodGet, caller: callerAdmin,
+			wantStatus: http.StatusOK, wantBody: settingsDocument},
+		{name: "a patch gives all of them back", method: http.MethodPatch, body: `{"rate_limit":0}`, caller: callerAdmin,
+			wantStatus: http.StatusOK, wantBody: settingsDocument, wantPatch: map[string]any{"rate_limit": json.Number("0")}},
+		{name: "an invalid value", method: http.MethodPatch, body: `{"max_file_mb":0}`, caller: callerAdmin,
+			err:        &store.InvalidError{Problems: []schema.Problem{{Path: "max_file_mb", Code: schema.CodeMin, Params: map[string]any{"min": 1}}}},
+			wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"max_file_mb","code":"min","params":{"min":1}}]}}`,
+			wantPatch: map[string]any{"max_file_mb": json.Number("0")}},
+		{name: "a body not JSON", method: http.MethodPatch, body: `{`, caller: callerAdmin,
+			wantStatus: http.StatusBadRequest, wantBody: notObjectBody},
+		{name: "a body not an object", method: http.MethodPatch, body: `[1]`, caller: callerAdmin,
+			wantStatus: http.StatusBadRequest, wantBody: notObjectBody},
+		{name: "a closed store", method: http.MethodPatch, body: `{"rate_limit":0}`, caller: callerAdmin, err: store.ErrClosed,
+			wantStatus: http.StatusServiceUnavailable, wantBody: `{"code":"unavailable"}`, wantPatch: map[string]any{"rate_limit": json.Number("0")}},
+		{name: "a visitor reads", method: http.MethodGet, caller: callerVisitor,
+			wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
+		{name: "a visitor patches", method: http.MethodPatch, body: `{"rate_limit":0}`, caller: callerVisitor,
+			wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
+		{name: "a user who is not an administrator reads", method: http.MethodGet, caller: callerStranger,
+			wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
+		{name: "a user who is not an administrator patches", method: http.MethodPatch, body: `{"rate_limit":0}`, caller: callerStranger,
+			wantStatus: http.StatusForbidden, wantBody: `{"code":"forbidden"}`},
+		{name: "a POST is refused", method: http.MethodPost, body: `{}`, caller: callerAdmin,
+			wantStatus: http.StatusMethodNotAllowed, wantBody: `{"code":"method_not_allowed"}`, wantAllow: "GET, HEAD, PATCH"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			fake := &fakeSettings{values: settings.Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}, err: c.err}
+			handler := setupSettingsAPI(t, &fakeSignIn{caller: c.caller}, fake)
+
+			rec := serve(handler, setupRequest(t, c.method, "/api/settings", c.body, nil))
+
+			assert.Equal(t, c.wantStatus, rec.Code)
+			assert.JSONEq(t, c.wantBody, rec.Body.String())
+			assert.Equal(t, c.wantPatch, fake.patch)
+			if c.wantAllow != "" {
+				assert.Equal(t, c.wantAllow, rec.Header().Get("Allow"))
+			}
+		})
+	}
+}
+
+func Test_server_settings_keeper(t *testing.T) {
+	storage := &memorySettings{kept: map[string]string{}}
+	keeper, err := settings.Open(t.Context(), storage, slog.New(slog.DiscardHandler))
+	require.NoError(t, err)
+	handler := setupSettingsAPI(t, &fakeSignIn{caller: callerAdmin}, keeper)
+
+	rec := serve(handler, setupRequest(t, http.MethodPatch, "/api/settings", `{"max_file_mb":0,"nope":1}`, nil))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	var problem struct {
+		Code   string `json:"code"`
+		Params struct {
+			Problems []schema.Problem `json:"problems"`
+		} `json:"params"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &problem))
+	assert.Equal(t, codeInvalid, problem.Code)
+	require.Len(t, problem.Params.Problems, 2)
+	assert.Equal(t, "max_file_mb", problem.Params.Problems[0].Path)
+	assert.Equal(t, "nope", problem.Params.Problems[1].Path)
+	assert.Empty(t, storage.kept)
+
+	read := serve(handler, setupRequest(t, http.MethodGet, "/api/settings", "", nil))
+
+	assert.Equal(t, http.StatusOK, read.Code)
+	assert.JSONEq(t, settingsDocument, read.Body.String())
+}

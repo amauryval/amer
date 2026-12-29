@@ -19,6 +19,7 @@ var (
 	ErrLocked       = errors.New("work directory locked by another process")
 	ErrConstraint   = errors.New("constraint failed")
 	ErrUnknownTable = errors.New("unknown table")
+	ErrNotWritable  = errors.New("the migrations are not written here")
 )
 
 // ErrNoTable is a write or a drop asked of the API on a table that does not exist.

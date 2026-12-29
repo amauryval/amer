@@ -131,7 +131,7 @@ func (p *problems) writeKey(write *store.Write, path, key string, value any) {
 			write.ID = text
 		}
 	case paramVersion:
-		write.Version = p.version(at, value, true, 1)
+		write.Version = p.wholeNumber(at, value, true, 1)
 	case keyValues:
 		values, ok := value.(map[string]any)
 		if !ok {

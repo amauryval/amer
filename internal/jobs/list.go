@@ -14,6 +14,7 @@ type State struct {
 	Name  string
 	Every time.Duration
 	Daily string
+	Days  int
 	// Next is zero for a job that never runs by itself.
 	Next      time.Time
 	Running   *store.JobRecord // nil while it does not run
@@ -46,7 +47,7 @@ func (s *Scheduler) declared() []State {
 	states := make([]State, 0, len(s.entries))
 	for _, name := range slices.Sorted(maps.Keys(s.entries)) {
 		e := s.entries[name]
-		state := State{Name: name, Every: e.job.Every, Daily: e.job.Daily, Next: e.next}
+		state := State{Name: name, Every: e.job.Every, Daily: e.job.Daily, Days: e.job.Days, Next: e.next}
 		if e.under != nil {
 			running := e.under.record
 			e.under.progress.fill(&running)

@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/amauryval/amer/internal/archives"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/s3"
 	"github.com/amauryval/amer/internal/sealed"
 )
@@ -86,6 +87,12 @@ func (a *App) newArchives() (*archives.Archives, error) {
 	}
 	return archives.New(archives.Config{
 		WorkDir: a.options.WorkDir, Key: a.options.Archives.Key, Bucket: bucket, Logger: a.options.Logger,
-		Free: a.freeSpace,
+		Room: a.diskRoom(),
 	})
+}
+
+// diskRoom is the room of the work directory's disk, one for the uploads and the archives.
+func (a *App) diskRoom() *disk.Room {
+	a.roomOnce.Do(func() { a.room = disk.NewRoom(a.options.WorkDir, a.freeSpace) })
+	return a.room
 }

@@ -50,8 +50,15 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-port`       | `PORT`           | `3000`                                  |
 | `-trusted-proxy` | `TRUSTED_PROXY` | none; the addresses or ranges of the proxies in front, separated by commas |
 | `-front`      | `FRONT_DIR`      | none; the directory of your built front, served at the root |
+| `-migrations` | `MIGRATIONS_DIR` | none; the directory of your [migrations](#migrations) |
+| `-write-migrations` | `WRITE_MIGRATIONS` | `false`; write the changes of the tables in that directory, for development |
+| `-demo`       | `DEMO`           | `false`; load the demonstration on an instance without tables |
 
-All but `-workdir` are those of `serve`. The size of the files sent, the hour of the archive of the night and the limit of
+`-demo`, or `Options.Demo` of the package, loads a library to try Amer with: five related tables, their records and
+covers, its books open to visitors, only on an instance without tables and never beside migrations.
+The mise task `dev-demo` runs it on `./data/demo`, with the simulated sign-in.
+
+All but `-workdir` are those of `serve`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
 requests per address are changed in the administration, without a restart.
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
@@ -89,8 +96,39 @@ beginning with a dot are never served, and what is under `assets/` is kept a yea
 
 ## The tables
 
-They are created and changed in the admin, in development as in production, and live in the database alone (ADR-0023):
-there is no file to write, deploy or keep in step. Each instance has its own.
+They are created and changed in the admin, in development as in production. Without migrations they live in the database
+alone (ADR-0023): there is no file to write, deploy or keep in step, and each instance has its own.
+
+## Migrations
+
+So that an update of your application changes its tables, with their values, keep migrations in your repository
+(ADR-0033). They are SQL files Amer writes, `20261229-161205_items_rename_nom_to_titre.sql`, applied at the start in the
+order of their names, all or none.
+
+- **Develop**: run with `-migrations ./migrations -write-migrations` and change the tables in the admin. Each change adds
+  a file; commit them with your code. The last ones, when no other instance has applied them, can be gathered into one.
+- **Deploy**: give the files, `-migrations DIR`, or embedded in your program. The missing ones are applied at the start,
+  after an archive of the data.
+- **First time**, on an instance that already has tables: written and with no file, its structure becomes the first one,
+  `…_start.sql`. Elsewhere that file must make exactly the structure in place, or the start stops.
+- **A loss refused**: a step that would lose values it does not accept, or that records break (required, unique, bounds),
+  stops the start and nothing is changed. Fix the data, or the file if it was never applied anywhere; adding
+  `"accept_loss":true` to its comment accepts that the values go.
+- **An online change to bring back**: a change made on a deployed instance is recorded there. Download it
+  (`GET /api/migrations`, then `/api/migrations/{name}`) and commit it before the next update, which otherwise stops.
+
+```go
+//go:embed migrations
+var files embed.FS
+
+migrations, err := fs.Sub(files, "migrations")
+if err != nil {
+	return err
+}
+app := amer.New(amer.Options{WorkDir: "data", Port: 3000, Migrations: migrations})
+```
+
+In development, set `WriteMigrations: "migrations"` instead: the directory is read and written.
 
 A front follows the tables switched on for real time through the WebSocket `/ws`: it is told that a table changed, never
 what, and reads it again through the API.
@@ -165,7 +203,7 @@ container runs as uid 10001 and keeps its data in `/data`. To put it on the Inte
 ## Archives
 
 Every night, Amer makes an archive of the database and of the files in `archives/`, in the data directory. Its hour, in
-the server's time, is a setting of the administration (03:00 by default), where an archive is also asked, downloaded,
+the server's time (03:00 by default), and the days from one to the next, 1 to 30, are settings of the administration, where an archive is also asked, downloaded,
 pinned, removed or restored. One is made too before a restore, and before the files of a component change the database.
 
 With a storage set, the archives are also copied there, encrypted:

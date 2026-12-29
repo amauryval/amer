@@ -19,22 +19,28 @@ func DecodeRules(data []byte) (*Rules, error) {
 // Encode writes the rules as JSON. A key withdrawn is written as such, so that it still wins over
 // rules these are merged on; the former name of a list is left out.
 func (r *Rules) Encode() (string, error) {
-	tables := map[string]any{}
-	for name, said := range r.tables {
-		tables[name] = said.encoded()
-	}
-	functions := map[string]any{}
-	for name, said := range r.functions {
-		functions[name] = nil
-		if said != nil {
-			functions[name] = said.encoded()
-		}
-	}
+	tables, functions := encodedRules(r.tables, r.functions)
 	data, err := json.Marshal(map[string]any{"tables": tables, "functions": functions})
 	if err != nil {
 		return "", fmt.Errorf("write the rules: %w", err)
 	}
 	return string(data), nil
+}
+
+func encodedRules(said map[string]tableBlock, access map[string]*FunctionAccess) (
+	tables map[string]map[string]any, functions map[string]any,
+) {
+	tables, functions = map[string]map[string]any{}, map[string]any{}
+	for name, table := range said {
+		tables[name] = table.encoded()
+	}
+	for name, opened := range access {
+		functions[name] = nil
+		if opened != nil {
+			functions[name] = opened.encoded()
+		}
+	}
+	return tables, functions
 }
 
 func (t tableBlock) encoded() map[string]any {

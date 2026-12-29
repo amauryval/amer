@@ -55,8 +55,8 @@ type Config struct {
 	Key    string
 	Bucket Bucket // nil without a storage
 	Logger *slog.Logger
-	// Free reads the room left on the disk, nil for that of the system.
-	Free disk.Reading
+	// Room is that of the disk of WorkDir, shared with who else writes there, nil for one of its own.
+	Room *disk.Room
 }
 
 // Archives are those of a work directory and of its storage, one operation on them at a time.
@@ -67,7 +67,7 @@ type Archives struct {
 	logger       *slog.Logger
 	turn         chan struct{}
 	remote       remoteList
-	free         disk.Reading
+	room         *disk.Room
 }
 
 // New creates the directory of the archives.
@@ -80,13 +80,12 @@ func New(config Config) (*Archives, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	room := config.Room
+	if room == nil {
+		room = disk.NewRoom(config.WorkDir, nil)
+	}
 	return &Archives{workDir: config.WorkDir, dir: dir, key: config.Key, bucket: config.Bucket,
-		logger: logger, turn: make(chan struct{}, 1), free: config.Free}, nil
-}
-
-// room refuses, with disk.ErrFull, to write size bytes that would leave the disk too little room.
-func (a *Archives) room(size int64) error {
-	return disk.Check(a.free, a.workDir, size)
+		logger: logger, turn: make(chan struct{}, 1), room: room}, nil
 }
 
 // take waits for the operation under way, then gives the turn until release is called.
@@ -142,18 +141,7 @@ func (a *Archives) writeFile(name string, write func(io.Writer) error) (err erro
 		return fmt.Errorf("name %s: %w", name, err)
 	}
 	named = true
-	return syncDirectory(a.dir)
-}
-
-func syncDirectory(path string) error {
-	dir, err := os.Open(filepath.Clean(path))
-	if err != nil {
-		return fmt.Errorf("open %q: %w", path, err)
-	}
-	if err := errors.Join(dir.Sync(), dir.Close()); err != nil {
-		return fmt.Errorf("sync %q: %w", path, err)
-	}
-	return nil
+	return disk.SyncDirectory(a.dir)
 }
 
 func removeIfThere(path string) error {

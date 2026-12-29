@@ -82,8 +82,7 @@ func (s *Scheduler) launch(e *entry, job Job, by store.JobStarter, at time.Time)
 	e.under = under
 	s.working.Go(func() {
 		defer cancel()
-		defer s.release(e)
-		s.carry(ctx, job, under)
+		s.release(e, at, s.carry(ctx, job, under))
 	})
 }
 
@@ -96,22 +95,28 @@ func RecordOf(ctx context.Context) store.JobRecord {
 }
 
 // carry records the start of a run, runs the job, then records how it ended.
-func (s *Scheduler) carry(ctx context.Context, job Job, under *underWay) {
+func (s *Scheduler) carry(ctx context.Context, job Job, under *underWay) store.JobState {
 	kept := context.WithoutCancel(s.ctx)
 	if err := s.storage.StartJobRun(kept, under.record); err != nil {
 		s.logger.Error("job not run: its start cannot be recorded", "job", job.Name, "error", err)
-		return
+		return store.JobFailed
 	}
-	err := s.call(ctx, job, &under.progress)
-	if err := s.storage.EndJobRun(kept, s.ended(under, err)); err != nil {
+	record := s.ended(under, s.call(ctx, job, &under.progress))
+	if err := s.storage.EndJobRun(kept, record); err != nil {
 		s.logger.Error("record the end of a job", "job", job.Name, "error", err)
 	}
+	return record.State
 }
 
-func (s *Scheduler) release(e *entry) {
+// release forgets the run under way; one that succeeded puts off the next.
+func (s *Scheduler) release(e *entry, startedAt time.Time, state store.JobState) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e.under = nil
+	e.last = lastRun{startedAt: startedAt, succeeded: state == store.JobDone}
+	if e.last.succeeded {
+		e.next = later(e.next, e.schedule.AfterSuccess(startedAt))
+	}
 }
 
 func (s *Scheduler) call(ctx context.Context, job Job, run *Run) (err error) {

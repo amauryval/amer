@@ -7,7 +7,10 @@ import (
 )
 
 // TableRename is a table taking another name.
-type TableRename struct{ From, To string }
+type TableRename struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
 
 // generateRename changes the table under its former name, then renames it.
 func generateRename(in Instance, to string, given *Definition) (*Effect, []Problem, error) {

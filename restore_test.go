@@ -1,6 +1,7 @@
 package amer_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -69,6 +70,27 @@ func Test_App_Restore(t *testing.T) {
 			require.NoError(t, stop())
 		})
 	}
+}
+
+func Test_App_Restore_migrationsRefused(t *testing.T) {
+	options, name, _ := setupArchived(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "20260101-000000_items.sql"), fmt.Appendf(nil, createTable, "items"), 0o600))
+	options.WriteMigrations = dir
+	database := filepath.Join(options.WorkDir, store.DatabaseFile)
+	before, err := os.ReadFile(database)
+	require.NoError(t, err)
+	app, _ := setupApp(t, options)
+
+	err = app.Restore(t.Context(), name)
+
+	assert.ErrorContains(t, err, "migrations_refused: migration")
+	after, err := os.ReadFile(database)
+	require.NoError(t, err)
+	assert.Equal(t, before, after)
+	written, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, written, 1)
 }
 
 func Test_App_Restore_brokenDatabase(t *testing.T) {

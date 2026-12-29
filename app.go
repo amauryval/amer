@@ -20,7 +20,8 @@ const defaultHost = "127.0.0.1"
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
 // nil Logger slog.Default(). Auth is needed by Run alone. TrustedProxies are the addresses or ranges
-// of the proxies in front, and Front the built front served at the root, nil for none.
+// of the proxies in front, and Front the built front served at the root, nil for none. Migrations are
+// those of the project, nil for none.
 type Options struct {
 	WorkDir        string
 	Host           string
@@ -30,6 +31,12 @@ type Options struct {
 	Archives       Archives
 	TrustedProxies []string
 	Front          fs.FS
+	Migrations     fs.FS
+	// WriteMigrations is a directory, for development: the migrations are read there and each change of
+	// the tables is written there. Migrations is then ignored.
+	WriteMigrations string
+	// Demo loads the demonstration at the start on an instance without tables.
+	Demo bool
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary
@@ -63,6 +70,8 @@ type App struct {
 	proxies limits.Proxies
 	// freeSpace reads the room left on the disk, nil for that of the system.
 	freeSpace disk.Reading
+	roomOnce  sync.Once
+	room      *disk.Room
 }
 
 // New creates an instance; nothing is opened before Run.

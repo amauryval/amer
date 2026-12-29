@@ -35,22 +35,22 @@ func (p problems) err() error {
 	return &store.InvalidError{Problems: p.Problems}
 }
 
-// version reads the version a change was made from, floor at least.
-func (p *problems) version(path string, given any, present bool, floor int64) int64 {
+// wholeNumber reads a whole number, floor at least, such as the version a change was made from.
+func (p *problems) wholeNumber(path string, given any, present bool, floor int64) int64 {
 	if !present {
 		p.Add(path, schema.CodeRequired, nil)
 		return 0
 	}
-	number, isNumber := given.(json.Number)
+	text, isNumber := given.(json.Number)
 	// Out of range, the number parsed is the furthest one of its sign.
-	version, err := strconv.ParseInt(string(number), 10, 64)
+	number, err := strconv.ParseInt(string(text), 10, 64)
 	switch {
 	case !isNumber || err != nil && !errors.Is(err, strconv.ErrRange):
 		p.wrongType(path, string(schema.Integer))
-	case version < floor:
+	case number < floor:
 		p.Add(path, schema.CodeMin, map[string]any{keyMin: floor})
 	}
-	return version
+	return number
 }
 
 // unknownParams refuses every parameter of the query but those named.
@@ -85,7 +85,7 @@ func (p *problems) single(params url.Values, name string) (string, bool) {
 
 func (p *problems) versionParam(params url.Values, name string, floor int64) int64 {
 	text, present := p.single(params, name)
-	return p.version(name, json.Number(text), present, floor)
+	return p.wholeNumber(name, json.Number(text), present, floor)
 }
 
 // boolParam reads a parameter that is true or false, false when absent.

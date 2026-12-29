@@ -21,7 +21,7 @@ var archiveEnvKeys = []string{
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	keys := append([]string{
-		workDirEnv, hostEnv, portEnv, logLevelEnv,
+		workDirEnv, hostEnv, portEnv, logLevelEnv, trustedProxyEnv, frontEnv, migrationsEnv, writeMigrationsEnv, demoEnv,
 		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
 		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
 	}, archiveEnvKeys...)
@@ -47,6 +47,7 @@ func Test_parseOptions(t *testing.T) {
 		wantWorkDir string
 		wantHost    string
 		wantPort    int
+		wantProxies []string
 		wantErr     error
 		wantMsg     string
 	}{
@@ -65,6 +66,19 @@ func Test_parseOptions(t *testing.T) {
 			},
 			args:        []string{"-workdir", "/flag/work", "-host", "::1", "-port", "9000"},
 			wantWorkDir: "/flag/work", wantHost: "::1", wantPort: 9000,
+		},
+		{
+			name:        "trusted proxies from environment",
+			env:         map[string]string{trustedProxyEnv: "10.0.0.1, 172.20.0.0/24,,"},
+			wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000,
+			wantProxies: []string{"10.0.0.1", "172.20.0.0/24"},
+		},
+		{
+			name:        "trusted proxies flag over environment",
+			env:         map[string]string{trustedProxyEnv: "10.0.0.1"},
+			args:        []string{"-trusted-proxy", "192.168.0.0/16"},
+			wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000,
+			wantProxies: []string{"192.168.0.0/16"},
 		},
 		{name: "port is not a number", env: map[string]string{portEnv: "abc"}, wantMsg: "PORT"},
 		{name: "port out of range", env: map[string]string{portEnv: "70000"}, wantMsg: "PORT"},
@@ -89,6 +103,7 @@ func Test_parseOptions(t *testing.T) {
 				assert.Equal(t, c.wantWorkDir, options.WorkDir)
 				assert.Equal(t, c.wantHost, options.Host)
 				assert.Equal(t, c.wantPort, options.Port)
+				assert.Equal(t, c.wantProxies, options.TrustedProxies)
 			}
 		})
 	}

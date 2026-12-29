@@ -119,27 +119,36 @@ func readMigration(s Series, name string) (migration, error) {
 
 // readBlock returns the rules of a script, held by its last comment, nil when it has none.
 func readBlock(script string) (*schema.Block, error) {
-	var found [][]int
-	for _, token := range sqlTokens.FindAllStringIndex(script, -1) {
-		if rulesComment.MatchString(script[token[0]:token[1]]) {
-			found = append(found, token)
-		}
+	body, found, err := blockComment(script)
+	if err != nil || !found {
+		return nil, err
 	}
-	if len(found) == 0 {
-		return nil, nil
-	}
-	comment := script[found[0][0]:found[0][1]]
-	switch {
-	case len(found) > 1:
-		return nil, errors.New("only one /* amer block is accepted")
-	case !strings.HasSuffix(comment, "*/"):
-		return nil, errors.New("the /* amer block is not closed")
-	case strings.TrimSpace(script[found[0][1]:]) != "":
-		return nil, errors.New("the /* amer block must be the last thing of the file")
-	}
-	block, err := schema.DecodeBlock([]byte(rulesComment.ReplaceAllString(comment[:len(comment)-2], "")))
+	block, err := schema.DecodeBlock([]byte(body))
 	if err != nil {
 		return nil, fmt.Errorf("/* amer block: %w", err)
 	}
 	return block, nil
+}
+
+// blockComment returns what the /* amer comment ending a script holds.
+func blockComment(script string) (body string, found bool, err error) {
+	var comments [][]int
+	for _, token := range sqlTokens.FindAllStringIndex(script, -1) {
+		if rulesComment.MatchString(script[token[0]:token[1]]) {
+			comments = append(comments, token)
+		}
+	}
+	if len(comments) == 0 {
+		return "", false, nil
+	}
+	comment := script[comments[0][0]:comments[0][1]]
+	switch {
+	case len(comments) > 1:
+		return "", false, errors.New("only one /* amer block is accepted")
+	case !strings.HasSuffix(comment, "*/"):
+		return "", false, errors.New("the /* amer block is not closed")
+	case strings.TrimSpace(script[comments[0][1]:]) != "":
+		return "", false, errors.New("the /* amer block must be the last thing of the file")
+	}
+	return rulesComment.ReplaceAllString(comment[:len(comment)-2], ""), true, nil
 }

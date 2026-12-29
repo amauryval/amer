@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"uuid"
 
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -39,9 +40,11 @@ func (a *Archives) stage(ctx context.Context, archive, dir string, series []stor
 	if err != nil {
 		return err
 	}
-	if err := a.room(unpackedSize(entries)); err != nil {
+	release, err := a.room.Take(unpackedSize(entries))
+	if err != nil {
 		return err
 	}
+	defer release()
 	u := unpacking{entries: entries, dir: dir,
 		meter: &meter{ctx: ctx, step: stepUnpack, total: written.DatabaseBytes, tell: tell}}
 	if err := os.MkdirAll(filepath.Join(dir, contentsFolder), 0o700); err != nil {
@@ -62,7 +65,7 @@ func (a *Archives) stage(ctx context.Context, archive, dir string, series []stor
 	if err := u.extractContents(found.Contents, written.Missing); err != nil {
 		return err
 	}
-	return errors.Join(syncDirectory(filepath.Join(dir, contentsFolder)), syncDirectory(dir))
+	return errors.Join(disk.SyncDirectory(filepath.Join(dir, contentsFolder)), disk.SyncDirectory(dir))
 }
 
 func readManifest(files []*zip.File) (written manifest, err error) {

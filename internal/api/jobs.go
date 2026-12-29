@@ -30,10 +30,11 @@ type JobInfo struct {
 	Runs     []JobRunInfo `json:"runs"`
 }
 
-// JobSchedule is when a job runs by itself: a period, or an hour of each day.
+// JobSchedule is when a job runs by itself: a period, or an hour of each day or of every so many.
 type JobSchedule struct {
 	EverySeconds int64  `json:"every_seconds,omitempty"`
 	Daily        string `json:"daily,omitempty"`
+	Days         int    `json:"days,omitempty"` // those between two runs at Daily, when more than one
 }
 
 // JobRunInfo is one run of a job.
@@ -142,11 +143,21 @@ func (s *server) answerJob(w http.ResponseWriter, r *http.Request, err error) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// jobSchedule is nil for a job that never runs by itself.
+func jobSchedule(state jobs.State) *JobSchedule {
+	if state.Every == 0 && state.Daily == "" {
+		return nil
+	}
+	schedule := &JobSchedule{EverySeconds: int64(state.Every / time.Second), Daily: state.Daily}
+	if state.Days > 1 {
+		schedule.Days = state.Days
+	}
+	return schedule
+}
+
 func jobInfo(state jobs.State) JobInfo {
 	info := JobInfo{Name: state.Name, NextAt: instant(state.Next), Runs: make([]JobRunInfo, 0, len(state.Runs))}
-	if state.Every != 0 || state.Daily != "" {
-		info.Schedule = &JobSchedule{EverySeconds: int64(state.Every / time.Second), Daily: state.Daily}
-	}
+	info.Schedule = jobSchedule(state)
 	if state.Running != nil {
 		running := jobRunInfo(*state.Running)
 		running.Canceling = state.Canceling

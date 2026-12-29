@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-// migrate applies the missing files of the components.
+// migrate applies the missing files of the components, then those of the project.
 func (s *Store) migrate(ctx context.Context) error {
 	if err := initMeta(ctx, s.writer); err != nil {
 		return err
@@ -19,20 +19,37 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	pending, err := pendingMigrations(s.series, done)
-	if err != nil || len(pending) == 0 {
+	if err != nil {
 		return err
 	}
+	project, err := s.planProject(ctx)
+	if err != nil || len(pending) == 0 && project.empty() {
+		return err
+	}
+	return s.applyPending(ctx, pending, project)
+}
+
+func (s *Store) applyPending(ctx context.Context, pending []migration, project projectPlan) error {
 	current, err := readSchemaVersion(ctx, s.writer)
 	if err != nil {
 		return err
 	}
+	added := len(pending) + len(project.pending)
 	apply := func() error {
-		return s.transaction(ctx, current+len(pending), func(ctx context.Context) error {
-			return s.applyFiles(ctx, pending)
+		var wrote string
+		err := s.transaction(ctx, current+added, func(ctx context.Context) error {
+			if err := s.applyFiles(ctx, pending); err != nil {
+				return err
+			}
+			return s.applyProject(ctx, project, &wrote)
 		})
+		if err != nil && wrote != "" {
+			err = errors.Join(err, s.removeUnrecorded(ctx, wrote))
+		}
+		return err
 	}
-	// A database at version 0 holds no table yet.
-	if current == 0 || s.beforeFiles == nil {
+	// A database at version 0 holds no table yet; recording the structure in place changes none.
+	if current == 0 || added == 0 || s.beforeFiles == nil {
 		return apply()
 	}
 	return s.applyArchived(ctx, current, apply)

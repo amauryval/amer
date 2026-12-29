@@ -15,6 +15,7 @@ const (
 type Schedule struct {
 	every        time.Duration
 	daily        bool
+	days         int
 	hour, minute int
 }
 
@@ -33,6 +34,22 @@ func NewSchedule(every time.Duration, daily string) (Schedule, error) {
 		return Schedule{}, fmt.Errorf("daily time %q: not an hour as %q", daily, dailyLayout)
 	}
 	return Schedule{daily: true, hour: at.Hour(), minute: at.Minute()}, nil
+}
+
+// EveryDays spaces the runs of an hour by so many days after one that succeeded, 0 being each day.
+func (s Schedule) EveryDays(days int) Schedule {
+	s.days = days
+	return s
+}
+
+// AfterSuccess is the earliest a job is due after a run started at t that succeeded, zero for a
+// schedule of no hour.
+func (s Schedule) AfterSuccess(t time.Time) time.Time {
+	if !s.daily {
+		return time.Time{}
+	}
+	year, month, day := s.dayAfter(t).Date()
+	return time.Date(year, month, day+max(s.days, 1)-1, s.hour, s.minute, 0, 0, time.Local)
 }
 
 // Next is when the job is due, from its last start, zero when it never ran: now for a time missed,

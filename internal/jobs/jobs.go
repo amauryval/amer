@@ -36,7 +36,14 @@ type Job struct {
 	Name  string
 	Every time.Duration
 	Daily string
-	Run   func(context.Context, *Run) error
+	// Days are those from a run of Daily that succeeded to the next, 0 being each day.
+	Days int
+	Run  func(context.Context, *Run) error
+}
+
+func (j Job) schedule() (Schedule, error) {
+	schedule, err := NewSchedule(j.Every, j.Daily)
+	return schedule.EveryDays(j.Days), err
 }
 
 // Run is what the job under way tells of itself.

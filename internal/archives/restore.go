@@ -70,7 +70,7 @@ func (a *Archives) Restore(ctx context.Context, r Restoration) (err error) {
 	}
 	committed = true
 	// Committed: a failure from here would not undo it.
-	if err := syncDirectory(a.workDir); err != nil {
+	if err := disk.SyncDirectory(a.workDir); err != nil {
 		a.logger.Error("sync the committed restore", "error", err)
 	}
 	return nil
@@ -102,14 +102,23 @@ func (a *Archives) prepare(ctx context.Context, r Restoration, staging string) (
 	}
 	r.tell(stepCheck)
 	options := r.Open
-	options.Dir, options.Listener, options.BeforeFiles = staging, nil, nil
+	options.Dir, options.Listener, options.BeforeFiles, options.Checking = staging, nil, nil, true
 	if err := checkStaged(ctx, options, r.Run); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return &Refusal{Reason: Damaged, cause: err}
+		return stagedRefusal(err)
 	}
 	return removeBeside(staging)
+}
+
+// stagedRefusal tells what the migrations refuse apart from a damaged database.
+func stagedRefusal(err error) error {
+	var refused *store.MigrationError
+	if errors.As(err, &refused) {
+		return &Refusal{Reason: MigrationsRefused, cause: err}
+	}
+	return &Refusal{Reason: Damaged, cause: err}
 }
 
 // checkStaged opens the database as an instance would, verifies it, gives it a new epoch and records
@@ -166,5 +175,5 @@ func removeBeside(staging string) error {
 			return err
 		}
 	}
-	return syncDirectory(staging)
+	return disk.SyncDirectory(staging)
 }

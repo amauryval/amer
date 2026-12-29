@@ -1,10 +1,13 @@
-// Package disk refuses what would leave too little room on the disk.
+// Package disk writes files whole and refuses what would leave too little room on the disk.
 package disk
 
 import (
 	"errors"
 	"fmt"
+	"math"
+	"math/bits"
 	"path/filepath"
+	"sync"
 )
 
 // Reserve is the room that stays free on the disk of the work directory.
@@ -17,19 +20,51 @@ var ErrFull = errors.New("disk_full")
 // cannot say.
 type Reading func(dir string) (free uint64, known bool, err error)
 
-// Check refuses size bytes to be written under dir when they would leave less than Reserve free. A
-// nil reading is Free; a disk that cannot be asked about refuses nothing.
-func Check(reading Reading, dir string, size int64) error {
+// Room promises the free space of the disk holding a directory to the writes under way, so that
+// together they leave Reserve free.
+type Room struct {
+	dir      string
+	reading  Reading
+	mu       sync.Mutex
+	promised uint64
+}
+
+// NewRoom creates the room of the disk holding dir, a nil reading being Free.
+func NewRoom(dir string, reading Reading) *Room {
 	if reading == nil {
 		reading = Free
 	}
-	free, known, err := reading(filepath.Clean(dir))
+	return &Room{dir: filepath.Clean(dir), reading: reading}
+}
+
+// Take promises size bytes until release is called, ErrFull refusing what would leave less than
+// Reserve free. A disk that cannot be asked about refuses nothing.
+func (r *Room) Take(size int64) (release func(), err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	free, known, err := r.reading(r.dir)
 	if err != nil {
-		return fmt.Errorf("read the free space: %w", err)
+		return nil, fmt.Errorf("read the free space: %w", err)
 	}
-	needed := uint64(max(size, 0)) + Reserve
-	if known && free < needed {
-		return fmt.Errorf("%w: %d bytes free, %d needed", ErrFull, free, needed)
+	if !known {
+		return func() {}, nil
 	}
-	return nil
+	taken := uint64(max(size, 0))
+	// What a write under way has already written counts twice, which is on the safe side.
+	needed, carry := bits.Add64(taken+Reserve, r.promised, 0)
+	if carry != 0 {
+		needed = math.MaxUint64
+	}
+	if carry != 0 || free < needed {
+		return nil, fmt.Errorf("%w: %d bytes free, %d needed", ErrFull, free, needed)
+	}
+	r.promised += taken
+	var once sync.Once
+	return func() { once.Do(func() { r.giveBack(taken) }) }, nil
+}
+
+func (r *Room) giveBack(size uint64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.promised -= size
 }

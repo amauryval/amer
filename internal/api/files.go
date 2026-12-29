@@ -294,9 +294,11 @@ func (s *server) keep(r *http.Request, name string) (store.FileData, error) {
 	if size < 0 {
 		size = limit
 	}
-	if err := s.room(size); err != nil {
+	release, err := s.room(size)
+	if err != nil {
 		return store.FileData{}, err
 	}
+	defer release()
 	return s.contents.Keep(r.Body, name)
 }
 

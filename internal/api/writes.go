@@ -37,7 +37,7 @@ func (s *server) updateRecord(w http.ResponseWriter, r *http.Request, by rules.W
 	}
 	var p problems
 	given, present := values[paramVersion]
-	version := p.version(paramVersion, given, present, 1)
+	version := p.wholeNumber(paramVersion, given, present, 1)
 	if err := p.err(); err != nil {
 		s.fail(w, r, err)
 		return

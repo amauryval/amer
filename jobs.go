@@ -41,7 +41,7 @@ func (a *App) Job(job Job) {
 		if _, err := jobs.NewSchedule(job.Every, job.Daily); err != nil {
 			return fmt.Errorf("job %q: %w", job.Name, err)
 		}
-		a.jobs[job.Name] = jobs.Job(job)
+		a.jobs[job.Name] = jobs.Job{Name: job.Name, Every: job.Every, Daily: job.Daily, Run: job.Run}
 		return nil
 	})
 }

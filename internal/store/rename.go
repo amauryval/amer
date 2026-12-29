@@ -38,6 +38,9 @@ func (s *Store) renameTable(ctx context.Context, rename schema.TableRename) erro
 	if err := renameRules(ctx, s.writer, rename); err != nil {
 		return err
 	}
+	if err := renamePlace(ctx, s.writer, rename); err != nil {
+		return err
+	}
 	current, err := resolveSchema(ctx, s.writer)
 	if err != nil {
 		return err

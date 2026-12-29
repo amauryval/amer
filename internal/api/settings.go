@@ -15,9 +15,10 @@ type Settings interface {
 
 // SettingsChange is the settings to change, any of them.
 type SettingsChange struct {
-	MaxFileMB *int    `json:"max_file_mb,omitempty"`
-	ArchiveAt *string `json:"archive_at,omitempty"`
-	RateLimit *int    `json:"rate_limit,omitempty"`
+	MaxFileMB    *int    `json:"max_file_mb,omitempty"`
+	ArchiveEvery *int    `json:"archive_every,omitempty"`
+	ArchiveAt    *string `json:"archive_at,omitempty"`
+	RateLimit    *int    `json:"rate_limit,omitempty"`
 }
 
 func (s *server) settingsRoutes() []Route {

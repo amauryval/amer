@@ -46,6 +46,16 @@ func (e *InUseError) Error() string {
 	return fmt.Sprintf("table %q is in use by a hook or a component", e.Table)
 }
 
+// loses reports whether a record would lose a value.
+func (p SchemaPlan) loses() bool {
+	for _, n := range p.Lost {
+		if n > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // Plan describes a change without making it.
 func (s *Store) Plan(ctx context.Context, change SchemaChange) (SchemaPlan, error) {
 	var planned SchemaPlan
@@ -88,7 +98,7 @@ func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, []s
 	if err := checkFingerprint(ctx, s.writer); err != nil {
 		return 0, nil, err
 	}
-	version, err := s.applyChange(ctx, effect)
+	version, err := s.applyChange(ctx, change.Change, effect, planned.loses())
 	if err != nil {
 		return 0, nil, err
 	}
@@ -106,35 +116,6 @@ func touchedTables(change SchemaChange, effect *schema.Effect) []string {
 	}
 	slices.Sort(tables)
 	return slices.Compact(tables)
-}
-
-// applyChange applies an effect in one transaction, then puts the catalog it leaves in place.
-func (s *Store) applyChange(ctx context.Context, effect *schema.Effect) (int, error) {
-	version := s.catalog.Load().version + 1
-	err := s.transaction(ctx, version, func(ctx context.Context) error {
-		if err := s.applyStep(ctx, step{statements: effect.Statements, block: effect.Block}); err != nil {
-			return err
-		}
-		if effect.Rename == nil {
-			return nil
-		}
-		return s.renameTable(ctx, *effect.Rename)
-	})
-	err = errors.Join(err, s.guard.install(s.writer))
-	// An error may also follow the commit: the change is then in place.
-	left, readErr := readSchemaVersion(ctx, s.writer)
-	if readErr == nil && left != version {
-		return 0, err
-	}
-	loaded, loadErr := loadCatalog(ctx, s.writer)
-	if loadErr != nil {
-		return 0, errors.Join(err, loadErr)
-	}
-	s.catalog.Store(loaded)
-	if err != nil {
-		s.logger.Error("after a change of the schema", "version", version, "error", err)
-	}
-	return loaded.version, nil
 }
 
 func (s *Store) plan(ctx context.Context, db querier, current *catalog, change SchemaChange) (

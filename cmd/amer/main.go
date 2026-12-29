@@ -17,6 +17,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	// The image holds no time zones: without them TZ, which the hour of the archive follows, is ignored.
+	_ "time/tzdata"
 
 	"github.com/amauryval/amer"
 )

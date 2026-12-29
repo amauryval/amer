@@ -147,6 +147,13 @@ go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workd
 """
 description = "Run the instance on ./data (port 3000), sign-in simulated, with the admin last built"
 
+[tasks.dev-demo]
+env = { AUTH_DEMO = "true" }
+run = """
+go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data/demo -demo
+"""
+description = "Run the instance on ./data/demo with the demonstration, sign-in simulated"
+
 [tasks.dev-front]
 run = "cd ${WEB_DIR} && npm run start-dev"
 description = "Run the admin's dev server, over dev-server"

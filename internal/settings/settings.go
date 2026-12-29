@@ -12,14 +12,17 @@ import (
 
 // The names of the settings.
 const (
-	MaxFileMBName = "max_file_mb"
-	ArchiveAtName = "archive_at"
-	RateLimitName = "rate_limit"
+	MaxFileMBName    = "max_file_mb"
+	ArchiveEveryName = "archive_every"
+	ArchiveAtName    = "archive_at"
+	RateLimitName    = "rate_limit"
 )
 
 const (
 	minFileMB    = 1
 	maxFileMB    = 10_240
+	minDays      = 1
+	maxDays      = 30
 	minRateLimit = 60
 	maxRateLimit = 100_000
 
@@ -31,14 +34,15 @@ var hourForm = regexp.MustCompile(hourPattern)
 
 // Values are the settings of an instance.
 type Values struct {
-	MaxFileMB int    `json:"max_file_mb"` // the largest file sent, in MiB
-	ArchiveAt string `json:"archive_at"`  // the hour of the archive of the night, "15:04"
-	RateLimit int    `json:"rate_limit"`  // the requests a minute of one address, 0 for no limit
+	MaxFileMB    int    `json:"max_file_mb"`   // the largest file sent, in MiB
+	ArchiveEvery int    `json:"archive_every"` // the days from one archive to the next
+	ArchiveAt    string `json:"archive_at"`    // the hour of the archive, "15:04"
+	RateLimit    int    `json:"rate_limit"`    // the requests a minute of one address, 0 for no limit
 }
 
 // Default is what an instance has while nothing was changed.
 func Default() Values {
-	return Values{MaxFileMB: 50, ArchiveAt: "03:00", RateLimit: 300}
+	return Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}
 }
 
 // MaxFileBytes is the largest file sent.
@@ -58,6 +62,14 @@ var byName = map[string]setting{
 		set: func(v *Values, given any, p *schema.Problems) {
 			if n, ok := integer(MaxFileMBName, given, p); ok && within(MaxFileMBName, n, minFileMB, maxFileMB, p) {
 				v.MaxFileMB = int(n)
+			}
+		},
+	},
+	ArchiveEveryName: {
+		get: func(v Values) any { return v.ArchiveEvery },
+		set: func(v *Values, given any, p *schema.Problems) {
+			if n, ok := integer(ArchiveEveryName, given, p); ok && within(ArchiveEveryName, n, minDays, maxDays, p) {
+				v.ArchiveEvery = int(n)
 			}
 		},
 	},

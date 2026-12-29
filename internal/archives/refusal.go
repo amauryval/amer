@@ -13,6 +13,8 @@ const (
 	Damaged    = "damaged"
 	OtherKey   = "key"
 	Newer      = "newer"
+	// MigrationsRefused is what the start would refuse of the database under the migrations given.
+	MigrationsRefused = "migrations_refused"
 )
 
 // Refusal is why an archive cannot be restored, its message beginning by its reason.

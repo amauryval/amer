@@ -3,6 +3,7 @@ package api
 import (
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -10,7 +11,7 @@ var (
 	headEnd   = regexp.MustCompile(`(?i)</head\s*>`)
 	titleTag  = regexp.MustCompile(`(?is)(<title\b[^>]*>).*?(</title\s*>)`)
 	metaTag   = regexp.MustCompile(`(?is)<meta\b(?:"[^"]*"|'[^']*'|[^'">])*>`)
-	metaNamed = regexp.MustCompile(`(?is)\s(?:name|property)\s*=\s*["']?([a-z:_-]+)`)
+	attribute = regexp.MustCompile(`(?is)\s([a-z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))`)
 )
 
 type meta struct{ attribute, name, value string }
@@ -68,12 +69,17 @@ func metasOf(page Page) []meta {
 // withoutMetas removes the tags the added ones replace.
 func withoutMetas(head string, replaced []meta) string {
 	return metaTag.ReplaceAllStringFunc(head, func(tag string) string {
-		named := metaNamed.FindStringSubmatch(tag)
-		for _, m := range replaced {
-			if named != nil && strings.EqualFold(named[1], m.name) {
-				return ""
-			}
+		if slices.ContainsFunc(replaced, func(m meta) bool { return isNamed(tag, m.name) }) {
+			return ""
 		}
 		return tag
+	})
+}
+
+// isNamed reads the attributes whole, so that a value holding "name=" is not taken for one.
+func isNamed(tag, name string) bool {
+	return slices.ContainsFunc(attribute.FindAllStringSubmatch(tag, -1), func(found []string) bool {
+		key, value := strings.ToLower(found[1]), found[2]+found[3]+found[4]
+		return (key == "name" || key == "property") && strings.EqualFold(strings.TrimSpace(value), name)
 	})
 }

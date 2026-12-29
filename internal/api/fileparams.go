@@ -95,7 +95,7 @@ func fileEdit(r *http.Request) (int64, store.FileEdit, error) {
 	}
 	var p problems
 	given, present := values[paramVersion]
-	version := p.version(paramVersion, given, present, 1)
+	version := p.wholeNumber(paramVersion, given, present, 1)
 	changed := false
 	for _, key := range slices.Sorted(maps.Keys(values)) {
 		switch key {

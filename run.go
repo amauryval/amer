@@ -17,7 +17,7 @@ import (
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
-	"github.com/amauryval/amer/internal/disk"
+	"github.com/amauryval/amer/internal/demo"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/limits"
@@ -74,6 +74,9 @@ func (a *App) checkStart() error {
 		return err
 	}
 	a.proxies = proxies
+	if err := a.checkDemo(); err != nil {
+		return err
+	}
 	return a.checkFront()
 }
 
@@ -117,7 +120,11 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	if err != nil {
 		return err
 	}
-	scheduler, err := a.keepJobs(ctx, storage, own.jobs(kept.Current().ArchiveAt))
+	values := kept.Current()
+	if err := a.loadDemo(ctx, demo.Target{Store: storage, Contents: contents}); err != nil {
+		return err
+	}
+	scheduler, err := a.keepJobs(ctx, storage, own.jobs(values.ArchiveEvery, values.ArchiveAt))
 	if err != nil {
 		return err
 	}
@@ -127,6 +134,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 
 	config := a.served(kept)
 	config.State, config.Records, config.Writes, config.Files, config.Schema = storage, storage, storage, storage, storage
+	config.Diagram, config.Migrations = storage, storage
 	config.Contents, config.Jobs, config.Archives, config.SignIn, config.Hub = contents, scheduler, own, signIn, hub
 	config.Admin = admin
 	return a.serve(ctx, api.New(config), hub, port)
@@ -135,8 +143,8 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 // follow applies a change of the settings to what does not read them by itself.
 func (a *App) follow(kept *settings.Keeper, scheduler *jobs.Scheduler) {
 	kept.Watch(func(values settings.Values) {
-		if err := scheduler.SetDaily(jobs.ArchiveJob, values.ArchiveAt); err != nil {
-			a.options.Logger.Warn("The hour of the archive is applied at the next start", "error", err)
+		if err := scheduler.Reschedule(jobs.ArchiveJob, values.ArchiveAt, values.ArchiveEvery); err != nil {
+			a.options.Logger.Warn("The schedule of the archive is applied at the next start", "error", err)
 		}
 	})
 }
@@ -147,7 +155,7 @@ func (a *App) served(kept *settings.Keeper) api.Config {
 	return api.Config{
 		Settings:     kept,
 		MaxFileBytes: func() int64 { return kept.Current().MaxFileBytes() },
-		Room:         func(size int64) error { return disk.Check(a.freeSpace, a.options.WorkDir, size) },
+		Room:         a.diskRoom().Take,
 		Limits:       limits.NewGuard(limits.Config{Proxies: a.proxies, Rate: rate, Logger: a.options.Logger}),
 		Functions:    a.functions,
 		Front:        a.options.Front,

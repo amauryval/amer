@@ -37,6 +37,7 @@ const (
 	codeUnavailable      = "unavailable"
 	codeTooManyRequests  = "too_many_requests"
 	codeDiskFull         = "disk_full"
+	codeNotWritable      = "not_writable"
 )
 
 var (
@@ -94,6 +95,8 @@ func conflictOfState(err error) (Problem, bool) {
 		return Problem{Code: codeRunning}, true
 	case errors.Is(err, jobs.ErrNotRunning):
 		return Problem{Code: codeNotRunning}, true
+	case errors.Is(err, store.ErrNotWritable):
+		return Problem{Code: codeNotWritable}, true
 	case errors.Is(err, archives.ErrPinned):
 		return Problem{Code: codePinned}, true
 	default:

@@ -15,12 +15,15 @@ import (
 	"github.com/amauryval/amer/internal/jobs"
 )
 
+type jobRun struct {
+	State string `json:"state"`
+	Error string `json:"error"`
+}
+
 type jobsListing struct {
 	Jobs []struct {
-		Name string `json:"name"`
-		Runs []struct {
-			State string `json:"state"`
-		} `json:"runs"`
+		Name string   `json:"name"`
+		Runs []jobRun `json:"runs"`
 	} `json:"jobs"`
 }
 
@@ -33,20 +36,29 @@ func answers(base string) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-func restoreStates(t *testing.T, base string, client *http.Client) []string {
-	t.Helper()
-	status, body := call(t, client, http.MethodGet, base+"/api/jobs", "", "")
-	require.Equal(t, http.StatusOK, status)
+func runsOfJob(base string, client *http.Client, name string) []jobRun {
+	resp, err := client.Get(base + "/api/jobs")
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = resp.Body.Close() }()
 	var listing jobsListing
-	require.NoError(t, json.Unmarshal([]byte(body), &listing))
-	var states []string
+	if err := json.NewDecoder(resp.Body).Decode(&listing); err != nil {
+		return nil
+	}
+	var runs []jobRun
 	for _, job := range listing.Jobs {
-		if job.Name != jobs.RestoreJob {
-			continue
+		if job.Name == name {
+			runs = append(runs, job.Runs...)
 		}
-		for _, run := range job.Runs {
-			states = append(states, run.State)
-		}
+	}
+	return runs
+}
+
+func restoreStates(base string, client *http.Client) []string {
+	var states []string
+	for _, run := range runsOfJob(base, client, jobs.RestoreJob) {
+		states = append(states, run.State)
 	}
 	return states
 }
@@ -74,6 +86,6 @@ func Test_App_Run_archives(t *testing.T) {
 		reasons = append(reasons, archive.Reason)
 	}
 	assert.Contains(t, reasons, "restore")
-	assert.Contains(t, restoreStates(t, base, admin), "done")
+	assert.Contains(t, restoreStates(base, admin), "done")
 	require.NoError(t, stop())
 }

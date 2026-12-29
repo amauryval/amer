@@ -3,8 +3,10 @@ package amer
 import (
 	"context"
 	"database/sql"
+	"os"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -36,8 +38,16 @@ func (a *App) storeOptions(dir string) store.Options {
 		Hooks:  a.hooks,
 		Logger: a.options.Logger,
 		// Never named by the rules of a table.
-		AdminRole: auth.AdminRoleOf(a.options.Auth),
+		AdminRole:  auth.AdminRoleOf(a.options.Auth),
+		Migrations: a.migrations(),
 	}
+}
+
+func (a *App) migrations() store.Migrations {
+	if directory := a.options.WriteMigrations; directory != "" {
+		return store.Migrations{Files: os.DirFS(directory), Writer: disk.Dir(directory)}
+	}
+	return store.Migrations{Files: a.options.Migrations}
 }
 
 func (a *App) open(ctx context.Context, dir string, listener store.Listener,

@@ -39,19 +39,18 @@ func (a *Archives) make(ctx context.Context, reason Reason, source Source, tell 
 	// Held before the copy: what it names is kept until the archive is whole.
 	released := source.Contents.Hold()
 	defer released()
-	if err := a.roomForCopy(); err != nil {
-		return "", err
-	}
-	if err := source.Snapshot(ctx, database); err != nil {
+	if err := a.copyDatabase(ctx, source, database); err != nil {
 		return "", err
 	}
 	plan, err := a.planArchive(ctx, reason, database, source.Contents)
 	if err != nil {
 		return "", err
 	}
-	if err := a.room(plan.size()); err != nil {
+	written, err := a.room.Take(plan.size())
+	if err != nil {
 		return "", err
 	}
+	defer written()
 	name, err = a.freeName(reason, plan.manifest.MadeAt)
 	if err != nil {
 		return "", err
@@ -62,8 +61,18 @@ func (a *Archives) make(ctx context.Context, reason Reason, source Source, tell 
 	return name, err
 }
 
-// roomForCopy checks the room for the copy of the database, no larger than it and its log.
-func (a *Archives) roomForCopy() error {
+// copyDatabase copies the database into path, its room held meanwhile.
+func (a *Archives) copyDatabase(ctx context.Context, source Source, path string) error {
+	release, err := a.roomForCopy()
+	if err != nil {
+		return err
+	}
+	defer release()
+	return source.Snapshot(ctx, path)
+}
+
+// roomForCopy holds the room for the copy of the database, no larger than it and its log.
+func (a *Archives) roomForCopy() (release func(), err error) {
 	var size int64
 	database := filepath.Join(a.workDir, store.DatabaseFile)
 	for _, path := range []string{database, database + "-wal"} {
@@ -72,11 +81,11 @@ func (a *Archives) roomForCopy() error {
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("measure the database: %w", err)
+			return nil, fmt.Errorf("measure the database: %w", err)
 		}
 		size += info.Size()
 	}
-	return a.room(size)
+	return a.room.Take(size)
 }
 
 func (a *Archives) planArchive(ctx context.Context, reason Reason, database string, contents Contents) (

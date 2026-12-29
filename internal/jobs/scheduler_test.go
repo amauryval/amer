@@ -67,6 +67,10 @@ func setupJob(name string, every time.Duration, run func(context.Context, *Run) 
 	return Job{Name: name, Every: every, Run: run}
 }
 
+func setupDailyJob(name, daily string, days int, run func(context.Context, *Run) error) Job {
+	return Job{Name: name, Daily: daily, Days: days, Run: run}
+}
+
 func setupScheduler(t *testing.T, storage Storage, list ...Job) *Scheduler {
 	t.Helper()
 	declared := map[string]Job{}
@@ -140,6 +144,28 @@ func Test_Scheduler_Schedule(t *testing.T) {
 		})
 	})
 
+	t.Run("a missed day runs at once on start and the next waits its days", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			setupNoon()
+			var runs atomic.Int32
+			storage := &fakeStorage{runs: []store.JobRecord{{
+				ID: "old", Job: "a", StartedAt: dayAt(-8, 15), StartedBy: store.StartedBySchedule, State: store.JobDone,
+			}}}
+			s := setupScheduler(t, storage, setupDailyJob("a", "15:00", 7, func(context.Context, *Run) error {
+				runs.Add(1)
+				return nil
+			}))
+
+			s.Schedule()
+			synctest.Wait()
+			assert.Equal(t, int32(1), runs.Load())
+
+			time.Sleep(3 * time.Hour)
+			assert.Equal(t, int32(1), runs.Load())
+			s.Stop(time.Minute)
+		})
+	})
+
 	t.Run("two jobs run side by side", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			release := make(chan struct{})
@@ -177,6 +203,70 @@ func Test_Scheduler_Open(t *testing.T) {
 			s.Stop(time.Minute)
 		})
 	})
+
+	t.Run("an instance with no run is due at the first coming of the hour", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			setupNoon()
+			s := setupScheduler(t, &fakeStorage{}, setupDailyJob("a", "15:00", 7, untilStopped))
+
+			states := listed(t, s)
+			require.Len(t, states, 1)
+			assert.True(t, dayAt(0, 15).Equal(states[0].Next), "next %v, want %v", states[0].Next, dayAt(0, 15))
+			s.Stop(time.Minute)
+		})
+	})
+}
+
+func Test_Scheduler_Days(t *testing.T) {
+	cases := []struct {
+		name      string
+		days      int
+		manual    bool
+		err       error
+		cancel    bool
+		interrupt bool
+		wantDay   int
+	}{
+		{name: "a success at the hour is due 7 days later", days: 7, wantDay: 7},
+		{name: "a manual success at the hour is due 7 days later", days: 7, manual: true, wantDay: 7},
+		{name: "a failed run is due the next day at the hour", days: 7, err: errOwn, wantDay: 1},
+		{name: "a canceled run is due the next day at the hour", days: 7, cancel: true, wantDay: 1},
+		{name: "a run interrupted by the stop is due the next day at the hour", days: 7, interrupt: true, wantDay: 1},
+		{name: "an hour every day is due the next day after a success", days: 1, wantDay: 1},
+		{name: "no days given is due the next day after a success", days: 0, wantDay: 1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				setupNoon()
+				run := func(context.Context, *Run) error { return c.err }
+				if c.cancel || c.interrupt {
+					run = untilStopped
+				}
+				storage := &fakeStorage{}
+				job := setupDailyJob("a", "15:00", c.days, run)
+				s := setupScheduler(t, storage, job)
+				if c.manual {
+					time.Sleep(3 * time.Hour)
+					require.NoError(t, s.Start("a", store.StartedByAdministrator))
+				} else {
+					s.Schedule()
+					time.Sleep(3 * time.Hour)
+				}
+				synctest.Wait()
+				if c.cancel {
+					require.NoError(t, s.Cancel("a"))
+					synctest.Wait()
+				}
+				assert.True(t, dayAt(c.wantDay, 15).Equal(listed(t, s)[0].Next), "next %v, want %v", listed(t, s)[0].Next, dayAt(c.wantDay, 15))
+				s.Stop(time.Minute)
+
+				reopened := setupScheduler(t, storage, job)
+				assert.True(t, dayAt(c.wantDay, 15).Equal(listed(t, reopened)[0].Next), "next %v, want %v", listed(t, reopened)[0].Next, dayAt(c.wantDay, 15))
+				reopened.Stop(time.Minute)
+			})
+		})
+	}
 }
 
 func Test_Scheduler_Start_manual(t *testing.T) {

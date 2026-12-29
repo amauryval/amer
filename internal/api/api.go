@@ -27,9 +27,13 @@ type Config struct {
 	Contents Contents
 	// MaxFileBytes is the largest content sent, asked at each; the other requests keep 10 MiB.
 	MaxFileBytes func() int64
-	// Room refuses a content that would leave the disk too little room, nil refusing none.
-	Room     func(size int64) error
+	// Room holds the room of a content until release is called, and refuses one that would leave the
+	// disk too little; nil refuses none.
+	Room     func(size int64) (release func(), err error)
 	Settings Settings
+	Diagram  Diagram
+	// Migrations tells and gathers the migrations of the project.
+	Migrations Migrations
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -67,8 +71,10 @@ type server struct {
 	logger    *slog.Logger
 
 	maxFileBytes func() int64
-	room         func(size int64) error
+	room         func(size int64) (release func(), err error)
 	settings     Settings
+	diagram      Diagram
+	migrations   Migrations
 	limits       *limits.Guard
 	front        *front
 }
@@ -79,11 +85,13 @@ func New(config Config) http.Handler {
 		config.Limits = limits.NewGuard(limits.Config{Logger: config.Logger})
 	}
 	if config.Room == nil {
-		config.Room = func(int64) error { return nil }
+		config.Room = func(int64) (func(), error) { return func() {}, nil }
 	}
 	s := &server{
 		room:         config.Room,
 		settings:     config.Settings,
+		diagram:      config.Diagram,
+		migrations:   config.Migrations,
 		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,

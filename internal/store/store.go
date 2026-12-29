@@ -30,6 +30,10 @@ type Options struct {
 	Logger *slog.Logger
 	// AdminRole is the administrator's role at the provider, which no table names.
 	AdminRole string
+	// Migrations is where the migrations of the project are, the zero value giving none.
+	Migrations Migrations
+	// Checking says the database is only checked, for a restore: no file of the migrations is written.
+	Checking bool
 	// Listener is told what changed once it is committed, nil when nobody listens.
 	Listener Listener
 	// BeforeFiles is called before the missing files of the components are applied to a database
@@ -62,6 +66,12 @@ type Store struct {
 	catalog atomic.Pointer[catalog]
 	hooks   map[string][]Hook
 	series  []Series
+	// migrations are those of the project.
+	migrations Migrations
+	checking   bool
+	// recording says each change of the tables is kept with its migration.
+	recording     bool
+	declaredHooks []Hook
 	// adminRole is the administrator's role, "" when the store is opened without a sign-in.
 	adminRole string
 	listener  Listener
@@ -80,7 +90,7 @@ type Store struct {
 	closeErr  error
 }
 
-// Open locks the work directory, applies the missing files of the components and starts the writer.
+// Open locks the work directory, applies the missing migrations and starts the writer.
 func Open(ctx context.Context, opts Options) (*Store, error) {
 	if err := checkSeries(opts.Series); err != nil {
 		return nil, err
@@ -102,16 +112,19 @@ func newStore(opts Options) *Store {
 		logger = slog.Default()
 	}
 	return &Store{
-		path:        filepath.Join(opts.Dir, DatabaseFile),
-		logger:      logger,
-		queue:       make(chan *request, queueCapacity),
-		series:      opts.Series,
-		adminRole:   opts.AdminRole,
-		listener:    opts.Listener,
-		jobs:        make(chan func(), queueCapacity),
-		stopped:     make(chan struct{}),
-		closing:     make(chan struct{}),
-		beforeFiles: opts.BeforeFiles,
+		path:          filepath.Join(opts.Dir, DatabaseFile),
+		logger:        logger,
+		queue:         make(chan *request, queueCapacity),
+		series:        opts.Series,
+		migrations:    opts.Migrations,
+		checking:      opts.Checking,
+		declaredHooks: opts.Hooks,
+		adminRole:     opts.AdminRole,
+		listener:      opts.Listener,
+		jobs:          make(chan func(), queueCapacity),
+		stopped:       make(chan struct{}),
+		closing:       make(chan struct{}),
+		beforeFiles:   opts.BeforeFiles,
 	}
 }
 
@@ -127,6 +140,9 @@ func (s *Store) open(ctx context.Context, opts Options) error {
 		return err
 	}
 	if err := s.migrate(ctx); err != nil {
+		return err
+	}
+	if err := s.startRecording(ctx); err != nil {
 		return err
 	}
 	loaded, err := loadCatalog(ctx, s.writer)

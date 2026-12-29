@@ -139,7 +139,7 @@ func changeBody(r *http.Request) (map[string]any, bool, error) {
 
 func (p *problems) schemaVersion(body map[string]any) int {
 	given, present := body[keyVersion]
-	return int(p.version(keyVersion, given, present, 0))
+	return int(p.wholeNumber(keyVersion, given, present, 0))
 }
 
 // tableChange reads the version of a body, and the rest of it as a definition.

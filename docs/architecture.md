@@ -37,6 +37,7 @@ flowchart TB
     LI{"Sous la limite ?<br/>internal/api/limit.go"}:::module
     FR["Front du projet<br/>internal/api/front.go · pages.go"]:::module
     ST["Réglages /api/settings<br/>internal/api/settings.go · internal/settings"]:::module
+    DG["Place des cartes /api/diagram<br/>internal/api/diagram.go"]:::module
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
     RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
@@ -57,6 +58,7 @@ flowchart TB
   LI -- oui --> FR
   LI -- oui --> AC
   AC -- oui --> ST --> W
+  AC -- oui --> DG --> W
   AC -- non --> E2["401, 403 ou 503"]
   AC -- oui --> R --> Q
   AC -- oui --> F
@@ -79,7 +81,8 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
-possède que `_meta`, `_migrations`, `_files`, `_jobs`, `_settings` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
+possède que `_meta`, `_migrations`, `_files`, `_jobs`, `_settings`, `_diagram`,
+`_changes_applied` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -97,6 +100,14 @@ classDiagram
     title
     fingerprint
     applied_at
+  }
+  class _changes_applied {
+    name
+    digest
+    script
+    applied_at
+    origin
+    opened
   }
   class _files {
     id
@@ -127,6 +138,11 @@ classDiagram
     key
     value
   }
+  class _diagram {
+    name
+    x
+    y
+  }
   class _rel_table_champ {
     record
     position
@@ -138,11 +154,19 @@ Une liste de relations d'un champ est gardée dans `_rel_<table>_<champ>`, que l
 table et supprime quand le schéma change (`internal/store/lists.go`). `_migrations` ne connaît que les fichiers
 SQL des composants.
 
+`_changes_applied` garde les migrations du projet appliquées, avec leur texte, leur origine (un fichier ou
+l'administration) et ce qu'elles ont ouvert au public (`internal/store/changes.go`). Rien n'y est écrit quand le projet
+ne donne aucune migration.
+
 Les réglages de l'administration (`internal/settings`) ont chacun une valeur par défaut. `_settings` ne garde que ce
 qui en diffère (`internal/store/settings.go`) ; ils sont lus à l'ouverture puis tenus en mémoire, et un changement
 s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure de l'archive.
 
-La base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
+`_diagram` garde la place des cartes du schéma qu'on a déplacées (`internal/store/diagram.go`,
+`internal/api/diagram.go`). Elle suit le renommage de sa table, sans changer la version du schéma ; celle d'une table
+qui n'existe plus est ignorée.
+
+Sans migrations données, la base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
 en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
 `internal/schema` lit ces règles et les confronte aux colonnes ; le stockage en garde une valeur immuable
 (`internal/store/catalog.go`), remplacée d'un bloc quand le schéma change.
@@ -193,8 +217,12 @@ flowchart TB
   SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
   WEB["web<br/>administration embarquée"]:::bin
   AU["internal/auth<br/>qui demande, connexion"]:::module
+  DM["internal/demo<br/>la démonstration"]:::module
   CMD --> A
   P --> A
+  A --> DM --> ST
+  DM --> SC
+  DM --> RU
   A --> API --> ST
   A --> J --> ST
   A --> ARC["internal/archives<br/>archives et restauration"]:::module
@@ -279,7 +307,8 @@ client qui laisse plus de 64 éléments en attente est déconnecté.
 
 Un projet déclare ses tâches avant le démarrage (`App.Job`, `jobs.go`). `internal/jobs` calcule l'heure due de
 chacune depuis son dernier départ (`internal/jobs/schedule.go`) et la lance, sans jamais la faire tourner deux fois à la fois
-(`internal/jobs/scheduler.go`, `internal/jobs/run.go`). L'exécution en cours, son étape et son avancement restent
+(`internal/jobs/scheduler.go`, `internal/jobs/run.go`). L'archive suit les réglages `archive_every` et `archive_at`,
+ses jours comptés depuis la dernière réussie. L'exécution en cours, son étape et son avancement restent
 en mémoire.
 
 `_jobs` garde les vingt dernières exécutions de chaque tâche (`internal/store/jobs.go`), écrites par l'écrivain
@@ -414,8 +443,16 @@ flowchart TB
 # Changement du schéma
 
 Une instance en marche change ses tables, leurs règles et l'ouverture des fonctions. Chaque changement
-est appliqué par la goroutine d'écriture entre deux groupes, tables et règles dans une même transaction. Aucun
-fichier n'est écrit et aucun historique n'est gardé.
+est appliqué par la goroutine d'écriture entre deux groupes, tables et règles dans une même transaction. Sans
+migrations données, aucun fichier n'est écrit et aucun historique n'est gardé.
+
+Quand le projet donne ses migrations (`internal/store/projectfile.go`), chaque changement est aussi enregistré, dans
+la même transaction, avec le fichier qui le refait : ses instructions et un commentaire portant les règles, le
+renommage et les requêtes comptant les valeurs perdues (`internal/store/keep.go`, `internal/store/title.go`). Là où les
+migrations s'écrivent, le fichier est écrit avant la validation et retiré si elle échoue
+(`internal/disk/dir.go`). Les derniers peuvent être réunis en un seul (`internal/store/gather.go`).
+L'administrateur les liste, les télécharge et les réunit par HTTP (`internal/api/migrations.go`). Une base qui a
+déjà des migrations enregistrées continue de l'être même quand un démarrage n'en donne aucune.
 
 Ajouter, renommer ou retirer un champ et les index tient en une instruction chacun. Changer le type, l'obligation
 ou la valeur par défaut d'un champ reconstruit la table, la conversion étant faite en SQL.
@@ -453,9 +490,23 @@ interdit une seconde instance (`internal/store/lock.go`), `archives`, les archiv
 
 # Démarrage
 
+Avec l'option `Demo`, une instance sans aucune table charge la démonstration une fois le stockage ouvert
+(`demo.go`, `internal/demo`) : ses tables une à une, ses couvertures, ses enregistrements en une écriture et les places
+du schéma. Un échec retire ce qui a été créé et arrête le démarrage. Elle est refusée avec des migrations.
+
 Les réglages des archives, les proxies déclarés et le front sont contrôlés avant tout, puis la connexion est préparée : des réglages incorrects arrêtent
 tout, un fournisseur muet non. Une restauration validée est appliquée sous le verrou, avant l'ouverture. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
 l'instance ne démarre pas.
+
+Les migrations du projet viennent ensuite, dans la même transaction, par le même mécanisme
+(`internal/store/projectplan.go`, `internal/store/projectapply.go`). Sont refusés avant d'y toucher : un fichier
+appliqué puis modifié, et un fichier appliqué absent quand d'autres restent à appliquer. Une étape qui perdrait des
+valeurs sans l'accepter annule tout, comme des enregistrements qui ne tiennent pas une contrainte resserrée
+(`internal/schema/tighten.go`, `internal/store/explain.go`), ou une étape qui retire une table nommée par un crochet ou
+touche à celle d'un composant (`internal/store/projectguard.go`). Une restauration fait ces contrôles sur la base
+préparée, sans écrire de fichier. Sur une base qui a déjà des tables et aucune migration enregistrée, la structure
+en place devient le premier fichier, ou le fichier `_start.sql` donné doit la refaire à l'identique, ce qui se vérifie
+sur une base vide à côté (`internal/store/baseline.go`, `internal/store/structure.go`).
 
 ```mermaid
 flowchart TB
@@ -465,13 +516,14 @@ flowchart TB
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
   RS["Restauration à finir<br/>internal/archives/apply.go"]:::module
   L["Verrou et ouverture<br/>internal/store/open.go"]:::module
-  PL["Fichiers manquants des composants<br/>internal/store/plan.go"]:::module
+  PL["Fichiers manquants,<br/>composants puis projet<br/>internal/store/plan.go<br/>internal/store/projectplan.go"]:::module
   S["Archive avant les fichiers<br/>archiving.go · internal/archives"]:::module
-  M["Application et contrôles<br/>internal/store/migrate.go · check.go"]:::module
+  M["Application et contrôles<br/>internal/store/migrate.go · projectapply.go"]:::module
   F["Contenus et passe horaire<br/>sweep.go"]:::root
+  D["Démonstration demandée<br/>demo.go · internal/demo"]:::root
   J["Tâches dues<br/>jobs.go · internal/jobs"]:::module
   R["Écoute du port<br/>run.go"]:::root
-  RS --> L --> PL --> S --> M --> F --> J --> R
+  RS --> L --> PL --> S --> M --> F --> D --> J --> R
 ```
 
 À l'arrêt, les requêtes en cours ont dix secondes pour finir et les connexions de `/ws` pour se fermer. Les tâches, dont
@@ -492,23 +544,31 @@ Un projet en Go dit la tête d'une page (`App.Page`, `page.go`) : titre, descrip
 
 # Front
 
-L'administration est une application Vue, dans `web/src`, servie sous `/_/`. `App.vue` porte la
-navigation, le thème et la version ; chaque page a son répertoire dans `web/src/views`.
+L'administration est une application Vue, dans `web/src`, servie sous `/_/`. `components/shell` porte le cadre :
+navigation (déclarée dans `router.ts`), recherche (`SearchPalette.vue`), compte, thème et version ; chaque page a son
+répertoire dans `web/src/views`. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n`.
+Les deux thèmes et leurs couleurs sont dans `theme.css`, le reste de l'identité dans `style.css` (ADR-0032).
 
-La page « État » (`web/src/views/state`) relit `/api/status` toutes les cinq secondes tant qu'elle est
-visible. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n/fr.ts`.
+La page « État » (`web/src/views/state`) relit `/api/status` toutes les cinq secondes tant qu'elle est visible. Sa
+« veille » lit aussi les tâches, les archives et le schéma, plus lentement (`useWatch.ts`), et en tire ce qui demande
+l'attention (`watchPoints.ts`).
 
-La page « Tables » (`web/src/views/tables`) tient ce qui est tapé dans un brouillon (`draft.ts`), en tire la
-définition envoyée (`tableDefinition.ts`) et place chaque refus à côté de sa cause (`placement.ts`). Un changement est
-d'abord essayé par le serveur, puis fait ; une fenêtre ne demande confirmation que s'il retire quelque chose.
+Une table s'ouvre en trois onglets, trois adresses sous le même en-tête (`components/TableHead.vue`), dans le même cadre
+(`components/SchemaFrame.vue`) :
 
-Son second onglet, « Schéma » (`web/src/views/diagram`, adresse `/diagram`), dessine une carte par table et un trait
-par clé étrangère ; la place des cartes est calculée (`layout.ts`), jamais gardée. Une clé ajoutée depuis le schéma
-passe par le même brouillon et le même enregistrement que la page d'une table (`useNewLink.ts`).
+- « Données » (`web/src/views/records`) liste les enregistrements par page (`useRecordPages.ts`) dans le tableau générique
+  `components/table`, qui ne connaît aucun enregistrement et garde ses largeurs et ses colonnes sur l'appareil ; chaque valeur est montrée
+  selon son type (`recordCells.ts`). La fiche n'envoie que les champs modifiés (`recordValues.ts`), et un conflit montre les
+  deux versions (`ConflictDialog.vue`).
+- « Structure » (`web/src/views/tables`) tient ce qui est tapé dans un brouillon (`draft.ts`, `keyDraft.ts` pour les clés
+  étrangères), en tire la définition envoyée (`tableDefinition.ts`) et place chaque refus à côté de sa cause (`placement.ts`).
+- « Diffusion » (`web/src/views/channels`, `ExposureView.vue`) règle ce qui est servi de la table.
 
-La page « Diffusion » (`web/src/views/channels`) règle ce qui est servi de chaque table et de chaque fonction. Elle
-partage avec la page « Tables » le cadre (`components/SchemaFrame.vue`) et le déroulé d'un changement du schéma
-(`components/composables/useSchemaChange.ts`).
+La page « Fonctions » (`FunctionsView.vue`, même répertoire) règle qui appelle chaque fonction. Tout changement du schéma est
+d'abord essayé par le serveur, puis fait (`components/composables/useSchemaChange.ts`) ; une fenêtre ne demande confirmation
+que s'il retire quelque chose.
 
-La page « Données » (`web/src/views/records`) liste les enregistrements par page (`useRecordPages.ts`) et en modifie un.
-Seuls les champs modifiés partent (`recordValues.ts`), et un conflit montre les deux versions (`ConflictDialog.vue`).
+La page « Schéma » (`web/src/views/diagram`, adresse `/diagram`) dessine une carte par table et un trait par clé étrangère ; la
+place des cartes est calculée (`layout.ts`) tant qu'aucune n'est déplacée, puis gardée dans `_diagram`
+(`/api/diagram`). Une clé ajoutée depuis le schéma passe par le même formulaire
+(`KeyForm.vue`), le même brouillon et le même enregistrement que dans l'onglet Structure (`useNewLink.ts`).

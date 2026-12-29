@@ -66,6 +66,16 @@ func Test_server_listJobs(t *testing.T) {
 				"started_by":"schedule","state":"done","step":"","done":0,"total":0,"error":"","canceling":false}]}]}`,
 		},
 		{
+			name:     "a daily hour every 7 days",
+			states:   []jobs.State{{Name: "d", Daily: "03:00", Days: 7, Next: jobsDaily}},
+			wantJSON: `{"jobs":[{"name":"d","schedule":{"daily":"03:00","days":7},"next_at":"2026-01-11T03:00:00.000Z","running":null,"runs":[]}]}`,
+		},
+		{
+			name:     "a daily hour every day given as 1",
+			states:   []jobs.State{{Name: "e", Daily: "03:00", Days: 1, Next: jobsDaily}},
+			wantJSON: `{"jobs":[{"name":"e","schedule":{"daily":"03:00"},"next_at":"2026-01-11T03:00:00.000Z","running":null,"runs":[]}]}`,
+		},
+		{
 			name: "no schedule, a run failed",
 			states: []jobs.State{{Name: "c", Runs: []store.JobRecord{{ID: "c1", Job: "c", StartedAt: jobsStart,
 				FinishedAt: jobsStart.Add(time.Minute), StartedBy: store.StartedByProject, State: store.JobFailed, Error: "disk full"}}}},
