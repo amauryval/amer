@@ -192,12 +192,17 @@ found to lack; nothing else is added to it meanwhile.
 
 Amer stays a generic backend: the map helps to see and change data, it is not an application. Its questions are answered in the journal below.
 
+**Where it stands**, on the branch `feat/step-6-geometries`, not merged:
+
 | Part                                                                        | State |
 | --------------------------------------------------------------------------- | ----- |
-| The field: schema, values, changes, contract; its form without a map         | to do |
-| The reading by rectangle, its index and its benchmark on a million records   | to do |
-| The map: MapLibre, the background, the projections, the records shown        | to do |
-| The drawing in the form, the snapping, the topological editing               | to do |
+| The specs and the decisions (ADR-0037, ADR-0038)                             | done |
+| 1. The field: schema, values, changes, contract; its form without a map      | written and read again, not committed; its tests are on hold at the user's request, then `lint`, `test-all` and the audit |
+| 2. The reading by rectangle, its index and its benchmark on a million records | to do |
+| 3. The map: MapLibre, the background, the projections, the records shown     | to do |
+| 4. The drawing in the form, the snapping, the topological editing            | to do |
+
+**Left to the user:** try the field in the browser, and name the real table of the exit criterion.
 
 **Exit:** a real table shown on the map, changed and read again without alteration.
 
