@@ -10,6 +10,8 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `engine.md`    | the core: storage, schema, rules, API, identity, files, jobs                   |
 | `engine-files.md` | its part on the files: rights, routes, reduced images, disk                  |
 | `engine-archives.md` | its part on the archives: content, retention, storage, restore          |
+| `engine-migrations.md` | its part on the migrations a project gives: files, start, record    |
+| `engine-versions.md` | its part on the versions of the API: contract, addresses, administration |
 | `admin.md`     | the administration interface                                                   |
 | `modules.md`   | the optional parts: geography, DuckDB, geographic services, MCP, CRDT          |
 | `sync.md`      | the offline protocol and its SDK                                               |
@@ -57,6 +59,9 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0029](adr/0029-an-archive-a-night-with-its-files.md)      | an archive a night, files included, a copy encrypted elsewhere, no replication |
 | [0030](adr/0030-archives-encrypted-and-sent-by-amer-itself.md) | the archives are encrypted and sent by Amer itself, without a library |
 | [0031](adr/0031-the-harmless-settings-live-in-the-database.md) | the harmless settings live in the database, changed in the administration |
+| [0032](adr/0032-the-administration-is-drawn-after-the-seamark.md) | the administration is drawn after the seamark its name means |
+| [0033](adr/0033-the-application-gives-its-migrations.md)   | the application gives its migrations, written by the administration          |
+| [0034](adr/0034-a-version-of-the-api-is-a-contract.md)     | a version of the API is a contract over the tables, not a copy of them       |
 
 ## Reading order
 

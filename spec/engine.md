@@ -11,7 +11,7 @@ nothing is built from it.
 ## §0 Rules
 
 1. **A generic backend.** The engine names no table, field, role or label of an application. A need
-   only one kind of application has is a module or the application's own code.
+   only one kind of application has is a module or the application's own code. The demonstration's set (§10) is the only exception.
 2. **The server is the authority.** The order of arrival at the server decides. No decision depends
    on a client's clock.
 3. **Denied by default.** A missing rule forbids the action; a table is served on no channel until
@@ -53,6 +53,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/jobs`     | the jobs of a project: their times, their runs                          | 4     |
 | `internal/archives` | the archives: made, kept, sent, restored                                 | 4     |
 | `internal/outgoing` | the calls of a project to other servers, protected                      | 4     |
+| `internal/demo`     | the tables and records of the demonstration (§10)                       | 4 bis |
 | `internal/sync`     | push, pull, compaction                                                  | on demand |
 | `modules/<name>`    | `geo`, `duckdb`, then `mcp`, `crdt` on demand                           | 6 on  |
 
@@ -234,6 +235,9 @@ What a change of the schema does to offline clients is `sync.md` §S7.
 | `_rel_<table>_<field>`        | the lists of relations (§4.1)                                                                                                              | 2    |
 | `_files`, `_jobs`             | the files; the last runs of the jobs                                                                                                                            | 4    |
 | `_settings`                   | the settings changed from their default (§10)                                                                                               | 4    |
+| `_diagram`                    | the place of the tables in the diagram of the administration (§6.3)                                                                         | 4    |
+| `_changes_applied`            | the migrations of the project applied, with their text (`engine-migrations.md` §12.5)                                                       | 4 bis |
+| `_api_versions`, `_api_uses`  | the versions of the API; the last use of each (`engine-versions.md`)                                                                        | 4 ter |
 | `_audit`                      | the writes of the administrator                                                                                                            | on demand |
 | `_changes`, `_clients`        | the sync journal and its clients (`sync.md` §S2)                                                                                           | on demand |
 
@@ -356,6 +360,10 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/archives`     | the archives and the restore (`engine-archives.md` §10.5), administrator          | 4    |
 | `/api/jobs`         | the jobs of the project, their runs, start and cancel (§9), administrator         | 4    |
 | `/api/settings`     | the settings of the administration (§10), administrator                           | 4    |
+| `/api/migrations`   | the migrations of the project (`engine-migrations.md` §12.5), administrator       | 4 bis |
+| `/api/v1`, `/api/v2`… | the tables under the names of a version (`engine-versions.md`)                  | 4 ter |
+| `/api/versions`     | the versions of the API (`engine-versions.md` §13.4), administrator               | 4 ter |
+| `/api/diagram`      | the place of the tables in the diagram (§6.3), administrator                      | 4    |
 | `/`, the rest       | the front of the project, when it has one (§10)                                    | 4    |
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
@@ -380,6 +388,7 @@ alone.
 | 409    | `conflict`           | the version changed; `params.current` is the record in place, or the schema version |
 | 409    | `referenced`         | a record still points at the one deleted; `params` name its `table` and `field` |
 | 409    | `running`, `not_running` | a job started while it runs, or stopped while it does not (§9)       |
+| 409    | `served`             | a version of the API serves what a change would take from it (`engine-versions.md` §13.3) |
 | 409    | `unsupported`, `in_use`, `component_table` | a change of the schema that cannot be made (§4.2); `params` name the `table` and the `field` |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
@@ -490,6 +499,9 @@ refused. A change with problems is refused, the same list in `params.problems`.
   `unsupported`; `params.version`, the one in place, for `conflict`.
 - **The preview** takes `{"public": {…}}` and answers as `GET /api/t/{table}?as=visitor` would once these rules are saved
   and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
+- **The place of the tables in the diagram**: `GET /api/diagram` answers `cards`, by table, each an `x` and a `y`; `PUT /api/diagram` takes the same
+  and replaces them all, an empty one letting the administration place the cards by itself, and answers what it kept. A place is two whole numbers from 0 to 100 000. A table that
+  does not exist, dropped meanwhile, is left out on both sides. A renamed table keeps its place; the version of the schema does not change.
 
 ### §6.4 The contract of the tables — step 2
 
@@ -598,7 +610,7 @@ In `engine-files.md`.
 ## §10 Running it
 
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
-- **An archive a night**, and the restore, from the administration or on a blank machine: in `engine-archives.md` (step 4).
+- **An archive each day**, or every so many days, and the restore, from the administration or on a blank machine: in `engine-archives.md` (step 4).
 
 **The settings of the administration** (ADR-0031), step 4, are kept in the database, each with a default, and apply at once, without a restart. Each exists there alone: no variable,
 flag nor option of the package says it too. An archive holds them.
@@ -606,7 +618,8 @@ flag nor option of the package says it too. An archive holds them.
 | Setting       | Default | Takes                                                                     |
 | ------------- | ------- | ------------------------------------------------------------------------- |
 | `max_file_mb` | 50      | the largest file sent, in MiB, 1 to 10 240                                |
-| `archive_at`  | 03:00   | the hour of the archive of the night, `HH:MM`, in the server's time       |
+| `archive_every` | 1     | the days from one archive to the next, 1 to 30 (`engine-archives.md` §10.2) |
+| `archive_at`  | 03:00   | the hour of the archive, `HH:MM`, in the server's time                    |
 | `rate_limit`  | 300     | the requests a minute for one address: 0 for no limit, or 60 to 100 000, less locking the administrator out |
 
 `GET /api/settings` gives them all, and `PATCH /api/settings` changes those it names and gives them all back, for the administrator alone; a value refused is `invalid`, by the
@@ -635,6 +648,16 @@ that passed by a proxy not declared, from this machine or a private network, is 
   When the function fails, the page is served as it is and the log says so. The address of the image is made whole from the public address of the
   instance (the sign-in's), or else from that of the request.
 
+**The demonstration**, step 4 bis: a library, five related tables with their records, to try Amer without creating anything. `auteurs` (40), `genres` (12), `livres` (150),
+`lecteurs` (60) and `emprunts` (300), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
+
+- Together they show a required relation and an optional one, a list of relations, a list of choices, a unique field, bounds, a decimal, dates, an image drawn by Amer, a public table
+  with a filter and fields left out, tables kept private, a role that writes (`bibliothecaire`), real time, and a diagram already arranged.
+- It is loaded at the start, by the option `-demo` (`DEMO`) of `serve` or `Options.Demo` of the package, and in no other way.
+- **Only on an instance without any table**: otherwise the start says it in its log and goes on. Never beside the migrations of a project, whose
+  structure it would change: the option with migrations is an error at the start.
+- It goes through the same writer and the same checks as the administrator. A failure removes the tables it had created. Nothing marks them afterwards: they are changed and deleted as any other.
+
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
 instance). The first is measured by the benchmark kept in the repository:
 
@@ -646,8 +669,9 @@ instance). The first is measured by the benchmark kept in the repository:
 | Idle WebSocket connections            | 10 000         |
 | Start                                 | less than 1 s  |
 
-The same scenario, at the same durability, is run against PocketBase for comparison, at the
-review of step 4.
+The same scenario, at the same durability, was run against PocketBase 0.40.6 at the end of step 4 (4 cores, ARM, one disk; records of 500 bytes, through each
+one's Go code, without HTTP): 1 000 writes a second for both with one client; 7 000 against 1 100 with 16, and 24 000 against 1 100 with 100, since Amer
+commits them by groups; a read by id in 2.7 µs against 3.5. PocketBase's own setting, which may lose the last writes when the machine stops, gives it 8 400.
 
 ## §11 Beyond the core
 

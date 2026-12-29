@@ -29,7 +29,8 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 
 - **Generic or not at all.** The engine names no table, field, role or label of an application, not in
   code, a comment or a test fixture beyond a neutral name (`items`, `a`, `b`). A need only one kind of
-  application has is a module or the project's own code.
+  application has is a module or the project's own code. One exception, `internal/demo`: the set of the
+  demonstration (`spec/engine.md` §10).
 - **The core knows no module.** A module (`modules/<name>`) uses the core through the root package, never
   another module; the core runs without any.
 - **The public package is small** (ADR-0014). What a project may import is the root package `amer` and
@@ -104,6 +105,8 @@ spec (`specs`); `go-developer` or `vue3-developer`
   behaviour to cover, the spec text pasted with the expected values; (3) the test files to adapt or
   remove and one sibling test to imitate; (4) what stays untested. A behaviour the test-writer finds
   the code not to honour is fixed in the code, never by bending the test.
+  A brief to `test-writer` covers one package or one screen, about three test files; more is split
+  into several runs, each a new agent. It never asks for a whole suite, which the session runs once.
 - **Context.** The session reads a spec or a large file by ranges (`grep -n`, then `sed -n`), never
   re-reads what an agent reported.
 

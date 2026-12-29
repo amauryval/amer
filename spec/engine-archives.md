@@ -7,16 +7,18 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
 - **One zip file**: a manifest first (its format, when and why it was made, the version of Amer, the version of the schema), a copy of the database taken in one go while
   the instance serves, then every content the files of that copy name. The reduced images are not in it, nor a content that had disappeared, which the log says.
 - It is made whole under a temporary name, then named: a file of the directory is a complete archive. An interruption leaves nothing that is listed, and what it left is removed by the next one.
-- **Its name says when and why**: the time in UTC, then `night`, `asked`, `restore` (made before a restore) or `change` (made before the files of
+- **Its name says when and why**: the time in UTC, then `night` (made by itself), `asked`, `restore` (made before a restore) or `change` (made before the files of
   a component are applied at a start, §4.3; it is removed when they are undone).
 - They are in `archives/` in the work directory, readable by the instance's user alone. Nothing of them is ever served without the administrator's session.
 - No content is removed while an archive is made (§8.5). One archive, restore or removal at a time: the next one waits.
 
 ## §10.2 When, and how long
 
-- **Every night**, at an hour of the server, a setting of the administration, 03:00 by default; one missed is made at the next start. It is a job of Amer, `_archive`, shown with
+- **Every so many days, at an hour** of the server, two settings of the administration, each day at 03:00 by default; one missed is made at the next start. The days are counted from the
+  last archive that succeeded, asked for or not, so that no more than that many days pass without one; the first of an instance is made when the hour first comes, and one that failed is tried
+  again the next day at that hour. A change of these settings makes nothing at once: the next one is due when the hour comes. It is a job of Amer, `_archive`, shown with
   those of the project (§9), with its progress. The administrator starts the same job to ask for one.
-- **What is kept**, on the disk and on the storage alike: of those of the night, the last of each of the seven last days that have one, and the last of each of the four last weeks that have one;
+- **What is kept**, on the disk and on the storage alike: of those made by themselves, the last of each of the seven last days that have one, and the last of each of the four last weeks that have one;
   of the others, the last five. The rest is removed once a new one is made, never before.
 - **One pinned** is kept until it is unpinned, and counts for nothing in the above. A pin has a label, 100 characters at most, which may be empty and may be changed.
 
@@ -24,7 +26,7 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
 
 - Set by an address, a bucket, a region, a prefix, two keys, and **the key of the archives**, 32 characters at least, without which the start is refused. All are read from the environment only.
 - **An archive is encrypted by Amer before it leaves**, by pieces that can neither be changed, cut nor moved unseen. Its name and the label of its pin are there in clear. The key is not kept by Amer elsewhere than in its settings: lost, the copies are worth nothing.
-- Each night, and after each archive asked, what is on the disk and not there is sent, pins included, then what is no longer to be kept there is removed.
+- After each archive, what is on the disk and not there is sent, pins included, then what is no longer to be kept there is removed.
   **What is missing from the disk is never a reason to remove it there**: a blank machine empties nothing.
 - A copy that fails fails the job, with its cause; the archive on the disk stays, and is sent the next time.
 

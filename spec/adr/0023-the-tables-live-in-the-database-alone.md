@@ -1,6 +1,6 @@
 # ADR-0023 — The tables live in the database alone
 
-Status: Accepted
+Status: Accepted. Superseded by ADR-0033 for a project that gives migrations
 
 ## Context
 

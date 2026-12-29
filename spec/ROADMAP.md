@@ -1,7 +1,7 @@
 # Roadmap
 
-The order in which Amer is built. A first real application comes right after step 4, before anything
-else is added to the engine. Where this order and another spec differ, this one wins.
+The order in which Amer is built. A first real application comes right after step 4, the migrations and the
+versions of the API, before anything else is added to the engine. Where this order and another spec differ, this one wins.
 
 ## A step
 
@@ -25,7 +25,9 @@ One step is one branch, and it opens with questions: no code is written before t
 | 2    | minimal admin, rules, API         | A                      | done                     |
 | 3    | identity, real time               | B, first app online    | done, but for the user's trial   |
 | 4    | files, production                 | B                      | under way                |
-| 5    | a first application in use        | B                      | next                     |
+| 4 bis | migrations                       | B                      | built, the user's trial left |
+| 4 ter | versions of the API              | B                      | under way                |
+| 5    | a first application in use        | B                      | after step 4 ter         |
 | 6    | geometries, map                   | C                      | later, after step 5      |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
@@ -40,6 +42,8 @@ steps to come is a starting point, like their questions.
 | 2    | tables, rules and channels in the admin; the pilot's published notes                           |
 | 3    | roles and real time in the admin                                                                   |
 | 4    | files, backups, tasks and the filters of the records in the admin                                                          |
+| 4 bis | the changes kept as migrations, a transformation of the data tried before it is kept, what waits at an update |
+| 4 ter | the versions, what each serves and under which names, in the admin                             |
 | 5    | the front of the application itself                                                            |
 | 6    | the map in the admin                                                                           |
 | 7    | the geographic services of a table in the admin, with a preview                                |
@@ -114,26 +118,58 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen | done    |
 | The settings, the limits, the proxy, the project's front, the first instance online (`engine.md` §10) | under way |
 
-**To take up again**, on the branch `feat/step-4-files-production`. The last part is written, back and front, and read again
-once. What is left, in order:
+**To take up again**, on the branch `feat/step-4-files-production`. The last part is written, back and front, tested, its Go code
+audited, and PocketBase compared (`engine.md` §10). What is left, in order:
 
-1. **The tests of its Go code**, by `test-writer`. The former tests were only adapted to compile and pass; nothing yet tests
-   `internal/settings`, `internal/limits`, `internal/disk`, the routes of the settings, the 429 and the 507, the checks of the disk
-   around an archive and a restore, the front and its pages (`front.go`, `pages.go`, `head.go`, `page.go`), `SetDaily`, nor the flags
-   `-front` and `-trusted-proxy`. To try with care: the walk of `X-Forwarded-For`, IPv6, the 100 connections, a disk
-   full while writing, a restore bringing the settings back, a database older than `_settings`. The screen of the settings has its tests.
-2. **The time zones**: the image may hold none, and `TZ` would then be ignored, the archive made at 03:00 UTC. The standard
-   package `time/tzdata`, imported by `cmd/amer`, settles it.
-3. **The audit of the part** (`audit` skill), `mise run audit-deps`, and the race detector.
-4. **The instance online**, with the user: access to the server, a domain name, the settings of the sign-in provider, an S3 storage if
+1. **The instance online**, with the user: access to the server, a domain name, the settings of the sign-in provider, an S3 storage if
    wanted, the key of the archives kept elsewhere. `README.md` (Going online) gives the files, never run yet.
-5. **The review of the step**: the exit criterion below, the comparison with PocketBase (`engine.md` §10), and the
+2. **The reading of the admin's code** written since the redesign, against `essentials`; its automatic checks found nothing.
+3. **The review of the step**: the exit criterion below, and the
    question of the application of step 5.
 
 **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs, the archives, the
 settings.
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
+
+## Step 4 bis — migrations
+
+The structure of an application is given to Amer by the application, as its code is: the program that imports Amer (ADR-0014) hands it its
+migrations, files kept in its own repository, and the ready binary reads them from a directory. At the start, those the database
+has not seen are applied in order, each whole or not at all. In development one goes on clicking: each change made in the administration
+writes its migration by itself. A migration may also transform the data, in SQL. This takes back ADR-0023 (no file, no history), for a
+new record at the questions of the step; the files of the components (`engine.md` §4.3) are the mechanism to extend, not a second one to write.
+
+| Question                                             | At stake                                                             | Proposal                                                        |
+| ---------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
+| May the tables still be changed online?               | the user finds it handy; a change made there alone is unknown to the application, and its next update meets it | yes: it is written as a migration too, already applied there, to bring back into the repository; an update that lacks it says so and stops before touching anything. The records are edited online in any case |
+| How is a file named?                                 | two numbers `0003` made on two instances collide                      | by Amer, never typed: the time in UTC then what it does, `20261229-161205_items_rename_nom_to_titre.sql`; what was applied is known by the whole name and a digest of the file |
+| Do the rules travel too (public, roles, filter)?      | a table opened in test would open online                              | yes, and what opens is said in the log and the administration   |
+| What of ten attempts at a same field?                 | ten files for one change                                              | those not deployed yet are gathered into one, on demand         |
+| What if a migration would lose values online?         | nobody is there to confirm at a start                                 | an archive first; the start is refused unless the migration says that it accepts the loss |
+| What of a database that already has tables?           | the first migration must not create them again                        | the structure in place becomes the first one, taken as applied  |
+| How long do millions of records take?                 | a type changed rewrites the table, and the writes wait                 | measured first; the time is said, and large transformations go by batches if it is needed |
+| Is there a way back?                                  | writing each migration twice                                          | no: the archive made before                                     |
+
+**Exit:** a program that imports Amer is updated online with a new version whose migrations rename a field and transform its values over a
+million records, without anything done by hand and without a value lost. Tested: 18 seconds, no value lost (`engine-migrations.md` §12.5).
+
+## Step 4 ter — versions of the API
+
+Several versions of the API over the same tables, `/api/v1`, `/api/v2`: the data exist once, and each version is a contract of its own, its
+tables, the names it gives them and their fields, and its description. A table or a field renamed or added in one changes nothing in another.
+Who may read or write stays on the table, the same in every version, so that an old one leaves no door open.
+
+| Question                                    | At stake                                                        | Proposal                                              |
+| ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| What is `/api` once versions exist?          | the front in use, and the admin, read it                        | it stays, following the tables as today; versions are added beside |
+| Where does a new version start from?         | filling one by hand is long                                     | a copy of another one, or of the tables as they are   |
+| What of a field deleted that a version serves? | the contract breaks                                           | refused until the version lets it go, saying which    |
+| What may a version change besides names?     | a converted value costs at each read, and must be written back  | the names and the fields left out, nothing else       |
+| Do real time, files and functions follow?    | each has its own addresses                                      | real time yes; a function already chooses its address |
+| How is a version retired?                    | nobody knows who still reads it                                 | its last use is shown, then it is switched off        |
+
+**Exit:** a table is renamed in the newest version, and a front written for the former one works unchanged.
 
 ## Step 5 — a first application
 
@@ -311,3 +347,13 @@ hard to undo have a record.
 | The first instance goes on the user's server, behind their Caddy, with the image | chosen by the user                       | —                         |
 | The size of a file, the hour of the archive and the limit of requests are set in the administration, no longer in the environment (ADR-0031) | asked by the user | — |
 | Step 4 opens with the files, the instance online comes last           | chosen by the user                                  | —                         |
+| The administration redrawn with an identity of its own, the seamark; its main actions named in words (ADR-0032) | asked by the user, even at the cost of redoing everything | — |
+| The archives are made every so many days, always at an hour chosen, two settings; none is made more often than each day, so what is kept does not change | asked by the user | an archive each day no longer enough |
+| A list of choices is a type of the administration, a text with allowed values for the engine; it belongs to its field | asked by the user | a list shared by several tables, or with labels: a table of its own does it today |
+| What the engine can change, a screen changes: a foreign key is made of a field in place, and the reverse | asked by the user: all is done from the administration | — |
+| The versions of the API are several contracts over the same tables, not copies of them, and come after the migrations, before the first application (step 4 ter) | chosen by the user: an API is versioned, and data are not kept twice | — |
+| Amer supports migrations, given to it by the application that imports it and written by the administration in development (step 4 bis); ADR-0023 is taken back then | asked by the user: Amer lives inside another application, whose updates must carry the structure and the data | — |
+| The diagram is arranged by hand, its places kept in the instance, and a table is changed in a panel beside it, before the end of step 4; no notes, colours, groups nor several diagrams | asked by the user | — |
+| The proposals of steps 4 bis and 4 ter are accepted as written in their tables | answered by the user | what the build shows |
+| A demonstration, a library of five related tables, is loaded on an empty instance by an option at the start, without a button, before step 4 ter; the engine's rule of naming no application takes this one exception | asked by the user, who accepted the exception | — |
+| The type of a field, or the table it points at, cannot change while a version of the API serves it, as it cannot be deleted; a new field enters no version by itself; the versions travel with the migrations (ADR-0034) | answered by the user | — |

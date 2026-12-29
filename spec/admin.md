@@ -11,36 +11,54 @@ here. It configures what an instance stores and serves, then shows and edits its
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
 3. The people and their roles are managed at the provider: the administration only says what a role may do.
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
-5. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
+5. **What the engine can change, a screen changes**: no change of a table or of a rule asks for the API or for SQL. What the engine refuses is not offered, and why is said.
+6. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it.
-6. **An action is an icon, never a text**: its name shows on hover and is read by a screen reader. An entry
-   of the navigation, which names a place, keeps its text beside its icon, and so does the sign-in, alone on its screen.
-7. **The colour of an action says what it does**, the same on every screen, and every one has a colour: green creates,
-   the main colour saves or confirms, red deletes, blue opens, shows or reads again, turquoise folds, moves, copies, goes
-   back, closes or cancels. The confirmation of a deletion or of a loss is red.
-8. **Every screen is responsive**: it does all it does at the width of a phone (360 px), of a tablet and of a computer, with
+7. **What matters is named, what repeats is an icon.** The main action of a page, those of a window and those of an empty state carry
+   their name beside their icon. The actions repeated on a row or in a bar are icons, whose name shows on hover and is read by a
+   screen reader. Two different actions of one screen never look the same.
+8. **One light on a screen**: the beacon's yellow marks the main action, the one that creates, saves or confirms, and what is
+   selected, nothing else. Red is what loses something, its confirmation included, a restore too. Every other action is neutral.
+9. **Every screen is responsive**: it does all it does at the width of a phone (360 px), of a tablet and of a computer, with
    a finger as with a mouse. The page itself never scrolls sideways; what is wider, a table of records or the diagram,
    scrolls in its own frame.
+
+### §A0.1 Identity
+
+In French, an *amer* is a seamark: a fixed point of the shore, a tower or a beacon, by which one finds one's way at sea. The administration is drawn
+after it (ADR-0032).
+
+- **The mark** is a beacon that is also an A: a tower with its band, and its light, the one yellow point.
+- **Night and paper.** The panel of the navigation and the sign-in are the sea at night, in both themes. The pages are a nautical chart: pale and cold by day,
+  deep blue by night, with a thin graticule behind and, under the header, the graduated edge of a chart.
+- **The shapes of the buoys say who may read.** A table or a function closed to all but the administrator is a red can, one opened to roles or to
+  whoever is signed in a blue diamond, one opened to the public a green cone. The shape and the word say it, never the colour alone, and the same shape stands for it everywhere.
+- **A type of field has its own icon**, the same in the columns of the records, the fields of a table, the filters and the diagram.
+- **What the machine reads is in a fixed-width type**: the names of tables, fields, roles and functions, identifiers, addresses.
+- **The light turns** where one waits: at the sign-in and while a page loads. It stands still for who asked their system for less motion.
 
 ## §A1 Shell and state of the instance — step 1
 
 **The shell**, around every page:
 
-- a **header**, at every width: the button of the panel, the title of the page, then at the right the **account
-  menu**, a round button opening a panel: who is signed in, the sign-out, and the choice of the theme (light, dark,
+- a **header**, at every width: the button of the panel, the title of the page and what is open in it, also in the title of the browser's tab, then at
+  the right the **search** and the **account menu**, a round button opening a panel: who is signed in, the sign-out, and the choice of the theme (light, dark,
   the system's), kept on the device. It closes on Escape, on a click outside, and when the focus leaves it;
 - a **panel** at the left: the navigation, which gains an entry with each step, and at its foot the version,
   shown at all times. The header's button reduces it to its icons, each naming itself on hover, or widens it
   again; the choice is kept on the device, wide the first time. On a phone it is a drawer over the page, closed
-  by default, and always wide.
+  by default, and always wide. The state comes first, on its own, then two groups: the data (tables, diagram) and the instance (functions, jobs, archives, settings);
+- the **search**, opened by its button or by Ctrl+K: a table, a function or a page found by a part of its name, chosen with the arrows and Enter.
 
-**The state**, the admin's first page, only reads:
+**The state**, the admin's first page, only reads. It answers first, in one sentence, whether all is well:
 
-- **version**: Amer's, its commit and date, and SQLite's;
+- **the watch**: all is well, or what is not, each with a link to its page: the server not answering, a job whose last run failed, no archive or the last one
+  failed, no copy of the archives away from the server. Then what is open: how many tables are served, how many the public reads;
 - **storage**: the size of the database and of its journal, the writes since the start, the mean size of
   the groups and the commit latency (median and 99th percentile), refreshed every five seconds while the
   page is visible;
-- **real time**: how many connections are open (step 4).
+- **real time**: how many connections are open (step 4);
+- **version**, last: Amer's, its commit and date, and SQLite's.
 
 When the server no longer answers, the last values stay, marked as old.
 
@@ -51,22 +69,32 @@ When the server no longer answers, the last values stay, marked as old.
   simulated sign-in, a page offers its users, and the account menu says so. A sign-in that failed says why and offers
   to try again; so does a provider that cannot be reached. A session that ends while a page is open brings back the
   button, over nothing else.
-- **Three pages**, each an entry of the navigation: Tables, Records, Channels. Each has at its left the list of the
-  tables, searched by name, with the number of records and whether each is served; at its right what is chosen, which
-  the address names. On a phone, one side at a time. Leaving a form changed and not saved asks first.
+- **One table, three tabs**: its records, its structure, its exposure, reached from one entry of the navigation, which opens on the records. At the left, the list of the
+  tables, searched by name, with the number of records and who may read each; at the right the table chosen, its name, its number of records, its mark and
+  its tabs, which the address names. Another table chosen in the list keeps the tab; a table is created from any of them. On a phone, one side at a time. Leaving a
+  form changed and not saved asks first. The bar holding the name and the save of a form stays in sight while it scrolls, and saving is offered once something changed.
 - **Tables**: a table's page creates, changes and deletes its fields, their type, their constraints and its
   indexes. In production too, on a table already served. A field renamed is renamed in the indexes and the public rules; one
   deleted leaves the public fields, and takes with it the indexes naming it. It never leaves the publication filter by
   itself, which would open more records: the change is refused, and says to change the filter first.
+- **A list of choices** is offered among the types: a text whose allowed values are written one by one, added, removed and put in order, at least one. It is
+  shown so wherever a type is, with an icon of its own. Made a plain text again, it loses its values allowed, never those of the records. A whole number may have
+  allowed values too, in its settings, with the same editor.
 - **The keys** are said in the words of databases: the primary key `id` is shown, and the foreign keys are apart from the
   fields: the table referenced and the name of the key on one line, the rest (N → 1 or N → N, `ON DELETE`, `NOT NULL`,
-  unique) folded under it. The name of a key follows the table chosen,
-  and the keys of other tables referencing this one are listed. A field is not made a foreign key, nor the reverse.
-- **The diagram**, the second tab of the page Tables, beside the list: one card per table with its primary key and its
+  unique) folded under it. A key is drawn as what it is, `table.field → other.id`: at the left the field that holds it, a new one or one of the table, at the right the table it points at and its `id`; its settings are asked as questions, the word of databases beside. The name proposed for a new field is that of the table chosen followed by `_id`, or `_ids` when it holds several,
+  and the keys of other tables referencing this one are listed. A key is made of a new field or of one of the table, whose values
+  that are the `id` of no record are lost, and a key is made a plain field again, keeping its `id` as a text: both are a change of type, counted and confirmed as such.
+- **The diagram**, an entry of the navigation: one card per table with its primary key and its
   fields, and one line per foreign key, from the key to the `id` it references, `N` or `1` at each end. A table
-  referencing itself has a loop. The cards place themselves, a table before those it references, and their place is not kept.
-  No line passes under a card.
-  - The name of a card opens the table, where a key is changed or deleted.
+  referencing itself has a loop. While no card was moved, they place themselves, a table before those it references, and no line passes under a card.
+  - **A card is moved** by its head, by mouse or finger, or by the arrows from its name. The place of every card is then kept in the instance (`engine.md` §6.3), the same
+    on every device; a table made since goes below the others, and « Ranger » lets the cards place themselves again. A place that could not be kept is said, and nothing
+    is moved while the places could not be read.
+  - **The view** is zoomed, from 25 % to 150 %, by buttons or the wheel held with Ctrl, and fitted to all the cards; the zoom is kept by the browser. The empty ground is dragged with the mouse to go about.
+  - **A table is created and changed beside the diagram**, in a panel, the whole screen on a phone: the form of its structure, with the same confirmations and the same warning
+    before what is typed is left. A card has a button for it, but not that of a component's table.
+  - The name of a card opens the table, where a key is changed or deleted; the table has a link back, which brings its card into view.
   - A key is drawn by pulling the handle of a card onto another card: the settings of the key then open, the table
     referenced already chosen, and saving them creates the key. A handle pressed without being pulled, or
     released on its own card, opens them with no table chosen, so that a keyboard or a finger does as much. Released
@@ -88,8 +116,11 @@ When the server no longer answers, the last values stay, marked as old.
 - **A change refused** shows its error beside what caused it; the table is unchanged and the form keeps what was
   typed. When the schema changed meanwhile, the page says so and offers to read it again, which drops what was typed.
 - **The table of a component** is shown without any editing control, but for what is served of it.
-- **Records**: the records of a table listed by page, the latest first, and one created, changed or
+- **Records**: the records of a table listed by page, the latest first, each value shown after its type (an image in small, a yes or no by its mark, a number aligned at the
+  right, a record pointed at by its name), the titles and the first column staying in sight, and one created, changed or
   deleted in a plain form whose inputs follow the types.
+  - A column is made wider or narrower by its edge, with a mouse, a finger or the keyboard, and shown or hidden from a list of the columns;
+    both are kept on the device, table by table, and put back at once. The first column is always shown.
   - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
     changed alone. An integer is shown and saved whole, however large: a browser rounds those beyond 2⁵³.
   - An instant is shown and typed in the time of the device.
@@ -98,15 +129,17 @@ When the server no longer answers, the last values stay, marked as old.
   - **A conflict** shows, field by field, the value in place and the one typed, or the one held before where
     nothing was typed: one keeps what was typed, over the version in place, or takes the record as it is. A record deleted meanwhile says so.
   - A record still pointed at says by which table and field.
-  - **A file** is shown by its name, its size and, for an image, a small view of it. It is chosen among those already sent, searched by a part of the
-    name, or sent there, from the device or dropped on the field, with its progress. Choosing is offered only when a file already sent could go in the field. A list of files is put in order as a list
+  - **A file** is shown by its name, its size and, for an image, a small view of it. The field holds one small button, which
+    adds a file; it opens one window with every way to: from the device, dropped there, by a link, or among those already sent, searched by a part of the
+    name and shown only when one could go in the field. The window says the kinds and the size taken. What is sent shows its progress in the field, where a file may also be dropped. Replacing the one held opens the same window. Where a link is the only way, its form opens at once. A list of files is put in order as a list
     of relations is. One held is opened, and downloaded, from its name. A file is marked private there, which says that no visitor will open it, whatever holds it (step 4).
     Where the field takes them, a link is added by its address, and shown by its name, its site and what it is, page or video; nothing of it is
     loaded in the admin. The settings of the field say what it takes: files, links, or both, and of which kind.
 
 ## §A3 Channels — step 2, then one channel per step
 
-One screen shows, table by table and function by function, what leaves Amer, by which channel and for whom.
+The exposure of a table is its third tab; the functions, which are code of the project and belong to no table, have a page of their own, listing them alone and saying what they are when there is none. Each shows what leaves Amer, by which channel and for whom, and opens on the
+answer in words, with its mark: closed, opened to roles, or public.
 Nothing is served until it is switched on there. A change is reviewed before it is saved, as one of a table is (§A2).
 
 | Channel                              | Settings                                                    | Step |
@@ -127,7 +160,7 @@ Nothing is served until it is switched on there. A change is reviewed before it 
   saved with the schema.
 
 - A role is added by typing its name, those other tables already name being offered. Its right is a choice, and it is
-  removed by a red button. The screen says that a role is given to a person at the provider.
+  removed by a button. The screen says that a role is given to a person at the provider.
 
 ## §A4 Filter and sort the records — step 4
 
@@ -182,5 +215,29 @@ The archives (`engine-archives.md`), an entry of the navigation.
 ## §A8 Settings — step 4
 
 The settings of `engine.md` §10, an entry of the navigation, last. One form: each setting with its unit, what it does in a line and its default; a problem shows under its
-field. The limit of requests is a switch and a number, the switch off meaning none. Saving is offered once something changed, and applies at once, which the page says. It also
+field. The archives are said as a sentence, every so many days at an hour. The limit of requests is a switch and a number, the switch off meaning none. Saving is offered once something changed, and applies at once, which the page says. It also
 says that what is secret or needed to start stays in the configuration of the server.
+
+## §A9 Migrations — step 4 bis
+
+The migrations of `engine-migrations.md`, an entry of the navigation between the archives and the settings.
+
+- **Without any given**, the page says in two sentences what they are for and how the application gives them; nothing else is shown.
+- **The list**, latest first: what each did, read from its name, its time, whether it came from the application or was made here, and what it opened to the public. Its text
+  is read in a window and downloaded.
+- **What waits comes first**: those made here and missing from what the application gives. The page says that the next update will stop without them, and each is downloaded to be put in the
+  repository. The state of the instance (§A1) says it too.
+- **Gathering**, where they are written alone: from a migration to the latest, after a confirmation saying how many become one and that no other instance may have applied them.
+
+## §A10 Versions of the API — step 4 ter
+
+The versions of `engine-versions.md`, an entry of the navigation after the functions.
+
+- **Without any**, the page says in two sentences what one is for, and that `/api` goes on without it. The main action creates the first, from the tables as they are.
+- **The list** gives each version, its address to copy, whether it is on, the number of its tables and its last use in words. A new one is a copy of a version chosen, the latest
+  by default, or of the tables as they are.
+- **A version chosen** shows its tables, each with the name it gives; opened, a table shows its fields: served or not, and under which name, the real one beside it when they differ. A table is added and
+  removed. What exists in the tables and is not served is said, so that a new field is seen.
+- It is said beside a table that the version cannot create in it, when a required field without a default is left out.
+- **A change that breaks who reads it** is confirmed with what it takes away: a field or a table no longer served, or given another name. Switching off and deleting are confirmed too, with the last use.
+- **Changing a table** served by versions: a refusal (`served`) names them, with a link to each.
