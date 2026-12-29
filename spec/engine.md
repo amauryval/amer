@@ -658,7 +658,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 **The demonstration**, step 4 bis: a library, five related tables with their records, to try Amer without creating anything. `auteurs` (40), `genres` (12), `livres` (150),
 `lecteurs` (60) and `emprunts` (300), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
 
-- Together they show a required relation and an optional one, a list of relations, a list of choices, a unique field, bounds, a decimal, dates, an image drawn by Amer, a public table
+- Together they show a required relation and an optional one, a list of relations, a list of choices, a unique field, bounds, a decimal, dates, an image drawn by Amer, several files on one record, a public table
   with a filter and fields left out, tables kept private, a role that writes (`bibliothecaire`), real time, and a diagram already arranged.
 - It is loaded at the start, by the option `-demo` (`DEMO`) of `serve` or `Options.Demo` of the package, and in no other way.
 - **Only on an instance without any table**: otherwise the start says it in its log and goes on. Never beside the migrations of a project, whose

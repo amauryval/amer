@@ -55,6 +55,9 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
   digest is answered as if absent from the address.
 - `as=visitor` answers as to a visitor, as for the records.
 
+- **Every file answered gives its `url`**, included or not: that of its content, `/api/files/{id}?v=` followed by its digest, under the prefix of the instance, without the domain. It is computed, never stored nor
+  filtered by, and does not say that whoever asks may open it.
+
 ### §8.4 Reduced images
 
 `width=` with `256`, `512` or `1024` gives an image sent as JPEG, PNG or WebP no wider than that, turned as its camera says, without the
@@ -79,7 +82,7 @@ one that cannot be read here, as an animated WebP, are given as they are. Its ri
 A record of `_files` is a content, or a **link**: the address of a page or of a video elsewhere. The fields, the order of a list, the rights,
 the reuse and the removal after a day are the same for both (§8.1, §8.2).
 
-- A link has a `url`, null for a content; its `size`, `digest`, `width` and `height` are null. The address is `http` or
+- The `url` of a link is its address; its `size`, `digest`, `width` and `height` are null, and the null `digest` tells it from a content. The address is `http` or
   `https`, 2048 characters at most, without a user nor a password.
 - **Its type is told from the address**: `link/video` for that of one video at YouTube, Vimeo or Dailymotion, a channel or a
   playlist being a page, or for one ending as a video or a stream does; `link/image` for one ending as an image does; `link/page` for any other. So `accept` says what a field takes:

@@ -59,9 +59,11 @@ For the administrator alone. A change carries the schema `version` it was made f
 
 | Request                                    | Does                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `GET /api/apis`                            | `{"version": …, "apis": […]}`, `main` first, then by name: each with `name`, `current`, `current_used_at`, `tables`, null for `main`, and `versions`, the frozen ones by number, each with `name`, `on`, `deprecated_at`, `last_used_at` and `tables`: a list of `name`, `table`, `allows` (§13.6) and `fields`, a list of `name` and `field` |
+| `GET /api/apis`                            | `{"version": …, "apis": […]}`, `main` first, then by name: each with `name`, `current`, `current_used_at`, `tables`, for `main` those whose API is on with all their fields, and `versions`, the frozen ones by number, each with `name`, `on`, `deprecated_at`, `last_used_at` and `tables`: a list of `name`, `table`, `allows` (§13.6) and `fields`, a list of `name` and `field` |
 | `POST /api/apis`                           | a named one, `{"version": …, "name": "shop", "tables": […]}`; 201, `{"name": …, "current": …, "version": …}` |
+| `PUT /api/apis/main`                       | what it allows, `{"version": …, "allows": {"items": ["read"]}}`, a table left out staying as it is; `{"version": …}` |
 | `PUT /api/apis/{api}`                      | what the current version of a named one serves, `{"version": …, "tables": […]}`; `{"version": …}` |
+| `PUT /api/apis/{api}/name`                 | renames a named one (§13.6), `{"version": …, "name": "store"}`; `{"version": …}`   |
 | `DELETE /api/apis/{api}?version=`          | a named one with all its versions; `{"version": …}`                                   |
 | `POST /api/apis/{api}/versions`            | freezes its current version, on, `{"version": …}`; 201, `{"name": "v1", "current": "v2", "version": …}` |
 | `PUT /api/apis/{api}/versions/{name}`      | replaces the `on`, `deprecated` (§13.5) and `tables` of a frozen one, all three given; `{"version": …}` |
@@ -69,7 +71,7 @@ For the administrator alone. A change carries the schema `version` it was made f
 | `POST /api/apis/{api}/versions/retire`     | retires several (§13.5)                                                               |
 
 - A refusal of a content is `invalid`, its paths being `tables.<n>.name`, `tables.<n>.table`, `tables.<n>.fields.<n>.name` and `.field`: `pattern`, `duplicate`, `unknown` or `required`.
-- **The last use** of a version is the time of the last request it answered, whoever asked, to the minute. It is kept apart from the schema, and written once a minute at most.
+- **The last use** of a version is the time of the last request it answered, whoever asked, to the minute. `/shop/api` counts for its current version; `/api`, which the administration itself reads, does not. It is kept apart from the schema, and written once a minute at most.
 
 ## §13.5 Retiring the former versions
 
@@ -89,9 +91,11 @@ that is said above of the versions of `/api` holds for each: its own numbers, it
   is added to it. `main` alone follows them.
 - **It holds what it serves**, its current version included: deleting or retyping it is refused (§13.3), a rename is followed. `versions` then gives `shop/v2`, and `v1` for those of `main`.
 - **Freezing** its current version makes the next one start as a copy of it.
-- **What it allows on each table**, `allows`: one or more of `read`, `create`, `update` and `delete`, for everyone, the administrator included. It opens nothing: the rights of the table are needed besides. An operation not allowed is
-  `method_not_allowed`, in a batch too, which is then refused whole, and neither OpenAPI nor the client has it. A table without `read` is not listed, read, included nor followed; the record a write answers is given all the same.
-  `main` allows the four, and so does a version frozen from it, until it is changed.
+- **What it allows on each table**, `allows`: one or more of `read`, `create`, `update` and `delete`, for everyone, the administrator included. It opens nothing: the rights of the table are needed besides. A write not allowed is
+  `method_not_allowed`, in a batch too, which is then refused whole, and neither OpenAPI nor the client has it. A table without `read` is, to be read, included or followed, as one not served; the record a write answers is given all the same.
+  `main` allows the four on a table until it is changed there, and a version frozen from it keeps what it allowed.
+- **On `main`**, `allows` is kept with the rights of the table: it follows its rename, and goes with it in a migration. `as=admin`, for the administrator alone, is outside what `main` allows, for a write and a batch as for a read, at `/api` without a number: the
+  administration works so, whatever the fronts are allowed. It lifts nothing elsewhere, and the writes of the project in Go are not concerned.
 - **The rights stay on the table**, the same in every API. A table served by a named one is still in `main` when its API is on, and absent from both when it is off: what a visitor or a user may read is decided by its rules alone.
 
 | Address                                           | Serves                                             |
@@ -103,8 +107,10 @@ that is said above of the versions of `/api` holds for each: its own numbers, it
 
 - The files, the functions, the sign-in and the administration are common to all, under `/api` alone; so is a channel of the project, followed from any `/ws`.
 - `amer gen -api shop` writes the client of its current version, `-api shop/v1` that of one, with the common addresses as they are.
-- **Its name** is of lower case letters, digits and hyphens, a letter first, 40 characters at most (`pattern`); `api`, `ws`, `main` and what reads as a version, `v1`, are `reserved`. It does not change: the address of a front would.
+- **Its name** is of lower case letters, digits and hyphens, a letter first, 40 characters at most (`pattern`); `api`, `ws`, `main` and what reads as a version, `v1`, are `reserved`.
+- **Renamed**, it keeps what it serves and allows, its versions, their numbers and their last uses. Its addresses are those of the new name at once: the former ones no longer exist, nothing leads from one to the other, and the connections of its
+  `/ws` are closed as those of a deleted one. The name is checked as that of a new one; its own changes nothing. `main` is not renamed (`not_found`).
 - **An address is never taken from the project**: a name that is the first element of the address of one of its functions or pages is refused (`taken`), and such a function added later stops the start, which names both.
   Everything under `/shop/api` and `/shop/ws` is then Amer's; the rest of `/shop/` stays the project's.
-- An API deleted and made again under the same name goes on from the number after its last one.
+- An API deleted and made again under the same name goes on from the number after its last one, and so does one made under a name given up by a renaming. One renamed to a name used before keeps its numbers, its next one being after the last of both.
 - With migrations, a version of a named one is written `shop/v1` in the comment of a step.

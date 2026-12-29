@@ -233,15 +233,17 @@ The migrations of `engine-migrations.md`, an entry of the navigation between the
 
 The APIs of `engine-versions.md`, an entry of the navigation after the functions, "API".
 
-- **The list** gives the main API first, then the named ones, each with its address to copy, its current version, the number of tables it serves and its last use; under each, its former versions, folded when it is not
-  the one opened. What follows is said of one API and holds for each.
+- **The list** gives the main API first, then the named ones, each with its address to copy, its current version, the number of tables it serves and of its former versions, and its last use. An API chosen shows its
+  former versions on its page. What follows is said of one API and holds for each.
 - **Its addresses**: each API, and each of its versions, gives every address it answers to, table by table, those it allows alone: the method, what it does in a few words, the address under the names it serves. Each is
-  copied whole, with the domain, and so are all those of a table together. The batch, the real time and the description come after the tables, apart.
+  copied whole, with the domain, and so are all those of a table together. The batch, the real time and the description come after the tables, apart. They hold the number of the version, the current one's too, so that what copies them is not moved by the next.
+  A table that can be read and serves files, or relations to tables that can be read there, has one more: its list with `include` and all of these, by the names served, said to give the files, their address in it, and the records linked.
 - **What is copied** is always the whole address, whatever is shown.
 - **A new API** asks for a name, showing the address it will have as it is typed, then the tables and fields it serves, none chosen at first, and what is allowed on each: read, create, change, delete, read alone at first. It says that the rights stay those of the tables.
 - **A named API opened** shows and edits what its current version serves, as a frozen one is; it is deleted there, its versions with it, which is confirmed with their last uses.
+- **It is renamed** there too, in a dialog that shows the new address as it is typed, and says that the former ones stop answering at once, its versions' too, with the last use. The main API has no such action.
 
-- **The current version** of the main API follows the tables, which the page says. It is not edited, switched off nor deleted there: its tables are changed on their own page.
+- **The current version** of the main API follows the tables, which the page says. What it allows on each is chosen there, the four at first; the rest of it is not edited, switched off nor deleted: its tables are changed on their own page. The administration itself keeps everything, which is said.
 - **Going to the next one** is the main action, "Passer à v2". A confirmation says that `v1` will keep the tables and fields of today under their names, and that what is changed next goes to `v2`.
 - **The former versions**, frozen, are below, the latest first: each with its address to copy, whether it is on, the number of its tables and its last use in words. Without any, the page says in two sentences when to go
   to the next one.

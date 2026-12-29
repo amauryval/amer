@@ -369,5 +369,7 @@ hard to undo have a record.
 | The former versions of the API are retired several at once, deprecated then deleted, never by themselves | asked by the user | a date after which a version stops |
 | All the addresses of Amer, `/api`, `/ws` and `/_/`, may be put under one prefix, `/amer` for instance, chosen at the start; the rest stays with the application, a function under the prefix being refused at the start. Built right after step 4 ter | asked by the user: an application that imports Amer has an `/api` of its own | none by default |
 | Several APIs in one instance, each with its tables and its own versions, `/amer/shop/api/v1` beside `/amer/api/v1`, right after the prefix (step 4 quater). The rights stay on the table, the same in each; a new table enters the main one alone | asked by the user, the last two proposed and kept | — |
+| A named API can be renamed: its former addresses stop at once, which the confirmation says with the last use | asked by the user | — |
+| The main API says too what it allows on each table, everything at first; the administration is not bound by it | asked by the user | — |
 | A named API says what it allows on each table, read, create, change or delete, besides the rights, which stay read or write by role; the page gives every address of an API, to copy | asked by the user | rights split by operation, for the roles, if one is needed |
 | The records are at `/api/table/{table}`, no longer `/api/t/{table}` | asked by the user: `t` does not say what it is | — |
