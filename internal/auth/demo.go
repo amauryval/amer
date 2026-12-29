@@ -58,10 +58,13 @@ var demoPage = template.Must(template.New("demo").Parse(`<!doctype html>
 type demoChoice struct{ Name, Link string }
 
 // demo is the simulated sign-in; roles names those the tables and functions name.
-type demo struct{ roles func() []string }
+type demo struct {
+	roles func() []string
+	admin string // the path of the admin
+}
 
 // newCheckedDemo builds the simulated sign-in where it may run.
-func newCheckedDemo(settings Settings, loopbackHost bool, roles func() []string,
+func newCheckedDemo(settings Settings, loopbackHost bool, base string, roles func() []string,
 	logger *slog.Logger,
 ) (*SignIn, error) {
 	var configured []string
@@ -80,20 +83,21 @@ func newCheckedDemo(settings Settings, loopbackHost bool, roles func() []string,
 		return nil, fmt.Errorf("%s simulates the sign-in and is left out of this binary: rebuild it with -tags %s",
 			DemoEnv, goauth.DemoBuildTag)
 	}
-	return newDemo(roles, logger), nil
+	return newDemo(base, roles, logger), nil
 }
 
 // newDemo simulates a provider: signing in is picking one of its accounts, without a password.
-func newDemo(roles func() []string, logger *slog.Logger) *SignIn {
+func newDemo(base string, roles func() []string, logger *slog.Logger) *SignIn {
 	logger.Warn("Simulated sign-in: whoever signs in picks an account, without a password")
-	d := demo{roles: roles}
+	d := demo{roles: roles, admin: base + adminPath}
 	return &SignIn{
 		identify: identifyDemoSession,
+		admin:    d.admin,
 		handlers: Handlers{
 			Config:  serverFlowConfig,
 			Session: demoSession,
 			Login:   d.login,
-			Logout:  demoLogout,
+			Logout:  d.logout,
 		},
 	}
 }
@@ -155,7 +159,7 @@ func demoSession(w http.ResponseWriter, r *http.Request) {
 func (d demo) login(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	if !query.Has("account") {
-		d.choose(w, returnPath(query.Get(returnParam)))
+		d.choose(w, returnPath(query.Get(returnParam), d.admin))
 		return
 	}
 	if name := query.Get("account"); slices.Contains(d.accounts(), name) {
@@ -163,7 +167,7 @@ func (d demo) login(w http.ResponseWriter, r *http.Request) {
 	} else {
 		setDemoCookie(w, "", -1)
 	}
-	http.Redirect(w, r, returnPath(query.Get(returnParam)), http.StatusFound)
+	http.Redirect(w, r, returnPath(query.Get(returnParam), d.admin), http.StatusFound)
 }
 
 // choose serves the accounts by their names alone: the server writes no sentence.
@@ -181,9 +185,9 @@ func (d demo) choose(w http.ResponseWriter, returnTo string) {
 	_ = demoPage.Execute(w, choices)
 }
 
-func demoLogout(w http.ResponseWriter, r *http.Request) {
+func (d demo) logout(w http.ResponseWriter, r *http.Request) {
 	setDemoCookie(w, "", -1)
-	http.Redirect(w, r, requestedPath(r), http.StatusFound)
+	http.Redirect(w, r, requestedPath(r, d.admin), http.StatusFound)
 }
 
 func setDemoCookie(w http.ResponseWriter, value string, maxAge int) {

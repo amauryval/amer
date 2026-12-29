@@ -36,20 +36,22 @@ type SignIn struct {
 	identify       identifier
 	providerOrigin string
 	secureCookies  bool
+	admin          string // the path of the admin, where a browser with nowhere else to go lands
 }
 
 // New builds the sign-in the settings describe, and fails on settings that cannot work. A provider
 // that does not answer is asked again until ctx is done. The simulated one needs a loopback host,
-// and offers a user of each role roles names when its page is served.
-func New(ctx context.Context, settings Settings, loopbackHost bool, roles func() []string,
+// and offers a user of each role roles names when its page is served. base is the prefix of the
+// addresses of the instance, "" for none.
+func New(ctx context.Context, settings Settings, loopbackHost bool, base string, roles func() []string,
 	logger *slog.Logger,
 ) (*SignIn, error) {
 	var signIn *SignIn
 	var err error
 	if settings.Demo {
-		signIn, err = newCheckedDemo(settings, loopbackHost, roles, logger)
+		signIn, err = newCheckedDemo(settings, loopbackHost, base, roles, logger)
 	} else {
-		signIn, err = newProvider(ctx, settings, logger)
+		signIn, err = newProvider(ctx, settings, base, logger)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("sign-in: %w", err)

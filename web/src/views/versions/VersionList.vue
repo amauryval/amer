@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArchiveX, Copy } from '@lucide/vue'
-import { nextVersion, versionAddress, type VersionList } from '@/api/versions'
+import { nextVersion, versionAddress, versionUrl, type VersionList } from '@/api/versions'
 import { useCopy } from '@/components/composables/useCopy'
 import IconButton from '@/components/IconButton.vue'
 import ListRow from '@/components/ListRow.vue'
@@ -39,6 +39,7 @@ const rows = computed(() => {
     <p v-if="list.versions.length === 0" class="text-sm">
         {{
             t('versions.noneFrozen', {
+                address: versionAddress(list.current),
                 current: list.current,
                 next: nextVersion(list.current)
             })
@@ -87,7 +88,7 @@ const rows = computed(() => {
             tone="plain"
             :icon="Copy"
             :label="t('versions.copyAddress', { name: version.name })"
-            @click="copy(versionAddress(version.name))"
+            @click="copy(versionUrl(version.name))"
         />
     </div>
 </template>

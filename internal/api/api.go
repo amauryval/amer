@@ -41,6 +41,8 @@ type Config struct {
 	Front fs.FS
 	// Pages give the head of the front's pages, by path.
 	Pages map[string]PageFunc
+	// BasePath is the prefix the addresses of Amer are under, "" for none, checked by CheckBasePath.
+	BasePath string
 	// PublicOrigin is the scheme and host the instance is reached at, "" when unknown.
 	PublicOrigin string
 	Schema       Schema
@@ -79,6 +81,7 @@ type server struct {
 	versions     Versions
 	limits       *limits.Guard
 	front        *front
+	base         string // the prefix of the addresses of Amer
 }
 
 // New builds the handler of the API and of the admin, behind its guards.
@@ -112,18 +115,47 @@ func New(config Config) http.Handler {
 		admin:        config.Admin,
 		policy:       adminPolicy(config.SignIn),
 		logger:       config.Logger,
+		base:         config.BasePath,
 	}
 	functions := s.functionMux()
 	if config.Front != nil {
 		s.front = newFront(config.Front, config.PublicOrigin)
 		s.routePages(config.Pages)
 	}
-	routes := s.mux(functions)
-	handler := s.limitGuard(routes, functions, s.originGuard(s.withCaller(routes)))
-	if config.GuardHost {
+	return secureHeaders(s.routed(functions, config.GuardHost))
+}
+
+// routed serves Amer's routes and the project's behind the guards, apart under a prefix.
+func (s *server) routed(functions *http.ServeMux, guardHost bool) http.Handler {
+	own, project := s.ownMux(), limitBody(maxBodyBytes, s.addressed(functions))
+	ownCounted := func(r *http.Request) bool { return s.countedOwn(own, r) }
+	projectCounted := func(r *http.Request) bool { return s.countedProject(functions, r) }
+	if s.base == "" {
+		own.HandleFunc("/", project)
+		counted := func(r *http.Request) bool {
+			if isAPI(r.URL.Path) {
+				return ownCounted(r)
+			}
+			return projectCounted(r)
+		}
+		return s.announceDeprecation(s.guarded(own, counted, guardHost))
+	}
+	own.HandleFunc("/", s.notFound)
+	own.HandleFunc("/api", s.notFound)
+	own.HandleFunc("/_", func(w http.ResponseWriter, r *http.Request) { s.redirectUnder(w, r, adminPrefix) })
+	outer := http.NewServeMux()
+	outer.HandleFunc("/", project)
+	return s.under(s.announceDeprecation(s.guarded(s.keptUnder(own), ownCounted, guardHost)),
+		s.guarded(outer, projectCounted, guardHost))
+}
+
+// guarded puts the guards of every request before next.
+func (s *server) guarded(next http.Handler, counted func(*http.Request) bool, guardHost bool) http.Handler {
+	handler := s.limitGuard(counted, s.originGuard(s.withCaller(next)))
+	if guardHost {
 		handler = s.hostGuard(handler)
 	}
-	return secureHeaders(s.announceDeprecation(handler))
+	return handler
 }
 
 func secureHeaders(next http.Handler) http.Handler {

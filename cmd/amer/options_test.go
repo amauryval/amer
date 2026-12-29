@@ -21,7 +21,7 @@ var archiveEnvKeys = []string{
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	keys := append([]string{
-		workDirEnv, hostEnv, portEnv, logLevelEnv, trustedProxyEnv, frontEnv, migrationsEnv, writeMigrationsEnv, demoEnv,
+		workDirEnv, hostEnv, portEnv, logLevelEnv, trustedProxyEnv, frontEnv, migrationsEnv, writeMigrationsEnv, demoEnv, basePathEnv,
 		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
 		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
 	}, archiveEnvKeys...)
@@ -41,15 +41,16 @@ func setupDataDir(t *testing.T) string {
 func Test_parseOptions(t *testing.T) {
 	dataDir := setupDataDir(t)
 	cases := []struct {
-		name        string
-		env         map[string]string
-		args        []string
-		wantWorkDir string
-		wantHost    string
-		wantPort    int
-		wantProxies []string
-		wantErr     error
-		wantMsg     string
+		name         string
+		env          map[string]string
+		args         []string
+		wantWorkDir  string
+		wantHost     string
+		wantPort     int
+		wantProxies  []string
+		wantBasePath string
+		wantErr      error
+		wantMsg      string
 	}{
 		{name: "defaults", wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000},
 		{
@@ -80,6 +81,8 @@ func Test_parseOptions(t *testing.T) {
 			wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000,
 			wantProxies: []string{"192.168.0.0/16"},
 		},
+		{name: "base path from environment", env: map[string]string{basePathEnv: "/env"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/env"},
+		{name: "base path flag over environment", env: map[string]string{basePathEnv: "/env"}, args: []string{"-base-path", "/flag"}, wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantBasePath: "/flag"},
 		{name: "port is not a number", env: map[string]string{portEnv: "abc"}, wantMsg: "PORT"},
 		{name: "port out of range", env: map[string]string{portEnv: "70000"}, wantMsg: "PORT"},
 		{name: "unknown flag", args: []string{"-bogus"}, wantErr: errUsage},
@@ -104,6 +107,7 @@ func Test_parseOptions(t *testing.T) {
 				assert.Equal(t, c.wantHost, options.Host)
 				assert.Equal(t, c.wantPort, options.Port)
 				assert.Equal(t, c.wantProxies, options.TrustedProxies)
+				assert.Equal(t, c.wantBasePath, options.BasePath)
 			}
 		})
 	}
@@ -111,28 +115,33 @@ func Test_parseOptions(t *testing.T) {
 
 func Test_parseGenOptions(t *testing.T) {
 	cases := []struct {
-		name    string
-		args    []string
-		wantErr error
+		name         string
+		env          map[string]string
+		args         []string
+		wantBasePath string
+		wantErr      error
 	}{
 		{name: "port is not a gen flag", args: []string{"-port", "3000"}, wantErr: errUsage},
 		{name: "host is not a gen flag", args: []string{"-host", "0.0.0.0"}, wantErr: errUsage},
 		{name: "auth provider is not a gen flag", args: []string{"-auth-provider", "pocketid"}, wantErr: errUsage},
 		{name: "auth demo is not a gen flag", args: []string{"-auth-demo"}, wantErr: errUsage},
 		{name: "workdir is a gen flag", args: []string{"-workdir", t.TempDir()}},
+		{name: "base path from environment", env: map[string]string{basePathEnv: "/env"}, wantBasePath: "/env"},
+		{name: "base path flag over environment", env: map[string]string{basePathEnv: "/env"}, args: []string{"-base-path", "/flag"}, wantBasePath: "/flag"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			setupEnv(t, nil)
+			setupEnv(t, c.env)
 
-			_, _, err := parseGenOptions(c.args, io.Discard)
+			options, _, err := parseGenOptions(c.args, io.Discard)
 
 			if c.wantErr != nil {
 				assert.ErrorIs(t, err, c.wantErr)
 				return
 			}
-			assert.NoError(t, err)
+			require.NoError(t, err)
+			assert.Equal(t, c.wantBasePath, options.BasePath)
 		})
 	}
 }

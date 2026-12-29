@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Check, Undo2 } from '@lucide/vue'
+import { tableAddress } from '@/api/records'
 import { t } from '@/i18n/text'
 import type { Revocation } from './hiddenFields'
 import BaseModal from './BaseModal.vue'
@@ -32,7 +33,7 @@ watch(
 const addresses = computed(() => {
     if (!props.moved) return ''
     const { from, to } = props.moved
-    return t('review.movedAddress', { from: `/api/t/${from}`, to: `/api/t/${to}` })
+    return t('review.movedAddress', { from: tableAddress(from), to: tableAddress(to) })
 })
 
 const losses = computed(() => Object.entries(props.lost).filter(([, count]) => count > 0))

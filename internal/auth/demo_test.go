@@ -16,7 +16,7 @@ import (
 )
 
 func setupDemo(roles ...string) *SignIn {
-	return newDemo(func() []string { return roles }, setupLogger())
+	return newDemo("", func() []string { return roles }, setupLogger())
 }
 
 func setupDemoCookie(t *testing.T, signIn *SignIn, account string) *http.Cookie {
@@ -187,7 +187,7 @@ func Test_New_demoSettings(t *testing.T) {
 			settings := c.settings
 			settings.Demo = true
 
-			_, err := New(t.Context(), settings, true, noRoles, setupLogger())
+			_, err := New(t.Context(), settings, true, "", noRoles, setupLogger())
 
 			assert.EqualError(t, err, "sign-in: AUTH_DEMO simulates the sign-in: unset "+c.wantErr)
 		})
@@ -195,7 +195,7 @@ func Test_New_demoSettings(t *testing.T) {
 }
 
 func Test_New_demoLoopback(t *testing.T) {
-	_, err := New(t.Context(), Settings{Demo: true}, false, noRoles, setupLogger())
+	_, err := New(t.Context(), Settings{Demo: true}, false, "", noRoles, setupLogger())
 
 	assert.EqualError(t, err, "sign-in: AUTH_DEMO simulates the sign-in: it runs on a loopback host only")
 }
@@ -224,7 +224,7 @@ func Test_newDemo_chooserAccounts(t *testing.T) {
 
 func Test_newDemo_chooserAskedEachTime(t *testing.T) {
 	roles := []string{"a"}
-	login := newDemo(func() []string { return roles }, setupLogger()).Handlers().Login
+	login := newDemo("", func() []string { return roles }, setupLogger()).Handlers().Login
 	first := httptest.NewRecorder()
 	login(first, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login", nil))
 	roles = []string{"b"}
@@ -247,7 +247,7 @@ func Test_newDemo_unknownAccount(t *testing.T) {
 
 func Test_newDemo_roleWithdrawn(t *testing.T) {
 	roles := []string{"a"}
-	signIn := newDemo(func() []string { return roles }, setupLogger())
+	signIn := newDemo("", func() []string { return roles }, setupLogger())
 	cookie := setupDemoCookie(t, signIn, "demo-a")
 	roles = nil
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)

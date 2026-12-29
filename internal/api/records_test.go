@@ -74,8 +74,8 @@ func Test_server_records_caller(t *testing.T) {
 		wantID string
 		want   string
 	}{
-		{name: "list", target: "/api/t/items", want: `{"items":[],"next":null}`},
-		{name: "find", target: "/api/t/items/a", wantID: "a", want: `{"item":{"id":"a"}}`},
+		{name: "list", target: "/api/table/items", want: `{"items":[],"next":null}`},
+		{name: "find", target: "/api/table/items/a", wantID: "a", want: `{"item":{"id":"a"}}`},
 	}
 	for _, route := range routes {
 		for _, c := range cases {
@@ -124,7 +124,7 @@ func Test_server_records_query(t *testing.T) {
 			records := &fakeRecords{err: c.err}
 			handler, _ := setupAPI(t, Config{Records: records})
 
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/api/t/items"+c.query, "", nil))
+			rec := serve(handler, setupRequest(t, http.MethodGet, "/api/table/items"+c.query, "", nil))
 
 			assert.Equal(t, c.wantStatus, rec.Code)
 			assert.JSONEq(t, c.wantBody, rec.Body.String())

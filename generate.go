@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/gen"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
@@ -36,11 +37,15 @@ func (a *App) GenerateVersionTypeScript(ctx context.Context, w io.Writer, versio
 }
 
 func (a *App) readContract(ctx context.Context) (*schema.Schema, gen.Added, error) {
+	if err := api.CheckBasePath(a.options.BasePath); err != nil {
+		return nil, gen.Added{}, err
+	}
 	if err := a.start(); err != nil {
 		return nil, gen.Added{}, err
 	}
 	current, err := store.ReadSchema(ctx, a.options.WorkDir)
-	return current, gen.Added{Addressed: a.addressedFunctions(), Channels: a.channels}, err
+	return current, gen.Added{Addressed: a.addressedFunctions(), Channels: a.channels,
+		BasePath: a.options.BasePath}, err
 }
 
 func (a *App) addressedFunctions() []string {

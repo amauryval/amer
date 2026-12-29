@@ -39,14 +39,14 @@ func setupVersioned() *schema.Schema {
 func Test_VersionOpenAPI(t *testing.T) {
 	s := setupVersioned()
 
-	content, err := gen.VersionOpenAPI(s.Projected(s.Versions[0]), "v1", 3, sampleServed)
+	content, err := gen.VersionOpenAPI(s.Projected(s.Versions[0]), "v1", "", 3, sampleServed)
 	require.NoError(t, err)
 	var document map[string]any
 	require.NoError(t, json.Unmarshal(content, &document))
 
 	assert.Equal(t, map[string]string{
-		"get /api/v1/t/a": "rules", "post /api/v1/t/a": "admin",
-		"get /api/v1/t/a/{id}": "rules", "patch /api/v1/t/a/{id}": "admin", "delete /api/v1/t/a/{id}": "admin",
+		"get /api/v1/table/a": "rules", "post /api/v1/table/a": "admin",
+		"get /api/v1/table/a/{id}": "rules", "patch /api/v1/table/a/{id}": "admin", "delete /api/v1/table/a/{id}": "admin",
 		"post /api/v1/batch": "admin", "post /api/rpc/contact": "public",
 	}, accessOf(t, document))
 	assert.Contains(t, string(content), `"title"`)
@@ -59,12 +59,25 @@ func Test_VersionTypeScript(t *testing.T) {
 	s := setupVersioned()
 	written := string(gen.VersionTypeScript(s.Projected(s.Versions[0]), "v1", gen.Added{}))
 
-	for _, want := range []string{"`/api/v1/t/", "'/api/v1/batch'", "'?version=v1&as=visitor'", "(base, '?version=v1')",
+	for _, want := range []string{"`/api/v1/table/", "'/api/v1/batch'", "'?version=v1&as=visitor'", "(base, '?version=v1')",
 		"`/api/rpc/${encodeURIComponent(name)}", "'/api/auth/session"} {
 		assert.Contains(t, written, want)
 	}
-	for _, absent := range []string{"`/api/t/", "'/api/batch'", "'?as=visitor'", "(base, '')",
+	for _, absent := range []string{"`/api/table/", "'/api/batch'", "'?as=visitor'", "(base, '')",
 		"posts", "heading", "secret", "owner", "tags"} {
+		assert.NotContains(t, written, absent)
+	}
+}
+
+func Test_VersionTypeScript_basePath(t *testing.T) {
+	s := setupVersioned()
+	written := string(gen.VersionTypeScript(s.Projected(s.Versions[0]), "v1", gen.Added{BasePath: "/amer"}))
+
+	for _, want := range []string{"`/amer/api/v1/table/", "'/amer/api/v1/batch'", "'?version=v1&as=visitor'",
+		"`/amer/api/rpc/${encodeURIComponent(name)}", "'/amer/api/auth/session", "}/amer/ws"} {
+		assert.Contains(t, written, want)
+	}
+	for _, absent := range []string{"`/api/", "'/api/", "}/api/", "}/ws", "/amer/amer"} {
 		assert.NotContains(t, written, absent)
 	}
 }
@@ -100,14 +113,14 @@ func Test_VersionDeprecated(t *testing.T) {
 			}
 			contract := s.Projected(version)
 
-			content, err := gen.VersionOpenAPI(contract, "v1", 3, sampleServed)
+			content, err := gen.VersionOpenAPI(contract, "v1", "", 3, sampleServed)
 			require.NoError(t, err)
 			var document map[string]any
 			require.NoError(t, json.Unmarshal(content, &document))
 			assert.Equal(t, map[string]bool{
-				"get /api/v1/t/a": c.deprecated, "post /api/v1/t/a": c.deprecated,
-				"get /api/v1/t/a/{id}": c.deprecated, "patch /api/v1/t/a/{id}": c.deprecated,
-				"delete /api/v1/t/a/{id}": c.deprecated, "post /api/v1/batch": c.deprecated,
+				"get /api/v1/table/a": c.deprecated, "post /api/v1/table/a": c.deprecated,
+				"get /api/v1/table/a/{id}": c.deprecated, "patch /api/v1/table/a/{id}": c.deprecated,
+				"delete /api/v1/table/a/{id}": c.deprecated, "post /api/v1/batch": c.deprecated,
 				"post /api/rpc/contact": false,
 			}, deprecationOf(t, document))
 

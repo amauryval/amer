@@ -67,7 +67,7 @@ func Test_App_CallerOf(t *testing.T) {
 
 	status, _ = call(t, admin, http.MethodPost, base+"/api/rpc/add", "", "a")
 	require.Equal(t, http.StatusOK, status)
-	status, _ = call(t, admin, http.MethodPost, base+"/api/t/items", "", `{"title":"b"}`)
+	status, _ = call(t, admin, http.MethodPost, base+"/api/table/items", "", `{"title":"b"}`)
 	require.Equal(t, http.StatusCreated, status)
 	require.NoError(t, app.Write(t.Context(), func(tx *amer.Tx) error {
 		_, err := tx.Create("items", amer.Record{"title": "c"})

@@ -75,7 +75,7 @@ func (s *SignIn) dropSession(w http.ResponseWriter, r *http.Request) {
 	}
 	s.forgetCarriedReturn(w, r)
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, requestedPath(r), http.StatusFound)
+	http.Redirect(w, r, requestedPath(r, s.admin), http.StatusFound)
 }
 
 // signOutWriter brings the browser back where it asked when the provider has no logout of its own,
@@ -90,7 +90,7 @@ func (w *signOutWriter) WriteHeader(status int) {
 	switch status {
 	case http.StatusNoContent:
 		w.signIn.forgetCarriedReturn(w.ResponseWriter, w.request)
-		w.Header().Set("Location", requestedPath(w.request))
+		w.Header().Set("Location", requestedPath(w.request, w.signIn.admin))
 		status = http.StatusFound
 	case http.StatusFound:
 		w.signIn.keepReturn(w.ResponseWriter, w.request)

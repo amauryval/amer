@@ -59,7 +59,7 @@ func Test_New_settings(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := New(t.Context(), c.settings, true, noRoles, setupLogger())
+			_, err := New(t.Context(), c.settings, true, "", noRoles, setupLogger())
 
 			require.Error(t, err)
 			assert.EqualError(t, err, c.wantErr)
@@ -92,7 +92,7 @@ func Test_New_provider(t *testing.T) {
 				settings.CookieSecretFile = setupSecretFile(t, c.secretFile)
 			}
 
-			signIn, err := New(t.Context(), settings, true, noRoles, setupLogger())
+			signIn, err := New(t.Context(), settings, true, "", noRoles, setupLogger())
 
 			if c.wantErr != "" {
 				require.Error(t, err)

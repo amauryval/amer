@@ -53,7 +53,7 @@ func (s *server) recordRoutes() []Route {
 // recordRoutesUnder are the routes of the records, those of /api or of its versions.
 func (s *server) recordRoutesUnder(base string) []Route {
 	get, post := http.MethodGet, http.MethodPost
-	table, record := base+"/t/{table}", base+"/t/{table}/{id}"
+	table, record := base+"/table/{table}", base+"/table/{table}/{id}"
 	routes := []Route{
 		{Method: get, Pattern: table, Access: AccessRules, handle: s.listRecords},
 		{Method: post, Pattern: table, Access: AccessRules, handle: s.signedIn(s.createRecord)},
@@ -68,13 +68,13 @@ func (s *server) recordRoutesUnder(base string) []Route {
 	return routes
 }
 
-func (s *server) mux(functions *http.ServeMux) *http.ServeMux {
+// ownMux routes what is Amer's but the root, which is the project's without a prefix.
+func (s *server) ownMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	admin := Route{Method: http.MethodGet, Pattern: adminPrefix, Access: AccessPublic, handle: s.serveAdmin}
 	s.register(mux, append(s.routes(), admin))
 	mux.HandleFunc("/api/", s.versioned())
 	mux.HandleFunc("/ws/", s.notFound)
-	mux.HandleFunc("/", limitBody(maxBodyBytes, s.addressed(functions)))
 	return mux
 }
 

@@ -40,7 +40,7 @@ func noRoles() []string { return nil }
 
 func setupSignIn(t *testing.T, settings Settings) *SignIn {
 	t.Helper()
-	signIn, err := New(t.Context(), settings, true, noRoles, setupLogger())
+	signIn, err := New(t.Context(), settings, true, "", noRoles, setupLogger())
 	require.NoError(t, err)
 	return signIn
 }
@@ -88,7 +88,7 @@ func setupSecretFile(t *testing.T, content string) string {
 func setupDownSignIn(t *testing.T, provider *authtest.Provider) *SignIn {
 	t.Helper()
 	provider.Down()
-	signIn, err := New(t.Context(), setupSettings(provider.URL()), true, noRoles, setupLogger())
+	signIn, err := New(t.Context(), setupSettings(provider.URL()), true, "", noRoles, setupLogger())
 	require.NoError(t, err)
 	return signIn
 }

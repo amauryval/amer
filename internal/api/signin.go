@@ -55,7 +55,7 @@ func (s *server) authSession(w http.ResponseWriter, r *http.Request) {
 //	@Router		/auth/login [get]
 func (s *server) authLogin(w http.ResponseWriter, r *http.Request) {
 	if status := holdFailure(s.signIn.Handlers().Login, w, r); status != 0 {
-		failLogin(w, r, status)
+		s.failLogin(w, r, status)
 	}
 }
 
@@ -77,7 +77,7 @@ func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if status := holdFailure(callback, w, r); status != 0 {
-		failLogin(w, r, status)
+		s.failLogin(w, r, status)
 	}
 }
 
@@ -110,11 +110,11 @@ func (s *server) authLogout(w http.ResponseWriter, r *http.Request) {
 //	@x-access	"public"
 //	@Router		/auth/signed-out [get]
 func (s *server) authSignedOut(w http.ResponseWriter, r *http.Request) {
-	auth.SignedOut(w, r)
+	auth.SignedOut(w, r, s.base+adminPrefix)
 }
 
 // failLogin brings the browser back where it came from, which says in its words what went wrong.
-func failLogin(w http.ResponseWriter, r *http.Request, status int) {
+func (s *server) failLogin(w http.ResponseWriter, r *http.Request, status int) {
 	reason := "failed"
 	switch status {
 	case http.StatusBadRequest:
@@ -122,5 +122,5 @@ func failLogin(w http.ResponseWriter, r *http.Request, status int) {
 	case http.StatusForbidden:
 		reason = "refused"
 	}
-	auth.FailedSignIn(w, r, reason)
+	auth.FailedSignIn(w, r, s.base+adminPrefix, reason)
 }

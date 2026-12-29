@@ -46,7 +46,7 @@ export const openFileRecord = async (
 ) => {
     const included = { _files: Object.fromEntries(files.map((file) => [file.id, file])) }
     const read = ({ method, url }: Asked) =>
-        method === 'GET' && url.startsWith('/api/t/items/')
+        method === 'GET' && url.startsWith('/api/table/items/')
             ? jsonResponse({ item: { id: 'a', _version: 1, title: 'one', pics: value }, included })
             : undefined
     const server = serveSchema(fileSchema(field), (asked) => answer(asked) ?? read(asked))

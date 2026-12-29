@@ -50,37 +50,37 @@ func Test_server_writes(t *testing.T) {
 		wantBody   string
 		want       *store.Write
 	}{
-		{name: "create", method: http.MethodPost, target: "/api/t/items", body: `{"id":"x","n":9007199254740993,"title":null}`,
+		{name: "create", method: http.MethodPost, target: "/api/table/items", body: `{"id":"x","n":9007199254740993,"title":null}`,
 			wantStatus: http.StatusCreated, wantBody: `{"item":{"id":"a"}}`,
 			want: &store.Write{Op: store.Create, Table: "items", Values: store.Record{"id": "x", "n": json.Number("9007199254740993"), "title": nil}}},
-		{name: "update", method: http.MethodPatch, target: "/api/t/items/a", body: `{"title":"b","_version":3}`,
+		{name: "update", method: http.MethodPatch, target: "/api/table/items/a", body: `{"title":"b","_version":3}`,
 			wantStatus: http.StatusOK, wantBody: `{"item":{"id":"a"}}`,
 			want: &store.Write{Op: store.Update, Table: "items", ID: "a", Version: 3, Values: store.Record{"title": "b"}}},
-		{name: "delete", method: http.MethodDelete, target: "/api/t/items/a?_version=3", wantStatus: http.StatusNoContent,
+		{name: "delete", method: http.MethodDelete, target: "/api/table/items/a?_version=3", wantStatus: http.StatusNoContent,
 			want: &store.Write{Op: store.Delete, Table: "items", ID: "a", Version: 3}},
-		{name: "update without a version", method: http.MethodPatch, target: "/api/t/items/a", body: `{}`,
+		{name: "update without a version", method: http.MethodPatch, target: "/api/table/items/a", body: `{}`,
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"required"}`)},
-		{name: "update from version 0", method: http.MethodPatch, target: "/api/t/items/a", body: `{"_version":0}`,
+		{name: "update from version 0", method: http.MethodPatch, target: "/api/table/items/a", body: `{"_version":0}`,
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"min","params":{"min":1}}`)},
-		{name: "a version that is a text", method: http.MethodPatch, target: "/api/t/items/a", body: `{"_version":"1"}`,
+		{name: "a version that is a text", method: http.MethodPatch, target: "/api/table/items/a", body: `{"_version":"1"}`,
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"type","params":{"type":"integer"}}`)},
-		{name: "delete without a version", method: http.MethodDelete, target: "/api/t/items/a",
+		{name: "delete without a version", method: http.MethodDelete, target: "/api/table/items/a",
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"required"}`)},
-		{name: "delete with an empty version", method: http.MethodDelete, target: "/api/t/items/a?_version=",
+		{name: "delete with an empty version", method: http.MethodDelete, target: "/api/table/items/a?_version=",
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"type","params":{"type":"integer"}}`)},
-		{name: "delete with two versions", method: http.MethodDelete, target: "/api/t/items/a?_version=1&_version=2",
+		{name: "delete with two versions", method: http.MethodDelete, target: "/api/table/items/a?_version=1&_version=2",
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"_version","code":"duplicate"}`)},
-		{name: "delete with another parameter", method: http.MethodDelete, target: "/api/t/items/a?_version=1&as=visitor",
+		{name: "delete with another parameter", method: http.MethodDelete, target: "/api/table/items/a?_version=1&as=visitor",
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"as","code":"unknown"}`)},
-		{name: "create takes no parameter", method: http.MethodPost, target: "/api/t/items?as=visitor", body: `{}`,
+		{name: "create takes no parameter", method: http.MethodPost, target: "/api/table/items?as=visitor", body: `{}`,
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"as","code":"unknown"}`)},
-		{name: "a query that cannot be read whole", method: http.MethodDelete, target: "/api/t/items/a?_version=1;x",
+		{name: "a query that cannot be read whole", method: http.MethodDelete, target: "/api/table/items/a?_version=1;x",
 			wantStatus: http.StatusBadRequest, wantBody: problemsBody(`{"path":"query","code":"unknown"}`)},
-		{name: "no body", method: http.MethodPost, target: "/api/t/items", wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
-		{name: "a list for body", method: http.MethodPost, target: "/api/t/items", body: `[]`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
-		{name: "two values in the body", method: http.MethodPost, target: "/api/t/items", body: `{} {}`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
-		{name: "something after the body", method: http.MethodPost, target: "/api/t/items", body: `{} x`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
-		{name: "a body over the limit", method: http.MethodPost, target: "/api/t/items", body: `{"a":"` + strings.Repeat("a", maxBodyBytes) + `"}`,
+		{name: "no body", method: http.MethodPost, target: "/api/table/items", wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
+		{name: "a list for body", method: http.MethodPost, target: "/api/table/items", body: `[]`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
+		{name: "two values in the body", method: http.MethodPost, target: "/api/table/items", body: `{} {}`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
+		{name: "something after the body", method: http.MethodPost, target: "/api/table/items", body: `{} x`, wantStatus: http.StatusBadRequest, wantBody: problemsBody(notObject)},
+		{name: "a body over the limit", method: http.MethodPost, target: "/api/table/items", body: `{"a":"` + strings.Repeat("a", maxBodyBytes) + `"}`,
 			wantStatus: http.StatusRequestEntityTooLarge, wantBody: `{"code":"too_large"}`},
 	}
 	for _, c := range cases {
@@ -183,7 +183,7 @@ func Test_server_writes_failure(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{Writes: &fakeWrites{err: &store.WriteError{Index: 1, Err: c.err}}})
 
-			single := serve(handler, setupRequest(t, http.MethodPost, "/api/t/items", `{}`, nil))
+			single := serve(handler, setupRequest(t, http.MethodPost, "/api/table/items", `{}`, nil))
 			batch := serve(handler, setupRequest(t, http.MethodPost, "/api/batch",
 				`{"writes":[{"op":"create","table":"items","values":{}}]}`, nil))
 
@@ -202,9 +202,9 @@ func Test_server_writes_access(t *testing.T) {
 	routes := []struct {
 		method, target string
 	}{
-		{http.MethodPost, "/api/t/items"},
-		{http.MethodPatch, "/api/t/items/a"},
-		{http.MethodDelete, "/api/t/items/a?_version=1"},
+		{http.MethodPost, "/api/table/items"},
+		{http.MethodPatch, "/api/table/items/a"},
+		{http.MethodDelete, "/api/table/items/a?_version=1"},
 		{http.MethodPost, "/api/batch"},
 	}
 	cases := []struct {
@@ -234,7 +234,7 @@ func Test_server_writes_who(t *testing.T) {
 	routes := []struct {
 		method, target, body string
 	}{
-		{http.MethodPost, "/api/t/items", `{}`},
+		{http.MethodPost, "/api/table/items", `{}`},
 		{http.MethodPost, "/api/batch", `{"writes":[{"op":"delete","table":"items","id":"a","_version":1}]}`},
 	}
 	cases := []struct {
@@ -266,8 +266,8 @@ func Test_server_register_allow(t *testing.T) {
 		target string
 		want   string
 	}{
-		{target: "/api/t/items", want: "GET, HEAD, POST"},
-		{target: "/api/t/items/a", want: "GET, HEAD, PATCH, DELETE"},
+		{target: "/api/table/items", want: "GET, HEAD, POST"},
+		{target: "/api/table/items/a", want: "GET, HEAD, PATCH, DELETE"},
 		{target: "/api/batch", want: "POST"},
 	}
 	for _, c := range cases {

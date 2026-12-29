@@ -41,7 +41,7 @@ func Test_returnPath(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, c.want, returnPath(c.path))
+			assert.Equal(t, c.want, returnPath(c.path, "/_/"))
 		})
 	}
 }
@@ -71,7 +71,7 @@ func Test_FailedSignIn(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 
-			FailedSignIn(rec, req, c.reason)
+			FailedSignIn(rec, req, "/_/", c.reason)
 
 			assert.Equal(t, http.StatusFound, rec.Code)
 			assert.Equal(t, c.want, rec.Header().Get("Location"))
@@ -100,7 +100,7 @@ func Test_SignedOut(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 
-			SignedOut(rec, req)
+			SignedOut(rec, req, "/_/")
 
 			assert.Equal(t, http.StatusFound, rec.Code)
 			assert.Equal(t, c.want, rec.Header().Get("Location"))

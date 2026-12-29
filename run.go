@@ -63,6 +63,9 @@ func (a *App) Run(ctx context.Context) error {
 
 // checkStart closes the registrations and refuses what Run cannot start with.
 func (a *App) checkStart() error {
+	if err := api.CheckBasePath(a.options.BasePath); err != nil {
+		return err
+	}
 	if err := a.start(); err != nil {
 		return err
 	}
@@ -83,7 +86,8 @@ func (a *App) checkStart() error {
 // runInstance serves one opening of the storage until ctx is done; port is the one listened on,
 // kept from an instance to the next.
 func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port *int) (err error) {
-	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.roleNames, a.options.Logger)
+	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.options.BasePath,
+		a.roleNames, a.options.Logger)
 	if err != nil {
 		return err
 	}
@@ -161,6 +165,7 @@ func (a *App) served(kept *settings.Keeper) api.Config {
 		Front:        a.options.Front,
 		Pages:        a.pages,
 		PublicOrigin: auth.PublicOrigin(a.options.Auth),
+		BasePath:     a.options.BasePath,
 		GuardHost:    a.options.Auth.Demo,
 		Logger:       a.options.Logger,
 	}
@@ -246,7 +251,7 @@ func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub
 }
 
 func (a *App) logListening(address net.Addr, port int) {
-	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + "/_/"
+	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + a.options.BasePath + "/_/"
 	a.options.Logger.Info("Listening", "address", address.String(), "admin", admin)
 }
 

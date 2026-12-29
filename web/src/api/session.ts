@@ -1,3 +1,4 @@
+import { addressOf } from './address'
 import { getJson } from './http'
 
 export interface Session {
@@ -8,10 +9,11 @@ export interface Session {
     profile?: { username?: string; name?: string; email?: string }
 }
 
-export const LOGOUT_URL = '/api/auth/logout'
+export const LOGOUT_URL = addressOf('/api/auth/logout')
 
+// `returnTo` is an address of the router, which holds the prefix already.
 export const loginUrl = (returnTo: string): string =>
-    `/api/auth/login?return_to=${encodeURIComponent(returnTo)}`
+    addressOf(`/api/auth/login?return_to=${encodeURIComponent(returnTo)}`)
 
 export const getSession = (): Promise<Session> => getJson('/api/auth/session')
 

@@ -198,7 +198,7 @@ describe('the records of a table', () => {
             const { urls } = await open(
                 '/records/items',
                 ({ url }) => {
-                    if (!url.startsWith('/api/t/items?')) return undefined
+                    if (!url.startsWith('/api/table/items?')) return undefined
                     return url.includes('cursor=c2')
                         ? jsonResponse({ items: [item({ id: 'b', title: 'two' })], next: null })
                         : jsonResponse({ items: [item()], next: 'c2' })

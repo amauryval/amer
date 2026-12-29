@@ -32,8 +32,9 @@ const picked = [
 ]
 
 const search = ({ url }: { url: string }) => {
-    if (url.startsWith('/api/t/tags/t1')) return jsonResponse({ item: { id: 't1', label: 'red' } })
-    if (url.startsWith('/api/t/tags?')) return jsonResponse({ items: picked, next: null })
+    if (url.startsWith('/api/table/tags/t1'))
+        return jsonResponse({ item: { id: 't1', label: 'red' } })
+    if (url.startsWith('/api/table/tags?')) return jsonResponse({ items: picked, next: null })
     return undefined
 }
 
@@ -234,8 +235,8 @@ describe('the filters of the records', () => {
             await flushPromises()
 
             expect(screenText()).toContain('red')
-            expect(urls().filter((url) => url.startsWith('/api/t/tags/t1'))).toEqual([
-                '/api/t/tags/t1?as=admin'
+            expect(urls().filter((url) => url.startsWith('/api/table/tags/t1'))).toEqual([
+                '/api/table/tags/t1?as=admin'
             ])
         })
 
@@ -248,7 +249,7 @@ describe('the filters of the records', () => {
             await vi.advanceTimersByTimeAsync(300)
             await flushPromises()
             expect(urls().at(-1)).toBe(
-                '/api/t/tags?as=admin&limit=20&sort=label&filter[label][contains]=b'
+                '/api/table/tags?as=admin&limit=20&sort=label&filter[label][contains]=b'
             )
 
             const input = byLabel('Chercher pour tag')
@@ -265,7 +266,7 @@ describe('the filters of the records', () => {
 
     it('tells a problem of its value under its line', async () => {
         await open('/records/items?filter[title][contains]=abc', ({ url }) =>
-            url.startsWith('/api/t/items?')
+            url.startsWith('/api/table/items?')
                 ? jsonResponse(
                       {
                           code: 'invalid',
@@ -285,7 +286,7 @@ describe('the filters of the records', () => {
         const { router } = await open(
             '/records/items?sort=-title&filter[title][contains]=zz',
             ({ url }) =>
-                url.startsWith('/api/t/items?')
+                url.startsWith('/api/table/items?')
                     ? jsonResponse({ items: [], next: null })
                     : undefined,
             schema

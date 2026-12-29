@@ -1,3 +1,4 @@
+import { addressOf } from './address'
 import { getJson, sendJson } from './http'
 
 // `name` is the name the version gives, `field` and `table` the real ones.
@@ -38,11 +39,14 @@ export interface VersionList {
     versions: ApiVersion[]
 }
 
-export const versionAddress = (name: string) => `/api/${name}`
+export const versionAddress = (name: string) => addressOf(`/api/${name}`)
+
+// What is copied: the address another program reaches it at.
+export const versionUrl = (name: string) => `${window.location.origin}${versionAddress(name)}`
 
 export const nextVersion = (current: string) => `v${Number(current.slice(1)) + 1}`
 
-const versionUrl = (name: string) => `/api/versions/${encodeURIComponent(name)}`
+const adminUrl = (name: string) => `/api/versions/${encodeURIComponent(name)}`
 
 export const getVersions = (signal?: AbortSignal): Promise<VersionList> =>
     getJson('/api/versions', signal)
@@ -57,10 +61,10 @@ export const replaceVersion = (
     name: string,
     version: number,
     { on, deprecated, tables }: VersionContent
-) => sendJson<{ version: number }>('PUT', versionUrl(name), { version, on, deprecated, tables })
+) => sendJson<{ version: number }>('PUT', adminUrl(name), { version, on, deprecated, tables })
 
 export const removeVersion = (name: string, version: number) =>
-    sendJson<{ version: number }>('DELETE', `${versionUrl(name)}?version=${version}`)
+    sendJson<{ version: number }>('DELETE', `${adminUrl(name)}?version=${version}`)
 
 // Retires every frozen version before `keep`: `versions` are their names.
 export const retireVersions = (version: number, keep: string, how: Retirement) =>

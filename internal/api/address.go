@@ -12,14 +12,14 @@ import (
 )
 
 // ParseAddress reads "GET /orders/{id}" and adds it to taken, which refuses a malformed address and
-// one that neither precedes nor follows an address it holds.
-func ParseAddress(taken *http.ServeMux, address string) (parsed gen.Address, err error) {
+// one that neither precedes nor follows an address it holds. One of Amer's, under base, is refused.
+func ParseAddress(taken *http.ServeMux, base, address string) (parsed gen.Address, err error) {
 	end := strings.IndexAny(address, " \t")
 	if end < 0 {
 		return parsed, errors.New("a method, a space and a path are expected")
 	}
 	parsed = gen.Address{Method: address[:end], Path: strings.TrimLeft(address[end:], " \t")}
-	if err := checkAddress(parsed); err != nil {
+	if err := checkAddress(parsed, base); err != nil {
 		return gen.Address{}, err
 	}
 	defer func() {
@@ -31,7 +31,7 @@ func ParseAddress(taken *http.ServeMux, address string) (parsed gen.Address, err
 	return parsed, nil
 }
 
-func checkAddress(address gen.Address) error {
+func checkAddress(address gen.Address, base string) error {
 	methods := []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete}
 	if !slices.Contains(methods, address.Method) {
 		return fmt.Errorf("the method is none of %s", strings.Join(methods, ", "))
@@ -39,6 +39,9 @@ func checkAddress(address gen.Address) error {
 	rest, rooted := strings.CutPrefix(address.Path, "/")
 	if !rooted {
 		return errors.New("the path does not start with /")
+	}
+	if base != "" {
+		return checkOutside(address.Path, base)
 	}
 	first, _, _ := strings.Cut(rest, "/")
 	if decoded, err := url.PathUnescape(first); err == nil {
@@ -50,18 +53,32 @@ func checkAddress(address gen.Address) error {
 	return nil
 }
 
-// served is where the function of that name answers: its own address, or else its route of the API.
-func (f Function) served(name string) gen.Address {
+// checkOutside refuses a path under the prefix. A wildcard that could cover it needs no refusal: a
+// request under the prefix always goes to Amer.
+func checkOutside(path, base string) error {
+	decoded, err := url.PathUnescape(path)
+	if err != nil {
+		decoded = path
+	}
+	if _, under := cutBase(decoded, base); under {
+		return fmt.Errorf("%s is under the prefix %s, which belongs to Amer", path, base)
+	}
+	return nil
+}
+
+// served is where the function of that name answers: its own address, or else its route of the API,
+// under base.
+func (f Function) served(base, name string) gen.Address {
 	if f.Path != "" {
 		return f.Address
 	}
-	return gen.Address{Method: http.MethodPost, Path: "/api/rpc/" + url.PathEscape(name)}
+	return gen.Address{Method: http.MethodPost, Path: base + "/api/rpc/" + url.PathEscape(name)}
 }
 
 func (s *server) addresses() map[string]gen.Address {
 	addresses := map[string]gen.Address{}
 	for name, function := range s.functions {
-		addresses[name] = function.served(name)
+		addresses[name] = function.served(s.base, name)
 	}
 	return addresses
 }

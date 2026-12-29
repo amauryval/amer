@@ -46,7 +46,7 @@ func Test_App_Files_held(t *testing.T) {
 	require.Equal(t, http.StatusCreated, status)
 	fileID := fileIDOf(t, body)
 	file := base + "/api/files/" + fileID
-	record := base + "/api/t/items/" + setupItem(t, base, admin, `{"title":"open","cover":"`+fileID+`"}`)
+	record := base + "/api/table/items/" + setupItem(t, base, admin, `{"title":"open","cover":"`+fileID+`"}`)
 
 	resp, sent := send(t, visitor, http.MethodGet, file)
 	require.Equal(t, http.StatusOK, resp.StatusCode)

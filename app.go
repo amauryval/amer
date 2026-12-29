@@ -37,6 +37,9 @@ type Options struct {
 	WriteMigrations string
 	// Demo loads the demonstration at the start on an instance without tables.
 	Demo bool
+	// BasePath is the prefix the addresses of Amer are under, "/amer" or "/tools/amer": its API,
+	// /ws and the admin. What is outside is the project's. "" is none.
+	BasePath string
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary

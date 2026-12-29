@@ -32,7 +32,7 @@ describe('RecordsView', () => {
         it('shows the values as one reads them', async () => {
             const { urls } = await open('/records/items')
 
-            expect(urls()).toEqual(['/api/t/items?as=admin&include=tag&limit=50'])
+            expect(urls()).toEqual(['/api/table/items?as=admin&include=tag&limit=50'])
             const row = document.querySelector('tbody tr')
             expect(row?.querySelector('th[scope="row"]')?.textContent.trim()).toBe('one')
             const cells = [...(row?.querySelectorAll('td') ?? [])].map((cell) =>
@@ -56,7 +56,7 @@ describe('RecordsView', () => {
 
         it('goes to the next page and back, and keeps the page on return', async () => {
             const { router, urls } = await open('/records/items', ({ url }) => {
-                if (!url.startsWith('/api/t/items?')) return undefined
+                if (!url.startsWith('/api/table/items?')) return undefined
                 return url.includes('cursor=c2')
                     ? jsonResponse({ items: [item({ id: 'b', title: 'two' })], next: null })
                     : jsonResponse({ items: [item()], next: 'c2' })
@@ -77,7 +77,7 @@ describe('RecordsView', () => {
 
         it('says that a table is empty', async () => {
             await open('/records/items', ({ url }) =>
-                url.startsWith('/api/t/items?')
+                url.startsWith('/api/table/items?')
                     ? jsonResponse({ items: [], next: null })
                     : undefined
             )
@@ -111,7 +111,7 @@ describe('RecordsView', () => {
             await open(
                 '/records/items',
                 ({ url }) =>
-                    url.startsWith('/api/t/items?')
+                    url.startsWith('/api/table/items?')
                         ? jsonResponse({ items: [item({ n: '90071992547409931' })], next: null })
                         : undefined,
                 numbered
@@ -127,7 +127,7 @@ describe('RecordsView', () => {
 
         it('has one create button and no toolbar when the table is empty', async () => {
             await open('/records/items', ({ url }) =>
-                url.startsWith('/api/t/items?')
+                url.startsWith('/api/table/items?')
                     ? jsonResponse({ items: [], next: null })
                     : undefined
             )
@@ -142,7 +142,7 @@ describe('RecordsView', () => {
         it('shows a failure, and reads again', async () => {
             let fails = true
             await open('/records/items', ({ url }) =>
-                fails && url.startsWith('/api/t/')
+                fails && url.startsWith('/api/table/')
                     ? jsonResponse({ code: 'internal' }, 500)
                     : undefined
             )
@@ -163,7 +163,7 @@ describe('RecordsView', () => {
             await press('Enregistrer')
 
             expect(changes()).toEqual([
-                { method: 'POST', url: '/api/t/items', body: { title: 'one\ntwo' } }
+                { method: 'POST', url: '/api/table/items', body: { title: 'one\ntwo' } }
             ])
             expect(router.currentRoute.value.fullPath).toBe('/records/items/a')
             expect(screenText()).toContain('Enregistrement créé.')
@@ -179,7 +179,7 @@ describe('RecordsView', () => {
             await press('Enregistrer')
 
             expect(changes()).toEqual([
-                { method: 'PATCH', url: '/api/t/items/a', body: { done: null, _version: 1 } }
+                { method: 'PATCH', url: '/api/table/items/a', body: { done: null, _version: 1 } }
             ])
             expect(isShown('Annuler les modifications')).toBe(false)
         })
@@ -218,7 +218,7 @@ describe('RecordsView', () => {
 
         it('says that a record does not exist', async () => {
             await open('/records/items/z', ({ url }) =>
-                url.startsWith('/api/t/items/z')
+                url.startsWith('/api/table/items/z')
                     ? jsonResponse({ code: 'not_found' }, 404)
                     : undefined
             )
@@ -280,7 +280,7 @@ describe('RecordsView', () => {
         it('is confirmed, then shows the list', async () => {
             const { changes, router } = await remove(() => new Response(null, { status: 204 }))
 
-            expect(changes().map(({ url }) => url)).toEqual(['/api/t/items/a?_version=1'])
+            expect(changes().map(({ url }) => url)).toEqual(['/api/table/items/a?_version=1'])
             expect(router.currentRoute.value.fullPath).toBe('/records/items')
         })
 
@@ -307,7 +307,7 @@ describe('RecordsView', () => {
 
     describe('a relation', () => {
         const search: Answer = ({ url }) =>
-            url.startsWith('/api/t/tags?')
+            url.startsWith('/api/table/tags?')
                 ? jsonResponse({
                       items: [
                           { id: 't2', label: 'blue' },
@@ -325,7 +325,7 @@ describe('RecordsView', () => {
             await vi.advanceTimersByTimeAsync(300)
             await flushPromises()
             expect(urls().at(-1)).toBe(
-                '/api/t/tags?as=admin&limit=20&sort=label&filter[label][contains]=b'
+                '/api/table/tags?as=admin&limit=20&sort=label&filter[label][contains]=b'
             )
 
             const input = byLabel('Chercher pour tag')
@@ -339,7 +339,7 @@ describe('RecordsView', () => {
 
         it('says Aucun while no record is held', async () => {
             await open('/records/items/a', ({ method, url }) =>
-                method === 'GET' && url.startsWith('/api/t/items/')
+                method === 'GET' && url.startsWith('/api/table/items/')
                     ? jsonResponse({ item: item({ tag: null }) })
                     : undefined
             )

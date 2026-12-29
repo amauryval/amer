@@ -16,6 +16,7 @@ import {
     type RouteRecordRaw,
     type RouterHistory
 } from 'vue-router'
+import { addressOf } from './api/address'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ArchivesView from './views/archives/ArchivesView.vue'
@@ -174,9 +175,7 @@ const routes: RouteRecordRaw[] = [
     }
 ]
 
-export const createAppRouter = (
-    history: RouterHistory = createWebHistory(import.meta.env.BASE_URL)
-) => {
+export const createAppRouter = (history: RouterHistory = createWebHistory(addressOf('/_/'))) => {
     const router = createRouter({ history, routes })
     router.afterEach((to) => {
         const { titleKey } = to.meta

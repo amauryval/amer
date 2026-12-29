@@ -23,7 +23,7 @@ import (
 //	@Router		/openapi.json [get]
 func (s *server) openAPI(w http.ResponseWriter, r *http.Request) {
 	current, version := s.schema.Current()
-	described, err := gen.OpenAPI(current, version, s.addresses())
+	described, err := gen.OpenAPI(current, s.base, version, s.addresses())
 	s.answerDescription(w, r, described, err)
 }
 

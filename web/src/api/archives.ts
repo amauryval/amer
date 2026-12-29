@@ -1,3 +1,4 @@
+import { addressOf } from './address'
 import { getJson, sendJson } from './http'
 
 export const ARCHIVE_JOB = '_archive'
@@ -29,7 +30,7 @@ export const getArchives = (signal?: AbortSignal): Promise<ArchiveList> =>
 
 export const makeArchive = () => sendJson('POST', '/api/archives')
 
-export const archiveContentUrl = (name: string) => `${archiveUrl(name)}/content`
+export const archiveContentUrl = (name: string) => addressOf(`${archiveUrl(name)}/content`)
 
 export const pinArchive = (name: string, label: string) =>
     sendJson('PUT', `${archiveUrl(name)}/pin`, { label })

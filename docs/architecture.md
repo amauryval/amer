@@ -14,6 +14,12 @@ l'ouvre : à tous, à qui est connecté ou aux rôles listés (`internal/api/fun
 n'interroge pas le fournisseur.
 Une fonction répond à `POST /api/rpc/{name}`, ou à la place à sa propre adresse, une méthode et un chemin
 (`internal/api/address.go`), hors de `/api/`, `/_/` et `/ws` : les routes d'Amer passent toujours avant.
+
+Un préfixe, donné au démarrage (ADR-0035), porte toutes les adresses d'Amer. Il est retiré à l'entrée
+(`internal/api/prefix.go`) : les routes sont écrites sans lui, et les gardes s'appliquent des deux côtés. Sous le préfixe,
+seules les routes d'Amer répondent ; hors de lui, seuls les fonctions à adresse propre et le front, `/api/` compris.
+Seul ce qui sort le remet : l'index de l'administration, la connexion et ses adresses chez le fournisseur, OpenAPI et le
+client de `amer gen` (`internal/gen/addresses.go`).
 Le visiteur est refusé avec `unauthenticated`, qui est connecté sans le rôle ou sans le droit avec `forbidden`.
 Une écriture d'enregistrements demande une session (`internal/api/caller.go`), les droits de la table décidant du
 reste dans la transaction d'écriture (`internal/store/writes.go`).
@@ -40,7 +46,7 @@ flowchart TB
     DG["Place des cartes /api/diagram<br/>internal/api/diagram.go"]:::module
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
-    RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
+    RE["Enregistrements /api/table<br/>internal/api/records.go"]:::module
     VN["Noms d'une version /api/v<br/>internal/api/versioned.go<br/>internal/versions"]:::module
     RU["Règles en SQL<br/>internal/rules"]:::module
     SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module

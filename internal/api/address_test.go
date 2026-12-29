@@ -66,11 +66,41 @@ func Test_ParseAddress(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			taken := http.NewServeMux()
 			for _, address := range c.taken {
-				_, err := ParseAddress(taken, address)
+				_, err := ParseAddress(taken, "", address)
 				require.NoError(t, err)
 			}
 
-			_, err := ParseAddress(taken, c.address)
+			_, err := ParseAddress(taken, "", c.address)
+
+			if c.wantErr {
+				assert.Error(t, err)
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+}
+
+func Test_ParseAddress_base(t *testing.T) {
+	cases := []struct {
+		name    string
+		base    string
+		address string
+		wantErr bool
+	}{
+		{name: "API route outside the prefix", base: "/amer", address: "GET /api/orders"},
+		{name: "wildcard outside the prefix", base: "/amer", address: "GET /{x}/y"},
+		{name: "the prefix itself", base: "/amer", address: "GET /amer", wantErr: true},
+		{name: "under the prefix", base: "/amer", address: "GET /amer/x", wantErr: true},
+		{name: "escaped prefix", base: "/amer", address: "GET /%61mer/x", wantErr: true},
+		{name: "sibling of the prefix", base: "/amer", address: "GET /amerx"},
+		{name: "API route without a prefix", address: "GET /api/x", wantErr: true},
+		{name: "admin route without a prefix", address: "GET /_/x", wantErr: true},
+		{name: "websocket route without a prefix", address: "GET /ws", wantErr: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := ParseAddress(http.NewServeMux(), c.base, c.address)
 
 			if c.wantErr {
 				assert.Error(t, err)

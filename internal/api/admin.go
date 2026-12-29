@@ -37,7 +37,16 @@ func (s *server) serveAdmin(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if name == indexFile {
+		content = s.addressedIndex(content)
+	}
 	w.Header().Set("Cache-Control", keptFor(name))
 	w.Header().Set("Content-Security-Policy", s.policy)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(content))
+}
+
+// addressedIndex writes the relative addresses of the admin's index under its own, the pages of its
+// router being nested.
+func (s *server) addressedIndex(index []byte) []byte {
+	return bytes.ReplaceAll(index, []byte(`"./`), []byte(`"`+s.base+adminPrefix))
 }

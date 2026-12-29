@@ -33,6 +33,7 @@ type assembly struct {
 	kind     provider.Provider
 	secret   []byte
 	origin   string
+	base     string // the prefix of the addresses of the instance
 	insecure bool
 	logger   *slog.Logger
 }
@@ -46,7 +47,9 @@ type openProvider struct {
 // liveProvider is the provider once it answered, nil before.
 type liveProvider struct{ atomic.Pointer[openProvider] }
 
-func newProvider(ctx context.Context, settings Settings, logger *slog.Logger) (*SignIn, error) {
+func newProvider(ctx context.Context, settings Settings, base string, logger *slog.Logger) (
+	*SignIn, error,
+) {
 	if err := settings.validate(); err != nil {
 		return nil, err
 	}
@@ -62,10 +65,11 @@ func newProvider(ctx context.Context, settings Settings, logger *slog.Logger) (*
 	if err != nil {
 		return nil, err
 	}
-	a := assembly{settings: settings, kind: kind, secret: secret, origin: redirect.String(),
+	a := assembly{settings: settings, kind: kind, secret: secret, origin: redirect.String(), base: base,
 		insecure: redirect.Scheme == "http", logger: logger}
 	live := &liveProvider{}
-	signIn := &SignIn{providerOrigin: issuer.String(), secureCookies: !a.insecure, identify: live.identify}
+	signIn := &SignIn{providerOrigin: issuer.String(), secureCookies: !a.insecure, identify: live.identify,
+		admin: base + adminPath}
 	signIn.handlers = signIn.providerHandlers(live)
 	if a.connect(ctx, live) {
 		logger.Info("Sign-in through the provider", "provider", settings.Provider, "issuer", issuer.String())
@@ -96,12 +100,12 @@ func (a assembly) open(ctx context.Context) (*openProvider, error) {
 		IDTokens:        tokens,
 		ClientID:        a.settings.Audience,
 		ClientSecret:    a.settings.ClientSecret,
-		RedirectURL:     a.origin + apiRoot + goauth.CallbackPath,
+		RedirectURL:     a.origin + a.base + apiRoot + goauth.CallbackPath,
 		Scopes:          a.kind.Scopes(),
 		Secret:          a.secret,
 		InsecureCookies: a.insecure,
-		PostLoginPath:   adminPath,
-		PostLogoutURL:   a.origin + signedOutPath,
+		PostLoginPath:   a.base + adminPath,
+		PostLogoutURL:   a.origin + a.base + signedOutPath,
 		Logger:          a.logger,
 	})
 	if err != nil {

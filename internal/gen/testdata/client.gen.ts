@@ -382,7 +382,7 @@ function json(method: string, body: unknown): RequestInit {
 }
 
 function tablePath(table: string, id?: string): string {
-    const path = `/api/t/${encodeURIComponent(table)}`
+    const path = `/api/table/${encodeURIComponent(table)}`
     return id === undefined ? path : `${path}/${encodeURIComponent(id)}`
 }
 

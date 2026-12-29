@@ -56,20 +56,20 @@ func Test_App_Run_demoRoles(t *testing.T) {
 
 	editor := setupDemoAs(t, base, "demo-editor")
 	none := setupDemoAs(t, base, "demo-none")
-	status, _ = call(t, editor, http.MethodPost, base+"/api/t/draft", "", `{"title":"a"}`)
+	status, _ = call(t, editor, http.MethodPost, base+"/api/table/draft", "", `{"title":"a"}`)
 	assert.Equal(t, http.StatusCreated, status)
-	status, body = call(t, editor, http.MethodGet, base+"/api/t/draft", "", "")
+	status, body = call(t, editor, http.MethodGet, base+"/api/table/draft", "", "")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"a"`)
-	status, _ = call(t, none, http.MethodPost, base+"/api/t/draft", "", `{"title":"b"}`)
+	status, _ = call(t, none, http.MethodPost, base+"/api/table/draft", "", `{"title":"b"}`)
 	assert.Equal(t, http.StatusNotFound, status)
-	status, _ = call(t, none, http.MethodGet, base+"/api/t/draft", "", "")
+	status, _ = call(t, none, http.MethodGet, base+"/api/table/draft", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
 
 	status, body = call(t, admin, http.MethodPut, draft, "", `{"version":1,"fields":[{"name":"title","type":"text"}],"api":true}`)
 	require.Equal(t, http.StatusOK, status)
 	assert.JSONEq(t, `{"version":2}`, body)
-	status, _ = call(t, editor, http.MethodPost, base+"/api/t/draft", "", `{"title":"c"}`)
+	status, _ = call(t, editor, http.MethodPost, base+"/api/table/draft", "", `{"title":"c"}`)
 	assert.Equal(t, http.StatusNotFound, status)
 
 	require.NoError(t, stop())
@@ -95,7 +95,7 @@ func Test_App_Run_demoRealtime(t *testing.T) {
 	app, logs := setupApp(t, options)
 	base, stop := startApp(t, app, logs)
 	admin := setupDemoAs(t, base, "demo-admin")
-	items := base + "/api/t/items"
+	items := base + "/api/table/items"
 	itemsTable := base + "/api/schema/tables/items"
 	const fields = `"fields":[{"name":"title","type":"text"},{"name":"secret","type":"text"},{"name":"shown","type":"boolean"}],"api":true,"realtime":true`
 	const changed = `{"type":"changed","table":"items"}`
@@ -127,7 +127,7 @@ func Test_App_Run_demoRealtime(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"a"`)
 	assert.NotContains(t, body, `"title":"b"`)
-	status, _ = call(t, none, http.MethodGet, base+"/api/t/closed", "", "")
+	status, _ = call(t, none, http.MethodGet, base+"/api/table/closed", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
 
 	status, _ = call(t, admin, http.MethodPatch, items+"/"+shown, "", `{"secret":"s3","_version":1}`)
@@ -178,7 +178,7 @@ func setupDemoAs(t *testing.T, base, account string) *http.Client {
 
 func setupItem(t *testing.T, base string, client *http.Client, values string) string {
 	t.Helper()
-	status, body := call(t, client, http.MethodPost, base+"/api/t/items", "", values)
+	status, body := call(t, client, http.MethodPost, base+"/api/table/items", "", values)
 	require.Equal(t, http.StatusCreated, status)
 	var created struct{ Item amer.Record }
 	require.NoError(t, json.Unmarshal([]byte(body), &created))

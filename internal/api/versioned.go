@@ -13,7 +13,7 @@ import (
 const pathAPI = "api"
 
 // versioned serves the routes of the versions of the API, under /api/v<n>. A wildcard segment
-// cannot sit beside /api/t in one mux, so they have their own, behind /api/.
+// cannot sit beside /api/table in one mux, so they have their own, behind /api/.
 func (s *server) versioned() http.HandlerFunc {
 	mux := http.NewServeMux()
 	base := "/api/{" + pathAPI + "}"
@@ -71,6 +71,6 @@ func (s *server) versionOpenAPI(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, store.ErrNotFound)
 		return
 	}
-	described, err := gen.VersionOpenAPI(contract, name, at, s.addresses())
+	described, err := gen.VersionOpenAPI(contract, name, s.base, at, s.addresses())
 	s.answerDescription(w, r, described, err)
 }

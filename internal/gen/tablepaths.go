@@ -27,7 +27,7 @@ func (d *document) table(s *schema.Schema, name string) {
 		refs.read = object{"anyOf": []object{refs.record, seen}}
 	}
 	writers := writeAccess(s.Tables[name])
-	path := d.base + "/t/" + url.PathEscape(name)
+	path := d.base + "/table/" + url.PathEscape(name)
 	d.paths[path] = object{
 		"get":  listOperation(name, fields, refs).object(),
 		"post": createOperation(name, writers, refs).object(),

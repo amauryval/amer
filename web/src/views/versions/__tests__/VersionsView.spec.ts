@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { chooseRow, isShown, NBSP, pick, press, screenText, selectOf, type } from '@/test/server'
 import {
     aVersion,
@@ -255,6 +255,51 @@ describe('the versions page', () => {
             await chooseRow('v2')
             await press('Confirmer')
             expect(router.currentRoute.value.path).toBe('/versions/v2')
+        })
+    })
+
+    describe('the copy of an address', () => {
+        const stubClipboard = () => {
+            const writeText = vi.fn(() => Promise.resolve())
+            vi.stubGlobal('navigator', { clipboard: { writeText } })
+            return writeText
+        }
+
+        it('copies the whole address of the current version, the path still shown', async () => {
+            const writeText = stubClipboard()
+            await openVersions('/versions', [
+                aVersionList({ versions: [aVersion({ name: 'v1' })] })
+            ])
+            await press('Copier l’adresse de v2')
+
+            expect(writeText.mock.calls).toEqual([[`${window.location.origin}/api/v2`]])
+            expect(screenText()).toContain('/api/v2')
+            expect(screenText()).not.toContain(window.location.origin)
+        })
+
+        it('copies the whole address of a frozen version of the list, the path still shown', async () => {
+            const writeText = stubClipboard()
+            await openVersions('/versions', [
+                aVersionList({ versions: [aVersion({ name: 'v1' })] })
+            ])
+            await press('Copier l’adresse de v1')
+
+            expect(writeText.mock.calls).toEqual([[`${window.location.origin}/api/v1`]])
+            expect(screenText()).toContain('/api/v1')
+            expect(screenText()).not.toContain(window.location.origin)
+        })
+
+        it('copies the whole address of the version opened, from its page', async () => {
+            const writeText = stubClipboard()
+            await openVersions('/versions/v1', [
+                aVersionList({ versions: [aVersion({ name: 'v1' })] })
+            ])
+            await type('Chercher une version…', 'zzz')
+            await press('Copier l’adresse de v1')
+
+            expect(writeText.mock.calls).toEqual([[`${window.location.origin}/api/v1`]])
+            expect(screenText()).toContain('/api/v1')
+            expect(screenText()).not.toContain(window.location.origin)
         })
     })
 })

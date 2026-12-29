@@ -268,7 +268,7 @@ func Test_Items_Get(t *testing.T) {
 
 func Test_Items_TableClosed(t *testing.T) {
 	s := setupScene(t)
-	status, _ := call(t, s.none, http.MethodGet, s.base+"/api/t/sample_items", "")
+	status, _ := call(t, s.none, http.MethodGet, s.base+"/api/table/sample_items", "")
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
@@ -287,7 +287,7 @@ func Test_Items_AdminUpdate(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := setupScene(t)
 			created := setupItem(t, s.base, s.none, "n1")
-			status, body := call(t, s.admin, http.MethodPatch, s.base+"/api/t/sample_items/"+created.ID, c.body)
+			status, body := call(t, s.admin, http.MethodPatch, s.base+"/api/table/sample_items/"+created.ID, c.body)
 			assert.Equal(t, c.wantStatus, status)
 			if c.wantBody != "" {
 				assert.JSONEq(t, c.wantBody, body)

@@ -197,21 +197,21 @@ func Test_server_versioned_reads(t *testing.T) {
 		wantStatus int
 		wantBody   string
 	}{
-		{name: "the records of a version", method: http.MethodGet, target: "/api/v1/t/a", caller: callerAdmin,
+		{name: "the records of a version", method: http.MethodGet, target: "/api/v1/table/a", caller: callerAdmin,
 			wantStatus: http.StatusOK, wantBody: `{"items":[],"next":null}`},
-		{name: "a record of a version", method: http.MethodGet, target: "/api/v1/t/a/x", caller: callerAdmin,
+		{name: "a record of a version", method: http.MethodGet, target: "/api/v1/table/a/x", caller: callerAdmin,
 			wantStatus: http.StatusOK, wantBody: `{"item":{"id":"x"}}`},
-		{name: "the records of a version, as a visitor", method: http.MethodGet, target: "/api/v1/t/a",
+		{name: "the records of a version, as a visitor", method: http.MethodGet, target: "/api/v1/table/a",
 			caller: callerVisitor, wantStatus: http.StatusOK, wantBody: `{"items":[],"next":null}`},
 		{name: "the current version answers as the unversioned records", method: http.MethodGet,
-			target: "/api/v3/t/things", caller: callerAdmin, wantStatus: http.StatusOK, wantBody: `{"items":[],"next":null}`},
-		{name: "the version after the current one", method: http.MethodGet, target: "/api/v4/t/a", caller: callerAdmin,
+			target: "/api/v3/table/things", caller: callerAdmin, wantStatus: http.StatusOK, wantBody: `{"items":[],"next":null}`},
+		{name: "the version after the current one", method: http.MethodGet, target: "/api/v4/table/a", caller: callerAdmin,
 			wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
-		{name: "a version switched off", method: http.MethodGet, target: "/api/v2/t/a", caller: callerAdmin,
+		{name: "a version switched off", method: http.MethodGet, target: "/api/v2/table/a", caller: callerAdmin,
 			wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
-		{name: "a version not served", method: http.MethodGet, target: "/api/v9/t/a", caller: callerAdmin,
+		{name: "a version not served", method: http.MethodGet, target: "/api/v9/table/a", caller: callerAdmin,
 			wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
-		{name: "a method not allowed", method: http.MethodPut, target: "/api/v1/t/a", caller: callerAdmin,
+		{name: "a method not allowed", method: http.MethodPut, target: "/api/v1/table/a", caller: callerAdmin,
 			wantStatus: http.StatusMethodNotAllowed, wantBody: `{"code":"method_not_allowed"}`},
 	}
 	for _, c := range cases {
@@ -229,7 +229,7 @@ func Test_server_versioned_reads(t *testing.T) {
 func Test_server_versioned_head(t *testing.T) {
 	handler := setupVersioned(t, callerAdmin, &fakeRecords{}, &fakeWrites{}, &fakeVersions{})
 
-	rec := serve(handler, setupRequest(t, http.MethodHead, "/api/v1/t/a", "", nil))
+	rec := serve(handler, setupRequest(t, http.MethodHead, "/api/v1/table/a", "", nil))
 
 	assert.Equal(t, http.StatusOK, rec.Code)
 }
@@ -254,15 +254,15 @@ func Test_server_versioned_writes(t *testing.T) {
 		wantBody   string
 		wantWrites []store.Write
 	}{
-		{name: "a record created", method: http.MethodPost, target: "/api/v1/t/a", body: `{"title":"x"}`,
+		{name: "a record created", method: http.MethodPost, target: "/api/v1/table/a", body: `{"title":"x"}`,
 			caller: callerAdmin, wantStatus: http.StatusCreated, wantBody: `{"item":{"id":"a"}}`,
 			wantWrites: []store.Write{{Op: store.Create, Table: "things", Values: store.Record{"heading": "x"}}}},
-		{name: "a record updated", method: http.MethodPatch, target: "/api/v1/t/a/n",
+		{name: "a record updated", method: http.MethodPatch, target: "/api/v1/table/a/n",
 			body: `{"_version":1,"title":"y"}`, caller: callerAdmin, wantStatus: http.StatusOK,
 			wantBody: `{"item":{"id":"a"}}`,
 			wantWrites: []store.Write{{Op: store.Update, Table: "things", ID: "n", Version: 1,
 				Values: store.Record{"heading": "y"}}}},
-		{name: "a record deleted", method: http.MethodDelete, target: "/api/v1/t/a/n?_version=1",
+		{name: "a record deleted", method: http.MethodDelete, target: "/api/v1/table/a/n?_version=1",
 			caller: callerAdmin, wantStatus: http.StatusNoContent,
 			wantWrites: []store.Write{{Op: store.Delete, Table: "things", ID: "n", Version: 1}}},
 		{name: "a batch written", method: http.MethodPost, target: "/api/v1/batch", body: batch,
@@ -279,7 +279,7 @@ func Test_server_versioned_writes(t *testing.T) {
 			wantStatus: http.StatusBadRequest,
 			wantBody:   `{"code":"invalid","params":{"problems":[{"path":"writes[0].table","code":"unknown"}]}}`,
 			wantWrites: batchWrites},
-		{name: "a visitor creates a record", method: http.MethodPost, target: "/api/v1/t/a", body: `{"title":"x"}`,
+		{name: "a visitor creates a record", method: http.MethodPost, target: "/api/v1/table/a", body: `{"title":"x"}`,
 			caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: `{"code":"unauthenticated"}`},
 	}
 	for _, c := range cases {
@@ -304,10 +304,10 @@ func Test_server_versioned_use(t *testing.T) {
 		target   string
 		wantUsed []string
 	}{
-		{name: "a version served is used", target: "/api/v1/t/a", wantUsed: []string{"v1"}},
-		{name: "a version switched off is not used", target: "/api/v2/t/a"},
-		{name: "a version not served is not used", target: "/api/v9/t/a"},
-		{name: "the unversioned records are not a version", target: "/api/t/a"},
+		{name: "a version served is used", target: "/api/v1/table/a", wantUsed: []string{"v1"}},
+		{name: "a version switched off is not used", target: "/api/v2/table/a"},
+		{name: "a version not served is not used", target: "/api/v9/table/a"},
+		{name: "the unversioned records are not a version", target: "/api/table/a"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -387,7 +387,7 @@ func Test_server_unversioned(t *testing.T) {
 	}{
 		{name: "the version of the binary", target: "/api/version", caller: callerVisitor, wantStatus: http.StatusOK},
 		{name: "the versions of the API", target: "/api/versions", caller: callerAdmin, wantStatus: http.StatusOK},
-		{name: "the records of the tables", target: "/api/t/a", caller: callerAdmin, wantStatus: http.StatusOK},
+		{name: "the records of the tables", target: "/api/table/a", caller: callerAdmin, wantStatus: http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -20,7 +20,7 @@ export const included = { tags: { t1: { id: 't1', label: 'red' } } }
 
 export type Answer = (asked: Asked) => Response | undefined
 
-export const LIST_URL = '/api/t/items?as=admin&include=tag&limit=50'
+export const LIST_URL = '/api/table/items?as=admin&include=tag&limit=50'
 
 // The address of the page, decoded.
 export const addressOf = (router: Router) => decodeURIComponent(router.currentRoute.value.fullPath)
@@ -28,8 +28,8 @@ export const addressOf = (router: Router) => decodeURIComponent(router.currentRo
 // The records of the table as the API serves them, the answers of the test first.
 export const readRecords: Answer = ({ method, url }) => {
     if (method !== 'GET') return undefined
-    if (url.startsWith('/api/t/items/')) return jsonResponse({ item: item(), included })
-    if (url.startsWith('/api/t/items?'))
+    if (url.startsWith('/api/table/items/')) return jsonResponse({ item: item(), included })
+    if (url.startsWith('/api/table/items?'))
         return jsonResponse({ items: [item()], next: null, included })
     return undefined
 }
@@ -65,7 +65,7 @@ export const setupRecords = () => {
         const urls = () =>
             server.asked
                 .map(({ url }) => decodeURIComponent(url))
-                .filter((url) => url.startsWith('/api/t/'))
+                .filter((url) => url.startsWith('/api/table/'))
         return { ...server, router, urls }
     }
 }

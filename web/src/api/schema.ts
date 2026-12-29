@@ -148,7 +148,7 @@ export const planDrop = async (name: string, version: number) =>
 export const dropTable = (name: string, version: number) =>
     sendJson<{ version: number }>('DELETE', `${tableUrl(name)}?version=${version}`)
 
-// A visitor's first page, as GET /api/t/{table} answers it.
+// A visitor's first page, as GET /api/table/{table} answers it.
 export interface VisitorPage {
     items: unknown[]
     next: string | null

@@ -27,7 +27,7 @@ func Test_App_Realtime(t *testing.T) {
 	sendSocket(t, socket, `{"type":"subscribe","tables":["items"]}`)
 	expectSocket(t, socket, `{"type":"subscribed"}`)
 
-	status, _ := call(t, other, http.MethodPost, base+"/api/t/items", "", `{"title":"b"}`)
+	status, _ := call(t, other, http.MethodPost, base+"/api/table/items", "", `{"title":"b"}`)
 	require.Equal(t, http.StatusCreated, status)
 	expectSocket(t, socket, `{"type":"changed","table":"items"}`)
 

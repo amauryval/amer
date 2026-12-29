@@ -69,7 +69,7 @@ describe('the renaming of a table', () => {
         const { server } = await open({ api: true })
         await type('Nom de la table', 'things')
         await press('Enregistrer')
-        expect(dialog()?.textContent).toContain('/api/t/items → /api/t/things')
+        expect(dialog()?.textContent).toContain('/api/table/items → /api/table/things')
         expect(server.changes()).toHaveLength(1)
         await press('Confirmer')
 

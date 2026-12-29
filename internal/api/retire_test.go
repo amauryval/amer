@@ -81,20 +81,20 @@ func Test_server_deprecation(t *testing.T) {
 		wantStatus int
 		wantHeader bool
 	}{
-		{name: "a deprecated version answers", method: http.MethodGet, target: "/api/v1/t/a",
+		{name: "a deprecated version answers", method: http.MethodGet, target: "/api/v1/table/a",
 			wantStatus: http.StatusOK, wantHeader: true},
-		{name: "a table not served by a deprecated version", method: http.MethodGet, target: "/api/v1/t/zzz",
+		{name: "a table not served by a deprecated version", method: http.MethodGet, target: "/api/v1/table/zzz",
 			err: store.ErrNotFound, wantStatus: http.StatusNotFound, wantHeader: true},
 		{name: "a route under a deprecated version", method: http.MethodGet, target: "/api/v1/nothing",
 			wantStatus: http.StatusNotFound, wantHeader: true},
-		{name: "a method refused by a deprecated version", method: http.MethodPut, target: "/api/v1/t/a",
+		{name: "a method refused by a deprecated version", method: http.MethodPut, target: "/api/v1/table/a",
 			wantStatus: http.StatusMethodNotAllowed, wantHeader: true},
-		{name: "a version not deprecated", method: http.MethodGet, target: "/api/v2/t/a",
+		{name: "a version not deprecated", method: http.MethodGet, target: "/api/v2/table/a",
 			wantStatus: http.StatusOK},
-		{name: "a deprecated version switched off", method: http.MethodGet, target: "/api/v3/t/a",
+		{name: "a deprecated version switched off", method: http.MethodGet, target: "/api/v3/table/a",
 			wantStatus: http.StatusNotFound},
-		{name: "the current version", method: http.MethodGet, target: "/api/v4/t/a", wantStatus: http.StatusOK},
-		{name: "the unversioned records", method: http.MethodGet, target: "/api/t/a", wantStatus: http.StatusOK},
+		{name: "the current version", method: http.MethodGet, target: "/api/v4/table/a", wantStatus: http.StatusOK},
+		{name: "the unversioned records", method: http.MethodGet, target: "/api/table/a", wantStatus: http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

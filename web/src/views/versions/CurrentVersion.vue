@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowRight, Copy } from '@lucide/vue'
-import { nextVersion, versionAddress } from '@/api/versions'
+import { nextVersion, versionAddress, versionUrl } from '@/api/versions'
 import { useCopy } from '@/components/composables/useCopy'
 import IconButton from '@/components/IconButton.vue'
 import { countText, t } from '@/i18n/text'
@@ -39,7 +39,7 @@ const address = computed(() => versionAddress(props.name))
                 tone="plain"
                 :icon="Copy"
                 :label="t('versions.copyAddress', { name })"
-                @click="copy(address)"
+                @click="copy(versionUrl(name))"
             />
         </div>
         <IconButton

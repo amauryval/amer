@@ -5,8 +5,10 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 // https://vite.dev/config/
-export default defineConfig({
-    base: '/_/',
+export default defineConfig(({ command }) => ({
+    // Built once for every prefix: the server writes its own before each relative address of
+    // index.html. The dev server has none.
+    base: command === 'build' ? './' : '/_/',
     build: {
         // Vite empties outDir before bundling: a failed build would leave dist/ without the
         // committed .gitkeep the Go embed needs.
@@ -34,4 +36,4 @@ export default defineConfig({
     test: {
         environment: 'jsdom'
     }
-})
+}))

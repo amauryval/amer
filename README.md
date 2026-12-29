@@ -50,6 +50,7 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
 | `-trusted-proxy` | `TRUSTED_PROXY` | none; the addresses or ranges of the proxies in front, separated by commas |
+| `-base-path`  | `BASE_PATH`      | none; the [prefix](#under-a-prefix) of the addresses of Amer, `/amer`; also for `gen` |
 | `-front`      | `FRONT_DIR`      | none; the directory of your built front, served at the root |
 | `-migrations` | `MIGRATIONS_DIR` | none; the directory of your [migrations](#migrations) |
 | `-write-migrations` | `WRITE_MIGRATIONS` | `false`; write the changes of the tables in that directory, for development |
@@ -59,7 +60,7 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 covers, its books open to visitors, only on an instance without tables and never beside migrations.
 The mise task `dev-demo` runs it on `./data/demo`, with the simulated sign-in.
 
-All but `-workdir` are those of `serve`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
+All but `-workdir` are those of `serve`, `-base-path` being also that of `gen`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
 requests per address are changed in the administration, without a restart.
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
@@ -92,8 +93,30 @@ loopback host. The task `dev` turns it on. Neither the release build nor the ima
 ## A front at the root
 
 With `-front` or `FRONT_DIR`, the files of a built front are served at `/`, and `index.html` answers any path without an
-extension, for the front's router. The directory must hold an `index.html`. `/api/`, `/_/` and `/ws` stay Amer's, names
+extension, for the front's router. The directory must hold an `index.html`. `/api/`, `/_/` and `/ws` stay Amer's ([or its prefix](#under-a-prefix)), names
 beginning with a dot are never served, and what is under `assets/` is kept a year by the browsers.
+
+## Under a prefix
+
+An application with an `/api` of its own gives Amer a prefix at the start, `-base-path /amer` or `Options.BasePath`:
+lower case letters, digits and hyphens, one element or more. The API, `/ws` and the admin then answer under it alone,
+and everything Amer writes follows: the client of `amer gen -base-path /amer`, OpenAPI, the sign-in and the two
+addresses to declare at the provider. The rest of the domain is yours:
+
+```go
+app := amer.New(amer.Options{WorkDir: "data", BasePath: "/amer", Front: front, Auth: auth})
+app.FunctionAt("orders", "GET /api/orders", listOrders) // your own API
+```
+
+| Address                     | Answers                                                 |
+| --------------------------- | ------------------------------------------------------- |
+| `/api/orders`               | `listOrders`                                            |
+| `/`                         | your front                                              |
+| `/amer/api/table/{table}`   | the records                                             |
+| `/amer/api/rpc/{name}`      | the functions called by name                            |
+| `/amer/_/`                  | the admin                                               |
+
+Without a prefix, `/api/`, `/ws` and `/_/` are Amer's.
 
 ## The tables
 
@@ -107,7 +130,7 @@ So that a front keeps working while the tables change, the API has numbered vers
 removing** a table or a field, go to v2 in the admin: v1 is frozen as the tables are and keeps its address and names,
 on the same records, with the same rights, while `/api/v2` and `/api` follow the changes.
 
-A version is `/api/v<n>/t/{table}`, `/api/v<n>/batch` and `/ws?version=v<n>`. What a frozen one serves can be neither
+A version is `/api/v<n>/table/{table}`, `/api/v<n>/batch` and `/ws?version=v<n>`. What a frozen one serves can be neither
 deleted nor retyped. `amer gen -api v1` writes its client, and a program using the package calls
 `GenerateVersionTypeScript`. The files, the functions and the sign-in have no version.
 

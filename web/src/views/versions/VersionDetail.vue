@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Copy, Table2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
-import { versionAddress, type ApiVersion } from '@/api/versions'
+import { versionAddress, versionUrl, type ApiVersion } from '@/api/versions'
 import BackButton from '@/components/BackButton.vue'
 import ChangeAlert from '@/components/ChangeAlert.vue'
 import { useCopy } from '@/components/composables/useCopy'
@@ -77,7 +77,7 @@ const serve = (tables: ServedTableDraft[]) => {
                     tone="plain"
                     :icon="Copy"
                     :label="t('versions.copyAddress', { name: draft.name })"
-                    @click="copy(versionAddress(draft.name))"
+                    @click="copy(versionUrl(draft.name))"
                 />
             </div>
             <div class="flex flex-col">

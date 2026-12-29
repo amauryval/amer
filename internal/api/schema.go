@@ -90,7 +90,7 @@ func (s *server) describedFunction(name string, access schema.FunctionAccess) Fu
 	if !ok {
 		return FunctionDescription{FunctionAccess: access, Missing: true}
 	}
-	at := function.served(name)
+	at := function.served(s.base, name)
 	return FunctionDescription{FunctionAccess: access, Method: at.Method, Path: at.Path}
 }
 

@@ -445,7 +445,7 @@ func Test_server_fileBodyLimit(t *testing.T) {
 			target: "/api/files/a", body: `{"_version":1,"name":"` + eleven + `"}`,
 			wantStatus: http.StatusRequestEntityTooLarge, wantBody: `{"code":"too_large"}`},
 		{name: "an 11 MiB record over the body limit", maxFileBytes: 12 << 20, method: http.MethodPost,
-			target: "/api/t/items", body: `{"a":"` + eleven + `"}`,
+			target: "/api/table/items", body: `{"a":"` + eleven + `"}`,
 			wantStatus: http.StatusRequestEntityTooLarge, wantBody: `{"code":"too_large"}`},
 	}
 	for _, c := range cases {

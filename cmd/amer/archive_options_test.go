@@ -65,6 +65,8 @@ func Test_parseCommandOptions_archives(t *testing.T) {
 		{name: "restore with two archives", command: commandRestore, args: []string{"a", "b"}, wantErr: errUsage},
 		{name: "restore with an unknown flag", command: commandRestore, args: []string{"-bogus", "a"}, wantErr: errUsage},
 		{name: "restore help", command: commandRestore, args: []string{"-h"}, wantErr: flag.ErrHelp},
+		{name: "archives with a base path", command: commandArchives, args: []string{"-base-path", "/amer"}, wantErr: errUsage},
+		{name: "restore with a base path", command: commandRestore, args: []string{"-base-path", "/amer", "a"}, wantErr: errUsage},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,3 +1,4 @@
+import { addressOf } from './address'
 import { getJson, getText, sendJson } from './http'
 
 export interface Migration {
@@ -16,7 +17,9 @@ export interface MigrationList {
     applied: Migration[]
 }
 
-export const migrationUrl = (name: string) => `/api/migrations/${encodeURIComponent(name)}`
+const migrationUrl = (name: string) => `/api/migrations/${encodeURIComponent(name)}`
+
+export const migrationLink = (name: string) => addressOf(migrationUrl(name))
 
 export const getMigrations = (signal?: AbortSignal): Promise<MigrationList> =>
     getJson('/api/migrations', signal)

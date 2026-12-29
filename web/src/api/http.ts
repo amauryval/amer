@@ -1,4 +1,5 @@
 // The requests shared by the API clients, and the ApiError carrying the code of a failure.
+import { addressOf } from './address'
 import { isObject, parseExactJson } from './json'
 
 export class ApiError extends Error {
@@ -54,7 +55,7 @@ const reported = (status: number, text: string): ApiError => {
 const answered = async (url: string, init: RequestInit) => {
     let response: Response
     try {
-        response = await fetch(url, { credentials: 'same-origin', ...init })
+        response = await fetch(addressOf(url), { credentials: 'same-origin', ...init })
     } catch {
         throw new ApiError(0, 'unreachable')
     }
@@ -104,7 +105,7 @@ export const sendContent = <T>(
         if (signal.aborted) return reject(stopped())
         const xhr = new XMLHttpRequest()
         const stop = () => xhr.abort()
-        xhr.open('POST', url)
+        xhr.open('POST', addressOf(url))
         xhr.setRequestHeader('Content-Type', 'application/octet-stream')
         xhr.upload.onprogress = (event) => {
             if (event.lengthComputable) onProgress(event.loaded / event.total)

@@ -185,6 +185,6 @@ func (s *server) failKept(w http.ResponseWriter, r *http.Request, err error, kep
 }
 
 func (s *server) logFailure(r *http.Request, level slog.Level, message string, err error, attrs ...any) {
-	attrs = append([]any{"method", r.Method, "path", r.URL.Path, "error", err}, attrs...)
+	attrs = append([]any{"method", r.Method, "path", askedPath(r), "error", err}, attrs...)
 	s.logger.Log(r.Context(), level, message, attrs...)
 }

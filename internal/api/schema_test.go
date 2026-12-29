@@ -196,7 +196,7 @@ func Test_server_openAPI(t *testing.T) {
 	assert.NoError(t, json.Unmarshal(rec.Body.Bytes(), &document))
 	assert.Equal(t, "3.1.0", document.OpenAPI)
 	assert.Equal(t, "7", document.Info.Version)
-	assert.Contains(t, document.Paths, "/api/t/items")
+	assert.Contains(t, document.Paths, "/api/table/items")
 }
 
 func Test_server_previewVisitor(t *testing.T) {

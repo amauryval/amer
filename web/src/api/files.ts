@@ -1,4 +1,5 @@
 // The files the engine keeps: contents, and links to what is elsewhere.
+import { addressOf } from './address'
 import { getJson, sendContent, sendJson } from './http'
 import { listQuery, versionOf, idOf, type ListParams, type RecordData } from './records'
 
@@ -113,7 +114,7 @@ export const contentUrl = (
     if (digest) query.set('v', digest)
     if (width) query.set('width', String(width))
     if (download) query.set('download', 'true')
-    return `${fileUrlOf(id)}?${query}`
+    return addressOf(`${fileUrlOf(id)}?${query}`)
 }
 
 // The small view of an image the engine can reduce, null for any other file.

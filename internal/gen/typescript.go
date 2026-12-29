@@ -52,11 +52,17 @@ type visible struct {
 type Added struct {
 	Addressed []string
 	Channels  map[string]realtime.Channel
+	BasePath  string // the prefix of the addresses of Amer, "" for none
 }
 
 // TypeScript writes the types of what a visitor, and the widest of users, reads, writes, calls and
 // follows, then the clients of both.
 func TypeScript(s *schema.Schema, added Added) []byte {
+	return typeScript(s, added, "")
+}
+
+// typeScript writes it for the tables of /api, or of a version of the API.
+func typeScript(s *schema.Schema, added Added, version string) []byte {
 	visitor := rules.Who{}
 	user := widestUser(s, added.Channels)
 	out := bytes.NewBufferString(header)
@@ -76,7 +82,8 @@ func TypeScript(s *schema.Schema, added Added) []byte {
 	writeUnion(out, "UserLiveTable", liveTables(s, user))
 	writeUnion(out, "PublicChannel", openChannels(added.Channels, visitor))
 	writeUnion(out, "UserChannel", openChannels(added.Channels, user))
-	out.Write(bytes.Join([][]byte{visitorClient, files, userClient, followClient}, []byte("\n")))
+	clients := bytes.Join([][]byte{visitorClient, files, userClient, followClient}, []byte("\n"))
+	out.WriteString(addresses(added.BasePath, version, s.Deprecated).Replace(string(clients)))
 	return out.Bytes()
 }
 

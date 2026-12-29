@@ -21,9 +21,9 @@ func Test_App_Write_unrestricted(t *testing.T) {
 		return err
 	}))
 
-	status, _ := call(t, setupBrowser(t), http.MethodGet, base+"/api/t/secrets", "", "")
+	status, _ := call(t, setupBrowser(t), http.MethodGet, base+"/api/table/secrets", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
-	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/t/secrets", "", "")
+	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/api/table/secrets", "", "")
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"a"`)
 	require.NoError(t, stop())

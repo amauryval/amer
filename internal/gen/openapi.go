@@ -24,9 +24,10 @@ type document struct {
 }
 
 // OpenAPI describes in OpenAPI 3.1 the tables switched on, the batch and the public functions of a
-// schema, at that version, each function where served says it is; one not served is left out.
-func OpenAPI(s *schema.Schema, version int, served map[string]Address) ([]byte, error) {
-	return openAPI(apiBase, s, version, served)
+// schema, at that version, the records under the prefix, each function where served says it is; one
+// not served is left out.
+func OpenAPI(s *schema.Schema, prefix string, version int, served map[string]Address) ([]byte, error) {
+	return openAPI(prefix+apiBase, s, version, served)
 }
 
 func openAPI(base string, s *schema.Schema, version int, served map[string]Address) ([]byte, error) {

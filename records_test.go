@@ -39,7 +39,7 @@ func Test_App_Records(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			resp, body := send(t, c.client, http.MethodGet, base+"/api/t/items"+c.query)
+			resp, body := send(t, c.client, http.MethodGet, base+"/api/table/items"+c.query)
 
 			assert.Equal(t, c.wantStatus, resp.StatusCode)
 			assert.Equal(t, c.wantStatus == http.StatusOK, strings.Contains(body, `"title":"a"`))
@@ -54,11 +54,11 @@ func Test_App_Records_writes(t *testing.T) {
 	base, _ := startApp(t, app, logs)
 	admin := setupAdmin(t, base)
 
-	status, body := call(t, admin, http.MethodPost, base+"/api/t/items", "", `{"title":"a"}`)
+	status, body := call(t, admin, http.MethodPost, base+"/api/table/items", "", `{"title":"a"}`)
 	require.Equal(t, http.StatusCreated, status)
 	var created struct{ Item amer.Record }
 	require.NoError(t, json.Unmarshal([]byte(body), &created))
-	record := base + "/api/t/items/" + created.Item["id"].(string)
+	record := base + "/api/table/items/" + created.Item["id"].(string)
 
 	status, _ = call(t, setupBrowser(t), http.MethodPatch, record, "", `{"title":"x","_version":1}`)
 	assert.Equal(t, http.StatusUnauthorized, status)
@@ -73,7 +73,7 @@ func Test_App_Records_writes(t *testing.T) {
 		`{"writes":[{"op":"create","table":"items","values":{"title":"d"}},{"op":"create","table":"items","values":{"title":"b"}}]}`)
 	assert.Equal(t, http.StatusBadRequest, status)
 	assert.Contains(t, body, `"writes[1].title"`)
-	_, body = send(t, admin, http.MethodGet, base+"/api/t/items")
+	_, body = send(t, admin, http.MethodGet, base+"/api/table/items")
 	assert.NotContains(t, body, `"title":"d"`)
 
 	status, _ = call(t, admin, http.MethodDelete, record+"?_version=2", "", "")
@@ -92,15 +92,15 @@ func Test_App_Schema(t *testing.T) {
 	status, body := call(t, admin, http.MethodPut, table+"?dry_run=true", "", definition)
 	assert.Equal(t, http.StatusOK, status)
 	assert.JSONEq(t, `{"changes":true,"lost":{},"problems":[]}`, body)
-	status, _ = call(t, admin, http.MethodGet, base+"/api/t/notes", "", "")
+	status, _ = call(t, admin, http.MethodGet, base+"/api/table/notes", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
 
 	status, body = call(t, admin, http.MethodPut, table, "", definition)
 	assert.Equal(t, http.StatusOK, status)
 	assert.JSONEq(t, `{"version":1}`, body)
-	status, _ = call(t, admin, http.MethodPost, base+"/api/t/notes", "", `{"title":"a"}`)
+	status, _ = call(t, admin, http.MethodPost, base+"/api/table/notes", "", `{"title":"a"}`)
 	assert.Equal(t, http.StatusCreated, status)
-	status, body = call(t, setupBrowser(t), http.MethodGet, base+"/api/t/notes", "", "")
+	status, body = call(t, setupBrowser(t), http.MethodGet, base+"/api/table/notes", "", "")
 	assert.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, `"title":"a"`)
 
@@ -109,6 +109,6 @@ func Test_App_Schema(t *testing.T) {
 	assert.JSONEq(t, `{"code":"conflict","params":{"version":1}}`, body)
 	status, _ = call(t, admin, http.MethodDelete, table+"?version=1", "", "")
 	assert.Equal(t, http.StatusOK, status)
-	status, _ = call(t, setupBrowser(t), http.MethodGet, base+"/api/t/notes", "", "")
+	status, _ = call(t, setupBrowser(t), http.MethodGet, base+"/api/table/notes", "", "")
 	assert.Equal(t, http.StatusNotFound, status)
 }

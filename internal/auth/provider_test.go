@@ -109,7 +109,7 @@ func Test_New_providerDownStopsWithContext(t *testing.T) {
 	provider := authtest.New(t)
 	provider.Down()
 	ctx, cancel := context.WithCancel(t.Context())
-	signIn, err := New(ctx, setupSettings(provider.URL()), true, noRoles, setupLogger())
+	signIn, err := New(ctx, setupSettings(provider.URL()), true, "", noRoles, setupLogger())
 	require.NoError(t, err)
 
 	cancel()
@@ -128,7 +128,7 @@ func Test_SignIn_secureCookies(t *testing.T) {
 	login := serveRecorded(t, signIn.Handlers().Login, "/api/auth/login?return_to=/x")
 
 	provider.Down()
-	down, err := New(t.Context(), settings, true, noRoles, setupLogger())
+	down, err := New(t.Context(), settings, true, "", noRoles, setupLogger())
 	require.NoError(t, err)
 	logout := serveRecorded(t, down.Handlers().Logout, "/api/auth/logout?return_to=/x")
 

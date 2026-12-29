@@ -27,7 +27,7 @@ describe('the user client amer gen writes', () => {
 
         await client.list('private', { limit: 1 })
 
-        expect(sent().path).toBe('/api/t/private')
+        expect(sent().path).toBe('/api/table/private')
         expect(sent().params).toEqual([
             ['as', 'user'],
             ['limit', '1']
@@ -38,7 +38,7 @@ describe('the user client amer gen writes', () => {
         const { client, sent } = setup(jsonResponse({ item: { id: 'a/b' } }))
 
         await expect(client.get('private', 'a/b')).resolves.toEqual({ item: { id: 'a/b' } })
-        expect(sent().path).toBe('/api/t/private/a%2Fb')
+        expect(sent().path).toBe('/api/table/private/a%2Fb')
         expect(sent().params).toEqual([['as', 'user']])
     })
 
@@ -49,7 +49,7 @@ describe('the user client amer gen writes', () => {
             id: 'a',
             title: 'a'
         })
-        expect(sent().path).toBe('/api/t/notes')
+        expect(sent().path).toBe('/api/table/notes')
         expect(sent().init).toMatchObject({ method: 'POST', body: '{"title":"a"}' })
     })
 
@@ -58,7 +58,7 @@ describe('the user client amer gen writes', () => {
 
         await client.update('notes', 'a', 3, { title: 'b' })
 
-        expect(sent().path).toBe('/api/t/notes/a')
+        expect(sent().path).toBe('/api/table/notes/a')
         expect(sent().init).toMatchObject({ method: 'PATCH' })
         expect(JSON.parse(String(sent().init?.body))).toEqual({ title: 'b', _version: 3 })
     })
@@ -76,7 +76,7 @@ describe('the user client amer gen writes', () => {
 
         await client.delete('notes', 'a/b', 3)
 
-        expect(sent().path).toBe('/api/t/notes/a%2Fb')
+        expect(sent().path).toBe('/api/table/notes/a%2Fb')
         expect(sent().params).toEqual([['_version', '3']])
         expect(sent().init).toMatchObject({ method: 'DELETE' })
     })

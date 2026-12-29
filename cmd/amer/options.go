@@ -26,6 +26,7 @@ const (
 	migrationsEnv      = "MIGRATIONS_DIR"
 	writeMigrationsEnv = "WRITE_MIGRATIONS"
 	demoEnv            = "DEMO"
+	basePathEnv        = "BASE_PATH"
 
 	defaultWorkDir = "data"
 	defaultHost    = "127.0.0.1"
@@ -37,6 +38,7 @@ func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	var options amer.Options
 	flags := newFlags(commandServe, output)
 	workDir := workDirFlag(flags)
+	basePathFlag(flags, &options)
 	if err := serveFlags(flags, &options); err != nil {
 		return options, err
 	}
@@ -100,8 +102,9 @@ func parseGenOptions(args []string, output io.Writer) (amer.Options, genTarget, 
 	var target genTarget
 	flags := newFlags(commandGen, output)
 	workDir := workDirFlag(flags)
+	basePathFlag(flags, &options)
 	flags.StringVar(&target.out, "out", "", "File to write (default the standard output)")
-	flags.StringVar(&target.api, "api", "", "Version of the API, as v1 (default the tables, under /api)")
+	flags.StringVar(&target.api, "api", "", "Version of the API, as v1 (default the tables, under no version)")
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, target, err
 	}
@@ -118,6 +121,11 @@ func newFlags(command string, output io.Writer) *flag.FlagSet {
 
 func workDirFlag(flags *flag.FlagSet) *string {
 	return flags.String("workdir", os.Getenv(workDirEnv), "Data directory (WORK_DIR; default \"data\" beside the executable)")
+}
+
+func basePathFlag(flags *flag.FlagSet, options *amer.Options) {
+	flags.StringVar(&options.BasePath, "base-path", os.Getenv(basePathEnv),
+		"Prefix of the addresses of Amer, as /amer (BASE_PATH; default none)")
 }
 
 // parseFlags takes flags alone, a mistake being of usage.

@@ -13,15 +13,16 @@ const (
 	returnLifetime = 15 * time.Minute
 )
 
-// FailedSignIn brings the browser back where the login was started from, with its reason.
-func FailedSignIn(w http.ResponseWriter, r *http.Request, reason string) {
-	path := keptPath(r)
+// FailedSignIn brings the browser back where the login was started from, the admin when it cannot be
+// told, with its reason.
+func FailedSignIn(w http.ResponseWriter, r *http.Request, admin, reason string) {
+	path := keptPath(r, admin)
 	if asked := r.URL.Query().Get(returnParam); asked != "" {
-		path = returnPath(asked)
+		path = returnPath(asked, admin)
 	}
 	target, err := url.Parse(path)
 	if err != nil {
-		target = &url.URL{Path: adminPath}
+		target = &url.URL{Path: admin}
 	}
 	query := target.Query()
 	query.Set("sign_in", reason)
@@ -32,45 +33,45 @@ func FailedSignIn(w http.ResponseWriter, r *http.Request, reason string) {
 }
 
 // SignedOut brings the browser back where the logout was asked from, the provider being done.
-func SignedOut(w http.ResponseWriter, r *http.Request) {
-	path := keptPath(r)
+func SignedOut(w http.ResponseWriter, r *http.Request, admin string) {
+	path := keptPath(r, admin)
 	forgetReturn(w, false)
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, path, http.StatusFound)
 }
 
-// returnPath keeps a return on this instance, the admin otherwise.
-func returnPath(path string) string {
+// returnPath keeps a return on this instance, the admin otherwise. It holds its prefix already.
+func returnPath(path, admin string) string {
 	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.Contains(path, `\`) {
-		return adminPath
+		return admin
 	}
 	if _, err := url.Parse(path); err != nil {
-		return adminPath
+		return admin
 	}
 	return path
 }
 
 // requestedPath is where the request, its query or its form, asks to come back.
-func requestedPath(r *http.Request) string {
-	return returnPath(r.FormValue(returnParam))
+func requestedPath(r *http.Request, admin string) string {
+	return returnPath(r.FormValue(returnParam), admin)
 }
 
-func keptPath(r *http.Request) string {
+func keptPath(r *http.Request, admin string) string {
 	cookie, err := r.Cookie(returnCookie)
 	if err != nil {
-		return adminPath
+		return admin
 	}
 	path, err := url.QueryUnescape(cookie.Value)
 	if err != nil {
-		return adminPath
+		return admin
 	}
-	return returnPath(path)
+	return returnPath(path, admin)
 }
 
 // keepReturn remembers where to come back while the browser is at the provider.
 func (s *SignIn) keepReturn(w http.ResponseWriter, r *http.Request) {
-	path := requestedPath(r)
-	if path == adminPath {
+	path := requestedPath(r, s.admin)
+	if path == s.admin {
 		s.forgetCarriedReturn(w, r)
 		return
 	}

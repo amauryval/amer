@@ -1,3 +1,4 @@
+import { addressOf } from './address'
 import { getJson, sendJson } from './http'
 
 export type RecordData = Record<string, unknown>
@@ -41,7 +42,9 @@ export const idOf = (record: RecordData): string => (typeof record.id === 'strin
 export const versionOf = (record: RecordData | null): number =>
     typeof record?._version === 'number' ? record._version : 0
 
-const tableUrl = (table: string) => `/api/t/${encodeURIComponent(table)}`
+const tableUrl = (table: string) => `/api/table/${encodeURIComponent(table)}`
+
+export const tableAddress = (table: string) => addressOf(tableUrl(table))
 
 const recordUrl = (table: string, id: string) => `${tableUrl(table)}/${encodeURIComponent(id)}`
 

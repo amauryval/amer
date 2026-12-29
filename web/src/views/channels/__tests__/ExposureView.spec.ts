@@ -305,7 +305,7 @@ describe('ExposureView', () => {
             await press('Copier l’adresse')
             await press('Copier l’exemple')
 
-            const address = `${window.location.origin}/api/t/items`
+            const address = `${window.location.origin}/api/table/items`
             expect(writeText.mock.calls).toEqual([[address], [`curl '${address}?sort=-title'`]])
             expect(screenText()).toContain('Copié.')
         })

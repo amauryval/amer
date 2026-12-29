@@ -19,7 +19,7 @@ func (a *App) Page(path string, head func(*http.Request) (Page, error)) {
 		if head == nil {
 			return fmt.Errorf("page %q: nil", path)
 		}
-		parsed, err := api.ParseAddress(a.addresses, http.MethodGet+" "+path)
+		parsed, err := api.ParseAddress(a.addresses, a.options.BasePath, http.MethodGet+" "+path)
 		if err != nil {
 			return fmt.Errorf("page %q: %w", path, err)
 		}

@@ -42,7 +42,7 @@ func (a *App) FunctionAt(name, address string, fn Function) {
 		if err := a.checkFunction(name, fn); err != nil {
 			return err
 		}
-		parsed, err := api.ParseAddress(a.addresses, address)
+		parsed, err := api.ParseAddress(a.addresses, a.options.BasePath, address)
 		if err != nil {
 			return fmt.Errorf("function %q: address %q: %w", name, address, err)
 		}

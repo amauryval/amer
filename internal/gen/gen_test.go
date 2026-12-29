@@ -59,9 +59,9 @@ func setupSample(t *testing.T) *schema.Schema {
 
 func setupDocument(t *testing.T, s *schema.Schema, served map[string]gen.Address) map[string]any {
 	t.Helper()
-	content, err := gen.OpenAPI(s, 3, served)
+	content, err := gen.OpenAPI(s, "", 3, served)
 	require.NoError(t, err)
-	again, err := gen.OpenAPI(s, 3, served)
+	again, err := gen.OpenAPI(s, "", 3, served)
 	require.NoError(t, err)
 	require.Equal(t, string(content), string(again))
 	var document map[string]any
@@ -89,14 +89,14 @@ func Test_OpenAPI_paths(t *testing.T) {
 	got := accessOf(t, document)
 
 	assert.Equal(t, map[string]string{
-		"get /api/t/notes": "rules", "post /api/t/notes": "admin",
-		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "admin", "delete /api/t/notes/{id}": "admin",
-		"get /api/t/private": "rules", "post /api/t/private": "admin",
-		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
-		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
-		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
-		"get /api/t/albums": "rules", "post /api/t/albums": "admin",
-		"get /api/t/albums/{id}": "rules", "patch /api/t/albums/{id}": "admin", "delete /api/t/albums/{id}": "admin",
+		"get /api/table/notes": "rules", "post /api/table/notes": "admin",
+		"get /api/table/notes/{id}": "rules", "patch /api/table/notes/{id}": "admin", "delete /api/table/notes/{id}": "admin",
+		"get /api/table/private": "rules", "post /api/table/private": "admin",
+		"get /api/table/private/{id}": "rules", "patch /api/table/private/{id}": "admin", "delete /api/table/private/{id}": "admin",
+		"get /api/table/logs": "rules", "post /api/table/logs": "admin",
+		"get /api/table/logs/{id}": "rules", "patch /api/table/logs/{id}": "admin", "delete /api/table/logs/{id}": "admin",
+		"get /api/table/albums": "rules", "post /api/table/albums": "admin",
+		"get /api/table/albums/{id}": "rules", "patch /api/table/albums/{id}": "admin", "delete /api/table/albums/{id}": "admin",
 		"post /api/batch": "admin", "post /api/rpc/contact": "public",
 	}, got)
 	assert.Equal(t, "3", dig(t, document, "info", "version"))
@@ -177,14 +177,14 @@ func Test_OpenAPI_paths_roles(t *testing.T) {
 	got := accessOf(t, document)
 
 	assert.Equal(t, map[string]string{
-		"get /api/t/notes": "rules", "post /api/t/notes": "rules",
-		"get /api/t/notes/{id}": "rules", "patch /api/t/notes/{id}": "rules", "delete /api/t/notes/{id}": "rules",
-		"get /api/t/private": "rules", "post /api/t/private": "admin",
-		"get /api/t/private/{id}": "rules", "patch /api/t/private/{id}": "admin", "delete /api/t/private/{id}": "admin",
-		"get /api/t/logs": "rules", "post /api/t/logs": "admin",
-		"get /api/t/logs/{id}": "rules", "patch /api/t/logs/{id}": "admin", "delete /api/t/logs/{id}": "admin",
-		"get /api/t/albums": "rules", "post /api/t/albums": "admin",
-		"get /api/t/albums/{id}": "rules", "patch /api/t/albums/{id}": "admin", "delete /api/t/albums/{id}": "admin",
+		"get /api/table/notes": "rules", "post /api/table/notes": "rules",
+		"get /api/table/notes/{id}": "rules", "patch /api/table/notes/{id}": "rules", "delete /api/table/notes/{id}": "rules",
+		"get /api/table/private": "rules", "post /api/table/private": "admin",
+		"get /api/table/private/{id}": "rules", "patch /api/table/private/{id}": "admin", "delete /api/table/private/{id}": "admin",
+		"get /api/table/logs": "rules", "post /api/table/logs": "admin",
+		"get /api/table/logs/{id}": "rules", "patch /api/table/logs/{id}": "admin", "delete /api/table/logs/{id}": "admin",
+		"get /api/table/albums": "rules", "post /api/table/albums": "admin",
+		"get /api/table/albums/{id}": "rules", "patch /api/table/albums/{id}": "admin", "delete /api/table/albums/{id}": "admin",
 		"post /api/batch": "rules", "post /api/rpc/contact": "public",
 	}, got)
 }
@@ -240,7 +240,7 @@ func Test_OpenAPI_parameters(t *testing.T) {
 	require.True(t, ok)
 	samples := map[string]string{"_version": "1", "n": "1", "rank": "1", "score": "1.5", "done": "true", "day": "2026-01-01", "at": "2026-01-01"}
 	var filters []string
-	for _, parameter := range dig(t, document, "paths", "/api/t/notes", "get", "parameters").([]any) {
+	for _, parameter := range dig(t, document, "paths", "/api/table/notes", "get", "parameters").([]any) {
 		name := dig(t, parameter, "name").(string)
 		field, isFilter := strings.CutPrefix(name, "filter[")
 		if !isFilter {
@@ -292,5 +292,27 @@ func Test_OpenAPI_references(t *testing.T) {
 
 	assert.Len(t, dig(t, document, "components", "schemas"), 1+3*len(s.Tables))
 	assert.Contains(t, dig(t, document, "paths"), "/api/rpc/f%2Fg")
-	assert.Contains(t, dig(t, document, "paths"), "/api/t/a%20b")
+	assert.Contains(t, dig(t, document, "paths"), "/api/table/a%20b")
+}
+
+func Test_OpenAPI_basePath(t *testing.T) {
+	s := setupSample(t)
+	s.Functions["order"] = schema.FunctionAccess{Public: true}
+	served := map[string]gen.Address{
+		"contact": {Method: http.MethodPost, Path: "/amer/api/rpc/contact"},
+		"order":   {Method: http.MethodGet, Path: "/orders/{id}"},
+	}
+	content, err := gen.OpenAPI(s, "/amer", 3, served)
+	require.NoError(t, err)
+	var document map[string]any
+	require.NoError(t, json.Unmarshal(content, &document))
+
+	paths := dig(t, document, "paths")
+	assert.Contains(t, paths, "/amer/api/table/notes")
+	assert.Contains(t, paths, "/amer/api/batch")
+	assert.Contains(t, paths, "/amer/api/rpc/contact")
+	assert.Contains(t, paths, "/orders/{id}")
+	assert.NotContains(t, paths, "/api/table/notes")
+	assert.NotContains(t, paths, "/api/batch")
+	assert.NotContains(t, paths, "/api/rpc/contact")
 }

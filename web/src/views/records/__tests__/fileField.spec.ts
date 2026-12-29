@@ -44,7 +44,7 @@ describe('a file field of a record', () => {
 
     it('reads the files with the record, and shows their names in the list', async () => {
         const server = serveSchema(fileSchema(), ({ method, url }) =>
-            method === 'GET' && url.startsWith('/api/t/items?')
+            method === 'GET' && url.startsWith('/api/table/items?')
                 ? jsonResponse({
                       items: [{ id: 'a', _version: 1, title: 'one', pics: ['f1', 'p1'] }],
                       next: null,
@@ -119,7 +119,7 @@ describe('a file field of a record', () => {
         await press('Enregistrer')
 
         expect(changes()).toEqual([
-            { method: 'PATCH', url: '/api/t/items/a', body: { pics: ['p1'], _version: 1 } }
+            { method: 'PATCH', url: '/api/table/items/a', body: { pics: ['p1'], _version: 1 } }
         ])
     })
 
@@ -130,7 +130,11 @@ describe('a file field of a record', () => {
         await press('Enregistrer')
 
         expect(changes()).toEqual([
-            { method: 'PATCH', url: '/api/t/items/a', body: { pics: ['p1', 'f1'], _version: 1 } }
+            {
+                method: 'PATCH',
+                url: '/api/table/items/a',
+                body: { pics: ['p1', 'f1'], _version: 1 }
+            }
         ])
     })
 

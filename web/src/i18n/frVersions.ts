@@ -9,7 +9,7 @@ export const versions = {
         'Passer à {next}\u00a0? {current} gardera les tables et les champs d’aujourd’hui, sous leurs noms actuels. Vos prochains changements iront dans {next}.',
     frozenDone: '{name} est figée. La version actuelle est {current}.',
     noneFrozen:
-        'Une application installée lit /api/{current}. Avant de renommer ou de retirer un champ, passez à {next}\u00a0: {current} gardera les noms que l’application connaît.',
+        'Une application installée lit {address}. Avant de renommer ou de retirer un champ, passez à {next}\u00a0: {current} gardera les noms que l’application connaît.',
     isCurrentTitle: 'Version actuelle',
     isCurrent: '{name} est la version actuelle\u00a0: elle suit les tables.',
     toTables: 'Ouvrir la page Tables',

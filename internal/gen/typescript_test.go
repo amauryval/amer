@@ -77,6 +77,20 @@ func Test_TypeScript(t *testing.T) {
 	assert.Equal(t, string(want), string(written), "run go test ./internal/gen -update")
 }
 
+func Test_TypeScript_basePath(t *testing.T) {
+	added := setupAdded()
+	added.BasePath = "/amer"
+	written := string(gen.TypeScript(setupSample(t), added))
+
+	for _, want := range []string{"`/amer/api/table/", "'/amer/api/batch'", "`/amer/api/rpc/", "`/amer/api/files/",
+		"'/amer/api/auth/session'", "}/amer/api/auth/login", "}/amer/ws"} {
+		assert.Contains(t, written, want)
+	}
+	for _, absent := range []string{"`/api/", "'/api/", "}/api/", "}/ws", "/amer/amer"} {
+		assert.NotContains(t, written, absent)
+	}
+}
+
 func Test_TypeScript_names(t *testing.T) {
 	name := `it's "a\b"` + "\n*/"
 	s := &schema.Schema{

@@ -46,8 +46,8 @@ func Test_run_genVersion(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{name: "a frozen version's client is written", args: []string{"-api", "v1"}, want: "/api/v1/t/"},
-		{name: "the current version's client is written under its number", args: []string{"-api", "v2"}, want: "/api/v2/t/"},
+		{name: "a frozen version's client is written", args: []string{"-api", "v1"}, want: "/api/v1/table/"},
+		{name: "the current version's client is written under its number", args: []string{"-api", "v2"}, want: "/api/v2/table/"},
 		{name: "an unknown version leaves the former client", args: []string{"-api", "v9"}, wantErr: true},
 	}
 	for _, c := range cases {

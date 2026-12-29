@@ -23,7 +23,7 @@ describe('the client amer gen writes', () => {
             cursor: 'next'
         })
 
-        expect(sent().path).toBe('/api/t/notes')
+        expect(sent().path).toBe('/api/table/notes')
         expect(sent().params).toEqual([
             ['as', 'visitor'],
             ['filter[status]', 'draft'],
@@ -54,7 +54,7 @@ describe('the client amer gen writes', () => {
         const { client, sent } = setup(jsonResponse({ item: { id: 'a/b' } }))
 
         await expect(client.get('notes', 'a/b')).resolves.toEqual({ item: { id: 'a/b' } })
-        expect(sent().path).toBe('/api/t/notes/a%2Fb')
+        expect(sent().path).toBe('/api/table/notes/a%2Fb')
         expect(sent().params).toEqual([['as', 'visitor']])
     })
 

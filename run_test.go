@@ -126,9 +126,12 @@ func Test_App_Run_Stop(t *testing.T) {
 	assert.Equal(t, http.StatusOK, got.status)
 	assert.Equal(t, "done", got.body)
 
-	rows, err := app.Query(t.Context(), "SELECT title FROM items")
+	require.NoError(t, <-stopped)
+
+	reopened, reopenedLogs := setupApp(t, options)
+	_, stopReopened := startApp(t, reopened, reopenedLogs)
+	rows, err := reopened.Query(t.Context(), "SELECT title FROM items")
 	require.NoError(t, err)
-	defer func() { _ = rows.Close() }()
 	var titles []string
 	for rows.Next() {
 		var title string
@@ -136,9 +139,9 @@ func Test_App_Run_Stop(t *testing.T) {
 		titles = append(titles, title)
 	}
 	require.NoError(t, rows.Err())
+	require.NoError(t, rows.Close())
 	assert.Equal(t, []string{"kept"}, titles)
-
-	require.NoError(t, <-stopped)
+	require.NoError(t, stopReopened())
 }
 
 func Test_App_Run_PortTaken(t *testing.T) {
