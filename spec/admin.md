@@ -233,11 +233,15 @@ The migrations of `engine-migrations.md`, an entry of the navigation between the
 
 The versions of `engine-versions.md`, an entry of the navigation after the functions.
 
-- **Without any**, the page says in two sentences what one is for, and that `/api` goes on without it. The main action creates the first, from the tables as they are.
-- **The list** gives each version, its address to copy, whether it is on, the number of its tables and its last use in words. A new one is a copy of a version chosen, the latest
-  by default, or of the tables as they are.
+- **The current version** is always the first of the list, `v1` at first: it follows the tables, which the page says, with its address to copy, the number of tables it serves and its last use. It is
+  not opened, edited, switched off nor deleted there: its tables are changed on their own page.
+- **Going to the next one** is the main action, "Passer à v2". A confirmation says that `v1` will keep the tables and fields of today under their names, and that what is changed next goes to `v2`.
+- **The former versions**, frozen, are below, the latest first: each with its address to copy, whether it is on, the number of its tables and its last use in words. Without any, the page says in two sentences when to go
+  to the next one.
 - **A version chosen** shows its tables, each with the name it gives; opened, a table shows its fields: served or not, and under which name, the real one beside it when they differ. A table is added and
   removed. What exists in the tables and is not served is said, so that a new field is seen.
 - It is said beside a table that the version cannot create in it, when a required field without a default is left out.
 - **A change that breaks who reads it** is confirmed with what it takes away: a field or a table no longer served, or given another name. Switching off and deleting are confirmed too, with the last use.
 - **Changing a table** served by versions: a refusal (`served`) names them, with a link to each.
+- **Retiring the former ones**, once there are two or more frozen: the oldest version to keep is chosen, and those before it are listed with their last use. They are deprecated, still answering, or
+  deleted. Deleting says which of them were used in the last 30 days, and that whoever still reads them stops working. A deprecated version is marked in the list, and can be so, or no longer, on its own page.

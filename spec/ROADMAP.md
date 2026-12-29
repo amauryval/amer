@@ -26,7 +26,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 3    | identity, real time               | B, first app online    | done, but for the user's trial   |
 | 4    | files, production                 | B                      | under way                |
 | 4 bis | migrations                       | B                      | built, the user's trial left |
-| 4 ter | versions of the API              | B                      | under way                |
+| 4 ter | versions of the API              | B                      | built, the user's trial left |
 | 5    | a first application in use        | B                      | after step 4 ter         |
 | 6    | geometries, map                   | C                      | later, after step 5      |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
@@ -357,3 +357,7 @@ hard to undo have a record.
 | The proposals of steps 4 bis and 4 ter are accepted as written in their tables | answered by the user | what the build shows |
 | A demonstration, a library of five related tables, is loaded on an empty instance by an option at the start, without a button, before step 4 ter; the engine's rule of naming no application takes this one exception | asked by the user, who accepted the exception | — |
 | The type of a field, or the table it points at, cannot change while a version of the API serves it, as it cannot be deleted; a new field enters no version by itself; the versions travel with the migrations (ADR-0034) | answered by the user | — |
+| There is always a current version, `v1` from the first day, following the tables; going to `v2` freezes `v1` at the same address. `/api` is the current one | asked by the user: a front already installed keeps its address | — |
+| The former versions of the API are retired several at once, deprecated then deleted, never by themselves | asked by the user | a date after which a version stops |
+| All the addresses of Amer, `/api`, `/ws` and `/_/`, may be put under one prefix, `/amer` for instance, chosen at the start; the rest stays with the application, a function under the prefix being refused at the start. Built right after step 4 ter | asked by the user: an application that imports Amer has an `/api` of its own | none by default |
+| Several APIs in one instance, each with its tables and its own versions, stay possible later, at `/amer/shop/api/v1` beside `/amer/api/v1`: the prefix is built so that a name fits between it and `/api`. Nothing else is built for it now | asked by the user, who wants the door left open | a second front needing it |

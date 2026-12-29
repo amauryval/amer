@@ -9,8 +9,8 @@ the next one. Copying the tables by version would keep the data twice, with two 
 
 ## Decision
 
-A version is a list of names: the tables and fields it serves, and what it calls them. The data and the rights exist once, on the tables. `/api` keeps following
-the tables, and `/api/v1`, `/api/v2` stand beside it. A version converts no value and holds no rule of access.
+A version is a list of names: the tables and fields it serves, and what it calls them. The data and the rights exist once, on the tables. The current version, `v1` at first,
+follows the tables; going to the next one freezes it as they are, at the same address. `/api` is always the current one. A version converts no value and holds no rule of access.
 
 What would break a version is refused until it lets go: the deletion of what it serves, and a change of its type. A rename is followed.
 
