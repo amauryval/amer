@@ -1,8 +1,11 @@
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ARCHIVE_JOB, RESTORE_JOB } from '@/api/archives'
 import type { Job, Run, RunState, Schedule } from '@/api/jobs'
 import { formatNumber } from '@/i18n/formats'
+import { MB } from '@/test/archives'
 import { jsonResponse } from '@/test/fixtures'
+import { aJob, aRun, runningJob } from '@/test/jobs'
 import {
     byLabel,
     dialog,
@@ -11,38 +14,14 @@ import {
     NBSP,
     openPage,
     press,
+    readsOf,
     screenText,
+    sentOf,
     serveSchema,
     type Asked
 } from '@/test/server'
 
 type Reply = Job[] | 'down'
-
-const aRun = (given: Partial<Run> = {}): Run => ({
-    id: 1,
-    started_at: '2026-12-27T13:00:00Z',
-    finished_at: '2026-12-27T13:03:12Z',
-    started_by: 'schedule',
-    state: 'done',
-    step: '',
-    done: 0,
-    total: 0,
-    error: '',
-    canceling: false,
-    ...given
-})
-
-const aJob = (given: Partial<Job> = {}): Job => ({
-    name: 'backup',
-    schedule: null,
-    next_at: null,
-    running: null,
-    runs: [],
-    ...given
-})
-
-const runningJob = (given: Partial<Run> = {}) =>
-    aJob({ running: aRun({ state: 'running', finished_at: null, ...given }) })
 
 const serveJobs = (replies: Reply[], action = jsonResponse({})) => {
     let reads = 0
@@ -57,10 +36,16 @@ const serveJobs = (replies: Reply[], action = jsonResponse({})) => {
     })
 }
 
-const reads = (asked: Asked[]) => asked.filter(({ url }) => url === '/api/jobs').length
+const reads = (asked: Asked[]) => readsOf(asked, '/api/jobs')
 
-const sent = (asked: Asked[]) =>
-    asked.filter(({ method }) => method !== 'GET').map(({ method, url }) => `${method} ${url}`)
+const ARCHIVE_STEPS: [string, string][] = [
+    ['archive', 'Création de l’archive'],
+    ['send', 'Envoi vers le stockage'],
+    ['fetch', 'Récupération de l’archive'],
+    ['unpack', 'Décompression'],
+    ['check', 'Vérification'],
+    ['replace', 'Remplacement des données']
+]
 
 describe('the jobs page', () => {
     let mounted: VueWrapper | undefined
@@ -206,7 +191,7 @@ describe('the jobs page', () => {
         const { asked } = await openJobs([[aJob()], [runningJob()]])
         await press('Lancer backup')
 
-        expect(sent(asked)).toEqual(['POST /api/jobs/backup/start'])
+        expect(sentOf(asked)).toEqual(['POST /api/jobs/backup/start'])
         expect(reads(asked)).toBe(2)
         expect(isShown('Arrêter backup')).toBe(true)
     })
@@ -221,7 +206,7 @@ describe('the jobs page', () => {
         expect(dialog()?.textContent).toContain(`Arrêter la tâche «${NBSP}backup${NBSP}»${NBSP}?`)
         await press(answer)
 
-        expect(sent(asked)).toEqual(requests)
+        expect(sentOf(asked)).toEqual(requests)
         expect(reads(asked)).toBe(requests.length ? 2 : 1)
     })
 
@@ -281,5 +266,78 @@ describe('the jobs page', () => {
         ])
 
         expect(wrapper.find('pre').text()).toBe('disk full')
+    })
+
+    it('names the archive works in words, links them to the archives, and offers no start', async () => {
+        await openJobs([[aJob({ name: ARCHIVE_JOB }), aJob({ name: RESTORE_JOB, runs: [aRun()] })]])
+
+        expect(screenText()).toContain('Archivage')
+        expect(screenText()).toContain('Restauration d’une archive')
+        expect(byLabel('Ouvrir les archives').getAttribute('href')).toBe('/archives')
+        expect(isShown(`Lancer ${ARCHIVE_JOB}`)).toBe(false)
+        expect(isShown(`Lancer ${RESTORE_JOB}`)).toBe(false)
+    })
+
+    it('shows the progress of an archive work in bytes', async () => {
+        await openJobs([
+            [runningJob({ step: 'Copie', done: 12 * MB, total: 40 * MB }, { name: ARCHIVE_JOB })]
+        ])
+        const bar = byLabel('Avancement de Archivage')
+
+        expect((bar as HTMLProgressElement).value).toBe(12 * MB)
+        expect((bar as HTMLProgressElement).max).toBe(40 * MB)
+        expect(screenText()).toContain(`12${NBSP}Mo sur 40${NBSP}Mo`)
+    })
+
+    it.each(ARCHIVE_STEPS)(
+        'names the step %s of an archive work, while it runs',
+        async (step, text) => {
+            await openJobs([[runningJob({ step }, { name: ARCHIVE_JOB })]])
+
+            expect(screenText()).toContain(text)
+        }
+    )
+
+    it.each(ARCHIVE_STEPS)(
+        'names the step %s of an archive work, once it ended',
+        async (step, text) => {
+            await openJobs([[aJob({ name: ARCHIVE_JOB, runs: [aRun({ state: 'failed', step })] })]])
+
+            expect(screenText()).toContain(`Dernière étape${NBSP}: ${text}`)
+        }
+    )
+
+    it('names the steps of a restore in words too', async () => {
+        await openJobs([[runningJob({ step: 'fetch' }, { name: RESTORE_JOB })]])
+
+        expect(screenText()).toContain('Récupération de l’archive')
+    })
+
+    it('keeps an unknown step of an archive work as it is', async () => {
+        await openJobs([[runningJob({ step: 'Copie' }, { name: ARCHIVE_JOB })]])
+
+        expect(screenText()).toContain('Copie')
+    })
+
+    it.each<[string, Job]>([
+        ['while it runs', runningJob({ step: 'archive' })],
+        ['once it ended', aJob({ runs: [aRun({ state: 'failed', step: 'archive' })] })]
+    ])(
+        'keeps the step of a project job as it is, even one named as an archive step: %s',
+        async (_, job) => {
+            await openJobs([[job]])
+
+            expect(screenText()).toContain('archive')
+            expect(screenText()).not.toContain('Création de l’archive')
+        }
+    )
+
+    it.each<[Run[], boolean]>([
+        [[], false],
+        [[aRun()], true]
+    ])('shows the restore only once one was asked, with %j runs', async (runs, shown) => {
+        await openJobs([[aJob({ name: RESTORE_JOB, runs })]])
+
+        expect(screenText().includes('Restauration d’une archive')).toBe(shown)
     })
 })

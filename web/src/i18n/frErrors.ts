@@ -15,6 +15,7 @@ export const error = {
     too_large: 'La demande est trop volumineuse.',
     running: 'Cette tâche tourne déjà.',
     not_running: 'Cette tâche ne tourne pas.',
+    pinned: 'Cette archive est épinglée\u00a0: retirez l’épingle d’abord.',
     conflict: 'La version en place a changé entre-temps.',
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
     unsupported:

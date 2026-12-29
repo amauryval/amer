@@ -6,7 +6,8 @@ import AlertMessage from './AlertMessage.vue'
 import IconButton from './IconButton.vue'
 import LoadingSpinner from './LoadingSpinner.vue'
 
-defineProps<{ readAt: Date | null; errorCode: string | null }>()
+// `waiting` says why the server is expected not to answer.
+defineProps<{ readAt: Date | null; errorCode: string | null; waiting?: string | null }>()
 defineEmits<{ retry: [] }>()
 </script>
 
@@ -16,7 +17,9 @@ defineEmits<{ retry: [] }>()
             <slot />
             <!-- Last and stuck to the bottom: showing it moves nothing above. -->
             <div v-if="errorCode" class="sticky bottom-3">
+                <AlertMessage v-if="waiting" type="info" :message="waiting" />
                 <AlertMessage
+                    v-else
                     type="warning"
                     :message="t('state.stale', { time: formatDate(readAt, 'time') })"
                 />

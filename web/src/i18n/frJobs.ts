@@ -26,5 +26,14 @@ export const jobs = {
     bySchedule: 'à son heure',
     byAdministrator: 'par l’administrateur',
     byProject: 'par le projet',
-    lastStep: 'Dernière étape\u00a0: {step}'
+    lastStep: 'Dernière étape\u00a0: {step}',
+    archiveJob: 'Archivage',
+    restoreJob: 'Restauration d’une archive',
+    stepArchive: 'Création de l’archive',
+    stepSend: 'Envoi vers le stockage',
+    stepFetch: 'Récupération de l’archive',
+    stepUnpack: 'Décompression',
+    stepCheck: 'Vérification',
+    stepReplace: 'Remplacement des données',
+    toArchives: 'Ouvrir les archives'
 }

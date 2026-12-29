@@ -5,6 +5,7 @@ import { useAttempt } from '@/components/composables/useAttempt'
 import { useConfirm } from '@/components/composables/useConfirm'
 import type { Failure } from '@/components/composables/useDraft'
 import { t } from '@/i18n/text'
+import { jobTitle } from './jobTexts'
 
 // Starts and stops a job; `asked` follows every request, refused or not.
 export function useJobControl(asked: () => void) {
@@ -32,7 +33,7 @@ export function useJobControl(asked: () => void) {
     const start = (name: string) => ask(() => startJob(name))
 
     const stop = async (name: string) => {
-        if (await confirmDialog(t('jobs.stopQuestion', { name }))) {
+        if (await confirmDialog(t('jobs.stopQuestion', { name: jobTitle(name) }))) {
             await ask(() => cancelJob(name))
         }
     }

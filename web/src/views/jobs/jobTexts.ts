@@ -1,7 +1,36 @@
+import { ARCHIVE_JOB, RESTORE_JOB } from '@/api/archives'
 import type { Run, RunState, Schedule } from '@/api/jobs'
 import type { MessageKey } from '@/i18n/keys'
 import { formatElapsed } from '@/i18n/formats'
 import { countText, t } from '@/i18n/text'
+
+// The jobs of Amer itself: named in words, started from their page, counting bytes.
+const ARCHIVE_WORKS: Partial<Record<string, MessageKey>> = {
+    [ARCHIVE_JOB]: 'jobs.archiveJob',
+    [RESTORE_JOB]: 'jobs.restoreJob'
+}
+
+export const isArchiveWork = (name: string): boolean => name in ARCHIVE_WORKS
+
+export const jobTitle = (name: string): string => {
+    const key = ARCHIVE_WORKS[name]
+    return key ? t(key) : name
+}
+
+// The steps of Amer's jobs are codes, those of a project its own words.
+const ARCHIVE_STEPS: Partial<Record<string, MessageKey>> = {
+    archive: 'jobs.stepArchive',
+    send: 'jobs.stepSend',
+    fetch: 'jobs.stepFetch',
+    unpack: 'jobs.stepUnpack',
+    check: 'jobs.stepCheck',
+    replace: 'jobs.stepReplace'
+}
+
+export const stepText = (name: string, step: string): string => {
+    const key = isArchiveWork(name) ? ARCHIVE_STEPS[step] : undefined
+    return key ? t(key) : step
+}
 
 // From the longest: an interval is said in the first unit that divides it.
 const INTERVALS = [

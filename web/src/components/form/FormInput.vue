@@ -11,8 +11,15 @@ withDefaults(
         inputmode?: 'text' | 'numeric' | 'decimal'
         disabled?: boolean
         suggestions?: string[]
+        maxlength?: number
     }>(),
-    { errors: () => [], type: 'text', inputmode: undefined, suggestions: () => [] }
+    {
+        errors: () => [],
+        type: 'text',
+        inputmode: undefined,
+        suggestions: () => [],
+        maxlength: undefined
+    }
 )
 
 const value = defineModel<string>({ required: true })
@@ -29,6 +36,7 @@ const listId = useId()
             :class="{ 'input-error': errors.length > 0 }"
             :type="type"
             :inputmode="inputmode"
+            :maxlength="maxlength"
             :disabled="disabled"
             autocomplete="off"
             :aria-label="label"

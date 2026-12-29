@@ -1,3 +1,4 @@
+import { archives } from './frArchives'
 import { error, problem } from './frErrors'
 import { accept, fileKind, files } from './frFiles'
 import { filters } from './frFilters'
@@ -315,6 +316,7 @@ export const fr = {
     version,
     storage,
     jobs,
+    archives,
     units: {
         kilobytes: '{value}\u00a0Ko',
         megabytes: '{value}\u00a0Mo',

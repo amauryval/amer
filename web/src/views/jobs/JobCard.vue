@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Play, Square } from '@lucide/vue'
+import { Archive, Play } from '@lucide/vue'
+import { RESTORE_JOB } from '@/api/archives'
 import type { Job } from '@/api/jobs'
 import AlertMessage from '@/components/AlertMessage.vue'
 import IconButton from '@/components/IconButton.vue'
+import IconLink from '@/components/IconLink.vue'
 import { formatDate } from '@/i18n/formats'
 import { errorText, t } from '@/i18n/text'
 import JobProgress from './JobProgress.vue'
 import JobRuns from './JobRuns.vue'
-import { scheduleText } from './jobTexts'
+import JobStop from './JobStop.vue'
+import { isArchiveWork, jobTitle, scheduleText } from './jobTexts'
 import RunBadge from './RunBadge.vue'
 import { useJobControl } from './useJobControl'
 
@@ -24,32 +27,37 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
         <div class="flex items-start gap-3">
             <div class="flex min-w-0 flex-1 flex-col gap-1">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="font-semibold wrap-anywhere">{{ job.name }}</h2>
+                    <h2 class="font-semibold wrap-anywhere">{{ jobTitle(job.name) }}</h2>
                     <RunBadge v-if="latest" :state="latest.state" />
                 </div>
-                <p class="text-sm text-base-content/65">{{ scheduleText(job.schedule) }}</p>
+                <p v-if="job.name !== RESTORE_JOB" class="text-sm text-base-content/65">
+                    {{ scheduleText(job.schedule) }}
+                </p>
                 <p v-if="job.next_at" class="text-sm text-base-content/65">
                     {{ t('jobs.next', { time: formatDate(job.next_at) }) }}
                 </p>
             </div>
+            <IconLink
+                v-if="isArchiveWork(job.name)"
+                tone="open"
+                :icon="Archive"
+                :label="t('jobs.toArchives')"
+                :to="{ name: 'archives' }"
+            />
             <IconButton
-                v-if="!job.running"
+                v-if="!job.running && !isArchiveWork(job.name)"
                 tone="create"
                 :icon="Play"
                 :label="t('jobs.start', { name: job.name })"
                 :disabled="busy"
                 @click="start(job.name)"
             />
-            <span v-else-if="job.running.canceling" role="status" class="text-sm">{{
-                t('jobs.canceling')
-            }}</span>
-            <IconButton
-                v-else
-                tone="danger"
-                :icon="Square"
-                :label="t('jobs.stop', { name: job.name })"
-                :disabled="busy"
-                @click="stop(job.name)"
+            <JobStop
+                v-if="job.running"
+                :name="job.name"
+                :canceling="job.running.canceling"
+                :busy="busy"
+                @stop="stop(job.name)"
             />
         </div>
         <AlertMessage
@@ -58,7 +66,7 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
             :message="errorText(failure.code, failure.params)"
         />
         <JobProgress v-if="job.running" :name="job.name" :run="job.running" />
-        <JobRuns v-if="job.runs.length > 0" :runs="job.runs" />
+        <JobRuns v-if="job.runs.length > 0" :name="job.name" :runs="job.runs" />
         <p v-else-if="!job.running" class="text-sm text-base-content/65">{{ t('jobs.never') }}</p>
     </article>
 </template>

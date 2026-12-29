@@ -121,6 +121,12 @@ export const openSchema = async (path: string, schema: Schema, answer: Answer = 
 
 export const NBSP = '\u00a0'
 
+export const readsOf = (asked: Asked[], url: string) =>
+    asked.filter((request) => request.method === 'GET' && request.url === url).length
+
+export const sentOf = (asked: Asked[]) =>
+    asked.filter(({ method }) => method !== 'GET').map(({ method, url }) => `${method} ${url}`)
+
 export const enter = async (label: string) => {
     byLabel(label).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     await flushPromises()
