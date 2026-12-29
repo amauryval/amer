@@ -111,14 +111,27 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The files, the links and the reduced images (`engine-files.md` §8); a picker with a preview in the admin   | done    |
 | The records filtered and sorted in the admin (`admin.md` §A4)                                   | done    |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | done    |
-| The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen  | to do   |
-| The limits, the proxy, the project's front, the first instance online (`engine.md` §10)         | to do   |
+| The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen | done    |
+| The settings, the limits, the proxy, the project's front, the first instance online (`engine.md` §10) | under way |
 
-**To take up again**, on the branch `feat/step-4-files-production`:
+**To take up again**, on the branch `feat/step-4-files-production`. The last part is written, back and front, and read again
+once. What is left, in order:
 
-- **The instance online**: a sender could fill the disk, a limit is to be considered with the others; the state
-  page gains one line, the number of open connections.
-- **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs.
+1. **The tests of its Go code**, by `test-writer`. The former tests were only adapted to compile and pass; nothing yet tests
+   `internal/settings`, `internal/limits`, `internal/disk`, the routes of the settings, the 429 and the 507, the checks of the disk
+   around an archive and a restore, the front and its pages (`front.go`, `pages.go`, `head.go`, `page.go`), `SetDaily`, nor the flags
+   `-front` and `-trusted-proxy`. To try with care: the walk of `X-Forwarded-For`, IPv6, the 100 connections, a disk
+   full while writing, a restore bringing the settings back, a database older than `_settings`. The screen of the settings has its tests.
+2. **The time zones**: the image may hold none, and `TZ` would then be ignored, the archive made at 03:00 UTC. The standard
+   package `time/tzdata`, imported by `cmd/amer`, settles it.
+3. **The audit of the part** (`audit` skill), `mise run audit-deps`, and the race detector.
+4. **The instance online**, with the user: access to the server, a domain name, the settings of the sign-in provider, an S3 storage if
+   wanted, the key of the archives kept elsewhere. `README.md` (Going online) gives the files, never run yet.
+5. **The review of the step**: the exit criterion below, the comparison with PocketBase (`engine.md` §10), and the
+   question of the application of step 5.
+
+**Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs, the archives, the
+settings.
 
 **Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
 
