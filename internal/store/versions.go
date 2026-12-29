@@ -20,8 +20,8 @@ type VersionRecord struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
-// APIRecord is one API: its current version with its last use and what it serves, null for the main
-// one, which follows the tables, and the frozen ones by number.
+// APIRecord is one API: its current version with its last use and what it serves, that of the main
+// one following the tables, and the frozen ones by number.
 type APIRecord struct {
 	Name          string                `json:"name"`
 	Current       string                `json:"current"`
@@ -85,6 +85,8 @@ func (s *Store) apiRecord(current *schema.Schema, api string, kept map[usedKey]t
 		Versions: []VersionRecord{}}
 	if history.Current != nil {
 		record.Tables = history.Current.Tables
+	} else {
+		record.Tables = schema.MainTables(current.Tables)
 	}
 	for _, version := range history.Frozen {
 		record.Versions = append(record.Versions, VersionRecord{Version: version, LastUsedAt: lastUse(version.Name)})

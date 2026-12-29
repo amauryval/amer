@@ -110,13 +110,19 @@ func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, *sc
 	if err != nil {
 		return 0, nil, nil, err
 	}
+	if rename := effect.APIRename; rename != nil {
+		s.uses.rename(*rename)
+	}
 	return version, effect, touchedTables(change, effect), nil
 }
 
 // touchedTables names the table changed or dropped, and the former name of one renamed. A change of
-// a version of the API touches no table: it is an empty list, not nil.
+// a version of the API touches no table: it is an empty list, not nil. What the main API allows touches
+// the tables it is said of.
 func touchedTables(change SchemaChange, effect *schema.Effect) []string {
 	switch {
+	case change.API != nil && change.API.Allows != nil:
+		return slices.Sorted(maps.Keys(change.API.Allows))
 	case change.API != nil:
 		return []string{}
 	case change.Function != "":
@@ -177,6 +183,10 @@ func knownTarget(current *schema.Schema, change schema.VersionChange) bool {
 	}
 	history, known := current.History(change.API)
 	switch {
+	case change.Rename != nil:
+		return change.API != "" && known
+	case change.Allows != nil:
+		return change.API == ""
 	case !known:
 		return false
 	case change.Name != "":

@@ -69,11 +69,13 @@ type projectFile struct {
 	steps                []projectStep
 }
 
-// projectStep is SQL and what SQL does not say: the rules, a table renamed and the values lost.
+// projectStep is SQL and what SQL does not say: the rules, a table or an API renamed and the values
+// lost.
 type projectStep struct {
 	script     string
 	block      *schema.Block
 	rename     *schema.TableRename
+	apiRename  *schema.APIRename
 	counts     map[string]string
 	acceptLoss bool
 }
@@ -169,6 +171,7 @@ type stepComment struct {
 	Functions  json.RawMessage     `json:"functions,omitempty"`
 	Versions   json.RawMessage     `json:"versions,omitempty"`
 	Rename     *schema.TableRename `json:"rename,omitempty"`
+	APIRename  *schema.APIRename   `json:"rename_api,omitempty"`
 	Counts     map[string]string   `json:"counts,omitempty"`
 	AcceptLoss bool                `json:"accept_loss,omitempty"`
 }
@@ -188,7 +191,8 @@ func decodeStep(script string) (projectStep, error) {
 	if strings.TrimSpace(body[decoder.InputOffset():]) != "" {
 		return step, errors.New("/* amer block: data after the JSON value")
 	}
-	step.rename, step.counts, step.acceptLoss = said.Rename, said.Counts, said.AcceptLoss
+	step.rename, step.apiRename = said.Rename, said.APIRename
+	step.counts, step.acceptLoss = said.Counts, said.AcceptLoss
 	rules, err := json.Marshal(stepComment{Tables: said.Tables, Functions: said.Functions, Versions: said.Versions})
 	if err == nil {
 		step.block, err = schema.DecodeBlock(rules)
@@ -207,7 +211,8 @@ func encodeStep(statements []string, rules string, step projectStep) (string, er
 			return "", fmt.Errorf("write a step: %w", err)
 		}
 	}
-	said.Rename, said.Counts, said.AcceptLoss = step.rename, step.counts, step.acceptLoss
+	said.Rename, said.APIRename = step.rename, step.apiRename
+	said.Counts, said.AcceptLoss = step.counts, step.acceptLoss
 	for _, part := range []*json.RawMessage{&said.Tables, &said.Functions} {
 		if string(*part) == "{}" {
 			*part = nil

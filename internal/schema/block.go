@@ -19,7 +19,7 @@ type Block struct {
 
 // tableBlock holds the keys a block says: nil is left out, a JSON null withdraws.
 type tableBlock struct {
-	fields, api, public, roles, realtime *entry
+	fields, api, public, roles, realtime, allows *entry
 }
 
 type entry struct {
@@ -28,6 +28,7 @@ type entry struct {
 	public   *publicBlock
 	roles    map[string]Right
 	realtime bool
+	allows   []string // what the main API allows, nil for all
 }
 
 type fieldBlock struct {

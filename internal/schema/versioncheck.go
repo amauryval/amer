@@ -10,15 +10,19 @@ import (
 // versionReserved are the prefixes no name of a version takes; a component's table keeps its own.
 var versionReserved = []string{"sqlite_", "_"}
 
-// VersionChange freezes, replaces, deletes or retires versions of an API, or makes or deletes a
-// named API.
+// VersionChange freezes, replaces, deletes or retires versions of an API, makes, renames or deletes
+// a named API, or sets what the main one allows.
 type VersionChange struct {
 	API  string          // "" is the main one
 	Name string          // a frozen version, "" the current one, or the API itself when dropped
 	Put  *VersionContent // what replaces that of Name, its deprecation time aside
 	// Create makes the named API, Put being what its current version serves.
 	Create bool
-	// Taken says the name of the API to create is an address of the project.
+	// Rename is the new name of a named API, nil when it keeps its own.
+	Rename *string
+	// Allows is what the main API allows from now on, by table, nil when it is not changed.
+	Allows map[string][]string
+	// Taken says the name of the API to create or to take is an address of the project.
 	Taken bool
 	// Deprecated says whether Name is deprecated once replaced.
 	Deprecated bool
@@ -27,8 +31,13 @@ type VersionChange struct {
 }
 
 func generateVersion(in Instance, change VersionChange) (*Effect, []Problem, error) {
-	if change.Create {
+	switch {
+	case change.Create:
 		return createAPI(in, change)
+	case change.Rename != nil:
+		return renameAPI(in, change)
+	case change.Allows != nil:
+		return allowTables(in, change.Allows)
 	}
 	history, _ := in.published().history(change.API)
 	switch {
@@ -82,14 +91,15 @@ func checkContent(in Instance, tables []VersionTable) []Problem {
 }
 
 // freezeVersion keeps the current version: that of the main API as the tables are, that of a named
-// one as a copy the next number holds.
+// one as a copy under the number after the last its name took.
 func freezeVersion(in Instance, api string, history History) *Effect {
 	name := history.CurrentName()
 	written, content := name, VersionContent{On: true}
 	if history.Current != nil {
-		written, content = VersionName(history.Last+1), history.Current.VersionContent
+		written = VersionName(max(history.Last, in.Numbers[api]) + 1)
+		content = history.Current.VersionContent
 	} else {
-		content.Tables = servedTables(in)
+		content.Tables = MainTables(in.tables())
 	}
 	effect := versionEffect(QualifiedName(api, written), &content)
 	effect.Created = name
@@ -100,16 +110,16 @@ func versionEffect(name string, content *VersionContent) *Effect {
 	return &Effect{Block: &Block{versions: map[string]*VersionContent{name: content}}}
 }
 
-// servedTables are the tables whose API is on, with their fields under their own names. A name
-// no version may give, which only a component's file can make, is left out.
-func servedTables(in Instance) []VersionTable {
+// MainTables are the tables the main API serves, those whose API is on, with all their fields under
+// their own names. A name no version may give, which only a component's file can make, is left out.
+func MainTables(all map[string]*Table) []VersionTable {
 	tables := []VersionTable{}
-	for _, name := range slices.Sorted(maps.Keys(in.Tables)) {
-		table := in.Tables[name].Table
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		table := all[name]
 		if !table.API || !givable(name) {
 			continue
 		}
-		served := VersionTable{Name: name, Table: name, Allows: Operations(), Fields: []VersionField{}}
+		served := VersionTable{Name: name, Table: name, Allows: allowedOn(table), Fields: []VersionField{}}
 		for _, field := range table.Fields {
 			if givable(field.Name) {
 				served.Fields = append(served.Fields, VersionField{Name: field.Name, Field: field.Name})

@@ -58,7 +58,8 @@ func (s *Store) applyProjectStep(ctx context.Context, before *catalog, next proj
 			return nil, err
 		}
 	}
-	err := s.applyStep(ctx, step{statements: []string{next.script}, block: next.block})
+	err := s.applyStep(ctx, step{statements: []string{next.script}, block: next.block,
+		apiRename: next.apiRename})
 	if err != nil {
 		return nil, s.explain(ctx, err)
 	}

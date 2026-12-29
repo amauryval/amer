@@ -34,7 +34,7 @@ func readName(current *schema.Schema, api, version, name string) (schema.Version
 // realName is the table of a name of the connection, false when its version gives no such name.
 func realName(current *schema.Schema, api, version, name string) (string, bool) {
 	if byTableNames(current, api, version) {
-		return name, true
+		return name, current.MainReads(name)
 	}
 	table, ok := readName(current, api, version, name)
 	return table.Table, ok
@@ -43,7 +43,11 @@ func realName(current *schema.Schema, api, version, name string) (string, bool) 
 // followedAs is the name under which the connection follows a table, if it does.
 func (c *connection) followedAs(current *schema.Schema, table string) (string, bool) {
 	name := table
-	if !byTableNames(current, c.api, c.version) {
+	if byTableNames(current, c.api, c.version) {
+		if !current.MainReads(table) {
+			return "", false
+		}
+	} else {
 		served, ok := current.ServedVersion(c.api, c.version)
 		if !ok {
 			return "", false

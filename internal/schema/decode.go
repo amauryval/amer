@@ -8,41 +8,61 @@ import (
 
 func decodeTable(data json.RawMessage) (tableBlock, error) {
 	var table tableBlock
-	keys, err := object(data, "fields", "api", "public", "roles", "realtime")
+	keys, err := object(data, "fields", "api", "public", "roles", "realtime", "allows")
 	if err != nil {
 		return table, err
 	}
-	if raw, set := keys["fields"]; set {
-		table.fields = &entry{}
-		if !isNull(raw) {
-			table.fields.fields, err = each(raw, "field", decodeField)
+	parts := []struct {
+		key    string
+		into   **entry
+		decode func(said *entry, raw json.RawMessage) error
+	}{
+		{"fields", &table.fields, func(said *entry, raw json.RawMessage) (err error) {
+			said.fields, err = each(raw, "field", decodeField)
+			return err
+		}},
+		{"api", &table.api, func(said *entry, _ json.RawMessage) error { return value(keys, "api", &said.api) }},
+		{"public", &table.public, func(said *entry, raw json.RawMessage) (err error) {
+			said.public, err = decodePublic(raw)
+			return err
+		}},
+		{"roles", &table.roles, func(said *entry, raw json.RawMessage) (err error) {
+			said.roles, err = decodeRoles(raw)
+			return err
+		}},
+		{"realtime", &table.realtime, func(said *entry, _ json.RawMessage) error {
+			return value(keys, "realtime", &said.realtime)
+		}},
+		{"allows", &table.allows, func(said *entry, _ json.RawMessage) (err error) {
+			said.allows, err = decodeAllows(keys)
+			return err
+		}},
+	}
+	for _, part := range parts {
+		raw, set := keys[part.key]
+		if !set {
+			continue
+		}
+		// A key said as null is an entry that says nothing: what it holds is withdrawn.
+		*part.into = &entry{}
+		if isNull(raw) {
+			continue
+		}
+		if err := part.decode(*part.into, raw); err != nil {
+			return table, err
 		}
 	}
-	if raw, set := keys["api"]; set && err == nil {
-		table.api = &entry{}
-		if !isNull(raw) {
-			err = value(keys, "api", &table.api.api)
-		}
+	return table, nil
+}
+
+func decodeAllows(keys map[string]json.RawMessage) ([]string, error) {
+	var allows []string
+	if err := value(keys, "allows", &allows); err != nil {
+		return nil, err
 	}
-	if raw, set := keys["public"]; set && err == nil {
-		table.public = &entry{}
-		if !isNull(raw) {
-			table.public.public, err = decodePublic(raw)
-		}
-	}
-	if raw, set := keys["roles"]; set && err == nil {
-		table.roles = &entry{}
-		if !isNull(raw) {
-			table.roles.roles, err = decodeRoles(raw)
-		}
-	}
-	if raw, set := keys["realtime"]; set && err == nil {
-		table.realtime = &entry{}
-		if !isNull(raw) {
-			err = value(keys, "realtime", &table.realtime.realtime)
-		}
-	}
-	return table, err
+	c := &checker{}
+	c.allows("allows", allows)
+	return orderedOperations(allows), c.first()
 }
 
 func decodeRoles(data json.RawMessage) (map[string]Right, error) {

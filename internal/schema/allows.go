@@ -1,6 +1,9 @@
 package schema
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 // The operations a version may allow on a table it serves.
 const (
@@ -25,6 +28,68 @@ func (t *Table) Allowing(operation string) bool {
 	return t.Allows == nil || slices.Contains(t.Allows, operation)
 }
 
+// MainReads reports whether the main API lets the table of that name be read; one it does not
+// serve is left to its rights.
+func (s *Schema) MainReads(name string) bool {
+	table := s.Tables[name]
+	return table == nil || !table.API || table.Allowing(OpRead)
+}
+
+// Restricts reports a table the main API does not allow everything on.
+func (s *Schema) Restricts() bool {
+	for _, table := range s.Tables {
+		if table.API && len(allowedOn(table)) < len(Operations()) {
+			return true
+		}
+	}
+	return false
+}
+
+func allowedOn(table *Table) []string {
+	if table.Allows == nil {
+		return Operations()
+	}
+	return slices.Clone(table.Allows)
+}
+
+// orderedOperations keeps the known operations given, once each, in their order.
+func orderedOperations(given []string) []string {
+	return slices.DeleteFunc(Operations(), func(operation string) bool {
+		return !slices.Contains(given, operation)
+	})
+}
+
+// allowTables sets what the main API allows on the tables named; one left out stays as it is.
+func allowTables(in Instance, given map[string][]string) (*Effect, []Problem, error) {
+	c := &checker{}
+	said := map[string]tableBlock{}
+	for _, name := range slices.Sorted(maps.Keys(given)) {
+		path := "allows." + name
+		existing, known := in.Tables[name]
+		if !known {
+			c.add(path, CodeUnknown, nil)
+			continue
+		}
+		c.allows(path, given[name])
+		allowed := orderedOperations(given[name])
+		if slices.Equal(allowed, allowedOn(existing.Table)) {
+			continue
+		}
+		if len(allowed) == len(Operations()) {
+			allowed = nil
+		}
+		said[name] = tableBlock{allows: &entry{allows: allowed}}
+	}
+	switch {
+	case len(c.problems) > 0:
+		return nil, c.problems, nil
+	case len(said) == 0:
+		return &Effect{}, nil, nil
+	default:
+		return &Effect{Block: &Block{tables: said}}, nil, nil
+	}
+}
+
 // AllowAll has the tables that say nothing allow everything, as a content kept before could.
 func AllowAll(tables []VersionTable) {
 	for i := range tables {
@@ -36,9 +101,7 @@ func AllowAll(tables []VersionTable) {
 
 func orderAllows(tables []VersionTable) {
 	for i := range tables {
-		tables[i].Allows = slices.DeleteFunc(Operations(), func(operation string) bool {
-			return !slices.Contains(tables[i].Allows, operation)
-		})
+		tables[i].Allows = orderedOperations(tables[i].Allows)
 	}
 }
 

@@ -2,9 +2,11 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/amauryval/amer/internal/gen"
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 	"github.com/amauryval/amer/internal/versions"
@@ -42,25 +44,32 @@ func (s *server) answersVersion(api, name string) bool {
 	return version.On
 }
 
-// recordsOf reads the records by the names of the route asked.
-func (s *server) recordsOf(r *http.Request) Records {
-	if api, version := apiOf(r), r.PathValue(pathVersion); api != "" || version != "" {
-		return s.versionAccess(api, version)
-	}
-	return s.records
+// lifted reports a request outside what the main API allows: the administrator's, asked as such at
+// /api without a number. Who may ask as administrator is readsAs's to tell.
+func lifted(r *http.Request, as []string) bool {
+	return apiOf(r) == "" && r.PathValue(pathVersion) == "" && slices.Contains(as, rules.AsAdmin)
 }
 
-// writesOf writes the records by the names of the route asked.
-func (s *server) writesOf(r *http.Request) Writes {
-	if api, version := apiOf(r), r.PathValue(pathVersion); api != "" || version != "" {
-		return s.versionAccess(api, version)
+// recordsOf reads the records by the names of the route asked, within what its API allows.
+func (s *server) recordsOf(r *http.Request, as []string) Records {
+	if lifted(r, as) {
+		return s.records
 	}
-	return s.writes
+	return s.versionAccess(apiOf(r), r.PathValue(pathVersion))
 }
 
-// versionAccess is that of a version of an API, whose use under no number is noted here.
+// writesOf writes the records by the names of the route asked, within what its API allows.
+func (s *server) writesOf(r *http.Request, as []string) Writes {
+	if lifted(r, as) {
+		return s.writes
+	}
+	return s.versionAccess(apiOf(r), r.PathValue(pathVersion))
+}
+
+// versionAccess is that of a version of an API. The use of a named one under no number is noted
+// here; that of /api, which the administration reads, is not.
 func (s *server) versionAccess(api, version string) versions.Access {
-	if version == "" {
+	if api != "" && version == "" {
 		s.answersVersion(api, "")
 	}
 	return versions.Access{API: api, Version: version, Source: s.schema, Records: s.records, Writes: s.writes}

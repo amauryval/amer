@@ -50,7 +50,8 @@ type Table struct {
 	// Roles is what each role, by its name at the provider, may do.
 	Roles    map[string]Right
 	Realtime bool
-	// Allows are the operations a version allows on the table, nil for all of them.
+	// Allows are the operations the API allows on the table, nil for all of them: the main one, or
+	// the version of a contract.
 	Allows []string
 	byName map[string]*Field
 }

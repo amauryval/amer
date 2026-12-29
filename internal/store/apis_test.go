@@ -139,7 +139,7 @@ func Test_Store_ListAPIs(t *testing.T) {
 			list := setupAPIList(t, s)
 
 			assert.Equal(t, c.wantNames, setupAPINames(t, s))
-			assert.Nil(t, list.APIs[0].Tables)
+			assert.Equal(t, setupBaseTables(), list.APIs[0].Tables)
 			for _, record := range list.APIs[1:] {
 				assert.NotNil(t, record.Tables)
 			}
@@ -157,7 +157,7 @@ func Test_Store_FreezeAPI(t *testing.T) {
 		wantVersions []string
 		wantTables   []schema.VersionTable
 	}{
-		{name: "the main API frozen", wantName: "v1", wantCurrent: "v2", wantVersions: []string{"v1"}},
+		{name: "the main API frozen", wantName: "v1", wantCurrent: "v2", wantVersions: []string{"v1"}, wantTables: setupBaseTables()},
 		{name: "a named API frozen, its next number a copy of its current one", api: "shop",
 			steps: func(tb testing.TB, s *Store) {
 				setupCreateAPI(tb, s, "shop")

@@ -126,9 +126,10 @@ alone (ADR-0023): there is no file to write, deploy or keep in step, and each in
 
 ## Several APIs and their versions
 
-`/api` is the main API: it serves every table whose API is on. In the admin you can add **named APIs** over the same
+`/api` is the main API: it serves every table whose API is on, all four operations unless you restrict a table there
+(`as=admin` lets the administrator read and write past that, at `/api` alone). In the admin you can add **named APIs** over the same
 records, one by front: `shop`, at `/shop/api`, serves only the tables and fields chosen for it, under the names and for
-the operations (read, create, update, delete) chosen. The rights stay on the tables. Files, functions and sign-in stay
+the operations (read, create, update, delete) chosen. A named API can be renamed: its addresses change at once. The rights stay on the tables. Files, functions and sign-in stay
 under `/api`.
 
 Each API has numbered versions. **Start a front on `/api/v1`** (or `/shop/api/v1`): freeze it before renaming or

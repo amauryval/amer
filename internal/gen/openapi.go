@@ -33,12 +33,11 @@ func OpenAPI(s *schema.Schema, prefix string, version int, served map[string]Add
 
 func openAPI(base string, s *schema.Schema, version int, served map[string]Address) ([]byte, error) {
 	d := document{base: base, paths: object{}, schemas: object{problemName: problemSchema()}}
-	for _, name := range tableNames(s) {
-		if s.Tables[name].API {
-			d.table(s, name)
-		}
+	listed := slices.DeleteFunc(tableNames(s), func(name string) bool { return !s.Tables[name].API })
+	for _, name := range listed {
+		d.table(s, name)
 	}
-	if len(s.Tables) == 0 || slices.ContainsFunc(tableNames(s), func(name string) bool { return writable(s.Tables[name]) }) {
+	if len(listed) == 0 || slices.ContainsFunc(listed, func(name string) bool { return writable(s.Tables[name]) }) {
 		d.batch(s)
 	}
 	for _, name := range functionNames(s) {

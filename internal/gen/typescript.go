@@ -102,15 +102,15 @@ func widestUser(s *schema.Schema, channels map[string]realtime.Channel) rules.Wh
 // writeRecords writes the records, the filters and the relations of the tables who reads.
 func writeRecords(out *bytes.Buffer, prefix string, s *schema.Schema, who rules.Who) {
 	tables := readTables(s, who)
-	open := map[string]bool{schema.FilesTable: true}
-	for _, table := range tables {
-		open[table.name] = true
-	}
 	writeInterface(out, prefix+"Tables", tables, recordMembers)
 	// A table not to be read keeps its record, which a write answers, and takes no read.
 	listed := slices.DeleteFunc(slices.Clone(tables), func(t visible) bool {
 		return !s.Tables[t.name].Allowing(schema.OpRead)
 	})
+	open := map[string]bool{schema.FilesTable: true}
+	for _, table := range listed {
+		open[table.name] = true
+	}
 	writeInterface(out, prefix+"Filters", listed, filterMembers)
 	writeInterface(out, prefix+"Relations", listed, func(t visible) []string { return relationMembers(t, open) })
 }

@@ -38,7 +38,8 @@ type Access struct {
 }
 
 // atOneState runs a request under one state of the schema, again when it moved: as it is for the
-// version following the tables, translated for one keeping its names, which it may become meanwhile.
+// version following the tables while it allows everything, translated for one which restricts or
+// keeps its names, which it may become meanwhile.
 func atOneState[T any](ctx context.Context, a Access,
 	asIs func(context.Context) (T, error), translated func(context.Context, Names) (T, error),
 ) (T, error) {
@@ -47,9 +48,10 @@ func atOneState[T any](ctx context.Context, a Access,
 		bound := store.AtSchema(ctx, at)
 		var answer T
 		var err error
-		if _, standing := current.Named(a.API, a.Version); standing == schema.CurrentVersion {
+		_, standing := current.Named(a.API, a.Version)
+		if standing == schema.CurrentVersion && !current.Restricts() {
 			answer, err = asIs(bound)
-		} else if names, ok := Of(current, a.API, a.Version); ok {
+		} else if names, ok := a.names(current, standing); ok {
 			answer, err = translated(bound, names)
 		} else {
 			return answer, store.ErrNotFound
@@ -58,6 +60,13 @@ func atOneState[T any](ctx context.Context, a Access,
 			return answer, err
 		}
 	}
+}
+
+func (a Access) names(current *schema.Schema, standing schema.Standing) (Names, bool) {
+	if standing == schema.CurrentVersion {
+		return ofTables(current), true
+	}
+	return Of(current, a.API, a.Version)
 }
 
 // List reads one page of the table served under that name.
@@ -92,7 +101,7 @@ func (a Access) Find(ctx context.Context, name, id string, who rules.Who, params
 func (a Access) Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error) {
 	asIs := func(ctx context.Context) ([]store.Record, error) { return a.Writes.Apply(ctx, by, writes) }
 	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) ([]store.Record, error) {
-		if err := n.allowed(writes); err != nil {
+		if err := n.allowed(by, writes); err != nil {
 			return nil, err
 		}
 		tables, real := make([]table, len(writes)), make([]store.Write, len(writes))
@@ -125,15 +134,16 @@ func (e *NotAllowedError) Error() string {
 	return "operation not allowed by the API"
 }
 
-// allowed refuses the first write of an operation not allowed. A table whose API is off stays
-// absent.
-func (n Names) allowed(writes []store.Write) error {
+// allowed refuses the first write of an operation not allowed. A table whose API is off, or not to
+// be read by who writes, is left to the rights, which have it absent.
+func (n Names) allowed(by rules.Who, writes []store.Write) error {
 	for i, write := range writes {
 		served, ok := n.content.Table(write.Table)
 		if !ok || served.Allowing(string(write.Op)) {
 			continue
 		}
-		if real := n.schema.Tables[served.Table]; real != nil && real.API {
+		real := n.schema.Tables[served.Table]
+		if _, seen := rules.Read(n.schema, served.Table, by); seen && real.API {
 			return &store.WriteError{Index: i, Err: &NotAllowedError{Allows: served.Allows}}
 		}
 	}

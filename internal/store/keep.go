@@ -50,7 +50,8 @@ func scriptOf(effect *schema.Effect, loses bool) (string, error) {
 		}
 	}
 	return encodeStep(effect.Statements, rules,
-		projectStep{rename: effect.Rename, counts: effect.Lost, acceptLoss: loses})
+		projectStep{rename: effect.Rename, apiRename: effect.APIRename, counts: effect.Lost,
+			acceptLoss: loses})
 }
 
 // nextName names a migration after now, or after the last one known: no two have the same time.

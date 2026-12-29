@@ -200,13 +200,20 @@ garde la dernière utilisation de chaque version, la courante comprise, tenue en
 minute, puis à la fermeture, sans changer la version du schéma (`internal/store/uses.go`). Une base dont ces deux tables
 n'ont que le numéro est reprise à l'ouverture, au compte de `main` (`internal/store/apimeta.go`).
 
+Ce que `main` permet sur une table (`allows`) est gardé avec ses droits, dans les règles de `_meta`, et changé par `PUT
+/api/apis/main`. Une API nommée se renomme (`PUT /api/apis/{api}/name`) en une transaction : ses versions, leurs
+dernières utilisations et son dernier numéro passent au nouveau nom, que l'étape de migration dit avec l'ancien
+(`rename_api`).
+
 `/shop/api` et `/shop/ws` sont reconnus à chaque requête sur le schéma en place, sous le préfixe s'il y en a un, avant
 les gardes (`internal/api/named.go`) : les enregistrements, le lot, la description et le temps réel y répondent ;
 fichiers, fonctions, connexion et administration restent sous `/api`. Sans préfixe, un nom pris par l'adresse d'une
 fonction ou d'une page est refusé à la création, et au démarrage (`run.go`).
 
-La courante de `main` répond sous `/api/v<n>` et `/ws?version=v<n>` comme `/api` et `/ws`, sans traduction ; une requête
-pendant laquelle elle est figée est reprise sous les noms qu'elle a alors.
+La courante de `main` répond sous `/api/v<n>` et `/ws?version=v<n>` comme `/api` et `/ws`, sans traduction tant qu'elle
+permet tout ; dès qu'une table en est restreinte, elle passe par le même mécanisme que les contenus enregistrés, sous
+les noms des tables, sauf pour l'administrateur qui le demande à `/api` sans numéro (`as=admin`). Une requête pendant
+laquelle elle est figée est reprise sous les noms qu'elle a alors.
 
 Un contenu enregistré sert les enregistrements avec les gestionnaires et les gardes de `/api`
 (`internal/api/versioned.go`). Les noms sont traduits au bord (`internal/versions`) : les paramètres et les valeurs à

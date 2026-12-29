@@ -163,17 +163,10 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	defer scheduler.Stop(stopTimeout) // run before the storage closes
 	a.follow(kept, scheduler)
 
-	config := a.served(kept)
-	serveStorage(&config, storage)
+	config := a.served(kept, storage)
 	config.Contents, config.Jobs, config.Archives = contents, scheduler, own
 	config.SignIn, config.Hub, config.Admin = signIn, hub, admin
 	return a.serve(ctx, api.New(config), hub, port)
-}
-
-// serveStorage has the storage answer all that the handler reads and writes of it.
-func serveStorage(config *api.Config, storage *store.Store) {
-	config.State, config.Records, config.Writes, config.Files, config.Schema = storage, storage, storage, storage, storage
-	config.Diagram, config.Migrations, config.Versions = storage, storage, storage
 }
 
 // follow applies a change of the settings to what does not read them by itself.
@@ -185,10 +178,12 @@ func (a *App) follow(kept *settings.Keeper, scheduler *jobs.Scheduler) {
 	})
 }
 
-// served is what the handler takes from the options and the settings of an instance.
-func (a *App) served(kept *settings.Keeper) api.Config {
+// served is what the handler takes from the options, the settings and the storage of an instance.
+func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 	rate := func() int { return kept.Current().RateLimit }
 	return api.Config{
+		State: storage, Records: storage, Writes: storage, Files: storage, Schema: storage,
+		Diagram: storage, Migrations: storage, Versions: storage,
 		Settings:     kept,
 		MaxFileBytes: func() int64 { return kept.Current().MaxFileBytes() },
 		Room:         a.diskRoom().Take,

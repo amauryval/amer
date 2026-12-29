@@ -14,6 +14,7 @@ type step struct {
 	component  string // "" for a change of the administrator
 	statements []string
 	block      *schema.Block
+	apiRename  *schema.APIRename // made once the versions the block says are written
 }
 
 // transaction runs apply with the foreign keys off, checked before the commit of the version.
@@ -106,6 +107,11 @@ func (s *Store) applyStep(ctx context.Context, next step) error {
 	}
 	if err := writeVersions(ctx, s.writer, next.block.Versions()); err != nil {
 		return err
+	}
+	if next.apiRename != nil {
+		if err := renameAPI(ctx, s.writer, *next.apiRename); err != nil {
+			return err
+		}
 	}
 	return indexFileColumns(ctx, s.writer, current)
 }

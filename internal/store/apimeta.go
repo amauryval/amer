@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 // The tables of the versions kept and of their last uses, by API and number.
@@ -48,6 +50,29 @@ func initAPITables(ctx context.Context, conn *sql.Conn) error {
 		}
 	}
 	return nil
+}
+
+// renameAPI gives a named API its new name, with its versions and their last uses. Its next number
+// is after the last of both names, and the former name keeps its own.
+func renameAPI(ctx context.Context, conn *sql.Conn, rename schema.APIRename) error {
+	_, named, err := readVersions(ctx, conn)
+	if err != nil {
+		return err
+	}
+	if !rename.Valid() || len(named[rename.From]) == 0 || len(named[rename.To]) > 0 {
+		return fmt.Errorf("rename the API %q to %q: not possible", rename.From, rename.To)
+	}
+	_, numbers, err := readNumbers(ctx, conn)
+	if err != nil {
+		return err
+	}
+	for _, table := range apiTables {
+		_, err := conn.ExecContext(ctx, "UPDATE "+table.name+" SET api = ? WHERE api = ?", rename.To, rename.From)
+		if err != nil {
+			return fmt.Errorf("rename the API in %s: %w", table.name, err)
+		}
+	}
+	return keepNumber(ctx, conn, rename.To, numbers[rename.From])
 }
 
 // keyedByNumber reports a table of the former shape, without the column of the API.

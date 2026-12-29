@@ -60,6 +60,9 @@ func (t tableBlock) encoded() map[string]any {
 	if t.realtime != nil {
 		keys["realtime"] = t.realtime.realtime
 	}
+	if t.allows != nil {
+		keys["allows"] = t.allows.allows
+	}
 	return keys
 }
 

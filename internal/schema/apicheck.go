@@ -21,19 +21,47 @@ func apiNameProblem(name string) string {
 	}
 }
 
-// createAPI makes a named API: its current version, numbered after the last one the name took.
-func createAPI(in Instance, change VersionChange) (*Effect, []Problem, error) {
-	c := &checker{}
-	switch code := apiNameProblem(change.API); {
+// newAPIName notes what forbids a named API to take that name.
+func (c *checker) newAPIName(in Instance, name string, taken bool) {
+	switch code := apiNameProblem(name); {
 	case code == CodePattern:
 		c.add("name", code, map[string]any{"pattern": apiName.String()})
 	case code != "":
 		c.add("name", code, nil)
-	case len(in.APIs[change.API]) > 0:
+	case len(in.APIs[name]) > 0:
 		c.add("name", CodeDuplicate, nil)
-	case change.Taken:
+	case taken:
 		c.add("name", CodeTaken, nil)
 	}
+}
+
+// APIRename is a named API taking another name, with all it keeps.
+type APIRename struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// Valid reports names two named APIs may have.
+func (r APIRename) Valid() bool {
+	return apiNameProblem(r.From) == "" && apiNameProblem(r.To) == ""
+}
+
+func renameAPI(in Instance, change VersionChange) (*Effect, []Problem, error) {
+	to := *change.Rename
+	if to == change.API {
+		return &Effect{}, nil, nil
+	}
+	c := &checker{}
+	if c.newAPIName(in, to, change.Taken); len(c.problems) > 0 {
+		return nil, c.problems, nil
+	}
+	return &Effect{APIRename: &APIRename{From: change.API, To: to}}, nil, nil
+}
+
+// createAPI makes a named API: its current version, numbered after the last one the name took.
+func createAPI(in Instance, change VersionChange) (*Effect, []Problem, error) {
+	c := &checker{}
+	c.newAPIName(in, change.API, change.Taken)
 	content := VersionContent{On: true, Tables: []VersionTable{}}
 	if change.Put != nil {
 		content.Tables = normalizedTables(change.Put.Tables)

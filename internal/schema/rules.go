@@ -65,6 +65,9 @@ func (r *Rules) Apply(block *Block) {
 		if said.realtime != nil {
 			merged.realtime = said.realtime
 		}
+		if said.allows != nil {
+			merged.allows = said.allows
+		}
 		r.tables[name] = merged
 	}
 	for name, said := range block.functions {
@@ -85,7 +88,8 @@ func (t tableBlock) says() bool {
 		t.api != nil && t.api.api ||
 		t.public != nil && t.public.public != nil ||
 		t.roles != nil && len(t.roles.roles) > 0 ||
-		t.realtime != nil && t.realtime.realtime
+		t.realtime != nil && t.realtime.realtime ||
+		t.allows != nil && t.allows.allows != nil
 }
 
 // Described names the fields the rules describe of a table.

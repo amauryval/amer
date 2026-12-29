@@ -46,6 +46,26 @@ func (s *Store) UsedVersion(api, name string) {
 	s.uses.at[key], s.uses.unwritten[key] = now, true
 }
 
+// rename moves the uses held of an API to its new name.
+func (u *uses) rename(rename schema.APIRename) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	for key, at := range u.at {
+		if key.api != rename.From {
+			continue
+		}
+		moved := usedKey{rename.To, key.number}
+		if at.After(u.at[moved]) {
+			u.at[moved] = at
+		}
+		if u.unwritten[key] {
+			u.unwritten[moved] = true
+		}
+		delete(u.at, key)
+		delete(u.unwritten, key)
+	}
+}
+
 // latest is the later of the use written and the one in memory, nil when there is neither.
 func (u *uses) latest(key usedKey, written time.Time) *time.Time {
 	u.mu.Lock()

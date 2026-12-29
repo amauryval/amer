@@ -21,6 +21,14 @@ type Instance struct {
 	Now         time.Time // the time of a deprecation
 }
 
+func (in Instance) tables() map[string]*Table {
+	tables := make(map[string]*Table, len(in.Tables))
+	for name, existing := range in.Tables {
+		tables[name] = existing.Table
+	}
+	return tables
+}
+
 // reserved are the prefixes no new table may take.
 func (in Instance) reserved() []string {
 	reserved := []string{"sqlite_", "_"}
@@ -59,13 +67,14 @@ type Effect struct {
 	Lost       map[string]string // by field or table, the query counting the records losing a value
 	Checks     []Check
 	Rename     *TableRename // made once the rest is applied under the former name, nil when none
+	APIRename  *APIRename   // nil when no API takes another name
 	Created    string       // the version of an API frozen, or the first one of an API made
 	Retired    []string     // the versions before the one a retirement keeps
 }
 
 // Empty reports a change of nothing.
 func (e *Effect) Empty() bool {
-	return len(e.Statements) == 0 && e.Block == nil && e.Rename == nil
+	return len(e.Statements) == 0 && e.Block == nil && e.Rename == nil && e.APIRename == nil
 }
 
 // Check looks for the records breaking a new constraint. With a Probe, Query lists the values it

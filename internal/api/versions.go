@@ -66,7 +66,10 @@ func (s *server) versionRoutes() []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: all, Access: AccessAdmin, handle: s.listAPIs},
 		{Method: http.MethodPost, Pattern: all, Access: AccessAdmin, handle: s.createAPI},
+		{Method: http.MethodPut, Pattern: all + "/main", Access: AccessAdmin, handle: s.allowMain,
+			sharesAddress: true},
 		{Method: http.MethodPut, Pattern: api, Access: AccessAdmin, handle: s.putAPI},
+		{Method: http.MethodPut, Pattern: api + "/name", Access: AccessAdmin, handle: s.renameAPI},
 		{Method: http.MethodDelete, Pattern: api, Access: AccessAdmin, handle: s.dropAPI},
 		{Method: http.MethodPost, Pattern: frozen, Access: AccessAdmin, handle: s.createVersion},
 		{Method: http.MethodPost, Pattern: frozen + "/retire", Access: AccessAdmin, handle: s.retireVersions,
@@ -114,9 +117,19 @@ func (s *server) createVersion(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	number, _ := schema.VersionNumber(name)
 	s.writeJSON(w, r, http.StatusCreated,
-		VersionCreated{Name: name, Current: schema.VersionName(number + 1), Version: version})
+		VersionCreated{Name: name, Current: s.following(apiPath(r), name), Version: version})
+}
+
+// following is the name of the current version once that of the name given is frozen: the next
+// number, or further for a named API which took the name of an earlier one.
+func (s *server) following(api, frozen string) string {
+	current, _ := s.schema.Current()
+	if served, named := current.ServedVersion(api, ""); named {
+		return served.Name
+	}
+	number, _ := schema.VersionNumber(frozen)
+	return schema.VersionName(number + 1)
 }
 
 // putVersion replaces whether a frozen version is on, whether it is deprecated and what it serves.

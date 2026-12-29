@@ -23,6 +23,23 @@ func Of(s *schema.Schema, api, version string) (Names, bool) {
 	return Names{schema: s, content: served.VersionContent}, ok
 }
 
+// ofTables are the names of the main API as it follows the tables: every table under its own, one
+// it serves allowing what it says.
+func ofTables(s *schema.Schema) Names {
+	content := schema.VersionContent{On: true}
+	for name, def := range s.Tables {
+		served := schema.VersionTable{Name: name, Table: name}
+		if def.API {
+			served.Allows = def.Allows
+		}
+		for _, field := range def.Fields {
+			served.Fields = append(served.Fields, schema.VersionField{Name: field.Name, Field: field.Name})
+		}
+		content.Tables = append(content.Tables, served)
+	}
+	return Names{schema: s, content: content}
+}
+
 // table is one table as the version serves it, the system fields under their own names.
 type table struct {
 	real   string

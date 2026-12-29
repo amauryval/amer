@@ -65,6 +65,10 @@ func apiWords(change schema.VersionChange, created string) []string {
 		return words
 	case change.Create:
 		return []string{"api", change.API, "create"}
+	case change.Rename != nil:
+		return []string{"api", change.API, "rename", "to", *change.Rename}
+	case change.Allows != nil:
+		return []string{"api", schema.MainAPI, "change"}
 	case change.Name == "" && change.Drop:
 		return []string{"api", change.API, "drop"}
 	case change.Name == "" && change.Put != nil:

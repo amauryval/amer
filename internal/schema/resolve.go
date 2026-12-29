@@ -95,6 +95,9 @@ func resolveTable(name string, columns map[string][]Column, said tableBlock) (*T
 	if said.realtime != nil {
 		table.Realtime = said.realtime.realtime
 	}
+	if said.allows != nil {
+		table.Allows = slices.Clone(said.allows.allows)
+	}
 	return table, nil
 }
 

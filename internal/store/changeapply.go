@@ -13,7 +13,8 @@ func (s *Store) applyChange(ctx context.Context, change schema.Change, effect *s
 	version := current.version + 1
 	var wrote string
 	err := s.transaction(ctx, version, func(ctx context.Context) error {
-		if err := s.applyStep(ctx, step{statements: effect.Statements, block: effect.Block}); err != nil {
+		next := step{statements: effect.Statements, block: effect.Block, apiRename: effect.APIRename}
+		if err := s.applyStep(ctx, next); err != nil {
 			return err
 		}
 		if effect.Rename != nil {
