@@ -14,6 +14,7 @@ import (
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/versions"
 )
 
 const (
@@ -118,6 +119,10 @@ func conflictOfState(err error) (Problem, bool) {
 }
 
 func answerOf(err error) (int, Problem) {
+	var notAllowed *versions.NotAllowedError
+	if errors.As(err, &notAllowed) {
+		return http.StatusMethodNotAllowed, Problem{Code: codeMethodNotAllowed}
+	}
 	if problem, ok := conflictOfState(err); ok {
 		return http.StatusConflict, problem
 	}
@@ -176,6 +181,10 @@ func (s *server) failKept(w http.ResponseWriter, r *http.Request, err error, kep
 		return
 	}
 	status, problem := problemOf(err)
+	var notAllowed *versions.NotAllowedError
+	if errors.As(err, &notAllowed) && problem.Write == nil {
+		w.Header().Set("Allow", allowedMethods(r, notAllowed.Allows))
+	}
 	level := slog.LevelDebug
 	if status == http.StatusInternalServerError {
 		level = slog.LevelError

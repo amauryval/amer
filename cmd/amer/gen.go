@@ -10,9 +10,9 @@ import (
 	"github.com/amauryval/amer"
 )
 
-// genTarget is what gen writes: the client of /api, or of a version, and where.
+// genTarget is what gen writes: the client of /api, of a named API or of a version, and where.
 type genTarget struct {
-	api string // "" for /api
+	api string // "" for /api, else v1, shop or shop/v1
 	out string // "" for the standard output
 }
 

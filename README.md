@@ -38,6 +38,7 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 ./bin/amer serve -workdir /srv/app
 ./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
 ./bin/amer gen -workdir /srv/app -api v1 -out client.ts  # that of a version of the API
+./bin/amer gen -workdir /srv/app -api shop -out shop.ts  # that of a named API, or shop/v1
 ```
 
 The file of `amer gen` depends on nothing and holds two clients: `createClient()` reads, calls and follows as a visitor;
@@ -123,20 +124,17 @@ Without a prefix, `/api/`, `/ws` and `/_/` are Amer's.
 They are created and changed in the admin, in development as in production. Without migrations they live in the database
 alone (ADR-0023): there is no file to write, deploy or keep in step, and each instance has its own.
 
-## Versions of the API
+## Several APIs and their versions
 
-So that a front keeps working while the tables change, the API has numbered versions. **Start your front on
-`/api/v1`**: it is the current version, which follows the tables as `/api` does, and costs nothing. **Before renaming or
-removing** a table or a field, go to v2 in the admin: v1 is frozen as the tables are and keeps its address and names,
-on the same records, with the same rights, while `/api/v2` and `/api` follow the changes.
+`/api` is the main API: it serves every table whose API is on. In the admin you can add **named APIs** over the same
+records, one by front: `shop`, at `/shop/api`, serves only the tables and fields chosen for it, under the names and for
+the operations (read, create, update, delete) chosen. The rights stay on the tables. Files, functions and sign-in stay
+under `/api`.
 
-A version is `/api/v<n>/table/{table}`, `/api/v<n>/batch` and `/ws?version=v<n>`. What a frozen one serves can be neither
-deleted nor retyped. `amer gen -api v1` writes its client, and a program using the package calls
-`GenerateVersionTypeScript`. The files, the functions and the sign-in have no version.
-
-A former version is retired in the admin, one or all of those before a given one (`POST /api/versions/retire`).
-Deprecated, it answers as before, each answer carrying the `Deprecation` header (RFC 9745), and its OpenAPI and client
-say so; deleted, it answers `not_found`. Nothing is retired by itself.
+Each API has numbered versions. **Start a front on `/api/v1`** (or `/shop/api/v1`): freeze it before renaming or
+removing what it uses, and it keeps its address and names while v2 moves on. A former version can be deprecated (its
+answers carry `Deprecation`, RFC 9745) or deleted; nothing is retired by itself. `amer gen -api v1`, `shop` or
+`shop/v1` writes its client, and a program using the package calls `GenerateVersionTypeScript`.
 
 ## Migrations
 

@@ -57,7 +57,8 @@ func (n Names) included(t table, name string) string {
 		return real
 	}
 	target := def.Field(real).Target
-	if _, served := n.content.Serving(target); target != "" && target != schema.FilesTable && !served {
+	as, served := n.content.Serving(target)
+	if target != "" && target != schema.FilesTable && (!served || !as.Allowing(schema.OpRead)) {
 		return unknown + name
 	}
 	return real

@@ -30,7 +30,9 @@ var ErrStopped = errors.New("the instance is stopping")
 // visitor, who is never checked.
 type Session struct {
 	Who rules.Who
-	// Version is the version of the API whose names the connection goes by, "" for /api.
+	// API is the named API the connection is made to, "" the main one.
+	API string
+	// Version is the version of that API whose names the connection goes by, "" its current one.
 	Version string
 	Check   func(context.Context) (rules.Who, error)
 }
@@ -84,7 +86,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, session Session) err
 		return fmt.Errorf("upgrade: %w", err)
 	}
 	c := newConnection(socket, session.Who)
-	c.version = session.Version
+	c.api, c.version = session.API, session.Version
 	h.add(c)
 	defer h.remove(c)
 	h.run(c, session.Check)
@@ -108,7 +110,7 @@ func (h *Hub) Changed(tables []string) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	for c := range h.connections {
-		if c.version == "" {
+		if c.ofTables() {
 			c.changed(tables)
 		} else {
 			c.revised(current, tables)
@@ -183,7 +185,7 @@ func (h *Hub) add(c *connection) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.connections[c] = struct{}{}
-	if c.version != "" {
+	if !c.ofTables() {
 		c.revised(h.current(), nil)
 	}
 	if h.stopped {

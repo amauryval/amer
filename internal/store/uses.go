@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,36 +14,43 @@ import (
 // usesEvery is how often the last uses of the versions are written.
 const usesEvery = time.Minute
 
-// uses holds the last use of each version of the API, by number, to the minute.
-type uses struct {
-	mu        sync.Mutex
-	at        map[int]time.Time
-	unwritten map[int]bool
+// usedKey is a version of an API, "" the main one, by its number.
+type usedKey struct {
+	api    string
+	number int
 }
 
-// UsedVersion records that the version of that name answered a request now.
-func (s *Store) UsedVersion(name string) {
+// uses holds the last use of each version, to the minute.
+type uses struct {
+	mu        sync.Mutex
+	at        map[usedKey]time.Time
+	unwritten map[usedKey]bool
+}
+
+// UsedVersion records that the version of that name of an API answered a request now.
+func (s *Store) UsedVersion(api, name string) {
 	number, known := schema.VersionNumber(name)
 	if !known {
 		return
 	}
 	now := time.Now().UTC().Truncate(time.Minute)
+	key := usedKey{api, number}
 	s.uses.mu.Lock()
 	defer s.uses.mu.Unlock()
-	if s.uses.at[number].Equal(now) {
+	if s.uses.at[key].Equal(now) {
 		return
 	}
 	if s.uses.at == nil {
-		s.uses.at, s.uses.unwritten = map[int]time.Time{}, map[int]bool{}
+		s.uses.at, s.uses.unwritten = map[usedKey]time.Time{}, map[usedKey]bool{}
 	}
-	s.uses.at[number], s.uses.unwritten[number] = now, true
+	s.uses.at[key], s.uses.unwritten[key] = now, true
 }
 
 // latest is the later of the use written and the one in memory, nil when there is neither.
-func (u *uses) latest(number int, written time.Time) *time.Time {
+func (u *uses) latest(key usedKey, written time.Time) *time.Time {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if at := u.at[number]; at.After(written) {
+	if at := u.at[key]; at.After(written) {
 		written = at
 	}
 	if written.IsZero() {
@@ -52,22 +60,22 @@ func (u *uses) latest(number int, written time.Time) *time.Time {
 }
 
 // take returns the uses not written yet.
-func (u *uses) take() map[int]time.Time {
+func (u *uses) take() map[usedKey]time.Time {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	taken := map[int]time.Time{}
-	for number := range u.unwritten {
-		taken[number] = u.at[number]
+	taken := map[usedKey]time.Time{}
+	for key := range u.unwritten {
+		taken[key] = u.at[key]
 	}
 	clear(u.unwritten)
 	return taken
 }
 
-func (u *uses) giveBack(taken map[int]time.Time) {
+func (u *uses) giveBack(taken map[usedKey]time.Time) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	for number := range taken {
-		u.unwritten[number] = true
+	for key := range taken {
+		u.unwritten[key] = true
 	}
 }
 
@@ -85,17 +93,18 @@ func (s *Store) writeUses() {
 	}
 }
 
-func (s *Store) commitUses(ctx context.Context, taken map[int]time.Time) error {
+func (s *Store) commitUses(ctx context.Context, taken map[usedKey]time.Time) error {
 	if _, err := s.writer.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
 	current := s.catalog.Load().schema
-	for number, at := range taken {
-		if _, standing := current.Named(schema.VersionName(number)); standing == schema.NoVersion {
+	for key, at := range taken {
+		if _, standing := current.Named(key.api, schema.VersionName(key.number)); standing == schema.NoVersion {
 			continue
 		}
-		_, err := s.writer.ExecContext(ctx, `INSERT INTO _api_uses (number, used_at) VALUES (?, ?)
-			ON CONFLICT (number) DO UPDATE SET used_at = excluded.used_at`, number, formatInstant(at))
+		_, err := s.writer.ExecContext(ctx, `INSERT INTO _api_uses (api, number, used_at) VALUES (?, ?, ?)
+			ON CONFLICT (api, number) DO UPDATE SET used_at = excluded.used_at`,
+			cmp.Or(key.api, schema.MainAPI), key.number, formatInstant(at))
 		if err != nil {
 			return err
 		}
@@ -103,20 +112,23 @@ func (s *Store) commitUses(ctx context.Context, taken map[int]time.Time) error {
 	return s.guard.commit(ctx, s.writer)
 }
 
-func readUses(ctx context.Context, db querier) (kept map[int]time.Time, err error) {
-	rows, err := db.QueryContext(ctx, "SELECT number, used_at FROM _api_uses")
+func readUses(ctx context.Context, db querier) (kept map[usedKey]time.Time, err error) {
+	rows, err := db.QueryContext(ctx, "SELECT api, number, used_at FROM _api_uses")
 	if err != nil {
 		return nil, fmt.Errorf("read the last uses: %w", err)
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
-	kept = map[int]time.Time{}
+	kept = map[usedKey]time.Time{}
 	for rows.Next() {
-		var number int
+		var key usedKey
 		var written string
-		if err := rows.Scan(&number, &written); err != nil {
+		if err := rows.Scan(&key.api, &key.number, &written); err != nil {
 			return nil, fmt.Errorf("read a last use: %w", err)
 		}
-		if kept[number], err = time.Parse(time.RFC3339Nano, written); err != nil {
+		if key.api == schema.MainAPI {
+			key.api = ""
+		}
+		if kept[key], err = time.Parse(time.RFC3339Nano, written); err != nil {
 			return nil, fmt.Errorf("read a last use: %w", err)
 		}
 	}

@@ -53,7 +53,7 @@ func Test_server_retire(t *testing.T) {
 			handler, _ := setupAPI(t, Config{SignIn: &fakeSignIn{caller: c.caller}, Schema: &fakeSchema{},
 				Versions: versions})
 
-			rec := serve(handler, setupRequest(t, c.method, "/api/versions/retire", c.body, nil))
+			rec := serve(handler, setupRequest(t, c.method, "/api/apis/main/versions/retire", c.body, nil))
 
 			assert.Equal(t, c.wantStatus, rec.Code)
 			assert.JSONEq(t, c.wantBody, rec.Body.String())

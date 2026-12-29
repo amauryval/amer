@@ -14,7 +14,7 @@ import (
 type Block struct {
 	tables    map[string]tableBlock
 	functions map[string]*FunctionAccess
-	versions  map[string]*VersionContent // by name, nil for one deleted
+	versions  map[string]*VersionContent // by qualified name, nil for one deleted
 }
 
 // tableBlock holds the keys a block says: nil is left out, a JSON null withdraws.
@@ -63,14 +63,14 @@ func DecodeBlock(data []byte) (*Block, error) {
 		return nil, err
 	}
 	for name := range block.versions {
-		if _, known := VersionNumber(name); !known {
+		if !validVersionName(name) {
 			return nil, fmt.Errorf("version %q: no name of a version", name)
 		}
 	}
 	return block, nil
 }
 
-// Versions are the versions of the API the block changes, by name, nil for one deleted.
+// Versions are the versions the block changes, by qualified name, nil for one deleted.
 func (b *Block) Versions() map[string]*VersionContent {
 	if b == nil {
 		return nil

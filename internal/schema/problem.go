@@ -14,6 +14,8 @@ const (
 	CodeUnknown       = "unknown"
 	CodeReadOnly      = "read_only"
 	CodeAccept        = "accept"
+	CodeReserved      = "reserved"
+	CodeTaken         = "taken"
 )
 
 // Problem is what is wrong with one field of a write.

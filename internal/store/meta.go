@@ -16,7 +16,8 @@ const (
 	// The rules of the tables: what the components say, and what the administrator set.
 	metaComponentRules = "component_rules"
 	metaProjectRules   = "project_rules"
-	// The number of the last version of the API frozen, which no other takes again.
+	// The number of the last version of the main API frozen, which no other takes again; that of a
+	// named one is under this key followed by ":" and its name.
 	metaLastVersion = "api_last_version"
 )
 
@@ -56,12 +57,13 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 			total INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '')`,
 		`CREATE TABLE IF NOT EXISTS _changes_applied (name TEXT PRIMARY KEY, digest TEXT NOT NULL,
 			script TEXT NOT NULL, applied_at TEXT NOT NULL, origin TEXT NOT NULL, opened TEXT NOT NULL)`,
-		"CREATE TABLE IF NOT EXISTS _api_versions (number INTEGER PRIMARY KEY, content TEXT NOT NULL)",
-		"CREATE TABLE IF NOT EXISTS _api_uses (number INTEGER PRIMARY KEY, used_at TEXT NOT NULL)",
 	} {
 		if _, err := conn.ExecContext(ctx, statement); err != nil {
 			return fmt.Errorf("create the system tables: %w", err)
 		}
+	}
+	if err := initAPITables(ctx, conn); err != nil {
+		return err
 	}
 	defaults := map[string]string{
 		metaEpoch:          uuid.NewV7().String(),

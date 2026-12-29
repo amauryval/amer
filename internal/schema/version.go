@@ -13,7 +13,7 @@ import (
 
 var versionName = regexp.MustCompile(`^v[1-9][0-9]{0,8}$`)
 
-// Version is a contract of the API over the tables, named v1, v2 and on.
+// Version is a contract of an API over the tables, named v1, v2 and on.
 type Version struct {
 	Name string `json:"name"`
 	VersionContent
@@ -26,10 +26,12 @@ type VersionContent struct {
 	Tables       []VersionTable `json:"tables"`
 }
 
-// VersionTable is a table as a version serves it: under Name, the table Table.
+// VersionTable is a table as a version serves it: under Name, the table Table, for the operations
+// it allows.
 type VersionTable struct {
 	Name   string         `json:"name"`
 	Table  string         `json:"table"`
+	Allows []string       `json:"allows" enums:"read,create,update,delete"`
 	Fields []VersionField `json:"fields"`
 }
 
@@ -51,52 +53,6 @@ func VersionNumber(name string) (int, bool) {
 	}
 	number, err := strconv.Atoi(name[1:])
 	return number, err == nil
-}
-
-// Standing is what the name of a version of the API stands for.
-type Standing int
-
-// NoVersion names nothing, CurrentVersion follows the tables, FrozenVersion is one of the Versions.
-const (
-	NoVersion Standing = iota
-	CurrentVersion
-	FrozenVersion
-)
-
-// CurrentName is the name of the current version of the API, which follows the tables.
-func (s *Schema) CurrentName() string {
-	return VersionName(s.LastVersion + 1)
-}
-
-// Named tells what a name stands for, with its version: the current one is on and lists no table.
-func (s *Schema) Named(name string) (Version, Standing) {
-	if name == s.CurrentName() {
-		return Version{Name: name, VersionContent: VersionContent{On: true}}, CurrentVersion
-	}
-	if version, frozen := s.APIVersion(name); frozen {
-		return version, FrozenVersion
-	}
-	return Version{}, NoVersion
-}
-
-// APIVersion returns the frozen version of that name, on or off.
-func (s *Schema) APIVersion(name string) (Version, bool) {
-	return versionNamed(s.Versions, name)
-}
-
-func versionNamed(versions []Version, name string) (Version, bool) {
-	for _, version := range versions {
-		if version.Name == name {
-			return version, true
-		}
-	}
-	return Version{}, false
-}
-
-// ServedVersion returns the frozen version of that name when it is on.
-func (s *Schema) ServedVersion(name string) (Version, bool) {
-	version, known := s.APIVersion(name)
-	return version, known && version.On
 }
 
 // Table returns what the content serves under name.
@@ -172,8 +128,10 @@ func decodeVersion(data json.RawMessage) (*VersionContent, error) {
 	if content.Tables, err = DecodeVersionTables(keys["tables"]); err != nil {
 		return nil, err
 	}
+	AllowAll(content.Tables)
 	c := &checker{}
 	c.versionNames(content.Tables)
+	orderAllows(content.Tables)
 	return content, c.first()
 }
 

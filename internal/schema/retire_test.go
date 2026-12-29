@@ -76,7 +76,7 @@ func Test_Generate_Retire(t *testing.T) {
 
 func Test_Generate_VersionDeprecated(t *testing.T) {
 	tables := map[string]Existing{"items": {Table: setupSchemaTable("items", true, "title")}}
-	served := []VersionTable{{Name: "items", Table: "items", Fields: []VersionField{{Name: "title", Field: "title"}}}}
+	served := []VersionTable{{Name: "items", Table: "items", Allows: Operations(), Fields: []VersionField{{Name: "title", Field: "title"}}}}
 	now := time.Date(2026, 3, 4, 5, 6, 7, 890, time.FixedZone("zone", 3600))
 	at := time.Date(2026, 3, 4, 4, 6, 7, 0, time.UTC)
 	earlier := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)

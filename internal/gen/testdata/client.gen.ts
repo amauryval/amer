@@ -167,7 +167,7 @@ export interface FileRecord {
     _version: number
     name: string
     type: string
-    url: string | null
+    url: string
     size: number | null
     digest: string | null
     private: boolean
@@ -197,6 +197,12 @@ export interface Creates {
         tags?: string[]
     }
 }
+
+export type CreateTables = 'notes'
+
+export type UpdateTables = 'notes'
+
+export type DeleteTables = 'notes'
 
 export type PublicFunction = 'contact'
 
@@ -453,7 +459,7 @@ function filePath(id: string): string {
 
 // The address of the player of a video of a known host, null for any other file.
 export function playerUrl(file: FileRecord): string | null {
-    if (file.type !== 'link/video' || file.url === null) return null
+    if (file.type !== 'link/video' || file.digest !== null) return null
     const { hostname, pathname, searchParams } = new URL(file.url)
     const host = hostname.replace(/\.$/, '')
     const on = (domain: string) => host === domain || host.endsWith(`.${domain}`)
@@ -491,19 +497,20 @@ const reducible = ['image/jpeg', 'image/png', 'image/webp']
 
 function fileAddresses(base: string) {
     return {
-        // A content is addressed with its digest, so that a public one is kept; a link is its url.
+        // The url of a content holds its digest, so that a public one is kept; a link is its url.
         // The width reduces an image the server can reduce, and is left out for any other file.
         fileUrl(
             file: FileRecord,
             options: { width?: 256 | 512 | 1024; download?: boolean } = {}
         ): string {
-            if (file.url !== null) return file.url
-            const search = new URLSearchParams({ v: file.digest ?? '' })
+            if (file.digest === null) return file.url
+            const search = new URLSearchParams()
             if (options.width && reducible.includes(file.type)) {
                 search.set('width', String(options.width))
             }
             if (options.download) search.set('download', 'true')
-            return `${base}${filePath(file.id)}?${search.toString()}`
+            const added = search.toString()
+            return `${base}${file.url}${added === '' ? '' : `&${added}`}`
         }
     }
 }
@@ -551,7 +558,7 @@ export interface Session {
     profile?: { username?: string; name?: string; email?: string }
 }
 
-export type Writable = keyof Creates & Table<UserView>
+export type Writable = keyof Creates & keyof UserTables & string
 
 export type Values<N extends Writable> = Omit<Creates[N], 'id'>
 
@@ -559,18 +566,20 @@ export type Changes<N extends Writable> = Partial<Values<N>>
 
 export type Write =
     | {
-          [N in Writable]: { op: 'create'; table: N; id?: string; values: Values<N> }
-      }[Writable]
+          [N in Writable & CreateTables]: { op: 'create'; table: N; id?: string; values: Values<N> }
+      }[Writable & CreateTables]
     | {
-          [N in Writable]: {
+          [N in Writable & UpdateTables]: {
               op: 'update'
               table: N
               id: string
               _version: number
               values: Changes<N>
           }
-      }[Writable]
-    | { [N in Writable]: { op: 'delete'; table: N; id: string; _version: number } }[Writable]
+      }[Writable & UpdateTables]
+    | {
+          [N in Writable & DeleteTables]: { op: 'delete'; table: N; id: string; _version: number }
+      }[Writable & DeleteTables]
 
 export type Written<W> = W extends { op: 'delete' }
     ? null
@@ -598,12 +607,15 @@ export function createUserClient(options: ClientOptions = {}) {
         call: caller<UserFunction>(send),
         follow: follower<UserLiveTable, UserChannel>(base, ''),
 
-        async create<N extends Writable>(table: N, values: Creates[N]): Promise<UserTables[N]> {
+        async create<N extends Writable & CreateTables>(
+            table: N,
+            values: Creates[N]
+        ): Promise<UserTables[N]> {
             const request = json('POST', values)
             return (await answered<{ item: UserTables[N] }>(tablePath(table), request)).item
         },
 
-        async update<N extends Writable>(
+        async update<N extends Writable & UpdateTables>(
             table: N,
             id: string,
             version: number,
@@ -613,7 +625,7 @@ export function createUserClient(options: ClientOptions = {}) {
             return (await answered<{ item: UserTables[N] }>(tablePath(table, id), request)).item
         },
 
-        async delete(table: Writable, id: string, version: number): Promise<void> {
+        async delete(table: Writable & DeleteTables, id: string, version: number): Promise<void> {
             await send(`${tablePath(table, id)}?_version=${version}`, { method: 'DELETE' })
         },
 

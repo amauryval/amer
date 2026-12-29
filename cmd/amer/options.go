@@ -104,7 +104,7 @@ func parseGenOptions(args []string, output io.Writer) (amer.Options, genTarget, 
 	workDir := workDirFlag(flags)
 	basePathFlag(flags, &options)
 	flags.StringVar(&target.out, "out", "", "File to write (default the standard output)")
-	flags.StringVar(&target.api, "api", "", "Version of the API, as v1 (default the tables, under no version)")
+	flags.StringVar(&target.api, "api", "", "API or version: v1, shop or shop/v1 (default /api, under no version)")
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, target, err
 	}

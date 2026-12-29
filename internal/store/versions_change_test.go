@@ -18,7 +18,7 @@ func Test_Store_Version_Put(t *testing.T) {
 		wantProblems []string
 	}{
 		{name: "a table name empty", wantProblems: []string{"tables.0.name required"},
-			content: setupContent(schema.VersionTable{Table: "items", Fields: []schema.VersionField{title}})},
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Table: "items", Fields: []schema.VersionField{title}})},
 		{name: "a table name that is no name", wantProblems: []string{"tables.0.name pattern"},
 			content: setupContent(setupVersionTable("_items", "items", "title"))},
 		{name: "a table name twice", wantProblems: []string{"tables.1.name duplicate"},
@@ -32,22 +32,22 @@ func Test_Store_Version_Put(t *testing.T) {
 		{name: "a table twice", wantProblems: []string{"tables.1.table duplicate"},
 			content: setupContent(setupVersionTable("items", "items", "title"), setupVersionTable("things", "items", "title"))},
 		{name: "a field name empty", wantProblems: []string{"tables.0.fields.0.name required"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{{Field: "title"}}})},
 		{name: "a field name that is a system name", wantProblems: []string{"tables.0.fields.0.name pattern"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{{Name: "_version", Field: "title"}}})},
 		{name: "a field name twice", wantProblems: []string{"tables.0.fields.1.name duplicate"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{title, {Name: "title", Field: "parent"}}})},
 		{name: "a field empty", wantProblems: []string{"tables.0.fields.0.field required"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{{Name: "title"}}})},
 		{name: "a field absent", wantProblems: []string{"tables.0.fields.0.field unknown"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{{Name: "title", Field: "nope"}}})},
 		{name: "a field twice", wantProblems: []string{"tables.0.fields.1.field duplicate"},
-			content: setupContent(schema.VersionTable{Name: "items", Table: "items",
+			content: setupContent(schema.VersionTable{Allows: schema.Operations(), Name: "items", Table: "items",
 				Fields: []schema.VersionField{title, {Name: "x", Field: "title"}}})},
 	}
 	for _, c := range cases {
@@ -102,7 +102,7 @@ func Test_Store_Version_Unchanged(t *testing.T) {
 	setupCreateVersion(t, s)
 	before := setupVersion(t, s)
 	migrations := setupMigrationRecords(t, s)
-	current, _ := setupSchema(s).APIVersion("v1")
+	current, _ := setupSchema(s).Named("", "v1")
 
 	assert.Equal(t, before, setupPutVersion(t, s, "v1", current.VersionContent))
 	assert.Equal(t, migrations, setupMigrationRecords(t, s))
@@ -127,7 +127,7 @@ func Test_Store_Version_Follows(t *testing.T) {
 				`{"api":true,"fields":[{"name":"titre","was":"title","type":"text"},`+
 					`{"name":"parent","type":"relation","table":"parents"}]}`)
 		}, wantTables: []schema.VersionTable{
-			{Name: "items", Table: "items", Fields: []schema.VersionField{
+			{Name: "items", Table: "items", Allows: schema.Operations(), Fields: []schema.VersionField{
 				{Name: "title", Field: "titre"}, {Name: "parent", Field: "parent"}}},
 			setupVersionTable("parents", "parents", "title"),
 		}},
@@ -136,7 +136,7 @@ func Test_Store_Version_Follows(t *testing.T) {
 				`{"was":"items","api":true,"fields":[{"name":"titre","was":"title","type":"text"},`+
 					`{"name":"parent","type":"relation","table":"parents"}]}`)
 		}, wantTables: []schema.VersionTable{
-			{Name: "items", Table: "things", Fields: []schema.VersionField{
+			{Name: "items", Table: "things", Allows: schema.Operations(), Fields: []schema.VersionField{
 				{Name: "title", Field: "titre"}, {Name: "parent", Field: "parent"}}},
 			setupVersionTable("parents", "parents", "title"),
 		}},
@@ -197,7 +197,7 @@ func Test_Store_Version_Follows(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			version, _ := setupSchema(s).APIVersion("v1")
+			version, _ := setupSchema(s).Named("", "v1")
 			assert.Equal(t, c.wantTables, version.Tables)
 		})
 	}

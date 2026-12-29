@@ -47,6 +47,7 @@ func (s *server) answerRead(w http.ResponseWriter, r *http.Request, read func(ru
 		s.fail(w, r, err)
 		return
 	}
+	s.addressIncluded(answer)
 	s.writeJSON(w, r, http.StatusOK, answer)
 }
 

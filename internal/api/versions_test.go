@@ -15,14 +15,16 @@ import (
 
 type fakeVersions struct {
 	used    []string
+	created store.SchemaChange
 	retired store.SchemaChange
 }
 
-func (v *fakeVersions) ListVersions(context.Context) (store.VersionList, error) {
-	return store.VersionList{}, nil
+func (v *fakeVersions) ListAPIs(context.Context) (store.APIList, error) {
+	return store.APIList{}, nil
 }
 
-func (v *fakeVersions) CreateVersion(context.Context, store.SchemaChange) (string, int, error) {
+func (v *fakeVersions) CreateVersion(_ context.Context, change store.SchemaChange) (string, int, error) {
+	v.created = change
 	return "v1", 2, nil
 }
 
@@ -31,8 +33,8 @@ func (v *fakeVersions) RetireVersions(_ context.Context, change store.SchemaChan
 	return []string{"v1"}, 2, nil
 }
 
-func (v *fakeVersions) UsedVersion(name string) {
-	v.used = append(v.used, name)
+func (v *fakeVersions) UsedVersion(api, name string) {
+	v.used = append(v.used, schema.QualifiedName(api, name))
 }
 
 type versionedSchema struct {
@@ -85,45 +87,45 @@ func Test_server_versions_routes(t *testing.T) {
 		wantStatus int
 		wantBody   string
 	}{
-		{name: "a version replaced", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"on":true,"deprecated":false,"tables":[]}`, caller: callerAdmin, wantStatus: http.StatusOK, wantBody: `{"version":2}`},
-		{name: "a version replaced without on", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced without on", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"deprecated":false,"tables":[]}`, caller: callerAdmin, wantStatus: http.StatusBadRequest,
 			wantBody: `{"code":"invalid","params":{"problems":[{"path":"on","code":"required"}]}}`},
-		{name: "a version replaced without tables", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced without tables", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"on":true,"deprecated":false}`, caller: callerAdmin, wantStatus: http.StatusBadRequest,
 			wantBody: `{"code":"invalid","params":{"problems":[{"path":"tables","code":"required"}]}}`},
-		{name: "a version replaced with an unknown key", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced with an unknown key", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"on":true,"deprecated":false,"tables":[],"z":1}`, caller: callerAdmin, wantStatus: http.StatusBadRequest,
 			wantBody: `{"code":"invalid","params":{"problems":[{"path":"z","code":"unknown"}]}}`},
-		{name: "a version replaced that does not exist", method: http.MethodPut, target: "/api/versions/v9",
+		{name: "a version replaced that does not exist", method: http.MethodPut, target: "/api/apis/main/versions/v9",
 			body: `{"version":1,"on":true,"deprecated":false,"tables":[]}`, caller: callerAdmin, err: store.ErrNotFound,
 			wantStatus: http.StatusNotFound, wantBody: notFound},
-		{name: "a visitor replaces a version", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a visitor replaces a version", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"on":true,"deprecated":false,"tables":[]}`, caller: callerVisitor, wantStatus: http.StatusUnauthorized,
 			wantBody: unauthenticated},
 		{name: "a user who is not an administrator replaces a version", method: http.MethodPut,
-			target: "/api/versions/v1", body: `{"version":1,"on":true,"deprecated":false,"tables":[]}`, caller: callerStranger,
+			target: "/api/apis/main/versions/v1", body: `{"version":1,"on":true,"deprecated":false,"tables":[]}`, caller: callerStranger,
 			wantStatus: http.StatusForbidden, wantBody: forbidden},
-		{name: "a version replaced without deprecated", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced without deprecated", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body: `{"version":1,"on":true,"tables":[]}`, caller: callerAdmin, wantStatus: http.StatusBadRequest,
 			wantBody: `{"code":"invalid","params":{"problems":[{"path":"deprecated","code":"required"}]}}`},
 		{name: "a version replaced with a deprecation that is not a flag", method: http.MethodPut,
-			target: "/api/versions/v1", body: `{"version":1,"on":true,"deprecated":1,"tables":[]}`, caller: callerAdmin,
+			target: "/api/apis/main/versions/v1", body: `{"version":1,"on":true,"deprecated":1,"tables":[]}`, caller: callerAdmin,
 			wantStatus: http.StatusBadRequest,
 			wantBody:   `{"code":"invalid","params":{"problems":[{"path":"deprecated","code":"type","params":{"type":"boolean"}}]}}`},
-		{name: "a version replaced with a deprecation time", method: http.MethodPut, target: "/api/versions/v1",
+		{name: "a version replaced with a deprecation time", method: http.MethodPut, target: "/api/apis/main/versions/v1",
 			body:   `{"version":1,"on":true,"deprecated":false,"deprecated_at":"2026-01-01T00:00:00Z","tables":[]}`,
 			caller: callerAdmin, wantStatus: http.StatusBadRequest,
 			wantBody: `{"code":"invalid","params":{"problems":[{"path":"deprecated_at","code":"unknown"}]}}`},
-		{name: "a version deleted", method: http.MethodDelete, target: "/api/versions/v1?version=1",
+		{name: "a version deleted", method: http.MethodDelete, target: "/api/apis/main/versions/v1?version=1",
 			caller: callerAdmin, wantStatus: http.StatusOK, wantBody: `{"version":2}`},
-		{name: "a version deleted that does not exist", method: http.MethodDelete, target: "/api/versions/v9?version=1",
+		{name: "a version deleted that does not exist", method: http.MethodDelete, target: "/api/apis/main/versions/v9?version=1",
 			caller: callerAdmin, err: store.ErrNotFound, wantStatus: http.StatusNotFound, wantBody: notFound},
-		{name: "a visitor deletes a version", method: http.MethodDelete, target: "/api/versions/v1?version=1",
+		{name: "a visitor deletes a version", method: http.MethodDelete, target: "/api/apis/main/versions/v1?version=1",
 			caller: callerVisitor, wantStatus: http.StatusUnauthorized, wantBody: unauthenticated},
 		{name: "a user who is not an administrator deletes a version", method: http.MethodDelete,
-			target: "/api/versions/v1?version=1", caller: callerStranger, wantStatus: http.StatusForbidden,
+			target: "/api/apis/main/versions/v1?version=1", caller: callerStranger, wantStatus: http.StatusForbidden,
 			wantBody: forbidden},
 	}
 	for _, c := range cases {
@@ -142,16 +144,16 @@ func Test_server_versions_change(t *testing.T) {
 	sch := &fakeSchema{}
 	handler := setupSchemaAPI(t, callerAdmin, sch)
 
-	serve(handler, setupRequest(t, http.MethodPut, "/api/versions/v1",
-		`{"version":1,"on":true,"deprecated":false,"tables":[{"name":"a","table":"things","fields":[{"name":"title","field":"heading"}]}]}`, nil))
+	serve(handler, setupRequest(t, http.MethodPut, "/api/apis/main/versions/v1",
+		`{"version":1,"on":true,"deprecated":false,"tables":[{"name":"a","table":"things","allows":["read","create","update","delete"],"fields":[{"name":"title","field":"heading"}]}]}`, nil))
 
 	require.NotNil(t, sch.changed)
 	assert.Equal(t, 1, sch.changed.Version)
 	assert.Equal(t, "v1", sch.changed.API.Name)
 	assert.Equal(t, &schema.VersionContent{On: true, Tables: []schema.VersionTable{{Name: "a", Table: "things",
-		Fields: []schema.VersionField{{Name: "title", Field: "heading"}}}}}, sch.changed.API.Put)
+		Allows: schema.Operations(), Fields: []schema.VersionField{{Name: "title", Field: "heading"}}}}}, sch.changed.API.Put)
 
-	serve(handler, setupRequest(t, http.MethodDelete, "/api/versions/v1?version=3", "", nil))
+	serve(handler, setupRequest(t, http.MethodDelete, "/api/apis/main/versions/v1?version=3", "", nil))
 
 	require.NotNil(t, sch.changed)
 	assert.Equal(t, 3, sch.changed.Version)
@@ -370,7 +372,7 @@ func Test_server_versions_create(t *testing.T) {
 			handler, _ := setupAPI(t, Config{SignIn: &fakeSignIn{caller: c.caller}, Schema: &fakeSchema{},
 				Versions: &fakeVersions{}})
 
-			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/versions", c.body, nil))
+			rec := serve(handler, setupRequest(t, http.MethodPost, "/api/apis/main/versions", c.body, nil))
 
 			assert.Equal(t, c.wantStatus, rec.Code)
 			assert.JSONEq(t, c.wantBody, rec.Body.String())
@@ -386,7 +388,7 @@ func Test_server_unversioned(t *testing.T) {
 		wantStatus int
 	}{
 		{name: "the version of the binary", target: "/api/version", caller: callerVisitor, wantStatus: http.StatusOK},
-		{name: "the versions of the API", target: "/api/versions", caller: callerAdmin, wantStatus: http.StatusOK},
+		{name: "the former versions path", target: "/api/versions", caller: callerAdmin, wantStatus: http.StatusNotFound},
 		{name: "the records of the tables", target: "/api/table/a", caller: callerAdmin, wantStatus: http.StatusOK},
 	}
 	for _, c := range cases {

@@ -10,7 +10,7 @@ function filePath(id: string): string {
 
 // The address of the player of a video of a known host, null for any other file.
 export function playerUrl(file: FileRecord): string | null {
-    if (file.type !== 'link/video' || file.url === null) return null
+    if (file.type !== 'link/video' || file.digest !== null) return null
     const { hostname, pathname, searchParams } = new URL(file.url)
     const host = hostname.replace(/\.$/, '')
     const on = (domain: string) => host === domain || host.endsWith(`.${domain}`)
@@ -48,19 +48,20 @@ const reducible = ['image/jpeg', 'image/png', 'image/webp']
 
 function fileAddresses(base: string) {
     return {
-        // A content is addressed with its digest, so that a public one is kept; a link is its url.
+        // The url of a content holds its digest, so that a public one is kept; a link is its url.
         // The width reduces an image the server can reduce, and is left out for any other file.
         fileUrl(
             file: FileRecord,
             options: { width?: 256 | 512 | 1024; download?: boolean } = {}
         ): string {
-            if (file.url !== null) return file.url
-            const search = new URLSearchParams({ v: file.digest ?? '' })
+            if (file.digest === null) return file.url
+            const search = new URLSearchParams()
             if (options.width && reducible.includes(file.type)) {
                 search.set('width', String(options.width))
             }
             if (options.download) search.set('download', 'true')
-            return `${base}${filePath(file.id)}?${search.toString()}`
+            const added = search.toString()
+            return `${base}${file.url}${added === '' ? '' : `&${added}`}`
         }
     }
 }

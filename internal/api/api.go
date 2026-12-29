@@ -81,7 +81,8 @@ type server struct {
 	versions     Versions
 	limits       *limits.Guard
 	front        *front
-	base         string // the prefix of the addresses of Amer
+	base         string            // the prefix of the addresses of Amer
+	taken        map[string]string // what of the project's holds a first element of an address
 }
 
 // New builds the handler of the API and of the admin, behind its guards.
@@ -116,6 +117,7 @@ func New(config Config) http.Handler {
 		policy:       adminPolicy(config.SignIn),
 		logger:       config.Logger,
 		base:         config.BasePath,
+		taken:        TakenNames(config.Functions, config.Pages),
 	}
 	functions := s.functionMux()
 	if config.Front != nil {
@@ -138,14 +140,14 @@ func (s *server) routed(functions *http.ServeMux, guardHost bool) http.Handler {
 			}
 			return projectCounted(r)
 		}
-		return s.announceDeprecation(s.guarded(own, counted, guardHost))
+		return s.ofAPI(s.announceDeprecation(s.guarded(s.byAPI(own), counted, guardHost)))
 	}
 	own.HandleFunc("/", s.notFound)
 	own.HandleFunc("/api", s.notFound)
 	own.HandleFunc("/_", func(w http.ResponseWriter, r *http.Request) { s.redirectUnder(w, r, adminPrefix) })
 	outer := http.NewServeMux()
 	outer.HandleFunc("/", project)
-	return s.under(s.announceDeprecation(s.guarded(s.keptUnder(own), ownCounted, guardHost)),
+	return s.under(s.ofAPI(s.announceDeprecation(s.guarded(s.byAPI(s.keptUnder(own)), ownCounted, guardHost))),
 		s.guarded(outer, projectCounted, guardHost))
 }
 

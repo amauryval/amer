@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -36,17 +37,14 @@ func checkAddress(address gen.Address, base string) error {
 	if !slices.Contains(methods, address.Method) {
 		return fmt.Errorf("the method is none of %s", strings.Join(methods, ", "))
 	}
-	rest, rooted := strings.CutPrefix(address.Path, "/")
+	rooted := strings.HasPrefix(address.Path, "/")
 	if !rooted {
 		return errors.New("the path does not start with /")
 	}
 	if base != "" {
 		return checkOutside(address.Path, base)
 	}
-	first, _, _ := strings.Cut(rest, "/")
-	if decoded, err := url.PathUnescape(first); err == nil {
-		first = decoded
-	}
+	first := firstElement(address.Path)
 	if slices.Contains([]string{"api", "_", "ws"}, first) {
 		return fmt.Errorf("/%s belongs to Amer", first)
 	}
@@ -64,6 +62,30 @@ func checkOutside(path, base string) error {
 		return fmt.Errorf("%s is under the prefix %s, which belongs to Amer", path, base)
 	}
 	return nil
+}
+
+func firstElement(path string) string {
+	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
+	if decoded, err := url.PathUnescape(first); err == nil {
+		return decoded
+	}
+	return first
+}
+
+// TakenNames tells, by first element of an address, the function or page of the project holding it:
+// no named API takes such a name. A wildcard holds none, Amer answering first.
+func TakenNames(functions map[string]Function, pages map[string]PageFunc) map[string]string {
+	taken := map[string]string{}
+	for _, path := range slices.Sorted(maps.Keys(pages)) {
+		taken[firstElement(path)] = "the page " + path
+	}
+	for _, name := range slices.Sorted(maps.Keys(functions)) {
+		if path := functions[name].Path; path != "" {
+			taken[firstElement(path)] = "the function " + name + " at " + path
+		}
+	}
+	delete(taken, "")
+	return taken
 }
 
 // served is where the function of that name answers: its own address, or else its route of the API,

@@ -10,10 +10,16 @@ import (
 // versionReserved are the prefixes no name of a version takes; a component's table keeps its own.
 var versionReserved = []string{"sqlite_", "_"}
 
-// VersionChange freezes, replaces, deletes or retires versions of the API.
+// VersionChange freezes, replaces, deletes or retires versions of an API, or makes or deletes a
+// named API.
 type VersionChange struct {
-	Name string          // "" freezes the current one
+	API  string          // "" is the main one
+	Name string          // a frozen version, "" the current one, or the API itself when dropped
 	Put  *VersionContent // what replaces that of Name, its deprecation time aside
+	// Create makes the named API, Put being what its current version serves.
+	Create bool
+	// Taken says the name of the API to create is an address of the project.
+	Taken bool
 	// Deprecated says whether Name is deprecated once replaced.
 	Deprecated bool
 	Drop       bool
@@ -21,25 +27,38 @@ type VersionChange struct {
 }
 
 func generateVersion(in Instance, change VersionChange) (*Effect, []Problem, error) {
+	if change.Create {
+		return createAPI(in, change)
+	}
+	history, _ := in.published().history(change.API)
 	switch {
 	case change.Retire != nil:
-		return retireVersions(in, *change.Retire)
-	case change.Name == "":
-		return freezeVersion(in), nil, nil
+		return retireVersions(change.API, history, *change.Retire, in.Now)
+	case change.Name == "" && change.Drop:
+		return dropAPI(change.API, history), nil, nil
+	case change.Name == "" && change.Put == nil:
+		return freezeVersion(in, change.API, history), nil, nil
 	case change.Drop:
-		return versionEffect(change.Name, nil), nil, nil
+		return versionEffect(QualifiedName(change.API, change.Name), nil), nil, nil
 	case change.Put == nil:
 		return nil, []Problem{{Path: "tables", Code: CodeRequired}}, nil
 	}
+	return replaceVersion(in, change, history)
+}
+
+// replaceVersion replaces what a version serves; the current one of a named API stays on.
+func replaceVersion(in Instance, change VersionChange, history History) (*Effect, []Problem, error) {
+	name, current := change.Name, Version{}
 	content := VersionContent{On: change.Put.On, Tables: normalizedTables(change.Put.Tables)}
-	c := &checker{}
-	c.versionNames(content.Tables)
-	c.versionTargets(in, content.Tables)
-	if len(c.problems) > 0 {
-		return nil, c.problems, nil
+	if name == "" && history.Current != nil {
+		name, current, content.On = history.Current.Name, *history.Current, true
+	} else {
+		current, _ = versionNamed(history.Frozen, name)
 	}
-	current, _ := versionNamed(in.Versions, change.Name)
-	if change.Deprecated {
+	if problems := checkContent(in, content.Tables); len(problems) > 0 {
+		return nil, problems, nil
+	}
+	if change.Deprecated && change.Name != "" {
 		content.DeprecatedAt = current.DeprecatedAt
 		if content.DeprecatedAt == nil {
 			content.DeprecatedAt = deprecationTime(in.Now)
@@ -48,13 +67,31 @@ func generateVersion(in Instance, change VersionChange) (*Effect, []Problem, err
 	if sameJSON(current.VersionContent, content) {
 		return &Effect{}, nil, nil
 	}
-	return versionEffect(change.Name, &content), nil, nil
+	return versionEffect(QualifiedName(change.API, name), &content), nil, nil
 }
 
-// freezeVersion keeps the current version as the tables are: those served, under their own names.
-func freezeVersion(in Instance) *Effect {
-	name := VersionName(in.LastVersion + 1)
-	effect := versionEffect(name, &VersionContent{On: true, Tables: servedTables(in)})
+// checkContent notes what is wrong with the tables of a content, and orders what each allows.
+func checkContent(in Instance, tables []VersionTable) []Problem {
+	c := &checker{}
+	c.versionNames(tables)
+	c.versionTargets(in, tables)
+	if len(c.problems) == 0 {
+		orderAllows(tables)
+	}
+	return c.problems
+}
+
+// freezeVersion keeps the current version: that of the main API as the tables are, that of a named
+// one as a copy the next number holds.
+func freezeVersion(in Instance, api string, history History) *Effect {
+	name := history.CurrentName()
+	written, content := name, VersionContent{On: true}
+	if history.Current != nil {
+		written, content = VersionName(history.Last+1), history.Current.VersionContent
+	} else {
+		content.Tables = servedTables(in)
+	}
+	effect := versionEffect(QualifiedName(api, written), &content)
 	effect.Created = name
 	return effect
 }
@@ -72,7 +109,7 @@ func servedTables(in Instance) []VersionTable {
 		if !table.API || !givable(name) {
 			continue
 		}
-		served := VersionTable{Name: name, Table: name, Fields: []VersionField{}}
+		served := VersionTable{Name: name, Table: name, Allows: Operations(), Fields: []VersionField{}}
 		for _, field := range table.Fields {
 			if givable(field.Name) {
 				served.Fields = append(served.Fields, VersionField{Name: field.Name, Field: field.Name})
@@ -96,6 +133,7 @@ func (c *checker) versionNames(tables []VersionTable) {
 		path := fmt.Sprintf("tables.%d", i)
 		c.servedName(path+".name", table.Name, names)
 		c.servedOnce(path+".table", table.Table, served)
+		c.allows(path+".allows", table.Allows)
 		fields, taken := map[string]bool{}, map[string]bool{}
 		for j, field := range table.Fields {
 			at := fmt.Sprintf("%s.fields.%d", path, j)

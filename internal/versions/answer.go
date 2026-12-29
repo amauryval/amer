@@ -133,7 +133,7 @@ func (n Names) conflict(written table, conflict *store.ConflictError) error {
 	current, of := conflict.Current, written
 	if other := conflict.Table(); other != "" && other != written.real {
 		t, _, served := n.of(other)
-		if !served {
+		if as, _ := n.content.Serving(other); !served || !as.Allowing(schema.OpRead) {
 			current = nil
 		}
 		of = t

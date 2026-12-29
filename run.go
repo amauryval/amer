@@ -83,6 +83,32 @@ func (a *App) checkStart() error {
 	return a.checkFront()
 }
 
+// checkKept compares what the storage keeps with what the project declares.
+func (a *App) checkKept(storage *store.Store) error {
+	current, _ := storage.Current()
+	if err := a.checkTakenAPIs(current); err != nil {
+		return err
+	}
+	a.warnMissingFunctions(current.Functions)
+	return nil
+}
+
+// checkTakenAPIs refuses a named API whose addresses are those of a function or a page of the
+// project; under a prefix they cannot collide.
+func (a *App) checkTakenAPIs(current *schema.Schema) error {
+	if a.options.BasePath != "" {
+		return nil
+	}
+	taken := api.TakenNames(a.functions, a.pages)
+	for _, name := range current.APINames() {
+		if holder := taken[name]; holder != "" {
+			return fmt.Errorf("the API %q and %s have the same address: rename the latter, or give a base path",
+				name, holder)
+		}
+	}
+	return nil
+}
+
 // runInstance serves one opening of the storage until ctx is done; port is the one listened on,
 // kept from an instance to the next.
 func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port *int) (err error) {
@@ -116,8 +142,9 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	defer a.hub.Store(nil) // deferred first, so run last: a write still draining may send
 	a.storage.Store(storage)
 	defer func() { err = errors.Join(err, storage.Close()) }()
-	current, _ := storage.Current()
-	a.warnMissingFunctions(current.Functions)
+	if err := a.checkKept(storage); err != nil {
+		return err
+	}
 	defer keepFiles(ctx, storage, contents, a.options.Logger)() // stopped before the storage closes
 	own := &archiving{Archives: keeper, app: a, storage: storage, contents: contents, restart: restart}
 	kept, err := settings.Open(ctx, storage, a.options.Logger)
@@ -137,11 +164,16 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	a.follow(kept, scheduler)
 
 	config := a.served(kept)
+	serveStorage(&config, storage)
+	config.Contents, config.Jobs, config.Archives = contents, scheduler, own
+	config.SignIn, config.Hub, config.Admin = signIn, hub, admin
+	return a.serve(ctx, api.New(config), hub, port)
+}
+
+// serveStorage has the storage answer all that the handler reads and writes of it.
+func serveStorage(config *api.Config, storage *store.Store) {
 	config.State, config.Records, config.Writes, config.Files, config.Schema = storage, storage, storage, storage, storage
 	config.Diagram, config.Migrations, config.Versions = storage, storage, storage
-	config.Contents, config.Jobs, config.Archives, config.SignIn, config.Hub = contents, scheduler, own, signIn, hub
-	config.Admin = admin
-	return a.serve(ctx, api.New(config), hub, port)
 }
 
 // follow applies a change of the settings to what does not read them by itself.

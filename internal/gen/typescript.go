@@ -61,8 +61,8 @@ func TypeScript(s *schema.Schema, added Added) []byte {
 	return typeScript(s, added, "")
 }
 
-// typeScript writes it for the tables of /api, or of a version of the API.
-func typeScript(s *schema.Schema, added Added, version string) []byte {
+// typeScript writes it for the tables of /api, or of a version of an API.
+func typeScript(s *schema.Schema, added Added, ref string) []byte {
 	visitor := rules.Who{}
 	user := widestUser(s, added.Channels)
 	out := bytes.NewBufferString(header)
@@ -76,6 +76,9 @@ func typeScript(s *schema.Schema, added Added, version string) []byte {
 		out.WriteString("export interface Files {}\n\n")
 	}
 	writeInterface(out, "Creates", writableTables(s, user), createMembers)
+	writeUnion(out, "CreateTables", allowedTables(s, user, schema.OpCreate))
+	writeUnion(out, "UpdateTables", allowedTables(s, user, schema.OpUpdate))
+	writeUnion(out, "DeleteTables", allowedTables(s, user, schema.OpDelete))
 	writeUnion(out, "PublicFunction", callableFunctions(s, visitor, added.Addressed))
 	writeUnion(out, "UserFunction", callableFunctions(s, user, added.Addressed))
 	writeUnion(out, "LiveTable", liveTables(s, visitor))
@@ -83,7 +86,7 @@ func typeScript(s *schema.Schema, added Added, version string) []byte {
 	writeUnion(out, "PublicChannel", openChannels(added.Channels, visitor))
 	writeUnion(out, "UserChannel", openChannels(added.Channels, user))
 	clients := bytes.Join([][]byte{visitorClient, files, userClient, followClient}, []byte("\n"))
-	out.WriteString(addresses(added.BasePath, version, s.Deprecated).Replace(string(clients)))
+	out.WriteString(addresses(added.BasePath, ref, s.Deprecated).Replace(string(clients)))
 	return out.Bytes()
 }
 
@@ -104,8 +107,12 @@ func writeRecords(out *bytes.Buffer, prefix string, s *schema.Schema, who rules.
 		open[table.name] = true
 	}
 	writeInterface(out, prefix+"Tables", tables, recordMembers)
-	writeInterface(out, prefix+"Filters", tables, filterMembers)
-	writeInterface(out, prefix+"Relations", tables, func(t visible) []string { return relationMembers(t, open) })
+	// A table not to be read keeps its record, which a write answers, and takes no read.
+	listed := slices.DeleteFunc(slices.Clone(tables), func(t visible) bool {
+		return !s.Tables[t.name].Allowing(schema.OpRead)
+	})
+	writeInterface(out, prefix+"Filters", listed, filterMembers)
+	writeInterface(out, prefix+"Relations", listed, func(t visible) []string { return relationMembers(t, open) })
 }
 
 func readTables(s *schema.Schema, who rules.Who) []visible {
@@ -128,24 +135,13 @@ func holdsFiles(s *schema.Schema, who rules.Who) bool {
 // writeFiles writes the record of a file and what includes it.
 func writeFiles(out *bytes.Buffer, s *schema.Schema, who rules.Who) {
 	record := visible{schema.FilesTable, rules.Files(s, who).Fields()}
-	fmt.Fprintf(out, "export interface FileRecord {\n    %s\n}\n\n",
-		strings.Join(recordMembers(record), "\n    "))
-	fmt.Fprintf(out, "export interface Files {\n    %s: FileRecord\n}\n\n", schema.FilesTable)
-}
-
-// writableTables are the tables who may write, with the fields a write gives.
-func writableTables(s *schema.Schema, who rules.Who) []visible {
-	var tables []visible
-	for _, name := range tableNames(s) {
-		table := s.Tables[name]
-		if !table.API || !rules.Writes(who, table) {
-			continue
-		}
-		fields := slices.DeleteFunc(slices.Clone(table.Fields),
-			func(field *schema.Field) bool { return !field.Served() || system(field) })
-		tables = append(tables, visible{name, fields})
+	members := recordMembers(record)
+	// Every file answered has its url, stored for a link alone.
+	if i := slices.Index(members, schema.FileURL+": string | null"); i >= 0 {
+		members[i] = schema.FileURL + ": string"
 	}
-	return tables
+	fmt.Fprintf(out, "export interface FileRecord {\n    %s\n}\n\n", strings.Join(members, "\n    "))
+	fmt.Fprintf(out, "export interface Files {\n    %s: FileRecord\n}\n\n", schema.FilesTable)
 }
 
 func callableFunctions(s *schema.Schema, who rules.Who, addressed []string) []string {
@@ -157,7 +153,7 @@ func callableFunctions(s *schema.Schema, who rules.Who, addressed []string) []st
 func liveTables(s *schema.Schema, who rules.Who) []string {
 	return slices.DeleteFunc(tableNames(s), func(name string) bool {
 		may, _ := rules.Follows(s, name, who)
-		return !may
+		return !may || !s.Tables[name].Allowing(schema.OpRead)
 	})
 }
 
@@ -192,22 +188,6 @@ func recordMembers(table visible) []string {
 			typed += " | null"
 		}
 		lines = append(lines, key(field.Name)+": "+typed)
-	}
-	return lines
-}
-
-// createMembers types what a create takes: a field with a default, or not required, may be left out.
-func createMembers(table visible) []string {
-	lines := []string{schema.ColumnID + "?: string"}
-	for _, field := range table.fields {
-		name, typed := key(field.Name), valueType(field)
-		if !field.Required || field.HasDefault {
-			name += "?"
-		}
-		if nullable(field) {
-			typed += " | null"
-		}
-		lines = append(lines, name+": "+typed)
 	}
 	return lines
 }

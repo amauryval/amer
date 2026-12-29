@@ -106,8 +106,8 @@ func (s *Store) holdsStructure(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	last, err := readNumber(ctx, s.writer, metaLastVersion)
-	return !kept.project.Empty() || last > 0, err
+	last, numbers, err := readNumbers(ctx, s.writer)
+	return !kept.project.Empty() || last > 0 || len(numbers) > 0, err
 }
 
 // componentOf names the component a table belongs to, "" for the project's.

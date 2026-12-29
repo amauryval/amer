@@ -5,24 +5,25 @@ import (
 	"strings"
 
 	"github.com/amauryval/amer/internal/gen"
+	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
 	"github.com/amauryval/amer/internal/versions"
 )
 
-// pathAPI is the segment of a route naming a version of the API; the routes of /api have none.
-const pathAPI = "api"
+// pathVersion is the segment of a route naming a version of an API.
+const pathVersion = "v"
 
-// versioned serves the routes of the versions of the API, under /api/v<n>. A wildcard segment
+// versioned serves the routes of the versions of an API, under /api/v<n>. A wildcard segment
 // cannot sit beside /api/table in one mux, so they have their own, behind /api/.
 func (s *server) versioned() http.HandlerFunc {
 	mux := http.NewServeMux()
-	base := "/api/{" + pathAPI + "}"
+	base := "/api/{" + pathVersion + "}"
 	s.register(mux, append(s.recordRoutesUnder(base), Route{Method: http.MethodGet,
 		Pattern: base + "/openapi.json", Access: AccessAdmin, handle: s.versionOpenAPI}))
 	mux.HandleFunc("/", s.notFound)
 	return func(w http.ResponseWriter, r *http.Request) {
 		name, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/"), "/")
-		if !s.answersVersion(name) {
+		if name == "" || !s.answersVersion(apiOf(r), name) {
 			s.notFound(w, r)
 			return
 		}
@@ -30,47 +31,72 @@ func (s *server) versioned() http.HandlerFunc {
 	}
 }
 
-// answersVersion reports whether the version of that name is served, the current one or a frozen one
-// on, noting its use when it is.
-func (s *server) answersVersion(name string) bool {
+// answersVersion reports whether a version of an API is served, "" being its current one, noting
+// its use when it is.
+func (s *server) answersVersion(api, name string) bool {
 	current, _ := s.schema.Current()
-	version, _ := current.Named(name)
+	version, _ := current.Named(api, name)
 	if version.On {
-		s.versions.UsedVersion(name)
+		s.versions.UsedVersion(api, version.Name)
 	}
 	return version.On
 }
 
 // recordsOf reads the records by the names of the route asked.
 func (s *server) recordsOf(r *http.Request) Records {
-	if name := r.PathValue(pathAPI); name != "" {
-		return s.versionAccess(name)
+	if api, version := apiOf(r), r.PathValue(pathVersion); api != "" || version != "" {
+		return s.versionAccess(api, version)
 	}
 	return s.records
 }
 
 // writesOf writes the records by the names of the route asked.
 func (s *server) writesOf(r *http.Request) Writes {
-	if name := r.PathValue(pathAPI); name != "" {
-		return s.versionAccess(name)
+	if api, version := apiOf(r), r.PathValue(pathVersion); api != "" || version != "" {
+		return s.versionAccess(api, version)
 	}
 	return s.writes
 }
 
-func (s *server) versionAccess(name string) versions.Access {
-	return versions.Access{Version: name, Source: s.schema, Records: s.records, Writes: s.writes}
+// versionAccess is that of a version of an API, whose use under no number is noted here.
+func (s *server) versionAccess(api, version string) versions.Access {
+	if version == "" {
+		s.answersVersion(api, "")
+	}
+	return versions.Access{API: api, Version: version, Source: s.schema, Records: s.records, Writes: s.writes}
 }
 
-// versionOpenAPI describes a version of the API, its path being no fixed one for swag.
+// versionOpenAPI describes a version of an API, its path being no fixed one for swag.
 func (s *server) versionOpenAPI(w http.ResponseWriter, r *http.Request) {
 	current, at := s.schema.Current()
-	name := r.PathValue(pathAPI)
-	version, _ := current.Named(name)
-	contract, known := current.Contract(name)
+	api, name := apiOf(r), r.PathValue(pathVersion)
+	version, _ := current.Named(api, name)
+	contract, known := current.Contract(api, name)
 	if !known || !version.On {
 		s.fail(w, r, store.ErrNotFound)
 		return
 	}
-	described, err := gen.VersionOpenAPI(contract, name, s.base, at, s.addresses())
+	ref := name
+	if api != "" {
+		ref = strings.TrimSuffix(schema.QualifiedName(api, name), "/")
+	}
+	described, err := gen.VersionOpenAPI(contract, ref, s.base, at, s.addresses())
 	s.answerDescription(w, r, described, err)
+}
+
+// allowedMethods are those of the address asked that the operations of a table allow.
+func allowedMethods(r *http.Request, allows []string) string {
+	methods := map[string]string{schema.OpRead: http.MethodGet + ", " + http.MethodHead}
+	if r.PathValue("id") == "" {
+		methods[schema.OpCreate] = http.MethodPost
+	} else {
+		methods[schema.OpUpdate], methods[schema.OpDelete] = http.MethodPatch, http.MethodDelete
+	}
+	var allowed []string
+	for _, operation := range allows {
+		if method, ok := methods[operation]; ok {
+			allowed = append(allowed, method)
+		}
+	}
+	return strings.Join(allowed, ", ")
 }

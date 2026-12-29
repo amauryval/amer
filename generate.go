@@ -22,17 +22,22 @@ func (a *App) GenerateTypeScript(ctx context.Context, w io.Writer) error {
 	return err
 }
 
-// GenerateVersionTypeScript is GenerateTypeScript for a version of the API, named as v1 is.
-func (a *App) GenerateVersionTypeScript(ctx context.Context, w io.Writer, version string) error {
+// GenerateVersionTypeScript is GenerateTypeScript for a version of an API: v1 of the main one, shop
+// the current one of a named API, shop/v1 one of its versions.
+func (a *App) GenerateVersionTypeScript(ctx context.Context, w io.Writer, ref string) error {
 	current, added, err := a.readContract(ctx)
 	if err != nil {
 		return err
 	}
-	contract, known := current.Contract(version)
-	if !known {
-		return fmt.Errorf("no version %q of the API", version)
+	api, version, known := schema.ParseRef(ref)
+	var contract *schema.Schema
+	if known {
+		contract, known = current.Contract(api, version)
 	}
-	_, err = w.Write(gen.VersionTypeScript(contract, version, added))
+	if !known {
+		return fmt.Errorf("no API or version %q", ref)
+	}
+	_, err = w.Write(gen.VersionTypeScript(contract, ref, added))
 	return err
 }
 

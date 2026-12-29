@@ -32,7 +32,7 @@ type askedKey struct{}
 func (s *server) under(own, project http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if rest, ok := cutBase(r.URL.Path, s.base); ok {
-			own.ServeHTTP(w, s.withoutBase(r, rest))
+			own.ServeHTTP(w, s.withoutBase(r, rest, s.base))
 			return
 		}
 		project.ServeHTTP(w, r)
@@ -40,12 +40,12 @@ func (s *server) under(own, project http.Handler) http.Handler {
 }
 
 // withoutBase is the request as the routes are written, the path asked being kept for the log.
-func (s *server) withoutBase(r *http.Request, rest string) *http.Request {
-	inner := r.WithContext(context.WithValue(r.Context(), askedKey{}, r.URL.Path))
+func (s *server) withoutBase(r *http.Request, rest, base string) *http.Request {
+	inner := r.WithContext(context.WithValue(r.Context(), askedKey{}, askedPath(r)))
 	address := *r.URL
 	address.Path = cmp.Or(rest, "/")
 	if address.RawPath != "" {
-		raw, ok := cutBase(address.RawPath, s.base)
+		raw, ok := cutBase(address.RawPath, base)
 		// Nothing answers to a prefix written with escapes.
 		if !ok {
 			address.Path, raw = "/", ""
@@ -76,9 +76,13 @@ func (s *server) keptUnder(mux http.Handler) http.Handler {
 	})
 }
 
-// redirectUnder sends to a path of Amer, written without the prefix.
+// redirectUnder sends to a path of Amer, written without the prefix nor the name of the API.
 func (s *server) redirectUnder(w http.ResponseWriter, r *http.Request, to string) {
-	target := s.base + to
+	target := s.base
+	if name := apiOf(r); name != "" {
+		target += "/" + name
+	}
+	target += to
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
 	}

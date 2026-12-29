@@ -27,10 +27,10 @@ const (
 var (
 	admin   = rules.Who{Administrator: true}
 	setting = schema.VersionContent{On: true, Tables: []schema.VersionTable{
-		{Name: "a", Table: "things", Fields: []schema.VersionField{
+		{Name: "a", Table: "things", Allows: schema.Operations(), Fields: []schema.VersionField{
 			{Name: "title", Field: "heading"}, {Name: "owner", Field: "owner"}, {Name: "parent", Field: "parent"},
 		}},
-		{Name: "p", Table: "people", Fields: []schema.VersionField{{Name: "label", Field: "name"}}},
+		{Name: "p", Table: "people", Allows: schema.Operations(), Fields: []schema.VersionField{{Name: "label", Field: "name"}}},
 	}}
 )
 

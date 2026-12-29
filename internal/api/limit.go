@@ -35,6 +35,9 @@ func (s *server) countedOwn(routes *http.ServeMux, r *http.Request) bool {
 	if !isAPI(r.URL.Path) {
 		return false
 	}
+	if apiOf(r) != "" {
+		return true
+	}
 	_, pattern := routes.Handler(r)
 	return pattern != contentPattern
 }

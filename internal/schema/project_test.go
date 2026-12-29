@@ -26,7 +26,7 @@ func Test_Schema_Named(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			version, standing := s.Named(c.version)
+			version, standing := s.Named("", c.version)
 			assert.Equal(t, c.wantVersion, version)
 			assert.Equal(t, c.wantStanding, standing)
 		})
@@ -58,7 +58,7 @@ func Test_Schema_Contract(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, ok := s.Contract(c.version)
+			got, ok := s.Contract("", c.version)
 			assert.Equal(t, c.wantOK, ok)
 			switch {
 			case !c.wantOK:

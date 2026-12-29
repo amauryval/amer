@@ -60,11 +60,11 @@ func (s *Store) applyPending(ctx context.Context, pending []migration, project p
 // applyComponentFiles applies the files of the components, unless they would leave a version of the
 // API serving what is gone, or of another type.
 func (s *Store) applyComponentFiles(ctx context.Context, pending []migration) error {
-	versions, err := readVersions(ctx, s.writer)
+	main, named, err := readVersions(ctx, s.writer)
 	if err != nil {
 		return err
 	}
-	if len(versions) == 0 || len(pending) == 0 {
+	if len(main)+len(named) == 0 || len(pending) == 0 {
 		return s.applyFiles(ctx, pending)
 	}
 	before, err := resolveSchema(ctx, s.writer)

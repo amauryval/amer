@@ -16,9 +16,10 @@ type Names struct {
 	content schema.VersionContent
 }
 
-// Of returns the names of a version, false when it does not exist or is switched off.
-func Of(s *schema.Schema, version string) (Names, bool) {
-	served, ok := s.ServedVersion(version)
+// Of returns the names of a version of an API, false when it keeps none, does not exist or is
+// switched off.
+func Of(s *schema.Schema, api, version string) (Names, bool) {
+	served, ok := s.ServedVersion(api, version)
 	return Names{schema: s, content: served.VersionContent}, ok
 }
 
@@ -46,6 +47,14 @@ func (n Names) asked(name string) table {
 		return newTable(served)
 	}
 	return newTable(schema.VersionTable{Table: unknown + name})
+}
+
+// read is the table of a served name being read: one not to be read is as one not served.
+func (n Names) read(name string) table {
+	if served, ok := n.content.Table(name); ok && !served.Allowing(schema.OpRead) {
+		return newTable(schema.VersionTable{Table: unknown + name})
+	}
+	return n.asked(name)
 }
 
 // of is how the table of that real name is served.

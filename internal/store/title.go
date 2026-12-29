@@ -30,17 +30,8 @@ func titleWords(made madeChange) []string {
 		return []string{rename.From, "change"}
 	}
 	switch {
-	case change.API != nil && change.API.Retire != nil:
-		if change.API.Retire.Delete {
-			return []string{"versions", "drop"}
-		}
-		return []string{"versions", "deprecate"}
-	case change.API != nil && change.API.Name == "":
-		return []string{made.effect.Created, "create"}
-	case change.API != nil && change.API.Drop:
-		return []string{change.API.Name, "drop"}
 	case change.API != nil:
-		return []string{change.API.Name, "change"}
+		return apiWords(*change.API, made.effect.Created)
 	case change.Function != "":
 		return []string{"function", change.Function}
 	case change.Drop:
@@ -56,6 +47,34 @@ func titleWords(made madeChange) []string {
 		return []string{change.Table, "access"}
 	default:
 		return []string{change.Table, "change"}
+	}
+}
+
+// apiWords says what is made of an API: its creation, change or deletion, or those of its versions.
+func apiWords(change schema.VersionChange, created string) []string {
+	of := func(version string) string { return schema.QualifiedName(change.API, version) }
+	switch {
+	case change.Retire != nil:
+		words := []string{"versions", "deprecate"}
+		if change.Retire.Delete {
+			words[1] = "drop"
+		}
+		if change.API != "" {
+			words = append([]string{change.API}, words...)
+		}
+		return words
+	case change.Create:
+		return []string{"api", change.API, "create"}
+	case change.Name == "" && change.Drop:
+		return []string{"api", change.API, "drop"}
+	case change.Name == "" && change.Put != nil:
+		return []string{"api", change.API, "change"}
+	case change.Name == "":
+		return []string{of(created), "create"}
+	case change.Drop:
+		return []string{of(change.Name), "drop"}
+	default:
+		return []string{of(change.Name), "change"}
 	}
 }
 

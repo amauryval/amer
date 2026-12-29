@@ -239,7 +239,7 @@ func setupFreeze(tb testing.TB, s *store.Store) {
 	tb.Helper()
 	require.Equal(tb, "v1", setupCreateVersion(tb, s))
 	setupVersion(tb, s, "v1", schema.VersionContent{On: true, Tables: []schema.VersionTable{{Name: "things",
-		Table: "things", Fields: []schema.VersionField{{Name: "title", Field: "heading"}}}}})
+		Table: "things", Allows: schema.Operations(), Fields: []schema.VersionField{{Name: "title", Field: "heading"}}}}})
 }
 
 func Test_Access_Current(t *testing.T) {

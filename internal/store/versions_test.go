@@ -27,7 +27,7 @@ func setupBaseTables() []schema.VersionTable {
 }
 
 func setupVersionTable(name, table string, fields ...string) schema.VersionTable {
-	served := schema.VersionTable{Name: name, Table: table, Fields: []schema.VersionField{}}
+	served := schema.VersionTable{Allows: schema.Operations(), Name: name, Table: table, Fields: []schema.VersionField{}}
 	for _, field := range fields {
 		served.Fields = append(served.Fields, schema.VersionField{Name: field, Field: field})
 	}
@@ -62,14 +62,14 @@ func setupDropVersion(tb testing.TB, s *Store, name string) int {
 	return setupChanged(tb, s, setupVersionChange(setupVersion(tb, s), name, nil, true))
 }
 
-func setupVersionList(tb testing.TB, s *Store) VersionList {
+func setupVersionList(tb testing.TB, s *Store) APIRecord {
 	tb.Helper()
-	list, err := s.ListVersions(context.Background())
+	list, err := s.ListAPIs(context.Background())
 	require.NoError(tb, err)
-	return list
+	return list.APIs[0]
 }
 
-func setupVersionNames(list VersionList) []string {
+func setupVersionNames(list APIRecord) []string {
 	names := []string{}
 	for _, version := range list.Versions {
 		names = append(names, version.Name)
@@ -117,8 +117,8 @@ func Test_Store_CreateVersion(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, c.wantName, name)
-			version, known := setupSchema(s).APIVersion(name)
-			require.True(t, known)
+			version, standing := setupSchema(s).Named("", name)
+			require.Equal(t, schema.FrozenVersion, standing)
 			assert.True(t, version.On)
 			assert.Equal(t, c.wantTables, version.Tables)
 		})
@@ -150,7 +150,7 @@ func Test_Store_UsedVersion(t *testing.T) {
 	assert.Nil(t, setupVersionList(t, s).Versions[0].LastUsedAt)
 
 	before := time.Now().UTC().Truncate(time.Minute)
-	s.UsedVersion("v1")
+	s.UsedVersion("", "v1")
 	used := setupVersionList(t, s).Versions[0].LastUsedAt
 	require.NotNil(t, used)
 	assert.False(t, used.Before(before))

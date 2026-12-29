@@ -28,11 +28,12 @@ type VersionsRetired struct {
 	Versions []string `json:"versions"`
 }
 
-// retireVersions deprecates or deletes the former versions of the API, all or none.
+// retireVersions deprecates or deletes the former versions of an API, all or none.
 //
-//	@Summary		Retire the former versions of the API
+//	@Summary		Retire the former versions of an API
 //	@Description	Every frozen version before keep is deprecated or deleted, in one change of the schema.
 //	@Tags			amer
+//	@Param			api		path	string				true	"API name, main included"
 //	@Param			body	body	VersionRetirement	true	"Schema version, the version kept and what is done"
 //	@Accept			json
 //	@Produce		json
@@ -40,6 +41,7 @@ type VersionsRetired struct {
 //	@Failure		400	{object}	Problem
 //	@Failure		401	{object}	Problem
 //	@Failure		403	{object}	Problem
+//	@Failure		404	{object}	Problem
 //	@Failure		405	{object}	Problem
 //	@Failure		409	{object}	Problem
 //	@Failure		413	{object}	Problem
@@ -47,14 +49,14 @@ type VersionsRetired struct {
 //	@Failure		500	{object}	Problem
 //	@Failure		503	{object}	Problem
 //	@x-access		"admin"
-//	@Router			/versions/retire [post]
+//	@Router			/apis/{api}/versions/retire [post]
 func (s *server) retireVersions(w http.ResponseWriter, r *http.Request) {
 	body, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	change, err := versionRetirement(body)
+	change, err := versionRetirement(apiPath(r), body)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -67,7 +69,7 @@ func (s *server) retireVersions(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, r, http.StatusOK, VersionsRetired{Version: version, Versions: names})
 }
 
-func versionRetirement(body map[string]any) (store.SchemaChange, error) {
+func versionRetirement(api string, body map[string]any) (store.SchemaChange, error) {
 	var p problems
 	p.bodyKeys(body, keyVersion, keyKeep, keyHow)
 	version := p.schemaVersion(body)
@@ -76,7 +78,7 @@ func versionRetirement(body map[string]any) (store.SchemaChange, error) {
 	if how != "" && how != retireDeprecate && how != retireDelete {
 		p.Add(keyHow, schema.CodeValues, map[string]any{"values": []string{retireDeprecate, retireDelete}})
 	}
-	return versionChange(version, schema.VersionChange{
+	return versionChange(version, schema.VersionChange{API: api,
 		Retire: &schema.Retirement{Keep: keep, Delete: how == retireDelete}}), p.err()
 }
 

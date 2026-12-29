@@ -2,10 +2,10 @@ package schema
 
 import "slices"
 
-// Contract returns the tables as the version of that name gives them, on or off: those in place
-// for the current one. False when there is no such version.
-func (s *Schema) Contract(name string) (*Schema, bool) {
-	switch version, standing := s.Named(name); standing {
+// Contract returns the tables as a version of an API gives them, on or off: those in place for the
+// current one of the main API, asked by name or "". False when there is no such version.
+func (s *Schema) Contract(api, name string) (*Schema, bool) {
+	switch version, standing := s.Named(api, name); standing {
 	case CurrentVersion:
 		return s, true
 	case FrozenVersion:
@@ -34,6 +34,7 @@ func projectedTable(table *Table, served VersionTable, content VersionContent) *
 		names[field.Field] = field.Name
 	}
 	projected := &Table{Name: served.Name, API: table.API, Roles: table.Roles, Realtime: table.Realtime,
+		Allows: served.Allows,
 		Public: projectedPublic(table.Public, names), byName: map[string]*Field{}}
 	for _, field := range table.Fields {
 		name, kept := names[field.Name]
@@ -51,7 +52,10 @@ func projectedTarget(target string, content VersionContent) string {
 	if target == FilesTable {
 		return target
 	}
-	served, _ := content.Serving(target)
+	served, known := content.Serving(target)
+	if !known || !served.Allowing(OpRead) {
+		return ""
+	}
 	return served.Name
 }
 

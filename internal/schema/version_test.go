@@ -96,36 +96,12 @@ func Test_DecodeVersionTables(t *testing.T) {
 	}
 }
 
-func Test_Schema_APIVersion(t *testing.T) {
-	s := &Schema{Versions: []Version{
-		{Name: "v1", VersionContent: VersionContent{On: true}},
-		{Name: "v2"},
-	}}
-	cases := []struct {
-		name      string
-		version   string
-		wantOn    bool
-		wantKnown bool
-	}{
-		{name: "a version on", version: "v1", wantOn: true, wantKnown: true},
-		{name: "a version off", version: "v2", wantKnown: true},
-		{name: "an unknown version", version: "v3"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			version, known := s.APIVersion(c.version)
-			assert.Equal(t, c.wantKnown, known)
-			assert.Equal(t, c.wantOn, version.On)
-		})
-	}
-}
-
 func Test_Generate_Version(t *testing.T) {
 	tables := map[string]Existing{
 		"items": {Table: setupSchemaTable("items", true, "title")},
 		"notes": {Table: setupSchemaTable("notes", false, "title")},
 	}
-	served := []VersionTable{{Name: "items", Table: "items", Fields: []VersionField{{Name: "title", Field: "title"}}}}
+	served := []VersionTable{{Name: "items", Table: "items", Allows: Operations(), Fields: []VersionField{{Name: "title", Field: "title"}}}}
 	cases := []struct {
 		name         string
 		versions     []Version
@@ -143,7 +119,7 @@ func Test_Generate_Version(t *testing.T) {
 			last: 1, change: VersionChange{Name: "v1", Put: &VersionContent{On: true, Tables: served}}},
 		{name: "put with an unknown table", versions: []Version{{Name: "v1", VersionContent: VersionContent{On: true, Tables: served}}},
 			last: 1, change: VersionChange{Name: "v1", Put: &VersionContent{On: true,
-				Tables: []VersionTable{{Name: "ghost", Table: "ghost"}}}},
+				Tables: []VersionTable{{Name: "ghost", Table: "ghost", Allows: Operations()}}}},
 			wantProblems: []string{"tables.0.table unknown"}},
 		{name: "put changed", versions: []Version{{Name: "v1", VersionContent: VersionContent{On: true, Tables: served}}},
 			last: 1, change: VersionChange{Name: "v1", Put: &VersionContent{Tables: served}},

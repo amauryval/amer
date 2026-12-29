@@ -16,14 +16,14 @@ import (
 
 func setupV1(table, title string) schema.Version {
 	return schema.Version{Name: "v1", VersionContent: schema.VersionContent{On: true, Tables: []schema.VersionTable{
-		{Name: "a", Table: table, Fields: []schema.VersionField{{Name: title, Field: "heading"}}},
-		{Name: "b", Table: "notes"},
+		{Name: "a", Table: table, Allows: schema.Operations(), Fields: []schema.VersionField{{Name: title, Field: "heading"}}},
+		{Name: "b", Table: "notes", Allows: schema.Operations()},
 	}}}
 }
 
 func setupV2(name string) schema.Version {
 	return schema.Version{Name: "v2", VersionContent: schema.VersionContent{On: true, Tables: []schema.VersionTable{
-		{Name: name, Table: "tags"},
+		{Name: name, Table: "tags", Allows: schema.Operations()},
 	}}}
 }
 
@@ -266,4 +266,105 @@ func Test_Hub_versionDeprecated(t *testing.T) {
 	hub.Written(map[string]bool{"notes": true})
 
 	expectMessage(t, conn, setupChangedMessage("b"))
+}
+
+func setupShopContent(tags []string) schema.VersionContent {
+	return schema.VersionContent{On: true, Tables: []schema.VersionTable{
+		{Name: "a", Table: "posts", Allows: schema.Operations()},
+		{Name: "b", Table: "notes", Allows: []string{schema.OpCreate, schema.OpUpdate, schema.OpDelete}},
+		{Name: "c", Table: "tags", Allows: tags},
+	}}
+}
+
+func setupApp(content schema.VersionContent, versions ...schema.Version) *schema.Schema {
+	s := setupVersioned("posts", versions...)
+	s.APIs = map[string][]schema.Version{"shop": {{Name: "v1", VersionContent: content}}}
+	return s
+}
+
+func Test_Hub_apiSubscribe(t *testing.T) {
+	cases := []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{name: "served name followed", message: setupSubscribe("a"), want: `{"type":"subscribed"}`},
+		{name: "table without read refused", message: setupSubscribe("b"),
+			want: `{"type":"refused","code":"not_found","params":{"table":"b"}}`},
+		{name: "real name refused", message: setupSubscribe("posts"),
+			want: `{"type":"refused","code":"not_found","params":{"table":"posts"}}`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			hub := setupHub(t, fixed(setupApp(setupShopContent(schema.Operations()))))
+			conn := setupDial(t, setupServer(t, hub, Session{Who: admin, API: "shop"}))
+
+			sendMessage(t, conn, c.message)
+			expectMessage(t, conn, c.want)
+		})
+	}
+}
+
+func Test_Hub_apiSignals(t *testing.T) {
+	cases := []struct {
+		name string
+		act  func(hub *Hub, change func(*schema.Schema))
+		want []string
+	}{
+		{name: "write signals the name of the current version",
+			act:  func(hub *Hub, _ func(*schema.Schema)) { hub.Written(map[string]bool{"posts": true}) },
+			want: []string{"a"}},
+		{name: "write of a table without read signals nothing",
+			act: func(hub *Hub, _ func(*schema.Schema)) { hub.Written(map[string]bool{"notes": true}) }},
+		{name: "change of the main versions leaves the API alone",
+			act: func(hub *Hub, change func(*schema.Schema)) {
+				change(setupApp(setupShopContent(schema.Operations()), setupV1("posts", "label"), setupV2("c")))
+				hub.Changed(nil)
+			}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			current, change := setupLive(setupApp(setupShopContent(schema.Operations()),
+				setupV1("posts", "title"), setupV2("c")))
+			hub := setupHub(t, current)
+			conn := setupDial(t, setupServer(t, hub, Session{Who: admin, API: "shop"}))
+			sendMessage(t, conn, setupSubscribe("a", "c"))
+			expectMessage(t, conn, `{"type":"subscribed"}`)
+
+			c.act(hub, change)
+			hub.Written(map[string]bool{"tags": true})
+			for _, table := range append(slices.Clone(c.want), "c") {
+				expectMessage(t, conn, setupChangedMessage(table))
+			}
+		})
+	}
+}
+
+func Test_Hub_apiChanged(t *testing.T) {
+	current, change := setupLive(setupApp(setupShopContent(schema.Operations())))
+	hub := setupHub(t, current)
+	conn := setupDial(t, setupServer(t, hub, Session{Who: admin, API: "shop"}))
+	sendMessage(t, conn, setupSubscribe("a", "c"))
+	expectMessage(t, conn, `{"type":"subscribed"}`)
+
+	change(setupApp(setupShopContent([]string{schema.OpRead})))
+	hub.Changed(nil)
+
+	expectMessage(t, conn, setupChangedMessage("a"))
+	expectMessage(t, conn, setupChangedMessage("c"))
+}
+
+func Test_Hub_apiDeleted(t *testing.T) {
+	current, change := setupLive(setupApp(setupShopContent(schema.Operations())))
+	hub := setupHub(t, current)
+	conn := setupDial(t, setupServer(t, hub, Session{Who: admin, API: "shop"}))
+	sendMessage(t, conn, setupSubscribe("a"))
+	expectMessage(t, conn, `{"type":"subscribed"}`)
+
+	change(setupVersioned("posts"))
+	hub.Changed(nil)
+
+	closed := expectClose(t, conn)
+	assert.Equal(t, websocket.StatusGoingAway, closed.Code)
+	assert.Equal(t, "version", closed.Reason)
 }

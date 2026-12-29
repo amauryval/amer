@@ -34,7 +34,11 @@ type Schema struct {
 	Versions  []Version                 // the frozen ones of the API, by number
 	// LastVersion is the number of the last version ever frozen, deleted ones included.
 	LastVersion int
-	Deprecated  bool // a contract of a deprecated version
+	// APIs are the named ones, each with its versions by number, the last one its current.
+	APIs map[string][]Version
+	// Numbers is the last number of each named API ever made, deleted ones included.
+	Numbers    map[string]int
+	Deprecated bool // a contract of a deprecated version
 }
 
 // Table is one table: its fields without the system columns, and the channels it is served on.
@@ -46,7 +50,9 @@ type Table struct {
 	// Roles is what each role, by its name at the provider, may do.
 	Roles    map[string]Right
 	Realtime bool
-	byName   map[string]*Field
+	// Allows are the operations a version allows on the table, nil for all of them.
+	Allows []string
+	byName map[string]*Field
 }
 
 // Public is what a visitor may read of a table.

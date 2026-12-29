@@ -15,7 +15,7 @@ import (
 	"github.com/amauryval/amer/internal/store"
 )
 
-// paramAPIVersion names the version of the API a real time connection goes by.
+// paramAPIVersion names the version of an API a real time connection goes by.
 const paramAPIVersion = "version"
 
 var errNotUpgrade = errors.New("not a WebSocket upgrade")
@@ -70,12 +70,13 @@ func (s *server) opening(w http.ResponseWriter, r *http.Request) (realtime.Sessi
 	if err != nil {
 		return realtime.Session{}, err
 	}
-	if version != nil && !s.answersVersion(*version) {
-		return realtime.Session{}, store.ErrNotFound
-	}
-	session := realtime.Session{}
+	session := realtime.Session{API: apiOf(r)}
 	if version != nil {
 		session.Version = *version
+	}
+	asked := version != nil || session.API != ""
+	if asked && (version != nil && *version == "" || !s.answersVersion(session.API, session.Version)) {
+		return realtime.Session{}, store.ErrNotFound
 	}
 	if visitor {
 		return session, nil

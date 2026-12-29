@@ -138,8 +138,8 @@ func Test_Store_Versions_HandWritten(t *testing.T) {
 
 			s := setupStore(t, opts)
 
-			version, known := setupSchema(s).APIVersion("v1")
-			require.True(t, known)
+			version, standing := setupSchema(s).Named("", "v1")
+			require.Equal(t, schema.FrozenVersion, standing)
 			assert.Equal(t, []schema.VersionField{{Name: "title", Field: c.wantField}}, version.Tables[0].Fields)
 		})
 	}

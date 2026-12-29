@@ -3,6 +3,7 @@ package gen
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -37,7 +38,9 @@ func openAPI(base string, s *schema.Schema, version int, served map[string]Addre
 			d.table(s, name)
 		}
 	}
-	d.batch(s)
+	if len(s.Tables) == 0 || slices.ContainsFunc(tableNames(s), func(name string) bool { return writable(s.Tables[name]) }) {
+		d.batch(s)
+	}
 	for _, name := range functionNames(s) {
 		if at, ok := served[name]; ok {
 			d.function(name, at)

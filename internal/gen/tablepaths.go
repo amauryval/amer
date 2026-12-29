@@ -13,30 +13,61 @@ type tableRefs struct {
 	read                   object // the record a read may answer, the visitor's included
 }
 
+// table describes the routes of a table, those of the operations it allows.
 func (d *document) table(s *schema.Schema, name string) {
+	table := s.Tables[name]
 	admin, _ := rules.Read(s, name, rules.Who{Administrator: true})
 	fields := admin.Fields()
-	refs := tableRefs{
-		record: d.define("record", name, recordSchema(fields)),
-		create: d.define("create", name, createSchema(fields)),
-		update: d.define("update", name, updateSchema(fields)),
+	refs := tableRefs{}
+	create, update := table.Allowing(schema.OpCreate), table.Allowing(schema.OpUpdate)
+	if table.Allowing(schema.OpRead) || create || update {
+		refs.record = d.define("record", name, recordSchema(fields))
+		refs.read = refs.record
 	}
-	refs.read = refs.record
-	if visitor, open := rules.Read(s, name, rules.Who{}); open {
+	if create {
+		refs.create = d.define("create", name, createSchema(fields))
+	}
+	if update {
+		refs.update = d.define("update", name, updateSchema(fields))
+	}
+	if visitor, open := rules.Read(s, name, rules.Who{}); open && table.Allowing(schema.OpRead) {
 		seen := d.define("visitor", name, recordSchema(visitor.Fields()))
 		refs.read = object{"anyOf": []object{refs.record, seen}}
 	}
-	writers := writeAccess(s.Tables[name])
 	path := d.base + "/table/" + url.PathEscape(name)
-	d.paths[path] = object{
-		"get":  listOperation(name, fields, refs).object(),
-		"post": createOperation(name, writers, refs).object(),
+	writers := writeAccess(table)
+	d.path(table, path, map[string]operationOf{
+		"get":  {schema.OpRead, func() operation { return listOperation(name, fields, refs) }},
+		"post": {schema.OpCreate, func() operation { return createOperation(name, writers, refs) }},
+	})
+	d.path(table, path+"/{id}", map[string]operationOf{
+		"get":    {schema.OpRead, func() operation { return findOperation(name, fields, refs) }},
+		"patch":  {schema.OpUpdate, func() operation { return updateOperation(name, writers, refs) }},
+		"delete": {schema.OpDelete, func() operation { return deleteOperation(name, writers) }},
+	})
+}
+
+// operationOf is an operation of a path and what a version allows it as.
+type operationOf struct {
+	allows   string
+	describe func() operation
+}
+
+func (d *document) path(table *schema.Table, path string, operations map[string]operationOf) {
+	described := object{}
+	for method, one := range operations {
+		if table.Allowing(one.allows) {
+			described[method] = one.describe().object()
+		}
 	}
-	d.paths[path+"/{id}"] = object{
-		"get":    findOperation(name, fields, refs).object(),
-		"patch":  updateOperation(name, writers, refs).object(),
-		"delete": deleteOperation(name, writers).object(),
+	if len(described) > 0 {
+		d.paths[path] = described
 	}
+}
+
+// writable reports a table of which some write is allowed.
+func writable(table *schema.Table) bool {
+	return table.Allowing(schema.OpCreate) || table.Allowing(schema.OpUpdate) || table.Allowing(schema.OpDelete)
 }
 
 // writeAccess is rules where a role writes the table, admin where the administrator alone does.

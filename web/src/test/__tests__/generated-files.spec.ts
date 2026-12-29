@@ -15,7 +15,7 @@ function setupFile(fields: Partial<FileRecord> = {}): FileRecord {
         _version: 1,
         name: 'a.png',
         type: 'image/png',
-        url: null,
+        url: '/api/files/a?v=d',
         size: 3,
         digest: 'd',
         private: false,

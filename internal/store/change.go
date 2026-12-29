@@ -141,14 +141,13 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	if drop && current.tables[change.Table] == nil {
 		return planned, nil, fmt.Errorf("%w: %q", ErrNoTable, change.Table)
 	}
-	if api := change.API; api != nil && api.Name != "" {
-		if _, known := current.schema.APIVersion(api.Name); !known {
-			return planned, nil, ErrNotFound
-		}
+	if change.API != nil && !knownTarget(current.schema, *change.API) {
+		return planned, nil, ErrNotFound
 	}
 	instance := schema.Instance{Tables: current.existing, Functions: current.schema.Functions,
 		Components: s.components(), AdminRole: s.adminRole,
-		Versions: current.schema.Versions, LastVersion: current.schema.LastVersion, Now: time.Now()}
+		Versions: current.schema.Versions, LastVersion: current.schema.LastVersion,
+		APIs: current.schema.APIs, Numbers: current.schema.Numbers, Now: time.Now()}
 	effect, problems, err := schema.Generate(instance, change.Change)
 	if err != nil {
 		return planned, nil, err
@@ -168,6 +167,24 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	}
 	planned.Changes = !effect.Empty()
 	return planned, effect, count(ctx, db, effect, &planned)
+}
+
+// knownTarget reports that what a change of the versions is made on is there: the API, and the
+// frozen version it names. The current one of the main API is neither replaced nor dropped.
+func knownTarget(current *schema.Schema, change schema.VersionChange) bool {
+	if change.Create {
+		return true
+	}
+	history, known := current.History(change.API)
+	switch {
+	case !known:
+		return false
+	case change.Name != "":
+		_, standing := current.Named(change.API, change.Name)
+		return standing == schema.FrozenVersion && change.Name != history.CurrentName()
+	default:
+		return change.API != "" || !change.Drop && change.Put == nil
+	}
 }
 
 func (s *Store) components() []string {

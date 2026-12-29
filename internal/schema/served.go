@@ -48,17 +48,18 @@ func followVersions(in Instance, change Change, effect *Effect) error {
 	if !known {
 		return nil
 	}
+	kept := in.published().kept()
 	if change.Drop {
-		if versions := serving(in.Versions, from, ""); versions != nil {
+		if versions := serving(kept, from, ""); versions != nil {
 			return &ServedError{Table: from, Versions: versions}
 		}
 		return nil
 	}
-	fields, err := followedFields(in.Versions, from, to, existing, change.Put)
+	fields, err := followedFields(kept, from, to, existing, change.Put)
 	if err != nil {
 		return err
 	}
-	moved := movedVersions(in.Versions, from, to, fields)
+	moved := movedVersions(kept, from, to, fields)
 	if len(moved) == 0 {
 		return nil
 	}
@@ -111,7 +112,8 @@ func movedVersions(versions []Version, from, to string, fields map[string]string
 			if table.Table != from {
 				continue
 			}
-			renamed := VersionTable{Name: table.Name, Table: to, Fields: slices.Clone(table.Fields)}
+			renamed := table
+			renamed.Table, renamed.Fields = to, slices.Clone(table.Fields)
 			changed = changed || to != from
 			for j, field := range renamed.Fields {
 				if name, kept := fields[field.Field]; kept && name != field.Field {
@@ -131,18 +133,19 @@ func movedVersions(versions []Version, from, to string, fields map[string]string
 // changed the tables, a field of another type than before under the same name.
 func CheckServed(before, after *Schema, rename *TableRename) error {
 	retyping := !maps.EqualFunc(before.Tables, after.Tables, sameShape)
-	for _, version := range after.Versions {
+	kept, former := after.Kept(), before.Kept()
+	for _, version := range kept {
 		for _, served := range version.Tables {
 			table := after.Tables[served.Table]
 			if table == nil {
-				return &ServedError{Table: served.Table, Versions: serving(after.Versions, served.Table, "")}
+				return &ServedError{Table: served.Table, Versions: serving(kept, served.Table, "")}
 			}
 			for _, field := range served.Fields {
 				is := table.Field(field.Field)
-				was := formerField(before, version.Name, served, field, rename)
+				was := formerField(before, former, version.Name, served, field, rename)
 				if is == nil || retyping && was != nil && retyped(was, is, rename) {
 					return &ServedError{Table: served.Table, Field: field.Field,
-						Versions: serving(after.Versions, served.Table, field.Field)}
+						Versions: serving(kept, served.Table, field.Field)}
 				}
 			}
 		}
@@ -151,7 +154,9 @@ func CheckServed(before, after *Schema, rename *TableRename) error {
 }
 
 // formerField is the field served as it was: the same one, or else the one served under that name.
-func formerField(before *Schema, version string, served VersionTable, field VersionField, rename *TableRename) *Field {
+func formerField(before *Schema, kept []Version, version string, served VersionTable, field VersionField,
+	rename *TableRename,
+) *Field {
 	name := served.Table
 	if rename != nil && name == rename.To {
 		name = rename.From
@@ -159,7 +164,7 @@ func formerField(before *Schema, version string, served VersionTable, field Vers
 	if table := before.Tables[name]; table != nil && table.Field(field.Field) != nil {
 		return table.Field(field.Field)
 	}
-	former, known := before.APIVersion(version)
+	former, known := versionNamed(kept, version)
 	if !known {
 		return nil
 	}

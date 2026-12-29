@@ -16,6 +16,8 @@ type Instance struct {
 	Versions   []Version                 // the frozen ones of the API, by number
 	// LastVersion is the number of the last version ever frozen, deleted ones included.
 	LastVersion int
+	APIs        map[string][]Version // the named APIs, as in Schema
+	Numbers     map[string]int
 	Now         time.Time // the time of a deprecation
 }
 
@@ -57,8 +59,8 @@ type Effect struct {
 	Lost       map[string]string // by field or table, the query counting the records losing a value
 	Checks     []Check
 	Rename     *TableRename // made once the rest is applied under the former name, nil when none
-	Created    string       // the name of the version of the API frozen, "" otherwise
-	Retired    []string     // the names of the versions of the API before the one a retirement keeps
+	Created    string       // the version of an API frozen, or the first one of an API made
+	Retired    []string     // the versions before the one a retirement keeps
 }
 
 // Empty reports a change of nothing.

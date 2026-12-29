@@ -26,17 +26,19 @@ type Writes interface {
 	Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error)
 }
 
-// Access reads and writes the records by the names of one version, the current one's being those of
-// the tables. A version that does not exist, or switched off, is store.ErrNotFound.
+// Access reads and writes the records by the names of one version of an API, the current one of the
+// main API by those of the tables. A version that does not exist, or switched off, is
+// store.ErrNotFound.
 type Access struct {
-	Version string
+	API     string // "" the main one
+	Version string // "" the current one
 	Source  Source
 	Records Records
 	Writes  Writes
 }
 
 // atOneState runs a request under one state of the schema, again when it moved: as it is for the
-// current version, translated for a frozen one, which the current one may become meanwhile.
+// version following the tables, translated for one keeping its names, which it may become meanwhile.
 func atOneState[T any](ctx context.Context, a Access,
 	asIs func(context.Context) (T, error), translated func(context.Context, Names) (T, error),
 ) (T, error) {
@@ -45,9 +47,9 @@ func atOneState[T any](ctx context.Context, a Access,
 		bound := store.AtSchema(ctx, at)
 		var answer T
 		var err error
-		if _, standing := current.Named(a.Version); standing == schema.CurrentVersion {
+		if _, standing := current.Named(a.API, a.Version); standing == schema.CurrentVersion {
 			answer, err = asIs(bound)
-		} else if names, ok := Of(current, a.Version); ok {
+		} else if names, ok := Of(current, a.API, a.Version); ok {
 			answer, err = translated(bound, names)
 		} else {
 			return answer, store.ErrNotFound
@@ -62,7 +64,7 @@ func atOneState[T any](ctx context.Context, a Access,
 func (a Access) List(ctx context.Context, name string, who rules.Who, params url.Values) (store.Page, error) {
 	asIs := func(ctx context.Context) (store.Page, error) { return a.Records.List(ctx, name, who, params) }
 	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Page, error) {
-		t := n.asked(name)
+		t := n.read(name)
 		page, err := a.Records.List(ctx, t.real, who, n.params(t, params))
 		if err != nil {
 			return store.Page{}, t.readFailure(err)
@@ -76,7 +78,7 @@ func (a Access) List(ctx context.Context, name string, who rules.Who, params url
 func (a Access) Find(ctx context.Context, name, id string, who rules.Who, params url.Values) (store.Item, error) {
 	asIs := func(ctx context.Context) (store.Item, error) { return a.Records.Find(ctx, name, id, who, params) }
 	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Item, error) {
-		t := n.asked(name)
+		t := n.read(name)
 		item, err := a.Records.Find(ctx, t.real, id, who, n.params(t, params))
 		if err != nil {
 			return store.Item{}, t.readFailure(err)
@@ -90,6 +92,9 @@ func (a Access) Find(ctx context.Context, name, id string, who rules.Who, params
 func (a Access) Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error) {
 	asIs := func(ctx context.Context) ([]store.Record, error) { return a.Writes.Apply(ctx, by, writes) }
 	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) ([]store.Record, error) {
+		if err := n.allowed(writes); err != nil {
+			return nil, err
+		}
 		tables, real := make([]table, len(writes)), make([]store.Write, len(writes))
 		for i, write := range writes {
 			tables[i] = n.asked(write.Table)
@@ -109,4 +114,28 @@ func (a Access) Apply(ctx context.Context, by rules.Who, writes []store.Write) (
 		}
 		return records, nil
 	})
+}
+
+// NotAllowedError is a write a version does not allow on the table, Allows being what it does.
+type NotAllowedError struct {
+	Allows []string
+}
+
+func (e *NotAllowedError) Error() string {
+	return "operation not allowed by the API"
+}
+
+// allowed refuses the first write of an operation not allowed. A table whose API is off stays
+// absent.
+func (n Names) allowed(writes []store.Write) error {
+	for i, write := range writes {
+		served, ok := n.content.Table(write.Table)
+		if !ok || served.Allowing(string(write.Op)) {
+			continue
+		}
+		if real := n.schema.Tables[served.Table]; real != nil && real.API {
+			return &store.WriteError{Index: i, Err: &NotAllowedError{Allows: served.Allows}}
+		}
+	}
+	return nil
 }

@@ -54,14 +54,14 @@ func parseSubscribe(data []byte) (subscription, bool) {
 }
 
 // refusalOf names the first table or channel absent for who, nil when all may be followed.
-func refusalOf(s *schema.Schema, channels map[string]Channel, who rules.Who, version string,
+func refusalOf(s *schema.Schema, channels map[string]Channel, who rules.Who, api, version string,
 	asked subscription,
 ) *message {
 	absent := func(key, name string) *message {
 		return &message{Type: typeRefused, Code: codeNotFound, Params: map[string]any{key: name}}
 	}
 	for _, table := range asked.tables {
-		real, known := realName(s, version, table)
+		real, known := realName(s, api, version, table)
 		if may, _ := rules.Follows(s, real, who); !known || !may {
 			return absent("table", table)
 		}
@@ -83,7 +83,7 @@ func (h *Hub) subscribe(c *connection, data []byte) {
 	}
 	for {
 		judged := h.current()
-		if refusal := refusalOf(judged, h.channels, c.who, c.version, asked); refusal != nil {
+		if refusal := refusalOf(judged, h.channels, c.who, c.api, c.version, asked); refusal != nil {
 			c.refuse(*refusal)
 			return
 		}

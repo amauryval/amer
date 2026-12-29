@@ -18,8 +18,8 @@ const maxQueued = 64
 type connection struct {
 	socket *websocket.Conn
 	who    rules.Who
-	// version is the version of the API whose names the connection goes by, "" for /api.
-	version string
+	// api and version say whose names the connection goes by, as in Session.
+	api, version string
 	// ctx bounds the reads and the writes of the socket: abort drops it without a closing handshake.
 	ctx   context.Context
 	abort context.CancelFunc
@@ -84,7 +84,7 @@ func (c *connection) follow(judged *schema.Schema, current func() *schema.Schema
 	if current() != judged {
 		return false
 	}
-	if served, ok := judged.ServedVersion(c.version); ok {
+	if served, ok := judged.ServedVersion(c.api, c.version); ok {
 		c.seen = served.VersionContent
 	}
 	c.followLocked(asked)

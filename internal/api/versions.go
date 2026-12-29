@@ -15,23 +15,28 @@ const (
 	keyOn         = "on"
 	keyDeprecated = "deprecated"
 	keyTables     = "tables"
+
+	// The path segments of the administration of the APIs.
+	pathAPI  = "api"
+	pathName = "name"
 )
 
-// Versions lists the versions of the API, freezes the current one and retires the former ones.
+// Versions lists the APIs, freezes their current versions and retires the former ones.
 type Versions interface {
-	ListVersions(ctx context.Context) (store.VersionList, error)
+	ListAPIs(ctx context.Context) (store.APIList, error)
+	// CreateVersion freezes a current version or makes an API, and returns the name of the version.
 	CreateVersion(ctx context.Context, change store.SchemaChange) (string, int, error)
 	RetireVersions(ctx context.Context, change store.SchemaChange) ([]string, int, error)
-	// UsedVersion records that the version of that name answered a request.
-	UsedVersion(name string)
+	// UsedVersion records that the version of that name of an API, "" the main one, answered.
+	UsedVersion(api, name string)
 }
 
-// VersionCreation is the schema version the current version of the API is frozen from.
+// VersionCreation is the schema version a current version is frozen from.
 type VersionCreation struct {
 	Version int `json:"version"`
 }
 
-// VersionReplacement is what a version becomes, and the schema version it was made from.
+// VersionReplacement is what a frozen version becomes, and the schema version it was made from.
 type VersionReplacement struct {
 	Version    int                   `json:"version"`
 	On         bool                  `json:"on"`
@@ -47,46 +52,36 @@ type VersionCreated struct {
 	Version int    `json:"version"`
 }
 
+// apiPath is the API an administration route names, "" for the main one.
+func apiPath(r *http.Request) string {
+	if name := r.PathValue(pathAPI); name != schema.MainAPI {
+		return name
+	}
+	return ""
+}
+
 func (s *server) versionRoutes() []Route {
-	all, one := "/api/versions", "/api/versions/{name}"
+	all, api, frozen := "/api/apis", "/api/apis/{api}", "/api/apis/{api}/versions"
+	one := frozen + "/{name}"
 	return []Route{
-		{Method: http.MethodGet, Pattern: all, Access: AccessAdmin, handle: s.listVersions},
-		{Method: http.MethodPost, Pattern: all, Access: AccessAdmin, handle: s.createVersion},
-		{Method: http.MethodPost, Pattern: all + "/retire", Access: AccessAdmin, handle: s.retireVersions,
+		{Method: http.MethodGet, Pattern: all, Access: AccessAdmin, handle: s.listAPIs},
+		{Method: http.MethodPost, Pattern: all, Access: AccessAdmin, handle: s.createAPI},
+		{Method: http.MethodPut, Pattern: api, Access: AccessAdmin, handle: s.putAPI},
+		{Method: http.MethodDelete, Pattern: api, Access: AccessAdmin, handle: s.dropAPI},
+		{Method: http.MethodPost, Pattern: frozen, Access: AccessAdmin, handle: s.createVersion},
+		{Method: http.MethodPost, Pattern: frozen + "/retire", Access: AccessAdmin, handle: s.retireVersions,
 			sharesAddress: true},
 		{Method: http.MethodPut, Pattern: one, Access: AccessAdmin, handle: s.putVersion},
 		{Method: http.MethodDelete, Pattern: one, Access: AccessAdmin, handle: s.dropVersion},
 	}
 }
 
-// listVersions serves the versions of the API.
+// createVersion goes to the next version of an API, the current one frozen, on.
 //
-//	@Summary	The current version of the API and the frozen ones, by number, with their last use
-//	@Tags		amer
-//	@Produce	json
-//	@Success	200	{object}	store.VersionList
-//	@Failure	401	{object}	Problem
-//	@Failure	403	{object}	Problem
-//	@Failure	405	{object}	Problem
-//	@Failure	429	{object}	Problem
-//	@Failure	500	{object}	Problem
-//	@Failure	503	{object}	Problem
-//	@x-access	"admin"
-//	@Router		/versions [get]
-func (s *server) listVersions(w http.ResponseWriter, r *http.Request) {
-	list, err := s.versions.ListVersions(r.Context())
-	if err != nil {
-		s.fail(w, r, err)
-		return
-	}
-	s.writeJSON(w, r, http.StatusOK, list)
-}
-
-// createVersion goes to the next version of the API, the current one frozen, on.
-//
-//	@Summary		Freeze the current version of the API
-//	@Description	It keeps the tables whose API is on, with all their fields; the next number becomes the current one.
+//	@Summary		Freeze the current version of an API
+//	@Description	That of main keeps the tables whose API is on, with all their fields; that of a named one is copied.
 //	@Tags			amer
+//	@Param			api		path	string			true	"API name, main included"
 //	@Param			body	body	VersionCreation	true	"Schema version"
 //	@Accept			json
 //	@Produce		json
@@ -94,6 +89,7 @@ func (s *server) listVersions(w http.ResponseWriter, r *http.Request) {
 //	@Failure		400	{object}	Problem
 //	@Failure		401	{object}	Problem
 //	@Failure		403	{object}	Problem
+//	@Failure		404	{object}	Problem
 //	@Failure		405	{object}	Problem
 //	@Failure		409	{object}	Problem
 //	@Failure		413	{object}	Problem
@@ -101,14 +97,14 @@ func (s *server) listVersions(w http.ResponseWriter, r *http.Request) {
 //	@Failure		500	{object}	Problem
 //	@Failure		503	{object}	Problem
 //	@x-access		"admin"
-//	@Router			/versions [post]
+//	@Router			/apis/{api}/versions [post]
 func (s *server) createVersion(w http.ResponseWriter, r *http.Request) {
 	body, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	change, err := versionCreation(body)
+	change, err := versionCreation(apiPath(r), body)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -123,10 +119,11 @@ func (s *server) createVersion(w http.ResponseWriter, r *http.Request) {
 		VersionCreated{Name: name, Current: schema.VersionName(number + 1), Version: version})
 }
 
-// putVersion replaces whether a version is on, whether it is deprecated and what it serves.
+// putVersion replaces whether a frozen version is on, whether it is deprecated and what it serves.
 //
-//	@Summary	Replace what a version of the API serves
+//	@Summary	Replace what a frozen version of an API serves
 //	@Tags		amer
+//	@Param		api		path	string				true	"API name, main included"
 //	@Param		name	path	string				true	"Version name"
 //	@Param		body	body	VersionReplacement	true	"Schema version, on, deprecated and the tables served"
 //	@Accept		json
@@ -143,14 +140,14 @@ func (s *server) createVersion(w http.ResponseWriter, r *http.Request) {
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
-//	@Router		/versions/{name} [put]
+//	@Router		/apis/{api}/versions/{name} [put]
 func (s *server) putVersion(w http.ResponseWriter, r *http.Request) {
 	body, err := writtenBody(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	change, err := versionReplacement(r.PathValue("name"), body)
+	change, err := versionReplacement(apiPath(r), r.PathValue(pathName), body)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -158,10 +155,11 @@ func (s *server) putVersion(w http.ResponseWriter, r *http.Request) {
 	s.answerChange(w, r, false, change)
 }
 
-// dropVersion deletes a version of the API, whose number is never given again.
+// dropVersion deletes a frozen version of an API, whose number is never given again.
 //
-//	@Summary	Delete a version of the API
+//	@Summary	Delete a frozen version of an API
 //	@Tags		amer
+//	@Param		api		path	string	true	"API name, main included"
 //	@Param		name	path	string	true	"Version name"
 //	@Param		version	query	int		true	"Schema version the deletion is made from"
 //	@Produce	json
@@ -176,8 +174,13 @@ func (s *server) putVersion(w http.ResponseWriter, r *http.Request) {
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
-//	@Router		/versions/{name} [delete]
+//	@Router		/apis/{api}/versions/{name} [delete]
 func (s *server) dropVersion(w http.ResponseWriter, r *http.Request) {
+	s.dropVersions(w, r, schema.VersionChange{API: apiPath(r), Name: r.PathValue(pathName), Drop: true})
+}
+
+// dropVersions makes a deletion from the schema version its parameter gives.
+func (s *server) dropVersions(w http.ResponseWriter, r *http.Request, change schema.VersionChange) {
 	var p problems
 	params, err := p.query(r, keyVersion)
 	if err != nil {
@@ -189,8 +192,7 @@ func (s *server) dropVersion(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.answerChange(w, r, false, versionChange(int(version),
-		schema.VersionChange{Name: r.PathValue("name"), Drop: true}))
+	s.answerChange(w, r, false, versionChange(int(version), change))
 }
 
 func versionChange(from int, change schema.VersionChange) store.SchemaChange {
@@ -206,34 +208,48 @@ func (p *problems) bodyKeys(body map[string]any, known ...string) {
 	}
 }
 
-func versionCreation(body map[string]any) (store.SchemaChange, error) {
+func versionCreation(api string, body map[string]any) (store.SchemaChange, error) {
 	var p problems
 	p.bodyKeys(body, keyVersion)
 	version := p.schemaVersion(body)
-	return versionChange(version, schema.VersionChange{}), p.err()
+	return versionChange(version, schema.VersionChange{API: api}), p.err()
 }
 
-func versionReplacement(name string, body map[string]any) (store.SchemaChange, error) {
+func versionReplacement(api, name string, body map[string]any) (store.SchemaChange, error) {
 	var p problems
 	p.bodyKeys(body, keyVersion, keyOn, keyDeprecated, keyTables)
 	version := p.schemaVersion(body)
-	for _, key := range []string{keyOn, keyDeprecated, keyTables} {
-		if body[key] == nil {
-			p.Add(key, schema.CodeRequired, nil)
-		}
-	}
+	p.required(body, keyOn, keyDeprecated, keyTables)
 	content := schema.VersionContent{On: p.flag(body, keyOn)}
 	deprecated := p.flag(body, keyDeprecated)
 	if err := p.err(); err != nil {
 		return store.SchemaChange{}, err
 	}
-	data, err := json.Marshal(body[keyTables])
-	if err != nil {
+	var err error
+	if content.Tables, err = servedTables(body); err != nil {
 		return store.SchemaChange{}, err
 	}
-	if content.Tables, err = schema.DecodeVersionTables(data); err != nil {
-		return store.SchemaChange{}, bodyError(err)
-	}
 	return versionChange(version,
-		schema.VersionChange{Name: name, Put: &content, Deprecated: deprecated}), nil
+		schema.VersionChange{API: api, Name: name, Put: &content, Deprecated: deprecated}), nil
+}
+
+func (p *problems) required(body map[string]any, keys ...string) {
+	for _, key := range keys {
+		if body[key] == nil {
+			p.Add(key, schema.CodeRequired, nil)
+		}
+	}
+}
+
+// servedTables reads the tables of a content sent.
+func servedTables(body map[string]any) ([]schema.VersionTable, error) {
+	data, err := json.Marshal(body[keyTables])
+	if err != nil {
+		return nil, err
+	}
+	tables, err := schema.DecodeVersionTables(data)
+	if err != nil {
+		return nil, bodyError(err)
+	}
+	return tables, nil
 }

@@ -16,7 +16,7 @@ func (s *server) announceDeprecation(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if name := versionAsked(r); name != "" {
 			current, _ := s.schema.Current()
-			if version, on := current.ServedVersion(name); on && version.DeprecatedAt != nil {
+			if version, on := current.ServedVersion(apiOf(r), name); on && version.DeprecatedAt != nil {
 				w.Header().Set(headerDeprecation, "@"+strconv.FormatInt(version.DeprecatedAt.Unix(), 10))
 			}
 		}
@@ -24,7 +24,7 @@ func (s *server) announceDeprecation(next http.Handler) http.Handler {
 	})
 }
 
-// versionAsked is the name of the version of the API a request is made to, "" for none.
+// versionAsked is the number of the version a request names, "" for none.
 func versionAsked(r *http.Request) string {
 	var name string
 	if r.URL.Path == "/ws" {

@@ -47,13 +47,16 @@ func readStructure(ctx context.Context, db querier) (structure, error) {
 }
 
 func (s structure) addVersions(current *schema.Schema) (err error) {
-	for _, version := range current.Versions {
+	for _, version := range current.Kept() {
 		if s["version "+version.Name], err = written(version.VersionContent); err != nil {
 			return err
 		}
 	}
 	if current.LastVersion > 0 {
 		s["version last"] = strconv.Itoa(current.LastVersion)
+	}
+	for api, number := range current.Numbers {
+		s["version last "+api] = strconv.Itoa(number)
 	}
 	return nil
 }

@@ -6,36 +6,50 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
+// ofTables reports a connection made under no version, which goes by the names of the tables.
+func (c *connection) ofTables() bool {
+	return c.api == "" && c.version == ""
+}
+
 // byTableNames reports a connection going by the names of the tables: that of /api, or of the current
-// version of the API.
-func byTableNames(current *schema.Schema, version string) bool {
-	_, standing := current.Named(version)
+// version of the main API.
+func byTableNames(current *schema.Schema, api, version string) bool {
+	if api != "" {
+		return false
+	}
+	_, standing := current.Named(api, version)
 	return version == "" || standing == schema.CurrentVersion
 }
 
-// realName is the table of a name of the connection, false when its version gives no such name.
-func realName(current *schema.Schema, version, name string) (string, bool) {
-	if byTableNames(current, version) {
-		return name, true
-	}
-	served, ok := current.ServedVersion(version)
+// readName is how a version serves the table under that name, false when it does not let it be read.
+func readName(current *schema.Schema, api, version, name string) (schema.VersionTable, bool) {
+	served, ok := current.ServedVersion(api, version)
 	if !ok {
-		return "", false
+		return schema.VersionTable{}, false
 	}
 	table, ok := served.Table(name)
+	return table, ok && table.Allowing(schema.OpRead)
+}
+
+// realName is the table of a name of the connection, false when its version gives no such name.
+func realName(current *schema.Schema, api, version, name string) (string, bool) {
+	if byTableNames(current, api, version) {
+		return name, true
+	}
+	table, ok := readName(current, api, version, name)
 	return table.Table, ok
 }
 
 // followedAs is the name under which the connection follows a table, if it does.
 func (c *connection) followedAs(current *schema.Schema, table string) (string, bool) {
 	name := table
-	if !byTableNames(current, c.version) {
-		served, ok := current.ServedVersion(c.version)
+	if !byTableNames(current, c.api, c.version) {
+		served, ok := current.ServedVersion(c.api, c.version)
 		if !ok {
 			return "", false
 		}
 		as, ok := served.Serving(table)
-		if !ok {
+		if !ok || !as.Allowing(schema.OpRead) {
 			return "", false
 		}
 		name = as.Name
@@ -48,7 +62,7 @@ func (c *connection) followedAs(current *schema.Schema, table string) (string, b
 func (c *connection) revised(current *schema.Schema, tables []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	served, standing := current.Named(c.version)
+	served, standing := current.Named(c.api, c.version)
 	if !served.On {
 		c.endLocked(websocket.StatusGoingAway, "version")
 		return

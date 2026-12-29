@@ -47,7 +47,7 @@ flowchart TB
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
     RE["Enregistrements /api/table<br/>internal/api/records.go"]:::module
-    VN["Noms d'une version /api/v<br/>internal/api/versioned.go<br/>internal/versions"]:::module
+    VN["Noms et droits d'une API<br/>internal/api/named.go · versioned.go<br/>internal/versions"]:::module
     RU["Règles en SQL<br/>internal/rules"]:::module
     SCH["Schéma /api/schema<br/>internal/api/schema.go · schemachange.go"]:::module
     J["Tâches /api/jobs<br/>internal/api/jobs.go"]:::module
@@ -101,7 +101,7 @@ classDiagram
     schema_fingerprint
     component_rules
     project_rules
-    api_last_version
+    api_last_version[:nom]
   }
   class _migrations {
     component
@@ -153,10 +153,12 @@ classDiagram
     y
   }
   class _api_versions {
+    api
     number
     content
   }
   class _api_uses {
+    api
     number
     used_at
   }
@@ -183,28 +185,38 @@ s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure 
 `internal/api/diagram.go`). Elle suit le renommage de sa table, sans changer la version du schéma ; celle d'une table
 qui n'existe plus est ignorée.
 
-Les versions de l'API sont numérotées. La courante, `v<n+1>` après la dernière figée, suit les tables et n'est
-enregistrée nulle part ; `Schema.Named` (`internal/schema/version.go`) dit seul ce qu'un nom désigne : la courante, une
-figée ou rien. `_api_versions` garde les figées : les tables et les champs que chacune sert, et sous quels noms. Elles
-sont lues avec le schéma et changées comme lui, par `/api/versions` (`internal/api/versions.go`), qui fige la courante. `POST /api/versions/retire`
-(`internal/api/retire.go`, `internal/schema/retire.go`) déprécie ou supprime d'un seul changement les figées qui
-précèdent celle gardée. Une version dépréciée garde l'heure où elle l'est devenue ; chacune de ses réponses la dit par
-l'en-tête `Deprecation` (`internal/api/deprecation.go`), posé avant les gardes, comme son OpenAPI et son client.
-`_meta` garde le dernier numéro figé, qui ne sert pas deux fois. `_api_uses` garde la dernière utilisation de chaque
-version, la courante comprise, tenue en mémoire et écrite au plus une fois par minute, puis à la fermeture, sans changer
-la version du schéma (`internal/store/uses.go`).
+Une instance sert l'API principale, `main`, sous `/api`, et autant d'API nommées qu'on en crée, `shop` sous
+`/shop/api`. Les versions de chacune sont numérotées à part, et un seul mécanisme les tient (`internal/schema/apis.go`) :
+`Schema.Named` dit seul ce qu'un nom désigne. La courante de `main`, `v<n+1>` après la dernière figée, suit les tables
+et n'est enregistrée nulle part ; celle d'une API nommée est enregistrée comme une figée, sous le plus grand numéro, et
+la figer la recopie sous le suivant. `_api_versions` garde ces contenus, par API et numéro : les tables et les champs
+servis, sous quels noms et pour quelles opérations (`allows` : lire, créer, modifier, supprimer). Ils sont lus avec le
+schéma et changés comme lui, par `/api/apis` (`internal/api/apis.go`, `versions.go`). `POST
+/api/apis/{api}/versions/retire` (`internal/api/retire.go`, `internal/schema/retire.go`) déprécie ou supprime d'un seul
+changement les figées qui précèdent celle gardée. Une version dépréciée garde l'heure où elle l'est devenue ; chacune de
+ses réponses la dit par l'en-tête `Deprecation` (`internal/api/deprecation.go`), posé avant les gardes, comme son OpenAPI
+et son client. `_meta` garde le dernier numéro de chaque API, supprimée comprise, qui ne sert pas deux fois. `_api_uses`
+garde la dernière utilisation de chaque version, la courante comprise, tenue en mémoire et écrite au plus une fois par
+minute, puis à la fermeture, sans changer la version du schéma (`internal/store/uses.go`). Une base dont ces deux tables
+n'ont que le numéro est reprise à l'ouverture, au compte de `main` (`internal/store/apimeta.go`).
 
-La version courante répond sous `/api/v<n>` et `/ws?version=v<n>` comme `/api` et `/ws`, sans traduction ; une requête
+`/shop/api` et `/shop/ws` sont reconnus à chaque requête sur le schéma en place, sous le préfixe s'il y en a un, avant
+les gardes (`internal/api/named.go`) : les enregistrements, le lot, la description et le temps réel y répondent ;
+fichiers, fonctions, connexion et administration restent sous `/api`. Sans préfixe, un nom pris par l'adresse d'une
+fonction ou d'une page est refusé à la création, et au démarrage (`run.go`).
+
+La courante de `main` répond sous `/api/v<n>` et `/ws?version=v<n>` comme `/api` et `/ws`, sans traduction ; une requête
 pendant laquelle elle est figée est reprise sous les noms qu'elle a alors.
 
-Une version figée sert les enregistrements sous `/api/v<n>`, avec les gestionnaires et les gardes de `/api`
+Un contenu enregistré sert les enregistrements avec les gestionnaires et les gardes de `/api`
 (`internal/api/versioned.go`). Les noms sont traduits au bord (`internal/versions`) : les paramètres et les valeurs à
-l'entrée, les enregistrements et les refus à la sortie ; un nom que la version ne donne pas est inconnu. La traduction
-et la lecture ou l'écriture se font sur le même état du schéma : le stockage refuse ce qui est lié à un état remplacé
-(`internal/store/moved.go`), et la requête est traduite de nouveau. `/ws?version=v1` suit les tables sous les noms de
-la version (`internal/realtime/versions.go`) ; un changement de la version signale ce qui est suivi, et une version
-éteinte ou supprimée ferme ses connexions. Au démarrage, des fichiers de composant qui laisseraient une version servir
-ce qui n'est plus sont refusés (`internal/store/migrate.go`).
+l'entrée, les enregistrements et les refus à la sortie ; un nom que la version ne donne pas est inconnu, comme une table
+qu'on ne peut pas lire. Une écriture non permise est refusée (405). La traduction et la lecture ou l'écriture se font
+sur le même état du schéma : le stockage refuse ce qui est lié à un état remplacé (`internal/store/moved.go`), et la
+requête est traduite de nouveau. Le temps réel suit les tables sous les noms du contenu
+(`internal/realtime/versions.go`) ; son changement signale ce qui est suivi, et une version éteinte ou supprimée, ou une
+API supprimée, ferme ses connexions. Au démarrage, des fichiers de composant qui laisseraient une version servir ce qui
+n'est plus sont refusés (`internal/store/migrate.go`).
 
 Sans migrations données, la base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
 en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
@@ -441,8 +453,9 @@ lit, écrit, appelle et suit un utilisateur portant tous les rôles nommés (`in
 partie fixe est `internal/gen/client.ts` (lectures, client du visiteur), `internal/gen/user.ts` (écritures,
 session) et `internal/gen/follow.ts` (abonnement à `/ws`, repris après une coupure).
 
-La description et le client d'une version (`/api/v1/openapi.json`, `amer gen -api v1`) sont faits des mêmes, depuis le
-schéma en place pour la courante, projeté sous ses noms pour une figée (`internal/schema/project.go`,
+La description et le client d'une version ou d'une API nommée (`/api/v1/openapi.json`, `/shop/api/openapi.json`,
+`amer gen -api v1`, `-api shop`) sont faits des mêmes, depuis le schéma en place pour la courante de `main`, projeté sous
+ses noms et ses opérations permises pour un contenu enregistré (`internal/schema/project.go`,
 `internal/gen/version.go`) ; les fichiers,
 les fonctions et la connexion y gardent leurs adresses.
 
@@ -496,8 +509,9 @@ la même transaction, avec le fichier qui le refait : ses instructions et un com
 renommage et les requêtes comptant les valeurs perdues (`internal/store/keep.go`, `internal/store/title.go`). Là où les
 migrations s'écrivent, le fichier est écrit avant la validation et retiré si elle échoue
 (`internal/disk/dir.go`). Les derniers peuvent être réunis en un seul (`internal/store/gather.go`).
-Les versions de l'API suivent un renommage dans le même changement, et la suppression ou le changement de type de ce
-qu'elles servent est refusé (`internal/schema/served.go`). Une migration les écrit sous la clé `versions`, et le
+Les versions des API suivent un renommage dans le même changement, et la suppression ou le changement de type de ce
+qu'elles servent est refusé (`internal/schema/served.go`). Une migration les écrit sous la clé `versions` (`v1`, ou
+`shop/v1` pour une API nommée), et le
 démarrage refuse une étape qui les casserait.
 
 L'administrateur les liste, les télécharge et les réunit par HTTP (`internal/api/migrations.go`). Une base qui a

@@ -76,6 +76,7 @@ func (s *server) listFiles(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.addressFiles(page.Items...)
 	s.writeJSON(w, r, http.StatusOK, page)
 }
 
@@ -122,7 +123,7 @@ func (s *server) createFile(w http.ResponseWriter, r *http.Request, by rules.Who
 		s.fail(w, r, err)
 		return
 	}
-	s.writeJSON(w, r, http.StatusCreated, store.Item{Item: created})
+	s.writeFile(w, r, http.StatusCreated, created)
 }
 
 // createLink records the address of a page or of a video as a file.
@@ -158,7 +159,7 @@ func (s *server) createLink(w http.ResponseWriter, r *http.Request, by rules.Who
 		s.fail(w, r, err)
 		return
 	}
-	s.writeJSON(w, r, http.StatusCreated, store.Item{Item: created})
+	s.writeFile(w, r, http.StatusCreated, created)
 }
 
 // replaceFile gives a file another content, its id being kept.
@@ -216,7 +217,7 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 		s.fail(w, r, err)
 		return
 	}
-	s.writeJSON(w, r, http.StatusOK, store.Item{Item: updated})
+	s.writeFile(w, r, http.StatusOK, updated)
 }
 
 // updateFile renames a file, changes whether it is private, or the address of a link.
@@ -251,7 +252,7 @@ func (s *server) updateFile(w http.ResponseWriter, r *http.Request, by rules.Who
 		s.fail(w, r, err)
 		return
 	}
-	s.writeJSON(w, r, http.StatusOK, store.Item{Item: updated})
+	s.writeFile(w, r, http.StatusOK, updated)
 }
 
 // deleteFile removes a file no record holds.

@@ -6,7 +6,7 @@ export interface Session {
     profile?: { username?: string; name?: string; email?: string }
 }
 
-export type Writable = keyof Creates & Table<UserView>
+export type Writable = keyof Creates & keyof UserTables & string
 
 export type Values<N extends Writable> = Omit<Creates[N], 'id'>
 
@@ -14,18 +14,20 @@ export type Changes<N extends Writable> = Partial<Values<N>>
 
 export type Write =
     | {
-          [N in Writable]: { op: 'create'; table: N; id?: string; values: Values<N> }
-      }[Writable]
+          [N in Writable & CreateTables]: { op: 'create'; table: N; id?: string; values: Values<N> }
+      }[Writable & CreateTables]
     | {
-          [N in Writable]: {
+          [N in Writable & UpdateTables]: {
               op: 'update'
               table: N
               id: string
               _version: number
               values: Changes<N>
           }
-      }[Writable]
-    | { [N in Writable]: { op: 'delete'; table: N; id: string; _version: number } }[Writable]
+      }[Writable & UpdateTables]
+    | {
+          [N in Writable & DeleteTables]: { op: 'delete'; table: N; id: string; _version: number }
+      }[Writable & DeleteTables]
 
 export type Written<W> = W extends { op: 'delete' }
     ? null
@@ -53,12 +55,15 @@ export function createUserClient(options: ClientOptions = {}) {
         call: caller<UserFunction>(send),
         follow: follower<UserLiveTable, UserChannel>(base, ''),
 
-        async create<N extends Writable>(table: N, values: Creates[N]): Promise<UserTables[N]> {
+        async create<N extends Writable & CreateTables>(
+            table: N,
+            values: Creates[N]
+        ): Promise<UserTables[N]> {
             const request = json('POST', values)
             return (await answered<{ item: UserTables[N] }>(tablePath(table), request)).item
         },
 
-        async update<N extends Writable>(
+        async update<N extends Writable & UpdateTables>(
             table: N,
             id: string,
             version: number,
@@ -68,7 +73,7 @@ export function createUserClient(options: ClientOptions = {}) {
             return (await answered<{ item: UserTables[N] }>(tablePath(table, id), request)).item
         },
 
-        async delete(table: Writable, id: string, version: number): Promise<void> {
+        async delete(table: Writable & DeleteTables, id: string, version: number): Promise<void> {
             await send(`${tablePath(table, id)}?_version=${version}`, { method: 'DELETE' })
         },
 

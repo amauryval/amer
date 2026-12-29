@@ -8,41 +8,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_Store_ListVersions(t *testing.T) {
-	cases := []struct {
-		name         string
-		steps        func(tb testing.TB, s *Store)
-		wantCurrent  string
-		wantVersions []string
-	}{
-		{name: "a fresh instance", wantCurrent: "v1", wantVersions: []string{}},
-		{name: "after a freeze", wantCurrent: "v2", wantVersions: []string{"v1"}, steps: func(tb testing.TB, s *Store) {
-			setupServedBase(tb, s)
-			setupCreateVersion(tb, s)
-		}},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			s := setupStore(t, setupChangeOptions(t))
-			if c.steps != nil {
-				c.steps(t, s)
-			}
-
-			list := setupVersionList(t, s)
-
-			assert.Equal(t, c.wantCurrent, list.Current)
-			assert.Nil(t, list.CurrentUsedAt)
-			assert.NotNil(t, list.Versions)
-			assert.Equal(t, c.wantVersions, setupVersionNames(list))
-		})
-	}
-}
-
 func Test_Store_UsedVersion_Frozen(t *testing.T) {
 	opts := setupChangeOptions(t)
 	s := setupStore(t, opts)
 	setupServedBase(t, s)
-	s.UsedVersion("v1")
+	s.UsedVersion("", "v1")
 	used := setupVersionList(t, s).CurrentUsedAt
 	require.NotNil(t, used)
 	setupCreateVersion(t, s)
