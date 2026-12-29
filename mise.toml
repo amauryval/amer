@@ -107,6 +107,9 @@ diff -u "$before" docs/swagger.json
 description = "Fail if docs/swagger.json is stale relative to the swag comments of the routes"
 
 [tasks.build-front]
+# Skipped while nothing it is made from changed since the last build.
+sources = ["web/src/**/*", "web/public/**/*", "web/index.html", "web/package-lock.json", "web/vite.config.ts", "web/tsconfig*.json"]
+outputs = ["web/dist/index.html"]
 # Vite keeps what dist/ holds, .gitkeep being needed by the embed: the previous build goes first.
 run = """
 rm -rf ${WEB_DIR}/dist/assets ${WEB_DIR}/dist/index.html
