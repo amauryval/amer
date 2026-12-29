@@ -1,4 +1,5 @@
-import type { Problem } from '@/api/problems'
+import { toFailure } from '@/api/http'
+import { problemsOf, type Problem } from '@/api/problems'
 import { coveringKinds, uncoveredTypes } from '@/components/fileKinds'
 import { formatNumber } from './formats'
 import { i18n } from './i18n'
@@ -95,4 +96,13 @@ export const problemTexts = (problem: Problem): string[] => {
     const message = problemMessage(problem)
     if (typeof records !== 'number') return [message]
     return [message, countText('problem.records', records)]
+}
+
+// Why a request failed, in one text: its problems when it names some.
+export const refusalText = (error: unknown): string => {
+    const failure = toFailure(error)
+    const problems = problemsOf(failure)
+    return problems.length > 0
+        ? problems.flatMap(problemTexts).join(' ')
+        : errorText(failure.code, failure.params)
 }

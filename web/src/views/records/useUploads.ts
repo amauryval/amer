@@ -1,9 +1,8 @@
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { uploadFile, type AmerFile } from '@/api/files'
 import { ApiError } from '@/api/http'
-import { readProblems } from '@/api/problems'
 import { formatSize } from '@/i18n/formats'
-import { errorText, problemTexts, t } from '@/i18n/text'
+import { refusalText, t } from '@/i18n/text'
 import { maxFileBytes } from './fileLimit'
 
 export interface Upload {
@@ -17,14 +16,8 @@ export interface Upload {
 const tooLargeText = (max: number | null): string =>
     max === null ? t('files.tooLarge') : t('files.tooLargeThan', { size: formatSize(max) })
 
-const reasonOf = (error: unknown, max: number | null): string => {
-    if (!(error instanceof ApiError)) return errorText('unknown')
-    if (error.code === 'too_large') return tooLargeText(max)
-    const problems = error.code === 'invalid' ? readProblems(error.params) : []
-    return problems.length > 0
-        ? problems.flatMap(problemTexts).join(' ')
-        : errorText(error.code, error.params)
-}
+const reasonOf = (error: unknown, max: number | null): string =>
+    error instanceof ApiError && error.code === 'too_large' ? tooLargeText(max) : refusalText(error)
 
 let lastKey = 0
 

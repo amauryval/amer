@@ -1,9 +1,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { readFailure, type Failure } from '@/api/http'
 import type { Problem } from '@/api/problems'
 import { getSettings, updateSettings, type Settings } from '@/api/settings'
 import { useAttempt } from '@/components/composables/useAttempt'
-import type { Failure } from '@/components/composables/useDraft'
 import { tellFailure } from '@/components/composables/useSchemaChange'
 import { useToast } from '@/components/composables/useToast'
 import { t } from '@/i18n/text'
@@ -41,7 +40,7 @@ export function useSettings() {
             open(await getSettings(controller.signal))
             readAt.value = new Date()
         } catch (error) {
-            errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
+            errorCode.value = readFailure(error)
         }
     }
 

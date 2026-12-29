@@ -1,12 +1,11 @@
 // A change of the schema: tried first, then made, once confirmed when it takes something away.
 import { shallowRef, watch, type Ref, type ShallowRef } from 'vue'
-import { ApiError } from '@/api/http'
-import { readProblems, type Problem } from '@/api/problems'
+import { toFailure, type Failure } from '@/api/http'
+import { problemsOf, type Problem } from '@/api/problems'
 import type { SchemaPlan } from '@/api/schema'
 import type { Revocation } from '@/components/hiddenFields'
 import { t } from '@/i18n/text'
 import { useAttempt } from './useAttempt'
-import type { Failure } from './useDraft'
 import { useToast } from './useToast'
 
 export interface Proposal {
@@ -47,11 +46,10 @@ export const tellFailure = (
     error: unknown,
     { state, refuse }: Pick<Context, 'state' | 'refuse'>
 ) => {
-    const code = error instanceof ApiError ? error.code : 'unknown'
-    const params = error instanceof ApiError ? error.params : {}
-    const problems = code === 'invalid' ? readProblems(params) : []
+    const failure = toFailure(error)
+    const problems = problemsOf(failure)
     if (problems.length > 0) refuse(problems)
-    else state.failure.value = { code, params }
+    else state.failure.value = failure
 }
 
 const takesAway = ({ drop, hidden, revoked, withdrawn = [], moved, lost }: Review): boolean =>

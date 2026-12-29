@@ -12,6 +12,20 @@ export class ApiError extends Error {
     }
 }
 
+export interface Failure {
+    code: string
+    params: Record<string, unknown>
+}
+
+export const toFailure = (error: unknown): Failure =>
+    error instanceof ApiError
+        ? { code: error.code, params: error.params }
+        : { code: 'unknown', params: {} }
+
+// The code of a failed read: what is not told by the server is one it did not answer.
+export const readFailure = (error: unknown): string =>
+    error instanceof ApiError ? error.code : 'unreachable'
+
 export type AccessLoss = 'unauthenticated' | 'forbidden'
 
 let accessListener: ((loss: AccessLoss) => void) | null = null
@@ -28,7 +42,6 @@ const reportAccessLoss = ({ status, code }: ApiError) => {
     else if (status === 403 && code === 'forbidden') accessListener?.('forbidden')
 }
 
-// A 5xx without a code is not Amer's: a proxy could not reach the server.
 const parsedBody = (text: string): unknown => {
     try {
         return parseExactJson(text)
@@ -37,7 +50,8 @@ const parsedBody = (text: string): unknown => {
     }
 }
 
-const failureOf = (status: number, text: string): ApiError => {
+// A 5xx without a code is not Amer's: a proxy could not reach the server.
+const errorOf = (status: number, text: string): ApiError => {
     const body = parsedBody(text)
     if (isObject(body) && typeof body.code === 'string') {
         const params = isObject(body.params) ? body.params : {}
@@ -47,7 +61,7 @@ const failureOf = (status: number, text: string): ApiError => {
 }
 
 const reported = (status: number, text: string): ApiError => {
-    const failure = failureOf(status, text)
+    const failure = errorOf(status, text)
     reportAccessLoss(failure)
     return failure
 }

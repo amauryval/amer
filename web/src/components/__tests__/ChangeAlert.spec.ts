@@ -2,7 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import ChangeAlert from '@/components/ChangeAlert.vue'
-import type { Failure } from '@/components/composables/useDraft'
+import type { Failure } from '@/api/http'
 import { createAppRouter } from '@/router'
 
 const mountAlert = async (failure: Failure | null) => {

@@ -10,6 +10,7 @@ import type {
 } from '@/api/schema'
 import { toText } from '@/components/fieldValues'
 import type { Property } from './properties'
+import { freeName } from './freeName'
 
 export interface FieldDraft {
     key: number
@@ -145,11 +146,7 @@ export const draftOf = (name: string, definition: TableDefinition): TableDraft =
 const copyName = (name: string, component: string, taken: string[]) => {
     const prefix = `${component}_`
     const own = component && name.startsWith(prefix) ? name.slice(prefix.length) : name
-    const used = new Set(taken.map((other) => other.toLowerCase()))
-    const base = `${own}_copie`
-    let copy = base
-    for (let number = 2; used.has(copy.toLowerCase()); number++) copy = `${base}_${number}`
-    return copy
+    return freeName(`${own}_copie`, taken)
 }
 
 // A new table filled from one as it is read: not served, and linked to itself where that one was.

@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { readFailure } from '@/api/http'
 import { listRecords, type ListParams, type RecordData } from '@/api/records'
 
 const CHOICES = 20
@@ -40,7 +40,7 @@ export function useRelationSearch(table: () => string, label: () => string | und
             if (underWay === controller) results.value = answer.items
         } catch (error) {
             if (underWay !== controller) return
-            errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
+            errorCode.value = readFailure(error)
         }
     }
 

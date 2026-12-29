@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
-import { readProblems, type Problem } from '@/api/problems'
+import { readFailure, toFailure } from '@/api/http'
+import { problemsOf, type Problem } from '@/api/problems'
 import { listRecords, type Included, type ListParams, type RecordData } from '@/api/records'
 
 export const PAGE_SIZE = 50
@@ -52,8 +52,8 @@ export function useRecordPages(includeOf: (table: string) => string[]) {
             page.value = { index, items, next, included, filtered }
         } catch (error) {
             if (underWay !== controller) return
-            errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
-            problems.value = error instanceof ApiError ? readProblems(error.params) : []
+            errorCode.value = readFailure(error)
+            problems.value = problemsOf(toFailure(error))
         }
         loading.value = false
     }

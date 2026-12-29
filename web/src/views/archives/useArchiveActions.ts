@@ -1,4 +1,3 @@
-import { ref } from 'vue'
 import {
     makeArchive,
     pinArchive,
@@ -7,7 +6,7 @@ import {
     unpinArchive,
     type Archive
 } from '@/api/archives'
-import { useAttempt } from '@/components/composables/useAttempt'
+import { useAsk } from '@/components/composables/useAsk'
 import { useConfirm } from '@/components/composables/useConfirm'
 import { useToastFailure } from '@/components/composables/useToastFailure'
 import { formatDate } from '@/i18n/formats'
@@ -17,24 +16,7 @@ import { t } from '@/i18n/text'
 // it was accepted.
 export function useArchiveActions(asked: () => void) {
     const { confirmDialog } = useConfirm()
-    const { busy, attempt } = useAttempt({
-        opening: ref(0),
-        clear: () => {},
-        fail: useToastFailure()
-    })
-
-    const ask = async (request: () => Promise<void>) => {
-        let accepted = false
-        await attempt(async () => {
-            try {
-                await request()
-                accepted = true
-            } finally {
-                asked()
-            }
-        })
-        return accepted
-    }
+    const { busy, ask } = useAsk({ asked, fail: useToastFailure() })
 
     const make = () => ask(makeArchive)
     const pin = (name: string, label: string) => ask(() => pinArchive(name, label))

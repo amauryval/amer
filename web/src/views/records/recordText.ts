@@ -4,7 +4,7 @@ import { FILES_TABLE } from '@/api/files'
 import { holdsFiles, type FieldDefinition, type Schema, type TableDefinition } from '@/api/schema'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
-import { draftValue, type DraftValue } from './recordValues'
+import type { DraftValue } from './recordValues'
 
 // A column of another kind is not in the API.
 export const servedFields = (table: TableDefinition | undefined): FieldDefinition[] =>
@@ -66,10 +66,3 @@ export const readableText = (
     if (field.type === 'instant') return formatDate(text)
     return field.type === 'date' ? formatDate(text, 'dayUtc') : text
 }
-
-export const cellText = (
-    schema: Schema,
-    field: FieldDefinition,
-    record: RecordData,
-    included: Included
-): string => readableText(schema, field, draftValue(field, record[field.name]), included)

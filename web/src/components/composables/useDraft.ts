@@ -1,9 +1,5 @@
 import { computed, ref, shallowRef, type Ref } from 'vue'
-
-export interface Failure {
-    code: string
-    params: Record<string, unknown>
-}
+import type { Failure } from '@/api/http'
 
 interface Source<D, P> {
     draft: Ref<D | null>

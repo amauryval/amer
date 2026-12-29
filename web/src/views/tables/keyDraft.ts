@@ -1,5 +1,6 @@
 // The foreign keys of a table as typed: their name, and the field that holds them.
 import { isLink, newLink, removeField, type FieldDraft, type TableDraft } from './draft'
+import { freeName } from './freeName'
 
 // The choice of the table itself, which no table can be named.
 export const OWN_TABLE = '(self)'
@@ -35,10 +36,10 @@ const proposal = (draft: TableDraft, link: FieldDraft): string => {
     if (!target) return ''
     const base = `${target}${link.type === 'relations' ? '_ids' : '_id'}`
     const others = draft.fields.filter((field) => field.key !== link.key)
-    const taken = new Set(others.map((field) => field.name.toLowerCase()))
-    let name = base
-    for (let number = 2; taken.has(name.toLowerCase()); number++) name = `${base}_${number}`
-    return name
+    return freeName(
+        base,
+        others.map((field) => field.name)
+    )
 }
 
 // A new key is named after its table until another name is typed; a saved name is kept.

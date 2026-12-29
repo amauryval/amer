@@ -7,6 +7,7 @@ import { inputAccept, takesContents, takesLinks } from '@/components/fileKinds'
 import IconButton from '@/components/IconButton.vue'
 import { formatSize } from '@/i18n/formats'
 import { acceptText, t } from '@/i18n/text'
+import DropOverlay from './DropOverlay.vue'
 import FileLibrary from './FileLibrary.vue'
 import { maxFileBytes } from './fileLimit'
 import { useFileDrop } from './useFileDrop'
@@ -78,12 +79,7 @@ const onFiles = () => {
                         :label="t('files.send', {}, many ? 2 : 1)"
                         @click="input?.click()"
                     />
-                    <div
-                        v-if="over"
-                        class="pointer-events-none absolute -inset-px z-30 flex items-center justify-center rounded-field border-2 border-mark bg-[color-mix(in_oklch,var(--mark)_12%,var(--color-base-100))] text-sm font-medium"
-                    >
-                        {{ t('files.release') }}
-                    </div>
+                    <DropOverlay v-if="over" />
                 </div>
                 <p class="text-xs text-base-content/65">{{ takes }}</p>
             </div>

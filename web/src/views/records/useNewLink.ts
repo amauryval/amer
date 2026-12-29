@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { sendLink, type AmerFile } from '@/api/files'
 import { ApiError } from '@/api/http'
-import { readProblems, type Problem } from '@/api/problems'
+import { problemsOf, type Problem } from '@/api/problems'
 import { takesType } from '@/components/fileKinds'
 import { errorText, problemTexts } from '@/i18n/text'
 import { hostOf } from './fileTexts'
@@ -33,8 +33,7 @@ export function useNewLink(accept: () => string[] | undefined, added: (file: Ame
 
     const refuse = (error: unknown) => {
         if (!(error instanceof ApiError)) throw error
-        const read = error.code === 'invalid' ? readProblems(error.params) : []
-        const told = read.map((problem) =>
+        const told = problemsOf(error).map((problem) =>
             problem.path === 'type' ? { ...problem, path: 'url' } : problem
         )
         if (told.length > 0) problems.value = told
@@ -55,8 +54,9 @@ export function useNewLink(accept: () => string[] | undefined, added: (file: Ame
             }
         } catch (error) {
             if (opened === opening) refuse(error)
+        } finally {
+            if (opened === opening) busy.value = false
         }
-        busy.value = false
     }
 
     const textsOf = (path: string) =>

@@ -8,6 +8,7 @@ import FieldErrors from '@/components/form/FieldErrors.vue'
 import FormLegend from '@/components/form/FormLegend.vue'
 import { problemTexts, t } from '@/i18n/text'
 import ChosenList from './ChosenList.vue'
+import DropOverlay from './DropOverlay.vue'
 import FileAdd from './FileAdd.vue'
 import FileEntry from './FileEntry.vue'
 import FileUploads from './FileUploads.vue'
@@ -126,12 +127,7 @@ const { over, dragged, left, dropped } = useFileDrop(
                 />
             </div>
             <FieldErrors :class="boxed ? 'px-3 pb-2' : 'mt-1'" :errors="problems" />
-            <div
-                v-if="over"
-                class="pointer-events-none absolute -inset-px z-30 flex items-center justify-center rounded-field border-2 border-mark bg-[color-mix(in_oklch,var(--mark)_12%,var(--color-base-100))] text-sm font-medium"
-            >
-                {{ t('files.release') }}
-            </div>
+            <DropOverlay v-if="over" />
         </div>
         <p v-if="!empty" class="text-xs text-base-content/65">{{ t('files.privateHint') }}</p>
     </fieldset>

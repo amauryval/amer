@@ -1,5 +1,5 @@
 import { onBeforeUnmount, shallowRef } from 'vue'
-import { ApiError, onAccessLost } from '@/api/http'
+import { onAccessLost, readFailure } from '@/api/http'
 import { getSession, type Session } from '@/api/session'
 
 export type SessionState =
@@ -22,7 +22,7 @@ export function useSession() {
         try {
             state.value = stateOf(await getSession())
         } catch (error) {
-            const code = error instanceof ApiError ? error.code : 'unreachable'
+            const code = readFailure(error)
             state.value = { kind: 'unavailable', code }
         }
     }

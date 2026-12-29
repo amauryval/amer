@@ -7,7 +7,7 @@ import type { Problem } from '@/api/problems'
 import AlertMessage from './AlertMessage.vue'
 import IconButton from './IconButton.vue'
 import { failureText, problemTexts, t } from '@/i18n/text'
-import type { Failure } from './composables/useDraft'
+import type { Failure } from '@/api/http'
 
 const props = defineProps<{ failure: Failure | null; problems: Problem[] }>()
 const emit = defineEmits<{ readAgain: [] }>()

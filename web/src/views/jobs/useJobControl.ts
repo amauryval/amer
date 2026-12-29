@@ -1,9 +1,8 @@
-import { ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { shallowRef } from 'vue'
+import { toFailure, type Failure } from '@/api/http'
 import { cancelJob, startJob } from '@/api/jobs'
-import { useAttempt } from '@/components/composables/useAttempt'
+import { useAsk } from '@/components/composables/useAsk'
 import { useConfirm } from '@/components/composables/useConfirm'
-import type { Failure } from '@/components/composables/useDraft'
 import { t } from '@/i18n/text'
 import { jobTitle } from './jobTexts'
 
@@ -11,24 +10,11 @@ import { jobTitle } from './jobTexts'
 export function useJobControl(asked: () => void) {
     const failure = shallowRef<Failure | null>(null)
     const { confirmDialog } = useConfirm()
-    const { busy, attempt } = useAttempt({
-        opening: ref(0),
+    const { busy, ask } = useAsk({
+        asked,
         clear: () => (failure.value = null),
-        fail: (error) =>
-            (failure.value =
-                error instanceof ApiError
-                    ? { code: error.code, params: error.params }
-                    : { code: 'unknown', params: {} })
+        fail: (error) => (failure.value = toFailure(error))
     })
-
-    const ask = (request: () => Promise<void>) =>
-        attempt(async () => {
-            try {
-                await request()
-            } finally {
-                asked()
-            }
-        })
 
     const start = (name: string) => ask(() => startJob(name))
 

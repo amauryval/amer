@@ -1,13 +1,7 @@
 import { ref } from 'vue'
 import { changeFile, findFile, type AmerFile, type FileChanges } from '@/api/files'
 import { ApiError } from '@/api/http'
-import { readProblems } from '@/api/problems'
-import { errorText, problemTexts, t } from '@/i18n/text'
-
-const failureText = ({ code, params }: ApiError): string => {
-    const problems = code === 'invalid' ? readProblems(params) : []
-    return problems.length > 0 ? problems.flatMap(problemTexts).join(' ') : errorText(code, params)
-}
+import { refusalText, t } from '@/i18n/text'
 
 // A change of a file, saved at once, apart from the record holding it.
 export function useFileChange(file: () => AmerFile, changed: (file: AmerFile) => void) {
@@ -24,14 +18,14 @@ export function useFileChange(file: () => AmerFile, changed: (file: AmerFile) =>
     const fail = async (error: unknown, id: string) => {
         if (!(error instanceof ApiError)) throw error
         if (error.status !== 404 && error.code !== 'conflict') {
-            message.value = failureText(error)
+            message.value = refusalText(error)
             return
         }
         try {
             await readAgain(id)
         } catch (failure) {
             if (!(failure instanceof ApiError)) throw failure
-            message.value = failureText(failure)
+            message.value = refusalText(failure)
         }
     }
 

@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { searchFiles, type AmerFile } from '@/api/files'
-import { ApiError } from '@/api/http'
+import { readFailure } from '@/api/http'
 
 const PAGE_SIZE = 24
 const DEBOUNCE_MS = 300
@@ -37,7 +37,7 @@ export function useFilePages() {
             next.value = page.next
         } catch (error) {
             if (underWay !== controller) return
-            errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
+            errorCode.value = readFailure(error)
         }
         loading.value = false
     }

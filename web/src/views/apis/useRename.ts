@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { renameApi, type Api } from '@/api/apis'
 import { useAttempt } from '@/components/composables/useAttempt'
-import type { Failure } from '@/components/composables/useDraft'
+import type { Failure } from '@/api/http'
 import { tellFailure } from '@/components/composables/useSchemaChange'
 import { useToast } from '@/components/composables/useToast'
 import { t } from '@/i18n/text'

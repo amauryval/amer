@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { ApiError, readFailure } from '@/api/http'
 import { idOf, readRecord, versionOf, type Included, type RecordData } from '@/api/records'
 import type { Schema } from '@/api/schema'
 import { useDraft } from '@/components/composables/useDraft'
@@ -71,7 +71,7 @@ export function useRecordForm(schema: () => Schema | null) {
             show(name, answer.item)
         } catch (error) {
             if (underWay !== controller) return
-            loadError.value = error instanceof ApiError ? error.code : 'unreachable'
+            loadError.value = readFailure(error)
         }
     }
 

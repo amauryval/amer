@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { Copy } from '@lucide/vue'
-import { ApiError } from '@/api/http'
+import { readFailure } from '@/api/http'
 import { getMigrationText } from '@/api/migrations'
 import AlertMessage from '@/components/AlertMessage.vue'
 import BaseModal from '@/components/BaseModal.vue'
@@ -32,7 +32,7 @@ const load = async (name: string | null) => {
         if (!controller.signal.aborted) text.value = read
     } catch (error) {
         if (controller.signal.aborted) return
-        errorCode.value = error instanceof ApiError ? error.code : 'unknown'
+        errorCode.value = readFailure(error)
     }
 }
 

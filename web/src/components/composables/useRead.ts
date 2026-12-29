@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { readFailure } from '@/api/http'
 
 // What the server answers, read with the page. A failed read keeps the last answer.
 export function useRead<T>(request: (signal: AbortSignal) => Promise<T>) {
@@ -21,7 +21,7 @@ export function useRead<T>(request: (signal: AbortSignal) => Promise<T>) {
             errorCode.value = null
         } catch (error) {
             if (underWay !== controller) return
-            errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
+            errorCode.value = readFailure(error)
         }
         loading.value = false
     }

@@ -114,7 +114,7 @@ const tableBody = (
 
 const planned = (plan: SchemaPlan): SchemaPlan => ({
     ...plan,
-    problems: readProblems({ problems: plan.problems })
+    problems: readProblems(plan.problems)
 })
 
 export const getSchema = (signal?: AbortSignal): Promise<Schema> => getJson('/api/schema', signal)

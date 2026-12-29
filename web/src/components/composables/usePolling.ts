@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { ApiError } from '@/api/http'
+import { readFailure } from '@/api/http'
 
 // A read left unanswered this long counts as failed, so that the next one can start.
 const TIMEOUT_MS = 10_000
@@ -33,7 +33,7 @@ export function usePolling<T>(
             readAt.value = new Date()
             errorCode.value = null
         } catch (error) {
-            if (!left) errorCode.value = error instanceof ApiError ? error.code : 'unreachable'
+            if (!left) errorCode.value = readFailure(error)
         } finally {
             clearTimeout(deadline)
             underWay = null

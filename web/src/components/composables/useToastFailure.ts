@@ -1,4 +1,4 @@
-import { ApiError } from '@/api/http'
+import { toFailure } from '@/api/http'
 import { errorText } from '@/i18n/text'
 import { useToast } from './useToast'
 
@@ -7,8 +7,7 @@ export function useToastFailure() {
     const { pushToast } = useToast()
 
     return (error: unknown) => {
-        const message =
-            error instanceof ApiError ? errorText(error.code, error.params) : errorText('unknown')
-        pushToast(message, 'failed')
+        const { code, params } = toFailure(error)
+        pushToast(errorText(code, params), 'failed')
     }
 }
