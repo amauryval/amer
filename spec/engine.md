@@ -72,7 +72,7 @@ module.
 - **Add a function**: a name, served by `POST /api/rpc/{name}`, or at an address of its own instead (step 3): a method
   and a path, which may hold parameters, `GET /orders/{id}`. Of two addresses that take one request, the more precise
   serves it, `/orders/new` before `/orders/{id}`. Two functions of one name, two addresses neither of which is the more
-  precise, or one under `/api/`, `/_/` or `/ws` stop the start. Who may call it is in the schema, never in Go (§5.5).
+  precise, or one that is Amer's (§6), stop the start. Who may call it is in the schema, never in Go (§5.5).
 - **Know who calls** (step 3), in a function and in a hook: a visitor or a user, then their identifier at the provider,
   their roles, and whether they are the administrator (§5.5).
 - **Write**, from a function or on its own: create, update and delete records by table and `id`, several at once applying all or none.
@@ -348,7 +348,7 @@ One process serves the API and the admin on one port (ADR-0015).
 | ------------------- | --------------------------------------------------------------------------------- | ---- |
 | `/api/version`      | the version, the commit and its date, to anyone                                   | 1    |
 | `/api/status`       | the state of the storage (`admin.md` §A1), for the administrator | 1    |
-| `/api/t/{table}`    | the records (§6.2)                                                                | 2    |
+| `/api/table/{table}`    | the records (§6.2)                                                                | 2    |
 | `/api/batch`        | several writes, all or none (§6.2)                                                | 2    |
 | `/api/schema`       | the tables, their fields and rules, and their changes, for the administrator (§6.3) | 2  |
 | `/api/openapi.json` | the contract of the tables switched on, OpenAPI 3.1, for the administrator (ADR-0022) | 2 |
@@ -362,9 +362,16 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/settings`     | the settings of the administration (§10), administrator                           | 4    |
 | `/api/migrations`   | the migrations of the project (`engine-migrations.md` §12.5), administrator       | 4 bis |
 | `/api/v1`, `/api/v2`… | the tables under the names of a version (`engine-versions.md`)                  | 4 ter |
-| `/api/versions`     | the versions of the API (`engine-versions.md` §13.4), administrator               | 4 ter |
+| `/api/apis`         | the APIs and their versions (`engine-versions.md` §13.4), administrator           | 4 ter |
+| `/{name}/api`, `/{name}/ws` | the tables chosen for a named API (`engine-versions.md` §13.6)           | 4 quater |
 | `/api/diagram`      | the place of the tables in the diagram (§6.3), administrator                      | 4    |
 | `/`, the rest       | the front of the project, when it has one (§10)                                    | 4    |
+
+**Under a prefix** (ADR-0035). An instance may be given one at the start, `/amer` or `/tools/amer`: elements of lower case letters, digits and hyphens, each after a `/`; any other stops the start. None by default.
+
+- `/api`, `/ws` and `/_/` then answer under it alone, `/amer/api/table/{table}`, and everything Amer writes follows: the admin, the sign-in and its two addresses at the provider, OpenAPI, the client of `amer gen`.
+- What is not under it is the project's: the functions with an address, `/api/orders` included, then the front. Its functions called by name stay under it, `/amer/api/rpc/{name}`.
+- All that is under it is Amer's: another address there is `not_found`, and a function asking for one stops the start.
 
 No answer allows another site to read it: a front is served from the same origin, or through its development
 server's proxy.
@@ -433,11 +440,11 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
 
 | Request                                | Body                                         | Answers                              |
 | -------------------------------------- | -------------------------------------------- | ------------------------------------ |
-| `GET /api/t/{table}`                   |                                              | `{"items": […], "next": "…"}`, `next` null on the last page |
-| `GET /api/t/{table}/{id}`              |                                              | `{"item": {…}}`                      |
-| `POST /api/t/{table}`                  | the fields, an `id` if the client made one   | 201, `{"item": {…}}`                 |
-| `PATCH /api/t/{table}/{id}`            | the fields to change and the `_version` read | `{"item": {…}}`                      |
-| `DELETE /api/t/{table}/{id}?_version=` |                                              | 204                                  |
+| `GET /api/table/{table}`                   |                                              | `{"items": […], "next": "…"}`, `next` null on the last page |
+| `GET /api/table/{table}/{id}`              |                                              | `{"item": {…}}`                      |
+| `POST /api/table/{table}`                  | the fields, an `id` if the client made one   | 201, `{"item": {…}}`                 |
+| `PATCH /api/table/{table}/{id}`            | the fields to change and the `_version` read | `{"item": {…}}`                      |
+| `DELETE /api/table/{table}/{id}?_version=` |                                              | 204                                  |
 | `POST /api/batch`                      | `{"writes": [{"op", "table", "id", "_version", "values"}, …]}`, 100 at most, `op` being `create`, `update` or `delete` | `{"items": […]}`, one per write, null for a delete |
 
 - **The administrator writes** on any table, switched on or not, and a user on the tables one of their roles may write.
@@ -497,7 +504,7 @@ refused. A change with problems is refused, the same list in `params.problems`.
   and is being closed.
 - A refusal names what it is about: `params.table` for `component_table` and `in_use`, and `params.field` too for
   `unsupported`; `params.version`, the one in place, for `conflict`.
-- **The preview** takes `{"public": {…}}` and answers as `GET /api/t/{table}?as=visitor` would once these rules are saved
+- **The preview** takes `{"public": {…}}` and answers as `GET /api/table/{table}?as=visitor` would once these rules are saved
   and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
 - **The place of the tables in the diagram**: `GET /api/diagram` answers `cards`, by table, each an `x` and a `y`; `PUT /api/diagram` takes the same
   and replaces them all, an empty one letting the administration place the cards by itself, and answers what it kept. A place is two whole numbers from 0 to 100 000. A table that
@@ -641,7 +648,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 **The front of a project** is served at the root, step 4: from a directory for the ready binary, or from the files a project in Go gives.
 
 - An address of a function comes first, then the file of that name, then `index.html` for a path without an extension, which the front's router
-  reads; a path with one that no file has is `not_found`. `/api/`, `/_/` and `/ws` stay Amer's. No directory is listed, and a name beginning with a dot is never served.
+  reads; a path with one that no file has is `not_found`. The addresses of Amer (§6) stay its own. No directory is listed, and a name beginning with a dot is never served.
 - What is under `assets/`, named by its content, is kept a year by the browser; the rest is asked again each time, and answered as unchanged by its digest.
 - **The head of a page**: a project in Go gives, for an address, a title, a description, an image and whether the page exists. They are put in `index.html`
   as text, never as markup, for the search engines and the previews of a shared link; a page that does not exist answers 404 with the front, which shows it.

@@ -73,6 +73,7 @@ flags. The commands `serve`, `gen`, `archives` and `restore` take, each what con
 | `-host`       | `HOST`           | `127.0.0.1` (`serve` only)                                               |
 | `-port`       | `PORT`           | `3000` (`serve` only)                                                    |
 | `-trusted-proxy` | `TRUSTED_PROXY` | none; the addresses or ranges of the proxies in front, separated by commas (`serve` only) |
+| `-base-path`  | `BASE_PATH`      | none; the prefix of the addresses of Amer, `/amer` (`engine.md` §6; `serve` and `gen` only) |
 | `-front`      | `FRONT_DIR`      | none; the directory of the built front served at the root (`serve` only) |
 | `-out`        |                  | the standard output (`gen` only)                                         |
 
@@ -86,7 +87,7 @@ the environment only:
 | `-auth-audience`   | `AUTH_AUDIENCE`                                   | the client id of this instance at the provider          |
 | `-auth-admin-role` | `AUTH_ADMIN_ROLE`                                 | the role of the administrator there, `admin` by default |
 | `-auth-demo`       | `AUTH_DEMO`                                       | the simulated sign-in, development only                 |
-|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` after a sign-in and `/api/auth/signed-out` after a sign-out, both declared there |
+|                    | `AUTH_REDIRECT_URL`                               | the public address of the instance, where the provider returns, to `/api/auth/callback` after a sign-in and `/api/auth/signed-out` after a sign-out, both declared there, under the prefix when there is one |
 |                    | `AUTH_CLIENT_SECRET`                              | the client's secret at the provider                     |
 |                    | `AUTH_COOKIE_SECRET` or `AUTH_COOKIE_SECRET_FILE` | what seals the cookie, 32 bytes at least                |
 

@@ -1,6 +1,6 @@
 # Administration — Specification
 
-The interface served at `/_/`, the only one Amer has. `engine.md` is the main file and its rules hold
+The interface served at `/_/`, under the prefix of the instance when it has one (`engine.md` §6), the only one Amer has. `engine.md` is the main file and its rules hold
 here. It configures what an instance stores and serves, then shows and edits its data.
 
 ## §A0 Rules
@@ -229,19 +229,26 @@ The migrations of `engine-migrations.md`, an entry of the navigation between the
   repository. The state of the instance (§A1) says it too.
 - **Gathering**, where they are written alone: from a migration to the latest, after a confirmation saying how many become one and that no other instance may have applied them.
 
-## §A10 Versions of the API — step 4 ter
+## §A10 The APIs and their versions — steps 4 ter and 4 quater
 
-The versions of `engine-versions.md`, an entry of the navigation after the functions.
+The APIs of `engine-versions.md`, an entry of the navigation after the functions, "API".
 
-- **The current version** is always the first of the list, `v1` at first: it follows the tables, which the page says, with its address to copy, the number of tables it serves and its last use. It is
-  not opened, edited, switched off nor deleted there: its tables are changed on their own page.
+- **The list** gives the main API first, then the named ones, each with its address to copy, its current version, the number of tables it serves and its last use; under each, its former versions, folded when it is not
+  the one opened. What follows is said of one API and holds for each.
+- **Its addresses**: each API, and each of its versions, gives every address it answers to, table by table, those it allows alone: the method, what it does in a few words, the address under the names it serves. Each is
+  copied whole, with the domain, and so are all those of a table together. The batch, the real time and the description come after the tables, apart.
+- **What is copied** is always the whole address, whatever is shown.
+- **A new API** asks for a name, showing the address it will have as it is typed, then the tables and fields it serves, none chosen at first, and what is allowed on each: read, create, change, delete, read alone at first. It says that the rights stay those of the tables.
+- **A named API opened** shows and edits what its current version serves, as a frozen one is; it is deleted there, its versions with it, which is confirmed with their last uses.
+
+- **The current version** of the main API follows the tables, which the page says. It is not edited, switched off nor deleted there: its tables are changed on their own page.
 - **Going to the next one** is the main action, "Passer à v2". A confirmation says that `v1` will keep the tables and fields of today under their names, and that what is changed next goes to `v2`.
 - **The former versions**, frozen, are below, the latest first: each with its address to copy, whether it is on, the number of its tables and its last use in words. Without any, the page says in two sentences when to go
   to the next one.
 - **A version chosen** shows its tables, each with the name it gives; opened, a table shows its fields: served or not, and under which name, the real one beside it when they differ. A table is added and
   removed. What exists in the tables and is not served is said, so that a new field is seen.
 - It is said beside a table that the version cannot create in it, when a required field without a default is left out.
-- **A change that breaks who reads it** is confirmed with what it takes away: a field or a table no longer served, or given another name. Switching off and deleting are confirmed too, with the last use.
+- **A change that breaks who reads it** is confirmed with what it takes away: a field or a table no longer served, or given another name, an operation no longer allowed. Switching off and deleting are confirmed too, with the last use.
 - **Changing a table** served by versions: a refusal (`served`) names them, with a link to each.
 - **Retiring the former ones**, once there are two or more frozen: the oldest version to keep is chosen, and those before it are listed with their last use. They are deprecated, still answering, or
   deleted. Deleting says which of them were used in the last 30 days, and that whoever still reads them stops working. A deprecated version is marked in the list, and can be so, or no longer, on its own page.

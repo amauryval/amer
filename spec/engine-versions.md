@@ -1,4 +1,4 @@
-# Amer — the versions of the API
+# Amer — the APIs and their versions
 
 Companion of `engine.md`, whose rules hold here (ADR-0034). Step 4 ter.
 
@@ -19,7 +19,7 @@ records exist once, and what one version writes, the others read.
 
 | Address                               | Serves                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
-| `/api/v1/t/{table}`, `/{id}`          | the records, read and written as in `engine.md` §6.2, under the version's names |
+| `/api/v1/table/{table}`, `/{id}`          | the records, read and written as in `engine.md` §6.2, under the version's names |
 | `/api/v1/batch`                       | several writes, all or none                                                   |
 | `/api/v1/openapi.json`                | its description, for the administrator                                        |
 | `/ws?version=v1`                      | real time: the tables followed and signalled go by its names                  |
@@ -57,12 +57,16 @@ It refuses so the files of a component too, naming the versions: they let go of 
 
 For the administrator alone. A change carries the schema `version` it was made from and makes a new one, as a change of a table does (`engine.md` §6.3).
 
-| Request                              | Does                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `GET /api/versions`                  | `{"version": …, "current": "v2", "current_used_at": …, "versions": […]}`, the frozen ones by number, each with `name`, `on`, `last_used_at` or null, and `tables`: a list of `name`, `table` and `fields`, a list of `name` and `field` |
-| `POST /api/versions`                 | freezes the current one, on, with the tables whose API is on and all their fields, `{"version": …}`; 201, `{"name": "v1", "current": "v2", "version": …}` |
-| `PUT /api/versions/{name}`           | replaces its `on`, `deprecated` (§13.5) and `tables`, all three given; `{"version": …}`          |
-| `DELETE /api/versions/{name}?version=` | deletes it; `{"version": …}`                                                             |
+| Request                                    | Does                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `GET /api/apis`                            | `{"version": …, "apis": […]}`, `main` first, then by name: each with `name`, `current`, `current_used_at`, `tables`, null for `main`, and `versions`, the frozen ones by number, each with `name`, `on`, `deprecated_at`, `last_used_at` and `tables`: a list of `name`, `table`, `allows` (§13.6) and `fields`, a list of `name` and `field` |
+| `POST /api/apis`                           | a named one, `{"version": …, "name": "shop", "tables": […]}`; 201, `{"name": …, "current": …, "version": …}` |
+| `PUT /api/apis/{api}`                      | what the current version of a named one serves, `{"version": …, "tables": […]}`; `{"version": …}` |
+| `DELETE /api/apis/{api}?version=`          | a named one with all its versions; `{"version": …}`                                   |
+| `POST /api/apis/{api}/versions`            | freezes its current version, on, `{"version": …}`; 201, `{"name": "v1", "current": "v2", "version": …}` |
+| `PUT /api/apis/{api}/versions/{name}`      | replaces the `on`, `deprecated` (§13.5) and `tables` of a frozen one, all three given; `{"version": …}` |
+| `DELETE /api/apis/{api}/versions/{name}?version=` | deletes it; `{"version": …}`                                                   |
+| `POST /api/apis/{api}/versions/retire`     | retires several (§13.5)                                                               |
 
 - A refusal of a content is `invalid`, its paths being `tables.<n>.name`, `tables.<n>.table`, `tables.<n>.fields.<n>.name` and `.field`: `pattern`, `duplicate`, `unknown` or `required`.
 - **The last use** of a version is the time of the last request it answered, whoever asked, to the minute. It is kept apart from the schema, and written once a minute at most.
@@ -70,8 +74,37 @@ For the administrator alone. A change carries the schema `version` it was made f
 ## §13.5 Retiring the former versions
 
 - **A version deprecated** answers as before. Each of its answers carries the header `Deprecation` with the time it was deprecated (RFC 9745), the opening of `/ws` included, its OpenAPI and the client of
-  `amer gen` say it, and it still holds what it serves. `deprecated_at`, null at first, is in what `GET /api/versions` gives of it; `PUT` takes `deprecated`, true or false, the time being the server's and kept while it stays true. Deprecating signals nothing in real time.
-- **Several at once**: `POST /api/versions/retire`, `{"version": …, "keep": "v8", "how": "deprecate"}`, does so to every frozen version before the one kept, or deletes them with `"delete"`, all or none, in one change of the
+  `amer gen` say it, and it still holds what it serves. `deprecated_at`, null at first, is in what `GET /api/apis` gives of it; `PUT` takes `deprecated`, true or false, the time being the server's and kept while it stays true. Deprecating signals nothing in real time.
+- **Several at once**: `POST /api/apis/{api}/versions/retire`, `{"version": …, "keep": "v8", "how": "deprecate"}`, does so to every frozen version before the one kept, or deletes them with `"delete"`, all or none, in one change of the
   schema and one migration. `keep` is a frozen version or the current one, else `unknown`. It answers `{"version": …, "versions": […]}`, the names of all
   those before the one kept; a version already deprecated keeps its time, and nothing to change changes nothing.
 - Nothing is retired by itself, at a date or for lack of use.
+
+## §13.6 Several APIs — step 4 quater
+
+An instance serves one API, `main`, at `/api`, and as many named ones as wanted, each for one front, at `/shop/api` for `shop`, under the prefix when there is one. All
+that is said above of the versions of `/api` holds for each: its own numbers, its own frozen versions, its own last uses.
+
+- **A named one serves what is chosen for it**, tables, fields and names, as a frozen version does. Its current version is changed at will and does not follow the tables: a table or a field added is not in it until it
+  is added to it. `main` alone follows them.
+- **It holds what it serves**, its current version included: deleting or retyping it is refused (§13.3), a rename is followed. `versions` then gives `shop/v2`, and `v1` for those of `main`.
+- **Freezing** its current version makes the next one start as a copy of it.
+- **What it allows on each table**, `allows`: one or more of `read`, `create`, `update` and `delete`, for everyone, the administrator included. It opens nothing: the rights of the table are needed besides. An operation not allowed is
+  `method_not_allowed`, in a batch too, which is then refused whole, and neither OpenAPI nor the client has it. A table without `read` is not listed, read, included nor followed; the record a write answers is given all the same.
+  `main` allows the four, and so does a version frozen from it, until it is changed.
+- **The rights stay on the table**, the same in every API. A table served by a named one is still in `main` when its API is on, and absent from both when it is off: what a visitor or a user may read is decided by its rules alone.
+
+| Address                                           | Serves                                             |
+| ------------------------------------------------- | -------------------------------------------------- |
+| `/shop/api/table/{table}`, `/{id}`, `/shop/api/batch` | the records, by the names of its current version |
+| `/shop/api/v1/…`                                  | the same for one of its versions, the current one included |
+| `/shop/api/openapi.json`, `/shop/api/v1/openapi.json` | its description, for the administrator         |
+| `/shop/ws`, `/shop/ws?version=v1`                 | real time, by its names                            |
+
+- The files, the functions, the sign-in and the administration are common to all, under `/api` alone; so is a channel of the project, followed from any `/ws`.
+- `amer gen -api shop` writes the client of its current version, `-api shop/v1` that of one, with the common addresses as they are.
+- **Its name** is of lower case letters, digits and hyphens, a letter first, 40 characters at most (`pattern`); `api`, `ws`, `main` and what reads as a version, `v1`, are `reserved`. It does not change: the address of a front would.
+- **An address is never taken from the project**: a name that is the first element of the address of one of its functions or pages is refused (`taken`), and such a function added later stops the start, which names both.
+  Everything under `/shop/api` and `/shop/ws` is then Amer's; the rest of `/shop/` stays the project's.
+- An API deleted and made again under the same name goes on from the number after its last one.
+- With migrations, a version of a named one is written `shop/v1` in the comment of a step.

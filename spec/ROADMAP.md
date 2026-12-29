@@ -27,7 +27,8 @@ One step is one branch, and it opens with questions: no code is written before t
 | 4    | files, production                 | B                      | under way                |
 | 4 bis | migrations                       | B                      | built, the user's trial left |
 | 4 ter | versions of the API              | B                      | built, the user's trial left |
-| 5    | a first application in use        | B                      | after step 4 ter         |
+| 4 quater | a prefix, several APIs        | B                      | under way                |
+| 5    | a first application in use        | B                      | after step 4 quater      |
 | 6    | geometries, map                   | C                      | later, after step 5      |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
@@ -170,6 +171,13 @@ Who may read or write stays on the table, the same in every version, so that an 
 | How is a version retired?                    | nobody knows who still reads it                                 | its last use is shown, then it is switched off        |
 
 **Exit:** a table is renamed in the newest version, and a front written for the former one works unchanged.
+
+## Step 4 quater — a prefix, several APIs
+
+First the prefix (`engine.md` §6, ADR-0035), with the records at `/api/table/{table}`. Then several APIs over the same tables, each a choice of
+tables and fields with versions of its own, at `/api` for the main one and `/shop/api` for one named `shop`, under the prefix when there is one.
+
+**Exit:** an application with an `/api` of its own runs with Amer under `/amer`, and two fronts each read an API that serves only their tables.
 
 ## Step 5 — a first application
 
@@ -360,4 +368,6 @@ hard to undo have a record.
 | There is always a current version, `v1` from the first day, following the tables; going to `v2` freezes `v1` at the same address. `/api` is the current one | asked by the user: a front already installed keeps its address | — |
 | The former versions of the API are retired several at once, deprecated then deleted, never by themselves | asked by the user | a date after which a version stops |
 | All the addresses of Amer, `/api`, `/ws` and `/_/`, may be put under one prefix, `/amer` for instance, chosen at the start; the rest stays with the application, a function under the prefix being refused at the start. Built right after step 4 ter | asked by the user: an application that imports Amer has an `/api` of its own | none by default |
-| Several APIs in one instance, each with its tables and its own versions, stay possible later, at `/amer/shop/api/v1` beside `/amer/api/v1`: the prefix is built so that a name fits between it and `/api`. Nothing else is built for it now | asked by the user, who wants the door left open | a second front needing it |
+| Several APIs in one instance, each with its tables and its own versions, `/amer/shop/api/v1` beside `/amer/api/v1`, right after the prefix (step 4 quater). The rights stay on the table, the same in each; a new table enters the main one alone | asked by the user, the last two proposed and kept | — |
+| A named API says what it allows on each table, read, create, change or delete, besides the rights, which stay read or write by role; the page gives every address of an API, to copy | asked by the user | rights split by operation, for the roles, if one is needed |
+| The records are at `/api/table/{table}`, no longer `/api/t/{table}` | asked by the user: `t` does not say what it is | — |
