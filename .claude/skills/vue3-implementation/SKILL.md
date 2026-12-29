@@ -66,8 +66,9 @@ never before.
 ## What the user sees
 
 - Every page has its four states: loading, empty, failed, filled. A refresh never blanks a page.
-- **An action is an icon, never a text** (`spec/admin.md` §A0), choices included: `IconButton`, or a
-  `ChoiceGroup`, with its label in `title` and `aria-label`. A navigation entry keeps its text.
+- **What matters is named, what repeats is an icon** (`spec/admin.md` §A0): `IconButton`, `IconLink`, or a `ChoiceGroup`, with its label
+  in `title` and `aria-label`; `named` shows the label too, for the main action of a page, those of a window and those of an empty state.
+  One `main` tone on a screen.
 - Colours come from the theme, light and dark both read well. A state is never told by colour alone.
 - It works with the keyboard and at a phone's width.
 

@@ -37,6 +37,10 @@ no sibling to imitate), stop and ask for it in your report rather than search fo
 Every file read and every command output stays in your context for the rest of the run: keep both
 small.
 
+- **Few calls.** Each call reads the whole context again. Read all the files of the brief in one
+  call, and group independent edits and checks in one message.
+- **Stop at 60 calls.** Finish the file under way, run its checks, and report what is left: the
+  session starts a new run for it.
 - **Never re-read a file you wrote or edited**: your `Edit` succeeded or failed, that is enough.
   Read a range again (`sed -n`) only to locate a failing line a check names.
 - **`Write` creates a file, never rewrites one.** An existing test file — and one you created
