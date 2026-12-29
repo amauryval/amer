@@ -24,6 +24,9 @@ const (
 	ParamInclude = "include"
 	ParamLimit   = "limit"
 	ParamSort    = "sort"
+	// Of a list alone: the words looked for, and the texts they are looked for in.
+	ParamSearch   = "search"
+	ParamSearchIn = "search_in"
 )
 
 // The limits of a request: the records of a page, and the writes of a batch.

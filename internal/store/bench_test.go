@@ -118,6 +118,27 @@ func Benchmark_Store_List(b *testing.B) {
 	}
 }
 
+func Benchmark_Store_Search(b *testing.B) {
+	const records = 10000
+	s := setupStore(b, setupOptions(setupBenchDir(b), setupSeries(setupTable("items", "title TEXT NOT NULL", "body TEXT"))))
+	body := strings.Repeat("x", 2000)
+	setupWrite(b, s, func(tx *Tx) error {
+		for range records {
+			if _, err := tx.Create("items", Record{"title": "short", "body": body}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	params := url.Values{"search": {"absent"}, "limit": {"50"}}
+	b.ResetTimer()
+	for b.Loop() {
+		if _, err := s.List(context.Background(), "items", rules.Who{Administrator: true}, params); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func setupBenchDir(b *testing.B) string {
 	root := os.Getenv("AMER_BENCH_DIR")
 	if root == "" {

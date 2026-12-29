@@ -74,7 +74,9 @@ func (a Access) List(ctx context.Context, name string, who rules.Who, params url
 	asIs := func(ctx context.Context) (store.Page, error) { return a.Records.List(ctx, name, who, params) }
 	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Page, error) {
 		t := n.read(name)
-		page, err := a.Records.List(ctx, t.real, who, n.params(t, params))
+		real := n.params(t, params)
+		n.searched(t, who, params, real)
+		page, err := a.Records.List(ctx, t.real, who, real)
 		if err != nil {
 			return store.Page{}, t.readFailure(err)
 		}

@@ -30,6 +30,17 @@ export async function use() {
     const title: string = one.item.title
     await client.list('tags', { sort: '-id' })
     await client.list('notes', { filter: { title: { contains: 'a' } } })
+    await client.list('notes', { search: 'a' })
+    await client.list('notes', { search: 'a', searchIn: 'title' })
+    await client.list('notes', { search: 'a', searchIn: ['title', 'status'] })
+    // @ts-expect-error a text hidden to visitors is not searched
+    await client.list('notes', { searchIn: 'secret' })
+    // @ts-expect-error a non-text field is not searched
+    await client.list('notes', { searchIn: 'n' })
+    // @ts-expect-error the identifier is not searched
+    await client.list('notes', { searchIn: 'id' })
+    // @ts-expect-error an unknown field is not searched
+    await client.list('notes', { searchIn: ['nope'] })
     await client.call('contact', { body: { a: 1 } })
     // @ts-expect-error hidden to visitors
     await client.call('hidden')

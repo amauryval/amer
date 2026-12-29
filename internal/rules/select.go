@@ -27,9 +27,11 @@ type Query struct {
 // List turns a request into the read of one page, or returns all that is wrong with it.
 func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 	var p schema.Problems
-	a := split(params, &p, true, ParamAs, ParamCursor, ParamInclude, ParamLimit, ParamSort)
+	a := split(params, &p, true, ParamAs, ParamCursor, ParamInclude, ParamLimit,
+		ParamSearch, ParamSearchIn, ParamSort)
 	found := len(p)
 	filters, keys := v.filters(a.filters, &p), v.order(a.single[ParamSort], &p)
+	filters = append(filters, v.search(a.single[ParamSearch], a.single[ParamSearchIn], &p)...)
 	sameList := len(p) == found
 	q := &Query{view: v, keys: keys, fingerprint: v.fingerprint(filters, keys),
 		limit: limit(a.single[ParamLimit], &p), Include: v.included(a.single[ParamInclude], &p)}

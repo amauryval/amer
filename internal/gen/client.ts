@@ -52,6 +52,17 @@ type Sortable<F> = {
 }[keyof F] &
     string
 
+// A text alone takes a part of itself; the identifier is one no search reads.
+type Containing<T> = T extends object ? ('contains' extends keyof T ? T : never) : never
+
+export type TextField<N extends Table<V>, V extends View = VisitorView> = Exclude<
+    {
+        [K in keyof V['filters'][N]]-?: [Containing<V['filters'][N][K]>] extends [never] ? never : K
+    }[keyof V['filters'][N]] &
+        string,
+    'id'
+>
+
 export type Order<N extends Table<V>, V extends View = VisitorView> =
     | Sortable<V['filters'][N]>
     | `-${Sortable<V['filters'][N]>}`
@@ -65,6 +76,8 @@ export type Included<N extends Table<V>, I extends Relation<N, V>, V extends Vie
 
 export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
     filter?: Partial<V['filters'][N]>
+    search?: string
+    searchIn?: TextField<N, V> | TextField<N, V>[]
     sort?: Order<N, V> | Order<N, V>[]
     limit?: number
     cursor?: string
@@ -197,6 +210,9 @@ function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
             const params = filterParams(filter)
             const sort = ([] as string[]).concat(query.sort ?? [])
             if (sort.length > 0) params.push(['sort', sort.join(',')])
+            if (query.search !== undefined) params.push(['search', query.search])
+            const searchIn = ([] as string[]).concat(query.searchIn ?? [])
+            if (searchIn.length > 0) params.push(['search_in', searchIn.join(',')])
             if (query.limit !== undefined) params.push(['limit', String(query.limit)])
             if (query.cursor !== undefined) params.push(['cursor', query.cursor])
             return read<Page<N, I, V>>(tablePath(table), params, query.include, query.signal)

@@ -52,6 +52,7 @@ func listParameters(fields []*schema.Field) []object {
 		}
 	}
 	parameters = append(parameters, listParameter(rules.ParamSort, object{"type": "string", "enum": sorts}, false))
+	parameters = append(parameters, searchParameters(fields)...)
 	for _, field := range fields {
 		for _, filter := range rules.Filters(field) {
 			if filter.Several {
@@ -62,6 +63,23 @@ func listParameters(fields []*schema.Field) []object {
 		}
 	}
 	return parameters
+}
+
+// searchParameters are those of a list of a table holding a text.
+func searchParameters(fields []*schema.Field) []object {
+	var texts []string
+	for _, field := range fields {
+		if rules.Searchable(field) && !strings.ContainsAny(field.Name, ",") {
+			texts = append(texts, field.Name)
+		}
+	}
+	if len(texts) == 0 {
+		return nil
+	}
+	return []object{
+		queryParameter(rules.ParamSearch, object{"type": "string"}),
+		listParameter(rules.ParamSearchIn, object{"type": "string", "enum": texts}, false),
+	}
 }
 
 // filterSchema types a value of a filter, which the constraints of the field do not bind.
