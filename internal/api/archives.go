@@ -75,6 +75,7 @@ func (s *server) archiveRoutes() []Route {
 //	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -124,6 +125,7 @@ func (s *server) nextArchive(ctx context.Context) (time.Time, error) {
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -145,6 +147,7 @@ func (s *server) askArchive(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	416	"no such range"
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -193,6 +196,7 @@ func (s *server) archiveContent(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -241,6 +245,7 @@ func pinLabel(r *http.Request) (string, error) {
 //	@Failure	403	{object}	Problem
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -261,6 +266,7 @@ func (s *server) unpinArchive(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -281,6 +287,7 @@ func (s *server) removeArchive(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"

@@ -17,7 +17,7 @@ const (
 )
 
 var archiveEnvKeys = []string{
-	"ARCHIVE_AT", "ARCHIVE_KEY", "ARCHIVE_S3_ENDPOINT", "ARCHIVE_S3_BUCKET", "ARCHIVE_S3_REGION",
+	"ARCHIVE_KEY", "ARCHIVE_S3_ENDPOINT", "ARCHIVE_S3_BUCKET", "ARCHIVE_S3_REGION",
 	"ARCHIVE_S3_PREFIX", "ARCHIVE_S3_ACCESS_KEY", "ARCHIVE_S3_SECRET_KEY",
 }
 
@@ -55,14 +55,12 @@ func Test_ArchivesFromEnv(t *testing.T) {
 		name       string
 		env        map[string]string
 		wantErr    bool
-		wantAt     string
 		wantRegion string
 	}{
-		{name: "defaults", wantAt: "03:00", wantRegion: "us-east-1"},
-		{name: "a storage", env: storageEnv, wantAt: "03:00", wantRegion: "us-east-1"},
-		{name: "the hour and the region of the variables", env: withEnv(map[string]string{
-			"ARCHIVE_AT": "02:30", "ARCHIVE_S3_REGION": "eu-west-3"}), wantAt: "02:30", wantRegion: "eu-west-3"},
-		{name: "a bad hour", env: withEnv(map[string]string{"ARCHIVE_AT": "25:00"}), wantErr: true},
+		{name: "defaults", wantRegion: "us-east-1"},
+		{name: "a storage", env: storageEnv, wantRegion: "us-east-1"},
+		{name: "the region of the variables", env: withEnv(map[string]string{
+			"ARCHIVE_S3_REGION": "eu-west-3"}), wantRegion: "eu-west-3"},
 		{name: "an endpoint without bucket", env: withEnv(map[string]string{"ARCHIVE_S3_BUCKET": ""}), wantErr: true},
 		{name: "an endpoint without access key", env: withEnv(map[string]string{"ARCHIVE_S3_ACCESS_KEY": ""}), wantErr: true},
 		{name: "an endpoint without secret key", env: withEnv(map[string]string{"ARCHIVE_S3_SECRET_KEY": ""}), wantErr: true},
@@ -81,7 +79,6 @@ func Test_ArchivesFromEnv(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, c.wantAt, settings.At)
 			assert.Equal(t, c.wantRegion, settings.Region)
 		})
 	}
@@ -92,7 +89,6 @@ func Test_App_archivesRefused(t *testing.T) {
 		name     string
 		archives amer.Archives
 	}{
-		{name: "a bad hour", archives: amer.Archives{At: "25:00"}},
 		{name: "an endpoint without bucket", archives: amer.Archives{Endpoint: "http://127.0.0.1:9000",
 			Key: archiveKey, AccessKey: s3AccessValue, SecretKey: s3SecretValue}},
 		{name: "an endpoint without keys", archives: amer.Archives{Endpoint: "http://127.0.0.1:9000",

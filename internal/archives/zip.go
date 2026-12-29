@@ -19,12 +19,17 @@ type archivePlan struct {
 	contents []store.Content
 }
 
-func (p archivePlan) write(ctx context.Context, w io.Writer, contents Contents, tell Tell) error {
+// size is what the archive holds, before the database is compressed.
+func (p archivePlan) size() int64 {
 	total := p.manifest.DatabaseBytes
 	for _, content := range p.contents {
 		total += content.Size
 	}
-	meter := &meter{ctx: ctx, step: stepArchive, total: total, tell: tell}
+	return total
+}
+
+func (p archivePlan) write(ctx context.Context, w io.Writer, contents Contents, tell Tell) error {
+	meter := &meter{ctx: ctx, step: stepArchive, total: p.size(), tell: tell}
 	archive := zip.NewWriter(w)
 	if err := p.writeManifest(archive); err != nil {
 		return err

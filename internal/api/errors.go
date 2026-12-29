@@ -5,8 +5,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"syscall"
 
 	"github.com/amauryval/amer/internal/archives"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/realtime"
@@ -33,6 +35,8 @@ const (
 	codeTooLarge         = "too_large"
 	codeInternal         = "internal"
 	codeUnavailable      = "unavailable"
+	codeTooManyRequests  = "too_many_requests"
+	codeDiskFull         = "disk_full"
 )
 
 var (
@@ -42,6 +46,7 @@ var (
 	errHostRefused       = errors.New("host refused")
 	errOriginRefused     = errors.New("cross-origin request refused")
 	errMethodNotAllowed  = errors.New("method not allowed")
+	errTooManyRequests   = errors.New("too many requests from this address")
 )
 
 // Problem is the body of a failure.
@@ -82,17 +87,23 @@ func conflictOfSchema(err error) (Problem, bool) {
 	}
 }
 
-func answerOf(err error) (int, Problem) {
-	if problem, ok := conflictOfSchema(err); ok {
-		return http.StatusConflict, problem
-	}
+// conflictOfState is the answer to what cannot be done in the present state, if err is one.
+func conflictOfState(err error) (Problem, bool) {
 	switch {
 	case errors.Is(err, jobs.ErrRunning):
-		return http.StatusConflict, Problem{Code: codeRunning}
+		return Problem{Code: codeRunning}, true
 	case errors.Is(err, jobs.ErrNotRunning):
-		return http.StatusConflict, Problem{Code: codeNotRunning}
+		return Problem{Code: codeNotRunning}, true
 	case errors.Is(err, archives.ErrPinned):
-		return http.StatusConflict, Problem{Code: codePinned}
+		return Problem{Code: codePinned}, true
+	default:
+		return conflictOfSchema(err)
+	}
+}
+
+func answerOf(err error) (int, Problem) {
+	if problem, ok := conflictOfState(err); ok {
+		return http.StatusConflict, problem
 	}
 	var refusal *store.Refusal
 	var conflict *store.ConflictError
@@ -111,6 +122,10 @@ func answerOf(err error) (int, Problem) {
 			Params: map[string]any{keyTable: referenced.Table, "field": referenced.Field}}
 	case errors.As(err, &tooLarge):
 		return http.StatusRequestEntityTooLarge, Problem{Code: codeTooLarge}
+	case errors.Is(err, disk.ErrFull), errors.Is(err, syscall.ENOSPC):
+		return http.StatusInsufficientStorage, Problem{Code: codeDiskFull}
+	case errors.Is(err, errTooManyRequests):
+		return http.StatusTooManyRequests, Problem{Code: codeTooManyRequests}
 	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):

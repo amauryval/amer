@@ -36,12 +36,12 @@ func (s *server) fileRoutes() []Route {
 	return []Route{
 		{Method: get, Pattern: files, Access: AccessAdmin, handle: s.listFiles},
 		{Method: http.MethodPost, Pattern: files, Access: AccessRules, handle: s.signedIn(s.createFile),
-			maxBody: s.maxFileBytes},
+			upload: true},
 		{Method: http.MethodPost, Pattern: "/api/files/links", Access: AccessRules, handle: s.signedIn(s.createLink),
 			sharesAddress: true},
 		{Method: get, Pattern: file, Access: AccessRules, handle: s.fileContent},
 		{Method: http.MethodPut, Pattern: file, Access: AccessRules, handle: s.signedIn(s.replaceFile),
-			maxBody: s.maxFileBytes},
+			upload: true},
 		{Method: http.MethodPatch, Pattern: file, Access: AccessRules, handle: s.signedIn(s.updateFile)},
 		{Method: http.MethodDelete, Pattern: file, Access: AccessRules, handle: s.signedIn(s.deleteFile)},
 	}
@@ -60,6 +60,7 @@ func (s *server) fileRoutes() []Route {
 //	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -93,8 +94,10 @@ func (s *server) listFiles(w http.ResponseWriter, r *http.Request) {
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
+//	@Failure	507	{object}	Problem
 //	@x-access	"rules"
 //	@Router		/files [post]
 func (s *server) createFile(w http.ResponseWriter, r *http.Request, by rules.Who) {
@@ -135,6 +138,7 @@ func (s *server) createFile(w http.ResponseWriter, r *http.Request, by rules.Who
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"rules"
@@ -174,8 +178,10 @@ func (s *server) createLink(w http.ResponseWriter, r *http.Request, by rules.Who
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
+//	@Failure	507	{object}	Problem
 //	@x-access	"rules"
 //	@Router		/files/{id} [put]
 func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Who) {
@@ -229,6 +235,7 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"rules"
@@ -260,6 +267,7 @@ func (s *server) updateFile(w http.ResponseWriter, r *http.Request, by rules.Who
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"rules"
@@ -277,10 +285,17 @@ func (s *server) deleteFile(w http.ResponseWriter, r *http.Request, by rules.Who
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// keep writes the body on the disk; one announced over the limit is not read.
+// keep writes the body on the disk; one announced over the limit, or over the room left, is not read.
 func (s *server) keep(r *http.Request, name string) (store.FileData, error) {
-	if r.ContentLength > s.maxFileBytes {
-		return store.FileData{}, &http.MaxBytesError{Limit: s.maxFileBytes}
+	limit, size := s.maxFileBytes(), r.ContentLength
+	if size > limit {
+		return store.FileData{}, &http.MaxBytesError{Limit: limit}
+	}
+	if size < 0 {
+		size = limit
+	}
+	if err := s.room(size); err != nil {
+		return store.FileData{}, err
 	}
 	return s.contents.Keep(r.Body, name)
 }

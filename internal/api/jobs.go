@@ -68,6 +68,7 @@ func (s *server) jobRoutes() []Route {
 //	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -97,6 +98,7 @@ func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -123,6 +125,7 @@ func (s *server) startJob(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"

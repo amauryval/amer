@@ -41,6 +41,7 @@ type FunctionRequest struct {
 //	@Failure		413	{object}	Problem
 //	@Failure		500	{object}	Problem
 //	@Failure		503	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access		"admin"
 //	@Router			/schema/functions/{name} [put]
 func (s *server) putFunction(w http.ResponseWriter, r *http.Request) {

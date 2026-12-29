@@ -1,0 +1,120 @@
+// Package settings holds the settings of the administration: each with a default, checked, kept in the
+// database when it differs from it, and in memory once read.
+package settings
+
+import (
+	"encoding/json"
+	"regexp"
+	"strconv"
+
+	"github.com/amauryval/amer/internal/schema"
+)
+
+// The names of the settings.
+const (
+	MaxFileMBName = "max_file_mb"
+	ArchiveAtName = "archive_at"
+	RateLimitName = "rate_limit"
+)
+
+const (
+	minFileMB    = 1
+	maxFileMB    = 10_240
+	minRateLimit = 60
+	maxRateLimit = 100_000
+
+	hourPattern = `^([01][0-9]|2[0-3]):[0-5][0-9]$`
+	mebibyte    = 1 << 20
+)
+
+var hourForm = regexp.MustCompile(hourPattern)
+
+// Values are the settings of an instance.
+type Values struct {
+	MaxFileMB int    `json:"max_file_mb"` // the largest file sent, in MiB
+	ArchiveAt string `json:"archive_at"`  // the hour of the archive of the night, "15:04"
+	RateLimit int    `json:"rate_limit"`  // the requests a minute of one address, 0 for no limit
+}
+
+// Default is what an instance has while nothing was changed.
+func Default() Values {
+	return Values{MaxFileMB: 50, ArchiveAt: "03:00", RateLimit: 300}
+}
+
+// MaxFileBytes is the largest file sent.
+func (v Values) MaxFileBytes() int64 {
+	return int64(v.MaxFileMB) * mebibyte
+}
+
+// setting is how one setting is read from the values, and set from what JSON gives.
+type setting struct {
+	get func(Values) any
+	set func(v *Values, given any, problems *schema.Problems)
+}
+
+var byName = map[string]setting{
+	MaxFileMBName: {
+		get: func(v Values) any { return v.MaxFileMB },
+		set: func(v *Values, given any, p *schema.Problems) {
+			if n, ok := integer(MaxFileMBName, given, p); ok && within(MaxFileMBName, n, minFileMB, maxFileMB, p) {
+				v.MaxFileMB = int(n)
+			}
+		},
+	},
+	ArchiveAtName: {
+		get: func(v Values) any { return v.ArchiveAt },
+		set: setArchiveAt,
+	},
+	RateLimitName: {
+		get: func(v Values) any { return v.RateLimit },
+		set: func(v *Values, given any, p *schema.Problems) {
+			n, ok := integer(RateLimitName, given, p)
+			if ok && (n == 0 || within(RateLimitName, n, minRateLimit, maxRateLimit, p)) {
+				v.RateLimit = int(n)
+			}
+		},
+	},
+}
+
+func setArchiveAt(v *Values, given any, p *schema.Problems) {
+	hour, ok := given.(string)
+	switch {
+	case !ok:
+		wrongType(ArchiveAtName, "string", p)
+	case !hourForm.MatchString(hour):
+		p.Add(ArchiveAtName, schema.CodePattern, map[string]any{"pattern": hourPattern})
+	default:
+		v.ArchiveAt = hour
+	}
+}
+
+// integer reads a number decoded as written; one out of range is the furthest of its sign.
+func integer(name string, given any, p *schema.Problems) (int64, bool) {
+	number, ok := given.(json.Number)
+	if !ok {
+		wrongType(name, string(schema.Integer), p)
+		return 0, false
+	}
+	n, err := strconv.ParseInt(string(number), 10, 64)
+	if numberError, is := err.(*strconv.NumError); is && numberError.Err != strconv.ErrRange {
+		wrongType(name, string(schema.Integer), p)
+		return 0, false
+	}
+	return n, true
+}
+
+func within(name string, n, lowest, highest int64, p *schema.Problems) bool {
+	switch {
+	case n < lowest:
+		p.Add(name, schema.CodeMin, map[string]any{"min": lowest})
+	case n > highest:
+		p.Add(name, schema.CodeMax, map[string]any{"max": highest})
+	default:
+		return true
+	}
+	return false
+}
+
+func wrongType(name, wanted string, p *schema.Problems) {
+	p.Add(name, schema.CodeType, map[string]any{"type": wanted})
+}

@@ -36,10 +36,10 @@ func (a *archiving) source() archives.Source {
 	return archives.Source{Snapshot: a.storage.Snapshot, Contents: a.contents}
 }
 
-// jobs are those of Amer.
-func (a *archiving) jobs() map[string]jobs.Job {
+// jobs are those of Amer, the archive of the night being due at the hour given.
+func (a *archiving) jobs(at string) map[string]jobs.Job {
 	return map[string]jobs.Job{
-		jobs.ArchiveJob: {Name: jobs.ArchiveJob, Daily: a.app.options.Archives.at(), Run: a.archive},
+		jobs.ArchiveJob: {Name: jobs.ArchiveJob, Daily: at, Run: a.archive},
 		// Started by AskRestore alone, which gives it what to restore.
 		jobs.RestoreJob: {Name: jobs.RestoreJob},
 	}

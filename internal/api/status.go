@@ -21,6 +21,7 @@ type StatusInfo struct {
 	Storage StorageInfo   `json:"storage"`
 	Schema  SchemaInfo    `json:"schema"`
 	Files   FilesInfo     `json:"files"`
+	Real    RealtimeInfo  `json:"realtime"`
 }
 
 // StatusVersion is the build identity and the version of SQLite.
@@ -51,6 +52,11 @@ type FilesInfo struct {
 	MaxBytes int64 `json:"max_bytes"`
 }
 
+// RealtimeInfo is the real time connections open.
+type RealtimeInfo struct {
+	Connections int `json:"connections"`
+}
+
 func currentVersion() VersionInfo {
 	return VersionInfo{Version: version.Version, Commit: version.Commit, BuildDate: version.BuildDate}
 }
@@ -63,6 +69,7 @@ func currentVersion() VersionInfo {
 //	@Success	200	{object}	VersionInfo
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/version [get]
 func (s *server) version(w http.ResponseWriter, r *http.Request) {
@@ -78,6 +85,7 @@ func (s *server) version(w http.ResponseWriter, r *http.Request) {
 //	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -104,7 +112,8 @@ func (s *server) statusInfo(status store.Status) StatusInfo {
 			CommitP99MS:    milliseconds(status.CommitP99),
 		},
 		Schema: SchemaInfo{Version: status.SchemaVersion, Epoch: status.Epoch},
-		Files:  FilesInfo{MaxBytes: s.maxFileBytes},
+		Files:  FilesInfo{MaxBytes: s.maxFileBytes()},
+		Real:   RealtimeInfo{Connections: s.hub.Connections()},
 	}
 }
 

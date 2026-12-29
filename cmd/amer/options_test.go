@@ -14,14 +14,14 @@ import (
 )
 
 var archiveEnvKeys = []string{
-	"ARCHIVE_AT", "ARCHIVE_KEY", "ARCHIVE_S3_ENDPOINT", "ARCHIVE_S3_BUCKET", "ARCHIVE_S3_REGION",
+	"ARCHIVE_KEY", "ARCHIVE_S3_ENDPOINT", "ARCHIVE_S3_BUCKET", "ARCHIVE_S3_REGION",
 	"ARCHIVE_S3_PREFIX", "ARCHIVE_S3_ACCESS_KEY", "ARCHIVE_S3_SECRET_KEY",
 }
 
 func setupEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	keys := append([]string{
-		workDirEnv, hostEnv, portEnv, maxFileSizeEnv, logLevelEnv,
+		workDirEnv, hostEnv, portEnv, logLevelEnv,
 		auth.ProviderEnv, auth.IssuerEnv, auth.AudienceEnv, auth.AdminRoleEnv, auth.RedirectURLEnv,
 		auth.ClientSecretEnv, auth.CookieSecretEnv, auth.CookieSecretFileEnv, auth.DemoEnv,
 	}, archiveEnvKeys...)
@@ -47,34 +47,27 @@ func Test_parseOptions(t *testing.T) {
 		wantWorkDir string
 		wantHost    string
 		wantPort    int
-		wantMaxSize int
 		wantErr     error
 		wantMsg     string
 	}{
-		{name: "defaults", wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000, wantMaxSize: 50},
+		{name: "defaults", wantWorkDir: dataDir, wantHost: "127.0.0.1", wantPort: 3000},
 		{
 			name: "environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080", maxFileSizeEnv: "20",
+				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080",
 			},
-			wantWorkDir: "/env/work", wantHost: "0.0.0.0", wantPort: 8080, wantMaxSize: 20,
+			wantWorkDir: "/env/work", wantHost: "0.0.0.0", wantPort: 8080,
 		},
 		{
 			name: "flags over environment",
 			env: map[string]string{
-				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080", maxFileSizeEnv: "20",
+				workDirEnv: "/env/work", hostEnv: "0.0.0.0", portEnv: "8080",
 			},
-			args:        []string{"-workdir", "/flag/work", "-host", "::1", "-port", "9000", "-max-file-size", "5"},
-			wantWorkDir: "/flag/work", wantHost: "::1", wantPort: 9000, wantMaxSize: 5,
+			args:        []string{"-workdir", "/flag/work", "-host", "::1", "-port", "9000"},
+			wantWorkDir: "/flag/work", wantHost: "::1", wantPort: 9000,
 		},
 		{name: "port is not a number", env: map[string]string{portEnv: "abc"}, wantMsg: "PORT"},
 		{name: "port out of range", env: map[string]string{portEnv: "70000"}, wantMsg: "PORT"},
-		{name: "max file size is not a number", env: map[string]string{maxFileSizeEnv: "abc"}, wantMsg: "MAX_FILE_SIZE"},
-		{name: "max file size is 0", env: map[string]string{maxFileSizeEnv: "0"}, wantMsg: "MAX_FILE_SIZE"},
-		{name: "max file size is negative", env: map[string]string{maxFileSizeEnv: "-3"}, wantMsg: "MAX_FILE_SIZE"},
-		{name: "max file size flag is 0", args: []string{"-max-file-size", "0"}, wantErr: errUsage},
-		{name: "max file size flag is negative", args: []string{"-max-file-size", "-3"}, wantErr: errUsage},
-		{name: "max file size flag is not a number", args: []string{"-max-file-size", "abc"}, wantErr: errUsage},
 		{name: "unknown flag", args: []string{"-bogus"}, wantErr: errUsage},
 		{name: "extra argument", args: []string{"extra"}, wantErr: errUsage},
 		{name: "help", args: []string{"-h"}, wantErr: flag.ErrHelp},
@@ -96,7 +89,6 @@ func Test_parseOptions(t *testing.T) {
 				assert.Equal(t, c.wantWorkDir, options.WorkDir)
 				assert.Equal(t, c.wantHost, options.Host)
 				assert.Equal(t, c.wantPort, options.Port)
-				assert.Equal(t, c.wantMaxSize, options.MaxFileSize)
 			}
 		})
 	}
@@ -112,7 +104,6 @@ func Test_parseGenOptions(t *testing.T) {
 		{name: "host is not a gen flag", args: []string{"-host", "0.0.0.0"}, wantErr: errUsage},
 		{name: "auth provider is not a gen flag", args: []string{"-auth-provider", "pocketid"}, wantErr: errUsage},
 		{name: "auth demo is not a gen flag", args: []string{"-auth-demo"}, wantErr: errUsage},
-		{name: "max file size is not a gen flag", args: []string{"-max-file-size", "5"}, wantErr: errUsage},
 		{name: "workdir is a gen flag", args: []string{"-workdir", t.TempDir()}},
 	}
 	for _, c := range cases {

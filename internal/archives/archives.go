@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/s3"
 )
 
@@ -54,6 +55,8 @@ type Config struct {
 	Key    string
 	Bucket Bucket // nil without a storage
 	Logger *slog.Logger
+	// Free reads the room left on the disk, nil for that of the system.
+	Free disk.Reading
 }
 
 // Archives are those of a work directory and of its storage, one operation on them at a time.
@@ -64,6 +67,7 @@ type Archives struct {
 	logger       *slog.Logger
 	turn         chan struct{}
 	remote       remoteList
+	free         disk.Reading
 }
 
 // New creates the directory of the archives.
@@ -77,7 +81,12 @@ func New(config Config) (*Archives, error) {
 		logger = slog.Default()
 	}
 	return &Archives{workDir: config.WorkDir, dir: dir, key: config.Key, bucket: config.Bucket,
-		logger: logger, turn: make(chan struct{}, 1)}, nil
+		logger: logger, turn: make(chan struct{}, 1), free: config.Free}, nil
+}
+
+// room refuses, with disk.ErrFull, to write size bytes that would leave the disk too little room.
+func (a *Archives) room(size int64) error {
+	return disk.Check(a.free, a.workDir, size)
 }
 
 // take waits for the operation under way, then gives the turn until release is called.

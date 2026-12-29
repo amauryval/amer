@@ -66,8 +66,8 @@ func (s *server) addresses() map[string]gen.Address {
 	return addresses
 }
 
-// addressed serves the functions having an address of their own, and fails as the API does.
-func (s *server) addressed() http.HandlerFunc {
+// functionMux routes the functions having an address of their own.
+func (s *server) functionMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	for name, function := range s.functions {
 		if function.Path == "" {
@@ -77,10 +77,20 @@ func (s *server) addressed() http.HandlerFunc {
 			s.serveFunction(w, r, name, function.Serve)
 		})
 	}
+	return mux
+}
+
+// addressed serves the functions having an address of their own, then the front, and fails as the
+// API does.
+func (s *server) addressed(mux *http.ServeMux) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		handler, pattern := mux.Handler(r)
 		if pattern != "" {
 			mux.ServeHTTP(w, r)
+			return
+		}
+		if s.front != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+			s.serveFront(w, r)
 			return
 		}
 		switch holdFailure(handler, w, r) {

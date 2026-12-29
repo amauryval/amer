@@ -75,9 +75,6 @@ func Test_run(t *testing.T) {
 		{name: "restore with two archives", args: []string{"restore", "a", "b"}, wantExit: exitUsage},
 		{name: "archives lists nothing", args: []string{"archives", "-workdir", "data"}},
 		{name: "restore an unknown archive", args: []string{"restore", "-workdir", "data", "missing"}, wantExit: exitFailure},
-		{name: "a bad archive hour", args: []string{"serve", "-archive-at", "25:00"}, wantExit: exitFailure, wantMsg: "archives"},
-		{name: "a bad archive hour of the environment", args: []string{"archives", "-workdir", "data"},
-			env: map[string]string{"ARCHIVE_AT": "25:00"}, wantExit: exitFailure, wantMsg: "archives"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

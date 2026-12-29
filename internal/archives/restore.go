@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/store"
 )
@@ -57,7 +58,7 @@ func (a *Archives) Restore(ctx context.Context, r Restoration) (err error) {
 	if r.InPlace != nil {
 		defer a.forget()
 		if _, err := a.make(ctx, Restore, *r.InPlace, r.Tell); err != nil {
-			return fmt.Errorf("archive what is in place: %w", err)
+			return inPlaceFailure(err)
 		}
 	}
 	if err := ctx.Err(); err != nil {
@@ -75,6 +76,14 @@ func (a *Archives) Restore(ctx context.Context, r Restoration) (err error) {
 	return nil
 }
 
+// inPlaceFailure says what failed, a full disk keeping disk_full at the head of its message.
+func inPlaceFailure(err error) error {
+	if errors.Is(err, disk.ErrFull) {
+		return err
+	}
+	return fmt.Errorf("archive what is in place: %w", err)
+}
+
 func (r Restoration) tell(step string) {
 	if r.Tell != nil {
 		r.Tell(step, 0, 0)
@@ -88,7 +97,7 @@ func (a *Archives) prepare(ctx context.Context, r Restoration, staging string) (
 		return err
 	}
 	defer func() { err = errors.Join(err, cleanup()) }()
-	if err := stage(ctx, archive, staging, r.Open.Series, r.Tell); err != nil {
+	if err := a.stage(ctx, archive, staging, r.Open.Series, r.Tell); err != nil {
 		return err
 	}
 	r.tell(stepCheck)

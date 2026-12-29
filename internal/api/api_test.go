@@ -68,6 +68,12 @@ func setupAPI(t *testing.T, config Config) (http.Handler, *bytes.Buffer) {
 	if config.SignIn == nil {
 		config.SignIn = &fakeSignIn{caller: callerAdmin}
 	}
+	if config.Hub == nil {
+		config.Hub = &fakeHub{}
+	}
+	if config.MaxFileBytes == nil {
+		config.MaxFileBytes = func() int64 { return 1 << 20 }
+	}
 	return New(config), logs
 }
 

@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"time"
 	"uuid"
 
@@ -38,11 +39,17 @@ func (a *Archives) make(ctx context.Context, reason Reason, source Source, tell 
 	// Held before the copy: what it names is kept until the archive is whole.
 	released := source.Contents.Hold()
 	defer released()
+	if err := a.roomForCopy(); err != nil {
+		return "", err
+	}
 	if err := source.Snapshot(ctx, database); err != nil {
 		return "", err
 	}
 	plan, err := a.planArchive(ctx, reason, database, source.Contents)
 	if err != nil {
+		return "", err
+	}
+	if err := a.room(plan.size()); err != nil {
 		return "", err
 	}
 	name, err = a.freeName(reason, plan.manifest.MadeAt)
@@ -53,6 +60,23 @@ func (a *Archives) make(ctx context.Context, reason Reason, source Source, tell 
 		return plan.write(ctx, w, source.Contents, tell)
 	})
 	return name, err
+}
+
+// roomForCopy checks the room for the copy of the database, no larger than it and its log.
+func (a *Archives) roomForCopy() error {
+	var size int64
+	database := filepath.Join(a.workDir, store.DatabaseFile)
+	for _, path := range []string{database, database + "-wal"} {
+		info, err := os.Stat(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("measure the database: %w", err)
+		}
+		size += info.Size()
+	}
+	return a.room(size)
 }
 
 func (a *Archives) planArchive(ctx context.Context, reason Reason, database string, contents Contents) (

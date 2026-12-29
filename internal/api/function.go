@@ -34,6 +34,7 @@ type Function struct {
 //	@Failure	409	{object}	Problem
 //	@Failure	413	{object}	Problem
 //	@Failure	422	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"rules"

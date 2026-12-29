@@ -17,9 +17,13 @@ import (
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/files"
+	"github.com/amauryval/amer/internal/jobs"
+	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/settings"
 	"github.com/amauryval/amer/internal/store"
 	"github.com/amauryval/amer/web"
 )
@@ -38,20 +42,13 @@ var errRestart = errors.New("start again after a restore")
 // the real time connections to close, then the storage closes. A restore stops it the same way and
 // starts it again.
 func (a *App) Run(ctx context.Context) error {
-	if err := a.start(); err != nil {
-		return err
-	}
-	maxFileBytes, err := a.options.maxFileBytes()
-	if err != nil {
-		return err
-	}
-	if err := a.options.Archives.check(); err != nil {
+	if err := a.checkStart(); err != nil {
 		return err
 	}
 	port := a.options.Port
 	for {
 		instance, cancel := context.WithCancelCause(ctx)
-		err := a.runInstance(instance, func() { cancel(errRestart) }, maxFileBytes, &port)
+		err := a.runInstance(instance, func() { cancel(errRestart) }, &port)
 		restart := errors.Is(context.Cause(instance), errRestart)
 		cancel(nil)
 		if !restart || ctx.Err() != nil {
@@ -64,9 +61,25 @@ func (a *App) Run(ctx context.Context) error {
 	}
 }
 
+// checkStart closes the registrations and refuses what Run cannot start with.
+func (a *App) checkStart() error {
+	if err := a.start(); err != nil {
+		return err
+	}
+	if err := a.options.Archives.check(); err != nil {
+		return err
+	}
+	proxies, err := limits.ParseProxies(a.options.TrustedProxies)
+	if err != nil {
+		return err
+	}
+	a.proxies = proxies
+	return a.checkFront()
+}
+
 // runInstance serves one opening of the storage until ctx is done; port is the one listened on,
 // kept from an instance to the next.
-func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, maxFileBytes int64, port *int) (err error) {
+func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port *int) (err error) {
 	signIn, err := auth.New(ctx, a.options.Auth, api.IsLoopback(a.options.Host), a.roleNames, a.options.Logger)
 	if err != nil {
 		return err
@@ -100,30 +113,49 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, maxFi
 	a.warnMissingFunctions(current.Functions)
 	defer keepFiles(ctx, storage, contents, a.options.Logger)() // stopped before the storage closes
 	own := &archiving{Archives: keeper, app: a, storage: storage, contents: contents, restart: restart}
-	scheduler, err := a.keepJobs(ctx, storage, own.jobs())
+	kept, err := settings.Open(ctx, storage, a.options.Logger)
+	if err != nil {
+		return err
+	}
+	scheduler, err := a.keepJobs(ctx, storage, own.jobs(kept.Current().ArchiveAt))
 	if err != nil {
 		return err
 	}
 	own.scheduler = scheduler
 	defer scheduler.Stop(stopTimeout) // run before the storage closes
+	a.follow(kept, scheduler)
 
-	return a.serve(ctx, api.New(api.Config{
-		State:        storage,
-		Records:      storage,
-		Writes:       storage,
-		Files:        storage,
-		Contents:     contents,
-		Schema:       storage,
-		Jobs:         scheduler,
-		Archives:     own,
-		MaxFileBytes: maxFileBytes,
+	config := a.served(kept)
+	config.State, config.Records, config.Writes, config.Files, config.Schema = storage, storage, storage, storage, storage
+	config.Contents, config.Jobs, config.Archives, config.SignIn, config.Hub = contents, scheduler, own, signIn, hub
+	config.Admin = admin
+	return a.serve(ctx, api.New(config), hub, port)
+}
+
+// follow applies a change of the settings to what does not read them by itself.
+func (a *App) follow(kept *settings.Keeper, scheduler *jobs.Scheduler) {
+	kept.Watch(func(values settings.Values) {
+		if err := scheduler.SetDaily(jobs.ArchiveJob, values.ArchiveAt); err != nil {
+			a.options.Logger.Warn("The hour of the archive is applied at the next start", "error", err)
+		}
+	})
+}
+
+// served is what the handler takes from the options and the settings of an instance.
+func (a *App) served(kept *settings.Keeper) api.Config {
+	rate := func() int { return kept.Current().RateLimit }
+	return api.Config{
+		Settings:     kept,
+		MaxFileBytes: func() int64 { return kept.Current().MaxFileBytes() },
+		Room:         func(size int64) error { return disk.Check(a.freeSpace, a.options.WorkDir, size) },
+		Limits:       limits.NewGuard(limits.Config{Proxies: a.proxies, Rate: rate, Logger: a.options.Logger}),
 		Functions:    a.functions,
-		SignIn:       signIn,
-		Hub:          hub,
-		Admin:        admin,
+		Front:        a.options.Front,
+		Pages:        a.pages,
+		PublicOrigin: auth.PublicOrigin(a.options.Auth),
 		GuardHost:    a.options.Auth.Demo,
 		Logger:       a.options.Logger,
-	}), hub, port)
+	}
 }
 
 // finishRestore carries out a restore committed and not yet applied.
@@ -169,7 +201,7 @@ func (a *App) adminFiles() (fs.FS, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load the admin: %w", err)
 	}
-	if !api.HasAdmin(files) {
+	if !api.HasIndex(files) {
 		a.options.Logger.Warn("This build holds no admin: /_/ answers 404")
 	}
 	return files, nil

@@ -41,6 +41,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		`CREATE TABLE IF NOT EXISTS _migrations (component TEXT NOT NULL, number INTEGER NOT NULL,
 			title TEXT NOT NULL, fingerprint TEXT NOT NULL, applied_at TEXT NOT NULL,
 			PRIMARY KEY (component, number))`,
+		"CREATE TABLE IF NOT EXISTS _settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
 		`CREATE TABLE IF NOT EXISTS _files (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
 			created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version INTEGER NOT NULL,
 			name TEXT NOT NULL, type TEXT NOT NULL, url TEXT, size INTEGER, digest TEXT,

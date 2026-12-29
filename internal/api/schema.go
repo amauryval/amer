@@ -53,6 +53,7 @@ func (s *server) schemaRoutes() []Route {
 //	@Failure	401	{object}	Problem
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"
@@ -108,6 +109,7 @@ func (s *server) describedFunction(name string, access schema.FunctionAccess) Fu
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"admin"

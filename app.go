@@ -1,46 +1,35 @@
 package amer
 
 import (
-	"cmp"
-	"fmt"
+	"io/fs"
 	"log/slog"
-	"math"
 	"net/http"
 	"sync"
 	"sync/atomic"
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/jobs"
+	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
 )
 
-const (
-	defaultHost        = "127.0.0.1"
-	defaultMaxFileSize = 50
-	mebibyte           = 1 << 20
-)
+const defaultHost = "127.0.0.1"
 
 // Options holds what an instance is started with. Host "" is 127.0.0.1, Port 0 a free port and a
-// nil Logger slog.Default(). Auth is needed by Run alone. MaxFileSize is the largest file sent, in
-// MiB, 0 being 50.
+// nil Logger slog.Default(). Auth is needed by Run alone. TrustedProxies are the addresses or ranges
+// of the proxies in front, and Front the built front served at the root, nil for none.
 type Options struct {
-	WorkDir     string
-	Host        string
-	Port        int
-	Auth        Auth
-	Logger      *slog.Logger
-	MaxFileSize int
-	Archives    Archives
-}
-
-func (o Options) maxFileBytes() (int64, error) {
-	size := int64(cmp.Or(o.MaxFileSize, defaultMaxFileSize))
-	if size < 1 || size > math.MaxInt64/mebibyte {
-		return 0, fmt.Errorf("MaxFileSize %d: not a size in MiB", o.MaxFileSize)
-	}
-	return size * mebibyte, nil
+	WorkDir        string
+	Host           string
+	Port           int
+	Auth           Auth
+	Logger         *slog.Logger
+	Archives       Archives
+	TrustedProxies []string
+	Front          fs.FS
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary
@@ -69,6 +58,11 @@ type App struct {
 	jobs      map[string]jobs.Job
 	hooks     []Hook
 	series    []store.Series
+	pages     map[string]api.PageFunc
+	// proxies are Options.TrustedProxies, read once by Run.
+	proxies limits.Proxies
+	// freeSpace reads the room left on the disk, nil for that of the system.
+	freeSpace disk.Reading
 }
 
 // New creates an instance; nothing is opened before Run.
@@ -80,5 +74,6 @@ func New(options Options) *App {
 		options.Logger = slog.Default()
 	}
 	return &App{options: options, functions: map[string]api.Function{},
-		channels: map[string]realtime.Channel{}, jobs: map[string]jobs.Job{}, addresses: http.NewServeMux()}
+		channels: map[string]realtime.Channel{}, jobs: map[string]jobs.Job{}, pages: map[string]api.PageFunc{},
+		addresses: http.NewServeMux()}
 }

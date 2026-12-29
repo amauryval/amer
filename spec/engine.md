@@ -619,7 +619,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 **The limits**, step 4:
 
 - **300 requests a minute for one address** by default (the setting), given back as time passes; an IPv6 address counts by its /64. Beyond, `too_many_requests`, with
-  `Retry-After`. What counts is what may cost: the API, the functions of the project, the opening of `/ws`. The files of the front and of the admin, and
+  `Retry-After`. What counts is what may cost: the API, the functions of the project, the pages whose head it gives, the opening of `/ws`. The files of the front and of the admin, and
   the contents of the files, do not.
 - 100 connections of `/ws` for one address, refused beyond in the same way.
 - A file is refused (`disk_full`) when it would leave less than 1 GiB free on the disk of the work directory: a sender cannot stop the

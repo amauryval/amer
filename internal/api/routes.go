@@ -1,7 +1,6 @@
 package api
 
 import (
-	"cmp"
 	"net/http"
 	"slices"
 	"strings"
@@ -17,7 +16,8 @@ type Route struct {
 	// Records marks the routes of the tables, which the instance describes and swag does not.
 	Records bool
 	handle  http.HandlerFunc
-	maxBody int64 // 0 is maxBodyBytes
+	// upload marks a route whose body is a content, of the largest size allowed, not maxBodyBytes.
+	upload bool
 	// sharesAddress marks a fixed address a wildcard one covers, which answers its other methods.
 	sharesAddress bool
 }
@@ -30,7 +30,7 @@ func Routes() []Route {
 func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
 	return append(slices.Concat(s.recordRoutes(), s.fileRoutes(), s.schemaRoutes(), s.jobRoutes(),
-		s.archiveRoutes()), []Route{
+		s.archiveRoutes(), s.settingsRoutes()), []Route{
 		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},
@@ -62,13 +62,13 @@ func (s *server) recordRoutes() []Route {
 	return routes
 }
 
-func (s *server) mux() *http.ServeMux {
+func (s *server) mux(functions *http.ServeMux) *http.ServeMux {
 	mux := http.NewServeMux()
 	admin := Route{Method: http.MethodGet, Pattern: adminPrefix, Access: AccessPublic, handle: s.serveAdmin}
 	s.register(mux, append(s.routes(), admin))
 	mux.HandleFunc("/api/", s.notFound)
 	mux.HandleFunc("/ws/", s.notFound)
-	mux.HandleFunc("/", limitBody(maxBodyBytes, s.addressed()))
+	mux.HandleFunc("/", limitBody(maxBodyBytes, s.addressed(functions)))
 	return mux
 }
 
@@ -76,8 +76,7 @@ func (s *server) mux() *http.ServeMux {
 func (s *server) register(mux *http.ServeMux, routes []Route) {
 	allowed := map[string][]string{}
 	for _, route := range routes {
-		mux.HandleFunc(route.Method+" "+route.Pattern,
-			limitBody(cmp.Or(route.maxBody, maxBodyBytes), s.guard(route)))
+		mux.HandleFunc(route.Method+" "+route.Pattern, s.bounded(route))
 		if route.sharesAddress {
 			continue
 		}
@@ -88,6 +87,17 @@ func (s *server) register(mux *http.ServeMux, routes []Route) {
 	}
 	for pattern, methods := range allowed {
 		s.refuseOtherMethods(mux, pattern, strings.Join(methods, ", "))
+	}
+}
+
+// bounded guards a route, the limit of an upload being the one in place when it is asked.
+func (s *server) bounded(route Route) http.HandlerFunc {
+	guarded := s.guard(route)
+	if !route.upload {
+		return limitBody(maxBodyBytes, guarded)
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		limitBody(s.maxFileBytes(), guarded)(w, r)
 	}
 }
 

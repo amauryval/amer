@@ -94,6 +94,15 @@ func originOf(variableName, address string) (*url.URL, error) {
 	return &url.URL{Scheme: parsed.Scheme, Host: parsed.Host}, nil
 }
 
+// PublicOrigin is the scheme and host the instance is reached at, "" when the settings say none.
+func PublicOrigin(s Settings) string {
+	origin, err := originOf(RedirectURLEnv, s.RedirectURL)
+	if err != nil {
+		return ""
+	}
+	return origin.String()
+}
+
 // checkProvider refuses what could not work whatever the provider answers, and reads the secret
 // sealing the cookie.
 func (s Settings) checkProvider(issuer *url.URL) (provider.Provider, []byte, error) {

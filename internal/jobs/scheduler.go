@@ -29,6 +29,7 @@ type Scheduler struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	working sync.WaitGroup
+	changed chan struct{} // a job is due at another time
 
 	mu      sync.Mutex
 	entries map[string]*entry
@@ -57,7 +58,8 @@ func Open(ctx context.Context, storage Storage, declared map[string]Job, logger 
 			lasts[run.Job] = run.StartedAt
 		}
 	}
-	s := &Scheduler{storage: storage, logger: logger, entries: map[string]*entry{}}
+	s := &Scheduler{storage: storage, logger: logger, entries: map[string]*entry{},
+		changed: make(chan struct{}, 1)}
 	s.ctx, s.cancel = context.WithCancel(ctx)
 	for name, job := range declared {
 		schedule, err := NewSchedule(job.Every, job.Daily)
@@ -79,6 +81,7 @@ func (s *Scheduler) Schedule() {
 			case <-s.ctx.Done():
 				return
 			case <-time.After(wait):
+			case <-s.changed:
 			}
 		}
 	})
@@ -103,6 +106,27 @@ func (s *Scheduler) startDue() time.Duration {
 		wait = min(wait, e.next.Sub(at))
 	}
 	return wait
+}
+
+// SetDaily changes the hour of a job run each day, due next when that hour comes.
+func (s *Scheduler) SetDaily(name, daily string) error {
+	schedule, err := NewSchedule(0, daily)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, err := s.find(name)
+	if err != nil || e.job.Daily == daily {
+		return err
+	}
+	e.job.Daily, e.schedule = daily, schedule
+	e.next = schedule.Next(time.Time{}, now())
+	select {
+	case s.changed <- struct{}{}:
+	default:
+	}
+	return nil
 }
 
 // Stop asks every job to stop and waits for them, no longer than timeout.

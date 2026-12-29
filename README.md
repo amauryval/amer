@@ -48,7 +48,11 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-workdir`    | `WORK_DIR`       | `data/` beside the executable           |
 | `-host`       | `HOST`           | `127.0.0.1`                             |
 | `-port`       | `PORT`           | `3000`                                  |
-| `-max-file-size` | `MAX_FILE_SIZE` | `50`, the largest file sent, in MiB  |
+| `-trusted-proxy` | `TRUSTED_PROXY` | none; the addresses or ranges of the proxies in front, separated by commas |
+| `-front`      | `FRONT_DIR`      | none; the directory of your built front, served at the root |
+
+All but `-workdir` are those of `serve`. The size of the files sent, the hour of the archive of the night and the limit of
+requests per address are changed in the administration, without a restart.
 
 `LOG_LEVEL` is `debug`, `info`, `warn` or `error`. mise loads `.env` and `.env.local` for its tasks.
 
@@ -76,6 +80,12 @@ introspection. While it does not answer, the instance serves its visitors and no
 administrator, a `demo-<role>` for each role the tables, functions and channels name, or `demo-none`, without any. It
 takes a binary built with `-tags authdemo`, `AUTH_DEMO=true` (or `-auth-demo`), no provider setting and a
 loopback host. The task `dev` turns it on. Neither the release build nor the image has the tag.
+
+## A front at the root
+
+With `-front` or `FRONT_DIR`, the files of a built front are served at `/`, and `index.html` answers any path without an
+extension, for the front's router. The directory must hold an `index.html`. `/api/`, `/_/` and `/ws` stay Amer's, names
+beginning with a dot are never served, and what is under `assets/` is kept a year by the browsers.
 
 ## The tables
 
@@ -129,6 +139,15 @@ as JSON; nothing is kept.
 
 [example/](example/) is such a project, serving each user their own records: `cd example && AUTH_DEMO=true go run -tags authdemo .`
 
+A project serves its front with `Options.Front`, any `fs.FS`, and may give the head of its pages, for search engines and
+link previews. `amer.ErrNotFound` answers 404 with the front:
+
+```go
+app.Page("/notes/{id}", func(r *http.Request) (amer.Page, error) {
+	return amer.Page{Title: "Note " + r.PathValue("id"), Description: "…", Image: "/cover.png"}, nil
+})
+```
+
 `amer.CallerOf(r)` tells who calls: a visitor or a user, with their identifier at the provider, their roles and whether
 they are the administrator. Ask before answering, and return its error as is. A hook reads who writes in
 `change.Author`, nil for a write made outside any request.
@@ -141,7 +160,96 @@ docker run -d -p 3000:3000 -v amer-data:/data --env-file amer.env amer
 ```
 
 `amer.env` holds the settings of the [sign-in](#sign-in), without which the container does not start. The
-container runs as uid 10001 and keeps its data in `/data`. TLS and the proxy in front belong to each deployment, not to this repository.
+container runs as uid 10001 and keeps its data in `/data`. To put it on the Internet, see [Going online](#going-online).
+
+## Archives
+
+Every night, Amer makes an archive of the database and of the files in `archives/`, in the data directory. Its hour, in
+the server's time, is a setting of the administration (03:00 by default), where an archive is also asked, downloaded,
+pinned, removed or restored. One is made too before a restore, and before the files of a component change the database.
+
+With a storage set, the archives are also copied there, encrypted:
+
+| Environment                                    | Holds                                                    |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `ARCHIVE_S3_ENDPOINT`                          | the S3 storage's address; none is used without it        |
+| `ARCHIVE_S3_BUCKET`                            | the bucket                                               |
+| `ARCHIVE_S3_REGION`                            | `us-east-1` by default                                   |
+| `ARCHIVE_S3_PREFIX`                            | before the names, empty by default                       |
+| `ARCHIVE_S3_ACCESS_KEY`, `ARCHIVE_S3_SECRET_KEY` | the storage's keys                                     |
+| `ARCHIVE_KEY`                                  | what encrypts the copies, 32 characters at least; required with a storage |
+
+**Keep a copy of `ARCHIVE_KEY` away from the server.** Without it, the copies of the storage cannot be read, and a lost
+server takes its key with it.
+
+```sh
+amer archives -workdir /srv/app                  # lists those of the disk and of the storage
+amer restore -workdir /srv/app <name or file>    # replaces the data, the instance being stopped
+```
+
+`restore` takes a name of the list or the path of a downloaded file, encrypted or not. What is in place is archived
+first. Both read the `ARCHIVE_` variables.
+
+An archive, as a file sent, is refused when it would leave less than 1 GiB free on the disk of the data directory.
+
+## Going online
+
+The image behind [Caddy](https://caddyserver.com/), which obtains the certificate. Amer's port is not published: only
+Caddy reaches it, over a network of a fixed subnet that `TRUSTED_PROXY` declares.
+
+```yaml
+# compose.yaml
+services:
+  amer:
+    image: ghcr.io/my-ava-portfolio/amer:${AMER_VERSION}
+    restart: unless-stopped
+    env_file: amer.env
+    environment:
+      TRUSTED_PROXY: 172.30.0.0/24
+      TZ: Europe/Paris
+    volumes:
+      - amer-data:/data
+    networks: [web]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [web]
+volumes:
+  amer-data:
+  caddy-data:
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+```
+
+```
+# Caddyfile
+app.example.com
+reverse_proxy amer:3000
+```
+
+- `amer.env` holds the [sign-in](#sign-in) and the [archives](#archives), with
+  `AUTH_REDIRECT_URL=https://app.example.com`. `AMER_VERSION` is a tag of the image.
+- At the sign-in provider, declare the callback `https://app.example.com/api/auth/callback` and the logout
+  `https://app.example.com/api/auth/signed-out`.
+- Without `TRUSTED_PROXY`, every visitor shares one limit of requests, and the log says so once.
+- `TZ` sets the time zone of the hour of the archive, UTC without it.
+- The data is the volume `amer-data`.
+- **Upgrading**: change `AMER_VERSION`, then `docker compose up -d`.
+- **Restoring on a blank machine**: put back `compose.yaml`, the `Caddyfile` and `amer.env`, its `ARCHIVE_` variables
+  included, then run
+
+  ```sh
+  docker compose run --rm amer archives            # the names kept on the storage
+  docker compose run --rm amer restore <name>
+  docker compose up -d
+  ```
 
 ## Continuous integration
 

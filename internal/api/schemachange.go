@@ -50,6 +50,7 @@ type ChangeAnswer struct {
 //	@Failure		413	{object}	Problem
 //	@Failure		500	{object}	Problem
 //	@Failure		503	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access		"admin"
 //	@Router			/schema/tables/{table} [put]
 func (s *server) putTable(w http.ResponseWriter, r *http.Request) {
@@ -84,6 +85,7 @@ func (s *server) putTable(w http.ResponseWriter, r *http.Request) {
 //	@Failure		409	{object}	Problem
 //	@Failure		500	{object}	Problem
 //	@Failure		503	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access		"admin"
 //	@Router			/schema/tables/{table} [delete]
 func (s *server) dropTable(w http.ResponseWriter, r *http.Request) {

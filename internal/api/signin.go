@@ -14,6 +14,7 @@ import (
 //	@Success	200	{object}	object	"server_flow, login_path and logout_path, relative to /api"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/config [get]
 func (s *server) authConfig(w http.ResponseWriter, r *http.Request) {
@@ -28,6 +29,7 @@ func (s *server) authConfig(w http.ResponseWriter, r *http.Request) {
 //	@Success	200	{object}	object	"logged_in, authorized (the administrator), then roles (the provider's names), user and profile when signed in"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@Failure	503	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/session [get]
@@ -48,6 +50,7 @@ func (s *server) authSession(w http.ResponseWriter, r *http.Request) {
 //	@Success	302	"to the provider, or back once an account of the simulated sign-in is picked"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/login [get]
 func (s *server) authLogin(w http.ResponseWriter, r *http.Request) {
@@ -64,6 +67,7 @@ func (s *server) authLogin(w http.ResponseWriter, r *http.Request) {
 //	@Failure	403	{object}	Problem
 //	@Failure	404	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/callback [get]
 func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
@@ -86,6 +90,7 @@ func (s *server) authCallback(w http.ResponseWriter, r *http.Request) {
 //	@Success	302	"to the provider, which returns to signed-out, or back at once"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/logout [post]
 func (s *server) authLogout(w http.ResponseWriter, r *http.Request) {
@@ -101,6 +106,7 @@ func (s *server) authLogout(w http.ResponseWriter, r *http.Request) {
 //	@Success	302	"to where the logout was asked from, the admin by default"
 //	@Failure	403	{object}	Problem
 //	@Failure	405	{object}	Problem
+//	@Failure	429	{object}	Problem
 //	@x-access	"public"
 //	@Router		/auth/signed-out [get]
 func (s *server) authSignedOut(w http.ResponseWriter, r *http.Request) {

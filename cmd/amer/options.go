@@ -6,9 +6,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/amauryval/amer"
 )
@@ -18,14 +20,12 @@ const (
 	hostEnv    = "HOST"
 	portEnv    = "PORT"
 
-	maxFileSizeEnv  = "MAX_FILE_SIZE"
-	maxFileSizeFlag = "max-file-size"
+	trustedProxyEnv = "TRUSTED_PROXY"
+	frontEnv        = "FRONT_DIR"
 
 	defaultWorkDir = "data"
 	defaultHost    = "127.0.0.1"
 	defaultPort    = 3000
-
-	defaultMaxFileSize = 50
 )
 
 // parseOptions reads the flags of serve.
@@ -36,14 +36,17 @@ func parseOptions(args []string, output io.Writer) (amer.Options, error) {
 	if err := serveFlags(flags, &options); err != nil {
 		return options, err
 	}
+	proxies := flags.String("trusted-proxy", os.Getenv(trustedProxyEnv),
+		"Addresses or ranges of the proxies in front, separated by commas (TRUSTED_PROXY)")
+	front := flags.String("front", os.Getenv(frontEnv), "Directory of the built front served at the root (FRONT_DIR)")
 	if err := parseFlags(flags, args, output); err != nil {
 		return options, err
 	}
-	if options.MaxFileSize < 1 {
-		_, _ = fmt.Fprintf(output, "-%s=%d: below 1\n", maxFileSizeFlag, options.MaxFileSize)
-		return options, errUsage
-	}
+	options.TrustedProxies = listOf(*proxies)
 	var err error
+	if options.Front, err = frontFiles(*front); err != nil {
+		return options, err
+	}
 	options.WorkDir, err = workDirectory(*workDir)
 	return options, err
 }
@@ -120,35 +123,40 @@ func serveFlags(flags *flag.FlagSet, options *amer.Options) error {
 	if err != nil {
 		return err
 	}
-	maxFileSize, err := envMaxFileSize()
-	if err != nil {
-		return err
-	}
 	if err := authFlags(flags, &options.Auth); err != nil {
 		return err
 	}
 	if options.Archives, err = amer.ArchivesFromEnv(); err != nil {
 		return err
 	}
-	flags.StringVar(&options.Archives.At, "archive-at", options.Archives.At,
-		"Hour of the archive of the night, in the server's time (ARCHIVE_AT)")
 	host := cmp.Or(os.Getenv(hostEnv), defaultHost)
 	flags.StringVar(&options.Host, "host", host, "Host to listen on (HOST)")
 	flags.IntVar(&options.Port, "port", port, "Port to listen on (PORT)")
-	flags.IntVar(&options.MaxFileSize, maxFileSizeFlag, maxFileSize, "Largest file sent, in MiB (MAX_FILE_SIZE)")
 	return nil
 }
 
-func envMaxFileSize() (int, error) {
-	value := os.Getenv(maxFileSizeEnv)
-	if value == "" {
-		return defaultMaxFileSize, nil
+// listOf reads values separated by commas, the empty ones left out.
+func listOf(text string) []string {
+	var values []string
+	for _, value := range strings.Split(text, ",") {
+		if value = strings.TrimSpace(value); value != "" {
+			values = append(values, value)
+		}
 	}
-	size, err := strconv.Atoi(value)
-	if err != nil || size < 1 {
-		return 0, fmt.Errorf("%s=%q: not a size in MiB, 1 at least", maxFileSizeEnv, value)
+	return values
+}
+
+// frontFiles opens the directory of a front, which nothing read from it may leave; nil without one.
+// It stays open as long as the process runs.
+func frontFiles(directory string) (fs.FS, error) {
+	if directory == "" {
+		return nil, nil
 	}
-	return size, nil
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return nil, fmt.Errorf("%s=%q: %w", frontEnv, directory, err)
+	}
+	return root.FS(), nil
 }
 
 func envPort() (int, error) {

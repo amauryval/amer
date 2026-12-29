@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -24,8 +25,19 @@ type Config struct {
 	Writes   Writes
 	Files    Files
 	Contents Contents
-	// MaxFileBytes is the largest content sent; the other requests keep 10 MiB.
-	MaxFileBytes int64
+	// MaxFileBytes is the largest content sent, asked at each; the other requests keep 10 MiB.
+	MaxFileBytes func() int64
+	// Room refuses a content that would leave the disk too little room, nil refusing none.
+	Room     func(size int64) error
+	Settings Settings
+	// Limits counts what each visitor asks, nil for a guard without a rate.
+	Limits *limits.Guard
+	// Front is the front of the project, served at the root, nil without one.
+	Front fs.FS
+	// Pages give the head of the front's pages, by path.
+	Pages map[string]PageFunc
+	// PublicOrigin is the scheme and host the instance is reached at, "" when unknown.
+	PublicOrigin string
 	Schema       Schema
 	Jobs         Jobs
 	Archives     Archives
@@ -54,12 +66,25 @@ type server struct {
 	policy    string
 	logger    *slog.Logger
 
-	maxFileBytes int64
+	maxFileBytes func() int64
+	room         func(size int64) error
+	settings     Settings
+	limits       *limits.Guard
+	front        *front
 }
 
 // New builds the handler of the API and of the admin, behind its guards.
 func New(config Config) http.Handler {
+	if config.Limits == nil {
+		config.Limits = limits.NewGuard(limits.Config{Logger: config.Logger})
+	}
+	if config.Room == nil {
+		config.Room = func(int64) error { return nil }
+	}
 	s := &server{
+		room:         config.Room,
+		settings:     config.Settings,
+		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,
 		maxFileBytes: config.MaxFileBytes,
@@ -77,7 +102,13 @@ func New(config Config) http.Handler {
 		policy:       adminPolicy(config.SignIn),
 		logger:       config.Logger,
 	}
-	handler := s.originGuard(s.withCaller(s.mux()))
+	functions := s.functionMux()
+	if config.Front != nil {
+		s.front = newFront(config.Front, config.PublicOrigin)
+		s.routePages(config.Pages)
+	}
+	routes := s.mux(functions)
+	handler := s.limitGuard(routes, functions, s.originGuard(s.withCaller(routes)))
 	if config.GuardHost {
 		handler = s.hostGuard(handler)
 	}

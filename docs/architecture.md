@@ -1,7 +1,11 @@
 # Vue d'ensemble
 
 Un seul programme, un seul port, une seule base. Une requête passe d'abord les gardes, puis atteint une
-route de l'API ou un fichier de l'administration.
+route de l'API, un fichier de l'administration ou le front du projet.
+
+Ce qui peut coûter (l'API, les fonctions à leur adresse, les pages dont le projet dit la tête, l'ouverture de `/ws`) est compté par adresse de visiteur
+avant que la connexion soit interrogée (`internal/api/limit.go`, `internal/limits`) ; les fichiers et les contenus
+ne le sont pas. L'adresse est celle de la connexion, ou celle que dit un proxy déclaré.
 
 Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon ce que dit le schéma.
 Une route publique ou réservée est gardée avant son traitement (`internal/api/access.go`), et n'interroge pas
@@ -30,6 +34,9 @@ flowchart TB
     AC{"Accès à la route ?<br/>internal/api/access.go"}:::module
     SI["Connexion /api/auth<br/>internal/api/signin.go · internal/auth"]:::module
     AD["Administration /_/<br/>internal/api/admin.go · web"]:::module
+    LI{"Sous la limite ?<br/>internal/api/limit.go"}:::module
+    FR["Front du projet<br/>internal/api/front.go · pages.go"]:::module
+    ST["Réglages /api/settings<br/>internal/api/settings.go · internal/settings"]:::module
     R["Version, état<br/>internal/api/status.go"]:::module
     F["Fonctions du projet<br/>internal/api/function.go"]:::module
     RE["Enregistrements /api/t<br/>internal/api/records.go"]:::module
@@ -44,8 +51,12 @@ flowchart TB
   DB[("amer.db")]:::storage
   U --> G
   G -- non --> E1["403"]
-  G -- oui --> AD
-  G -- oui --> AC
+  G -- oui --> LI
+  LI -- non --> E3["429"]
+  LI -- oui --> AD
+  LI -- oui --> FR
+  LI -- oui --> AC
+  AC -- oui --> ST --> W
   AC -- non --> E2["401, 403 ou 503"]
   AC -- oui --> R --> Q
   AC -- oui --> F
@@ -68,7 +79,7 @@ flowchart TB
 # Modèle de données
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
-possède que `_meta`, `_migrations`, `_files`, `_jobs` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
+possède que `_meta`, `_migrations`, `_files`, `_jobs`, `_settings` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -112,6 +123,10 @@ classDiagram
     total
     error
   }
+  class _settings {
+    key
+    value
+  }
   class _rel_table_champ {
     record
     position
@@ -122,6 +137,10 @@ classDiagram
 Une liste de relations d'un champ est gardée dans `_rel_<table>_<champ>`, que le moteur crée, renomme avec sa
 table et supprime quand le schéma change (`internal/store/lists.go`). `_migrations` ne connaît que les fichiers
 SQL des composants.
+
+Les réglages de l'administration (`internal/settings`) ont chacun une valeur par défaut. `_settings` ne garde que ce
+qui en diffère (`internal/store/settings.go`) ; ils sont lus à l'ouverture puis tenus en mémoire, et un changement
+s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure de l'archive.
 
 La base est la seule trace des tables d'un projet. Les types des champs, leurs contraintes et ce qui est ouvert sont
 en JSON dans `_meta` : ce que disent les composants, puis ce qu'a réglé l'administrateur, qui l'emporte.
@@ -166,6 +185,9 @@ flowchart TB
   A["Paquet racine amer<br/>run.go · register.go · storage.go"]:::root
   J["internal/jobs<br/>tâches et leur planification"]:::module
   API["internal/api<br/>routes, erreurs, gardes"]:::module
+  SET["internal/settings<br/>réglages de l'administration"]:::module
+  LIM["internal/limits<br/>adresses et limites"]:::module
+  DI["internal/disk<br/>place libre"]:::module
   ST["internal/store<br/>schéma, écritures, lectures"]:::module
   RU["internal/rules<br/>ce que chacun lit, en SQL"]:::module
   SC["internal/schema<br/>champs, règles, contrôle des valeurs"]:::module
@@ -198,9 +220,20 @@ flowchart TB
   GEN --> RU
   GEN --> SC
   A --> WEB
+  A --> SET --> ST
+  API --> SET
+  SET --> SC
+  A --> LIM
+  API --> LIM
+  A --> DI
+  API --> DI
+  ARC --> DI
   A --> AU
   API --> AU
 ```
+
+Aucun contenu et aucune archive ne sont écrits s'ils laissaient moins de 1 Gio libre sur le disque du répertoire de
+travail (`internal/disk`).
 
 `internal/version` porte l'identité de la construction, fixée par `scripts/ldflags.sh`.
 
@@ -420,7 +453,7 @@ interdit une seconde instance (`internal/store/lock.go`), `archives`, les archiv
 
 # Démarrage
 
-Les réglages des archives sont contrôlés avant tout, puis la connexion est préparée : des réglages incorrects arrêtent
+Les réglages des archives, les proxies déclarés et le front sont contrôlés avant tout, puis la connexion est préparée : des réglages incorrects arrêtent
 tout, un fournisseur muet non. Une restauration validée est appliquée sous le verrou, avant l'ouverture. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
 l'instance ne démarre pas.
 
@@ -447,6 +480,15 @@ base se ferme. Une restauration arrête l'instance de la même façon, puis `Run
 
 La commande `amer restore` (`restore.go`) fait le même travail, l'instance étant arrêtée ; `amer archives`
 (`cmd/amer/archives.go`) les liste.
+
+# Front du projet
+
+Un projet peut servir son front à la racine : un répertoire (`FRONT_DIR`) pour le binaire, des fichiers donnés en Go
+sinon. Le fichier du chemin est servi, avec son empreinte, sinon `index.html` pour un chemin sans extension
+(`internal/api/front.go`) ; les fonctions à leur adresse passent avant. Rien qui commence par un point n'est servi.
+
+Un projet en Go dit la tête d'une page (`App.Page`, `page.go`) : titre, description et image, placés dans
+`index.html` comme du texte (`internal/api/pages.go`, `internal/api/head.go`).
 
 # Front
 

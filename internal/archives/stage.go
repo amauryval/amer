@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -24,7 +25,7 @@ type unpacking struct {
 }
 
 // stage unpacks an archive aside, whole, each content being the one its record says.
-func stage(ctx context.Context, archive, dir string, series []store.Series, tell Tell) (err error) {
+func (a *Archives) stage(ctx context.Context, archive, dir string, series []store.Series, tell Tell) (err error) {
 	reader, err := zip.OpenReader(archive)
 	if err != nil {
 		return &Refusal{Reason: Unreadable, cause: err}
@@ -36,6 +37,9 @@ func stage(ctx context.Context, archive, dir string, series []store.Series, tell
 	}
 	entries, err := indexEntries(reader.File)
 	if err != nil {
+		return err
+	}
+	if err := a.room(unpackedSize(entries)); err != nil {
 		return err
 	}
 	u := unpacking{entries: entries, dir: dir,
@@ -80,6 +84,15 @@ func readManifest(files []*zip.File) (written manifest, err error) {
 		return written, refuse(Unreadable, "format %d", written.Format)
 	}
 	return written, nil
+}
+
+// unpackedSize is what the entries say they hold once unpacked, each then held to its own size.
+func unpackedSize(entries map[string]*zip.File) int64 {
+	var total uint64
+	for _, entry := range entries {
+		total += min(entry.UncompressedSize64, math.MaxInt64-total)
+	}
+	return int64(total)
 }
 
 // indexEntries refuses an entry that is not one of an archive, or given twice.

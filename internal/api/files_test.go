@@ -95,8 +95,8 @@ func setupFileAPI(t *testing.T, config Config) (http.Handler, string, *bytes.Buf
 	if config.Contents == nil {
 		config.Contents = contents
 	}
-	if config.MaxFileBytes == 0 {
-		config.MaxFileBytes = 1 << 20
+	if config.MaxFileBytes == nil {
+		config.MaxFileBytes = bytesOf(1 << 20)
 	}
 	handler, logs := setupAPI(t, config)
 	return handler, filepath.Join(workDir, "files"), logs
@@ -212,7 +212,7 @@ func Test_server_createFile_stored(t *testing.T) {
 }
 
 func Test_server_createFile_announced(t *testing.T) {
-	handler, dir, _ := setupFileAPI(t, Config{MaxFileBytes: 4})
+	handler, dir, _ := setupFileAPI(t, Config{MaxFileBytes: bytesOf(4)})
 
 	rec := serve(handler, unreadRequest(t, http.MethodPost, "/api/files?name=a.png", 8))
 
@@ -450,7 +450,7 @@ func Test_server_fileBodyLimit(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler, dir, _ := setupFileAPI(t, Config{MaxFileBytes: c.maxFileBytes, Writes: &fakeWrites{}})
+			handler, dir, _ := setupFileAPI(t, Config{MaxFileBytes: bytesOf(c.maxFileBytes), Writes: &fakeWrites{}})
 			req := setupRequest(t, c.method, c.target, c.body, nil)
 			if c.contentLength != 0 {
 				req.ContentLength = c.contentLength
@@ -465,4 +465,11 @@ func Test_server_fileBodyLimit(t *testing.T) {
 			}
 		})
 	}
+}
+
+func bytesOf(n int64) func() int64 {
+	if n == 0 {
+		return nil
+	}
+	return func() int64 { return n }
 }

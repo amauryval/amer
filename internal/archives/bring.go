@@ -91,6 +91,10 @@ func (a *Archives) decrypt(content io.Reader, meter *meter) (path string, cleanu
 	if len(a.key) < sealed.MinKey {
 		return "", none, refuse(OtherKey, "no key to read an encrypted archive")
 	}
+	// Before the content is fetched: its clear form is no larger.
+	if err := a.room(meter.total); err != nil {
+		return "", none, err
+	}
 	clear, err := sealed.Open(a.key, meter.reader(content))
 	if err != nil {
 		return "", none, sealedFailure(err)

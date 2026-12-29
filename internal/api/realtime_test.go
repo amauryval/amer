@@ -31,6 +31,8 @@ func (h *fakeHub) Serve(_ http.ResponseWriter, _ *http.Request, session realtime
 	return h.err
 }
 
+func (h *fakeHub) Connections() int { return h.served }
+
 func Test_server_follow(t *testing.T) {
 	signedIn := auth.Caller{Kind: auth.SignedIn, ID: "u1", Roles: []string{"reader"}}
 	cases := []struct {

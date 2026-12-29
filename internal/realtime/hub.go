@@ -124,6 +124,13 @@ func (h *Hub) Send(channel string, data any) error {
 	return nil
 }
 
+// Connections is how many connections are open.
+func (h *Hub) Connections() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return len(h.connections)
+}
+
 // Close refuses new connections, closes those open and returns once all have ended; when ctx is
 // done, the connections still closing are dropped.
 func (h *Hub) Close(ctx context.Context) {

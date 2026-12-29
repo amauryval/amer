@@ -20,10 +20,17 @@ var errNotUpgrade = errors.New("not a WebSocket upgrade")
 // Hub keeps the real time connections.
 type Hub interface {
 	Serve(http.ResponseWriter, *http.Request, realtime.Session) error
+	Connections() int
 }
 
 // follow opens the real time connection. Its path is outside /api, which swag cannot describe.
 func (s *server) follow(w http.ResponseWriter, r *http.Request) {
+	release, ok := s.limits.Socket(s.limits.Visitor(r))
+	if !ok {
+		s.failLimited(w, r, 0)
+		return
+	}
+	defer release()
 	session, err := s.opening(w, r)
 	if err != nil {
 		s.fail(w, r, err)

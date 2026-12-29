@@ -20,14 +20,9 @@ func Test_parseOptions_archives(t *testing.T) {
 		name    string
 		env     map[string]string
 		args    []string
-		wantAt  string
 		wantMsg string
 	}{
-		{name: "defaults", wantAt: "03:00"},
-		{name: "the hour of the environment", env: map[string]string{"ARCHIVE_AT": "02:30"}, wantAt: "02:30"},
-		{name: "the flag over the environment", env: map[string]string{"ARCHIVE_AT": "02:30"},
-			args: []string{"-archive-at", "04:15"}, wantAt: "04:15"},
-		{name: "a bad hour in the environment", env: map[string]string{"ARCHIVE_AT": "25:00"}, wantMsg: "archives"},
+		{name: "defaults"},
 		{name: "a key under 32 characters", env: map[string]string{"ARCHIVE_KEY": "short"}, wantMsg: "archives"},
 		{name: "an endpoint without bucket", env: map[string]string{
 			"ARCHIVE_KEY": archiveKey, "ARCHIVE_S3_ENDPOINT": "http://127.0.0.1:9000",
@@ -39,7 +34,7 @@ func Test_parseOptions_archives(t *testing.T) {
 			t.Chdir(t.TempDir())
 			setupEnv(t, c.env)
 
-			options, err := parseOptions(c.args, io.Discard)
+			_, err := parseOptions(c.args, io.Discard)
 
 			if c.wantMsg != "" {
 				require.ErrorContains(t, err, c.wantMsg)
@@ -48,7 +43,6 @@ func Test_parseOptions_archives(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, c.wantAt, options.Archives.At)
 		})
 	}
 }

@@ -8,21 +8,16 @@ import (
 	"os"
 
 	"github.com/amauryval/amer/internal/archives"
-	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/s3"
 	"github.com/amauryval/amer/internal/sealed"
 )
 
-const (
-	defaultArchiveAt = "03:00"
-	defaultRegion    = "us-east-1"
-)
+const defaultRegion = "us-east-1"
 
-// Archives is how the archives are made and copied: At is the hour of the archive of the night,
-// "15:04" in the server's time, 03:00 when empty. A storage is used once Endpoint is set, Key then
-// being 32 characters at least: it encrypts the copies, and reads an encrypted archive.
+// Archives is how the archives are copied: a storage is used once Endpoint is set, Key then being 32
+// characters at least: it encrypts the copies, and reads an encrypted archive.
 type Archives struct {
-	At, Key                  string
+	Key                      string
 	Endpoint, Bucket, Region string
 	Prefix                   string
 	AccessKey, SecretKey     string
@@ -31,7 +26,6 @@ type Archives struct {
 // ArchivesFromEnv reads the archives' settings from the ARCHIVE_ variables, and checks them.
 func ArchivesFromEnv() (Archives, error) {
 	settings := Archives{
-		At:        cmp.Or(os.Getenv("ARCHIVE_AT"), defaultArchiveAt),
 		Key:       os.Getenv("ARCHIVE_KEY"),
 		Endpoint:  os.Getenv("ARCHIVE_S3_ENDPOINT"),
 		Bucket:    os.Getenv("ARCHIVE_S3_BUCKET"),
@@ -43,13 +37,8 @@ func ArchivesFromEnv() (Archives, error) {
 	return settings, settings.check()
 }
 
-func (a Archives) at() string { return cmp.Or(a.At, defaultArchiveAt) }
-
 // check refuses settings half given.
 func (a Archives) check() error {
-	if _, err := jobs.NewSchedule(0, a.at()); err != nil {
-		return fmt.Errorf("archives: %w", err)
-	}
 	if a.Key != "" && len(a.Key) < sealed.MinKey || a.Key == "" && a.Endpoint != "" {
 		return fmt.Errorf("archives: the key needs %d characters at least", sealed.MinKey)
 	}
@@ -97,5 +86,6 @@ func (a *App) newArchives() (*archives.Archives, error) {
 	}
 	return archives.New(archives.Config{
 		WorkDir: a.options.WorkDir, Key: a.options.Archives.Key, Bucket: bucket, Logger: a.options.Logger,
+		Free: a.freeSpace,
 	})
 }
