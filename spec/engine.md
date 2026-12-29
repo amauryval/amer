@@ -632,7 +632,8 @@ that passed by a proxy not declared, from this machine or a private network, is 
 - What is under `assets/`, named by its content, is kept a year by the browser; the rest is asked again each time, and answered as unchanged by its digest.
 - **The head of a page**: a project in Go gives, for an address, a title, a description, an image and whether the page exists. They are put in `index.html`
   as text, never as markup, for the search engines and the previews of a shared link; a page that does not exist answers 404 with the front, which shows it.
-  When the function fails, the page is served as it is and the log says so.
+  When the function fails, the page is served as it is and the log says so. The address of the image is made whole from the public address of the
+  instance (the sign-in's), or else from that of the request.
 
 The targets, to be confirmed on a reference machine still to be fixed (2 vCPU, 4 GB, SSD for
 instance). The first is measured by the benchmark kept in the repository:
