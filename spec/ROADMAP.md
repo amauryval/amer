@@ -24,10 +24,10 @@ One step is one branch, and it opens with questions: no code is written before t
 | 1    | storage, the admin's shell        | A                      | done                     |
 | 2    | minimal admin, rules, API         | A                      | done                     |
 | 3    | identity, real time               | B, first app online    | done, but for the user's trial   |
-| 4    | files, production                 | B                      | under way                |
+| 4    | files, production                 | B                      | built, the restore by the built binary and the user's trial left |
 | 4 bis | migrations                       | B                      | built, the user's trial left |
 | 4 ter | versions of the API              | B                      | built, the user's trial left |
-| 4 quater | a prefix, several APIs        | B                      | under way                |
+| 4 quater | a prefix, several APIs        | B                      | built, the user's trial left |
 | 5    | a first application in use        | B                      | after step 4 quater      |
 | 6    | geometries, map                   | C                      | later, after step 5      |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
@@ -117,14 +117,10 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The records filtered and sorted in the admin (`admin.md` §A4)                                   | done    |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | done    |
 | The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen | done    |
-| The settings, the limits, the proxy, the project's front (`engine.md` §10) | under way |
+| The settings, the limits, the proxy, the project's front (`engine.md` §10) | done |
 
-**To take up again**, on the branch `feat/step-4-files-production`. The last part is written, back and front, tested, its Go code
-audited, and PocketBase compared (`engine.md` §10). What is left, in order:
-
-1. **The reading of the admin's code** written since the redesign, against `essentials`; its automatic checks found nothing.
-2. **The review of the step**: the exit criterion below, and the
-   question of the application of step 5.
+**What is left**, on the branch `feat/step-4-files-production`: the exit criterion below, the user running the built binary, and the question of
+the application of step 5. The code is reviewed, back and front, and PocketBase compared (`engine.md` §10).
 
 **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs, the archives, the
 settings.
@@ -177,7 +173,7 @@ Who may read or write stays on the table, the same in every version, so that an 
 First the prefix (`engine.md` §6, ADR-0035), with the records at `/api/table/{table}`. Then several APIs over the same tables, each a choice of
 tables and fields with versions of its own, at `/api` for the main one and `/shop/api` for one named `shop`, under the prefix when there is one.
 
-**Exit:** an application with an `/api` of its own runs with Amer under `/amer`, and two fronts each read an API that serves only their tables.
+**Exit:** an application with an `/api` of its own runs with Amer under `/amer`, and two fronts each read an API that serves only their tables. Tested: `Test_App_twoFronts`.
 
 ## Step 5 — a first application
 
