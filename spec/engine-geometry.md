@@ -15,10 +15,11 @@ A field of type `geometry` holds a point, a line or a polygon (ADR-0037). Its ru
 
 - **The engine converts nothing.** The coordinates are kept, served and searched in the projection of the field, and the code is
   only told to who reads the schema. The engine does not check that it exists, nor that the coordinates fit it.
-- A table may have several of them. A geometry may be required; it is neither unique nor given a default.
+- A table may have several of them. A geometry may be required; it is neither unique nor given a default. One added to a table in place is
+  therefore not required at first, as a relation is not.
 - **A value** is a GeoJSON geometry, `{"type": "Point", "coordinates": [2.35, 48.85]}`, x before y (longitude before latitude)
   whatever order the authority of the projection gives. The numbers are served as they were received, never rounded.
-- **Refused** (`invalid`): a type that is not of the `shape`, a collection, a key other than `type` and `coordinates`, a position
+- **Refused**: a type that is not of the `shape` (`shape`, with the one asked for), and as `type` a collection, a key other than `type` and `coordinates`, a position
   that is not two finite numbers, an altitude included, a line under two positions, a ring under four or not closed, a multiple form without any
   part. Nothing else is checked: a polygon crossing itself is stored.
 

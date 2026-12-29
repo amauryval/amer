@@ -205,7 +205,8 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 Publish the tables with a geometry field as vector tiles and OGC API Features, then plug DuckDB for the analyses.
 
-The tiles are all made here, step 6 making none. The engine projects nothing (ADR-0037): where the conversion a tile needs is done is a question of this step.
+The tiles are all made here, step 6 making none. They are made by DuckDB, which converts
+them, from a copy of what SQLite keeps (ADR-0038, `modules.md` §M2).
 
 To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
 several servers to maintain; the write part of OGC API
@@ -214,6 +215,8 @@ Features is still a draft at the end of 2026.
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
 | Do darow or GeoAPI become a module of Amer?                | one code and the same rights, or a lighter binary   | to be asked with both in front of us; darow is left alone until then |
+| How late may a tile be on a write?                         | the copy follows the writes, grouped to cost less   | a few seconds, measured on a million records                |
+| Must it work on a server without the Internet?             | the spatial extension of DuckDB is downloaded at the first start | a file put beside the binary, when a server needs it |
 | Which software will read these services?                   | no client, no service to write                      | QGIS, read-only first                                       |
 | Will you really change data from QGIS?                     | writing brings conflicts and rights                 | no, as long as Amer's editor is enough                      |
 | How often do these tables change?                          | tiles on demand or computed ahead                   | planned refresh, with a cache                               |
@@ -269,7 +272,7 @@ hard to undo have a record.
 | A first application, step 5, comes right after step 4; the map and the geographic services wait for it | chosen by the user: the engine is proved by a real use first | review of step 5 |
 | A layer is a table with a geometry field, nothing more                | asked by the user: one notion, the same rights      | —                         |
 | The front handles the editing of geometries, the engine only stores them | asked by the user: the difficulties of drawing stay out of the core | — |
-| DuckDB only analyses, SQLite stores everything                        | asked by the user: one place for the data           | step 7                    |
+| SQLite keeps everything; DuckDB makes the tiles, the conversions and the analyses on a copy, as an option at the build (ADR-0038) | asked by the user: one place for the data | — |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures isolated                                   | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
@@ -374,10 +377,11 @@ hard to undo have a record.
 | A list is searched by words in all its texts, `search`, reading the records as `contains` does, and folding the capitals alone | asked by the user; the need is met without an index to keep, to migrate and to restore | an index, once a table is too large; the accents |
 | Step 5 is done: every screen of the notes exists, over a published version of Amer; what their use shows is fixed on a branch of its own | decided by the user | — |
 | Amer builds no container image (ADR-0036) | asked by the user: it is imported as a Go package | — |
-| A geometry is a type of field of the core, kept and served in the projection of its data, never converted by the engine (ADR-0037) | asked by the user: the projection of the data decides, and Amer is not a map application | step 7, for the tiles |
+| A geometry is a type of field of the core, kept and served in the projection of its data, never converted by the engine (ADR-0037) | asked by the user: the projection of the data decides, and Amer is not a map application | — |
 | Points, lines and polygons drawn from the start, holes and multiples included | chosen by the user: the owner's editor does them all | — |
 | Shared borders follow each other when the user switches it on, in the admin alone | asked by the user, as in darow | — |
 | Tables of millions of geometries: the map shows them once zoomed in, 2 000 at most; the tiles wait for step 7 | chosen by the user | step 7 |
 | MapLibre and `proj4` added to the admin, loaded with a map alone | agreed by the user: the first does the map, the second the projections it does not know | — |
 | The background of the maps is a setting, among free providers, the one outside address the admin reaches | asked by the user | — |
 | Reading by rectangle alone; no `near`, `within`, measure nor import of a file | chosen by the user | on a real need |
+| No SpatiaLite: the index of SQLite, R*Tree, is enough to read by rectangle | the build stays pure Go; DuckDB does the rest | a need for exact geometry in SQL |
