@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatDate, formatDuration, formatElapsed, formatSize } from '@/i18n/formats'
+import { formatAgo, formatDate, formatDuration, formatElapsed, formatSize } from '@/i18n/formats'
 import { setupParisClock } from '@/test/fixtures'
 
 describe('formatSize', () => {
@@ -34,6 +34,31 @@ describe('formatElapsed', () => {
         [7200000, '2\u00a0h']
     ])('formats %i milliseconds as %s', (milliseconds, text) => {
         expect(formatElapsed(milliseconds)).toBe(text)
+    })
+})
+
+describe('formatAgo', () => {
+    setupParisClock()
+
+    const before = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString()
+
+    it.each([
+        [0, 'à l’instant'],
+        [59, 'à l’instant'],
+        [60, 'il y a 1 minute'],
+        [3599, 'il y a 59 minutes'],
+        [3600, 'il y a 1 heure'],
+        [86399, 'il y a 23 heures'],
+        [3 * 86400 + 43200, 'il y a 3 jours'],
+        [2592000, 'il y a 1 mois'],
+        [31536000, 'il y a 1 an'],
+        [2 * 31536000 + 1, 'il y a 2 ans']
+    ])('gives the largest unit filled, rounded down, for %i seconds ago: %s', (seconds, text) => {
+        expect(formatAgo(before(seconds))).toBe(text)
+    })
+
+    it('gives a dash for an unknown date', () => {
+        expect(formatAgo('unknown')).toBe('—')
     })
 })
 

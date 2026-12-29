@@ -3,6 +3,7 @@ import {
     Archive,
     Clock,
     FileCode,
+    Layers,
     Network,
     Settings,
     SquareFunction,
@@ -28,6 +29,7 @@ import RecordsView from './views/records/RecordsView.vue'
 import SettingsView from './views/settings/SettingsView.vue'
 import StateView from './views/state/StateView.vue'
 import TablesView from './views/tables/TablesView.vue'
+import VersionsView from './views/versions/VersionsView.vue'
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -62,6 +64,7 @@ export const NAV_GROUPS = [
                 labelKey: 'channels.title',
                 icon: SquareFunction
             },
+            { name: 'versions', section: 'versions', labelKey: 'versions.title', icon: Layers },
             { name: 'jobs', section: 'jobs', labelKey: 'jobs.title', icon: Clock },
             { name: 'archives', section: 'archives', labelKey: 'archives.title', icon: Archive },
             {
@@ -77,9 +80,9 @@ export const NAV_GROUPS = [
 
 export const NAV_ENTRIES = NAV_GROUPS.flatMap((group) => [...group.entries])
 
-// The table or the function a page has open, '' without one.
-export const openedName = ({ table, name }: RouteParams): string => {
-    const opened = table || name
+// The table, the function or the version a page has open, '' without one.
+export const openedName = ({ table, name, version }: RouteParams): string => {
+    const opened = table || name || version
     return typeof opened === 'string' ? opened : ''
 }
 
@@ -133,6 +136,15 @@ const routes: RouteRecordRaw[] = [
         children: [
             { path: '', name: 'channels', component: Nothing },
             { path: 'functions/:name', name: 'channel-function', component: Nothing }
+        ]
+    },
+    {
+        path: '/versions',
+        component: VersionsView,
+        meta: { titleKey: 'versions.title', section: 'versions' },
+        children: [
+            { path: '', name: 'versions', component: Nothing },
+            { path: ':version', name: 'version', component: Nothing }
         ]
     },
     { path: '/jobs', name: 'jobs', component: JobsView, meta: { titleKey: 'jobs.title' } },

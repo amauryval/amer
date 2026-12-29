@@ -56,7 +56,14 @@ describe('AppSidebar', () => {
             { heading: 'Données', entries: ['Tables', 'Schéma'] },
             {
                 heading: 'Instance',
-                entries: ['Fonctions', 'Tâches', 'Archives', 'Migrations', 'Réglages']
+                entries: [
+                    'Fonctions',
+                    'Versions d’API',
+                    'Tâches',
+                    'Archives',
+                    'Migrations',
+                    'Réglages'
+                ]
             }
         ])
         expect(
@@ -66,6 +73,7 @@ describe('AppSidebar', () => {
             '/records',
             '/diagram',
             '/channels',
+            '/versions',
             '/jobs',
             '/archives',
             '/migrations',

@@ -8,6 +8,7 @@ import { jobs } from './frJobs'
 import { choices, links } from './frLinks'
 import { migrations } from './frMigrations'
 import { settings } from './frSettings'
+import { versions } from './frVersions'
 import { access, app, nav, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
 
@@ -311,6 +312,7 @@ export const fr = {
     archives,
     migrations,
     settings,
+    versions,
     units: {
         kilobytes: '{value}\u00a0Ko',
         megabytes: '{value}\u00a0Mo',
@@ -318,7 +320,8 @@ export const fr = {
         milliseconds: '{value}\u00a0ms',
         seconds: '{value}\u00a0s',
         minutes: '{value}\u00a0min',
-        hours: '{value}\u00a0h'
+        hours: '{value}\u00a0h',
+        justNow: 'à l’instant'
     },
     notFound: {
         title: 'Page introuvable',

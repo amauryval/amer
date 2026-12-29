@@ -26,6 +26,9 @@ export const error = {
     unsupported:
         'Le champ « {field} » ne peut pas changer ainsi : créez-en un nouveau, puis supprimez celui-ci.',
     in_use: 'La table « {table} » est utilisée par le programme ou référencée par un composant\u00a0: elle ne peut être ni supprimée ni renommée.',
+    served: 'La table « {table} » est servie par des versions de l’API\u00a0: elle ne peut pas être supprimée.',
+    servedField:
+        'Le champ « {field} » de la table « {table} » est servi par des versions de l’API\u00a0: il ne peut être ni supprimé, ni changer de type ou de table référencée.',
     component_table: 'La table « {table} » appartient à un composant : lui seul la modifie.'
 }
 

@@ -34,6 +34,24 @@ export const formatDate = (
     return new Intl.DateTimeFormat(LOCALE, DATE_FORMATS[format]).format(date)
 }
 
+const AGO_UNITS = [
+    ['year', 31_536_000],
+    ['month', 2_592_000],
+    ['day', 86_400],
+    ['hour', 3600],
+    ['minute', 60]
+] as const
+
+// How long ago, in the largest unit it fills: 'il y a 3 jours'.
+export const formatAgo = (value: string): string => {
+    const seconds = (Date.now() - Date.parse(value)) / 1000
+    if (Number.isNaN(seconds)) return '—'
+    const found = AGO_UNITS.find(([, length]) => seconds >= length)
+    if (!found) return t('units.justNow')
+    const [unit, length] = found
+    return new Intl.RelativeTimeFormat(LOCALE).format(-Math.floor(seconds / length), unit)
+}
+
 export const formatSize = (bytes: number): string => {
     let value = bytes / BYTES_PER_UNIT
     let unit = 0

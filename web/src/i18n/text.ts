@@ -32,7 +32,9 @@ const textParams = (params: Record<string, unknown>): Record<string, string> =>
 
 // The message of a code the server sends, or a general one when the catalog does not hold it.
 export const errorText = (code: string, params: Record<string, unknown> = {}): string => {
-    const key = `error.${code}`
+    // What a version serves is a table, or a field of one.
+    const ofField = code === 'served' && typeof params.field === 'string'
+    const key = ofField ? 'error.servedField' : `error.${code}`
     return i18n.global.te(key) ? i18n.global.t(key, textParams(params)) : t('error.unknown')
 }
 
