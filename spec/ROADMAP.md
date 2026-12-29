@@ -29,7 +29,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 4 ter | versions of the API              | B                      | built, the user's trial left |
 | 4 quater | a prefix, several APIs        | B                      | built, the user's trial left |
 | 5    | a first application in use        | B                      | done                     |
-| 6    | geometries, map                   | C                      | later, after step 5      |
+| 6    | geometries, map                   | C                      | in progress              |
 | 7    | geographic services, DuckDB       | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
@@ -187,25 +187,25 @@ found to lack; nothing else is added to it meanwhile.
 
 ## Step 6 — geometries and map
 
-Not opened before step 5 is done.
+- **Back:** the type of field `geometry`, kept and served as it came, and the reading by rectangle (`engine-geometry.md` §14).
+- **Front:** the records on a map, and a geometry drawn in the form of its record (`admin.md` §A5).
 
-Store and search geometries, produce tiles, draw with the owner's existing map components.
+Amer stays a generic backend: the map helps to see and change data, it is not an application. Its questions are answered in the journal below.
 
-To challenge: two tile engines are planned, one may be enough. The owner's existing servers already
-serve geographic data: darow (tables of DuckDB, tiles, OGC API Features) and GeoAPI.
-
-| Question                                    | At stake                                                | Proposal                                                                     |
-| ------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| How many objects per table, and how large?  | whether SQLite is enough                                | measure on a real table of yours                                             |
-| Are exact areas and distances needed?       | in France this often means Lambert-93                   | WGS 84 stored; Lambert-93 on import, export and for measures                 |
-| Which geometries to edit first?             | polygons bring holes, multiples and self-intersections  | points, then lines, then simple polygons                                     |
-| Must shared borders stay joined?            | that is topology, a work of its own                     | snapping only, topology out of scope                                         |
+| Part                                                                        | State |
+| --------------------------------------------------------------------------- | ----- |
+| The field: schema, values, changes, contract; its form without a map         | to do |
+| The reading by rectangle, its index and its benchmark on a million records   | to do |
+| The map: MapLibre, the background, the projections, the records shown        | to do |
+| The drawing in the form, the snapping, the topological editing               | to do |
 
 **Exit:** a real table shown on the map, changed and read again without alteration.
 
 ## Step 7 — geographic services and DuckDB
 
 Publish the tables with a geometry field as vector tiles and OGC API Features, then plug DuckDB for the analyses.
+
+The tiles are all made here, step 6 making none. The engine projects nothing (ADR-0037): where the conversion a tile needs is done is a question of this step.
 
 To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
 several servers to maintain; the write part of OGC API
@@ -374,3 +374,10 @@ hard to undo have a record.
 | A list is searched by words in all its texts, `search`, reading the records as `contains` does, and folding the capitals alone | asked by the user; the need is met without an index to keep, to migrate and to restore | an index, once a table is too large; the accents |
 | Step 5 is done: every screen of the notes exists, over a published version of Amer; what their use shows is fixed on a branch of its own | decided by the user | — |
 | Amer builds no container image (ADR-0036) | asked by the user: it is imported as a Go package | — |
+| A geometry is a type of field of the core, kept and served in the projection of its data, never converted by the engine (ADR-0037) | asked by the user: the projection of the data decides, and Amer is not a map application | step 7, for the tiles |
+| Points, lines and polygons drawn from the start, holes and multiples included | chosen by the user: the owner's editor does them all | — |
+| Shared borders follow each other when the user switches it on, in the admin alone | asked by the user, as in darow | — |
+| Tables of millions of geometries: the map shows them once zoomed in, 2 000 at most; the tiles wait for step 7 | chosen by the user | step 7 |
+| MapLibre and `proj4` added to the admin, loaded with a map alone | agreed by the user: the first does the map, the second the projections it does not know | — |
+| The background of the maps is a setting, among free providers, the one outside address the admin reaches | asked by the user | — |
+| Reading by rectangle alone; no `near`, `within`, measure nor import of a file | chosen by the user | on a real need |

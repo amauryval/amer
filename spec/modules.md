@@ -8,15 +8,9 @@ before an instance is online (`ROADMAP.md`, step 4).
 A module is switched on by the project; the core runs without any. It uses the core through the root
 package (ADR-0014), never another module, and brings its data through the same write path.
 
-## §M1 Geography — step 6
+## §M1 Geography
 
-- A geometry field is a point, a line or a polygon, simple or multiple, stored in WGS 84 with its
-  bounding box indexed. The server checks the type, the bounds of the coordinates and the closing of
-  the rings, and nothing more.
-- Editing is the front's work: snapping, borders shared by two records, a polygon crossing itself. The engine stores what
-  it is sent, as any write: rights, version, several records at once applying all or none.
-- A search by extent uses the index; `near` and `within` are then computed exactly.
-- The antimeridian is tested.
+Not a module: a geometry is a type of field of the core (`engine-geometry.md` §14).
 
 ## §M2 Analysis and other sources — step 7
 

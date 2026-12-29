@@ -13,7 +13,7 @@ here. It configures what an instance stores and serves, then shows and edits its
 4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
 5. **What the engine can change, a screen changes**: no change of a table or of a rule asks for the API or for SQL. What the engine refuses is not offered, and why is said.
 6. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
-   style or address from elsewhere, and any page framing it.
+   style or address from elsewhere, and any page framing it. One exception: the origin of the background of the maps (§A5).
 7. **What matters is named, what repeats is an icon.** The main action of a page, those of a window and those of an empty state carry
    their name beside their icon. The actions repeated on a row or in a bar are icons, whose name shows on hover and is read by a
    screen reader. Two different actions of one screen never look the same.
@@ -180,10 +180,25 @@ A search in all the texts, CSV and a cell changed in place come on demand (`ROAD
 
 ## §A5 Data on a map — step 6
 
-Points, lines and polygons drawn and edited, with snapping, undo and redo; the selection is shared
-with the table and the attributes edited beside the map. Records are shown as tiles filtered by the
-rights; only the one being edited is loaded whole. The map and its
-drawing tools are the owner's existing components.
+A help to see and change the geometries of a table (`engine-geometry.md` §14), not a map application: no style to choose, legend, layer, measure
+nor import. MapLibre does the whole map, and the editor written over it is the owner's existing component; both are loaded only when a map
+opens.
+
+- **The records of a table with a geometry** are shown as a list or on a map, by a button; the address keeps the choice, and the filters are the same. With several geometry fields,
+  one is chosen. The map opens on the records, and reads those of the rectangle shown, 2 000 at most: beyond, it shows none and says to zoom in or to filter. It
+  says how many records it shows. A record clicked shows its first fields and opens its form, from which one comes back to the same place of the map.
+- **In the form of a record**, a geometry is drawn and changed on a map: vertices added, moved and removed, parts and holes, undo and redo, following the
+  `shape` of the field. The other records around are shown, and the drawing snaps to their vertices and edges. The value is also shown as GeoJSON, which may be typed or
+  pasted: all a map does can be done without one.
+- **Topological editing**, off until switched on: a vertex shared with the records around moves, is added or is removed in all of them. The form says how
+  many other records change, and saves them all with it or none, each by its version. More than 99 others is refused before saving.
+- **The projection**: the administration shows and draws in WGS 84, Web Mercator, Lambert-93, the nine conformal conics of France (CC42 to CC50) and
+  the UTM zones, those of the overseas departments included. In another one, the form has the GeoJSON alone, and says why. A vertex that was not moved keeps
+  its coordinates exactly; one snapped to another takes the other's.
+- **The background** is chosen in the settings: OpenFreeMap (the default), the plan or the photographs of IGN, none, or an `https` address of one's own,
+  that of a MapLibre style or of image tiles (`{z}/{x}/{y}`). The setting says that its provider sees the address of the device and the place looked at. The administration may reach the
+  origin of that address and no other, from the next loading of the page. Without a background, or when it does not answer, the geometries are shown over a plain one.
+- **The structure of a table** asks for the shape and the projection of a geometry field, WGS 84 being proposed; changing the projection says that the coordinates are not converted.
 
 ## §A6 Jobs — step 4
 

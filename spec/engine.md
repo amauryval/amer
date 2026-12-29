@@ -21,7 +21,7 @@ nothing is built from it.
 5. **The schema lives in the database** (ADR-0023), and nowhere else: no file is written, no history kept.
 6. **Performance is measured.** A choice made for speed has its benchmark in the repository.
 7. **The server writes no text for the user** (ADR-0003): a refusal is a code with its parameters.
-8. **A small core.** Geography, DuckDB, MCP and CRDT are modules (`modules.md`); the core runs
+8. **A small core.** Geographic services, DuckDB, MCP and CRDT are modules (`modules.md`); the core runs
    without them.
 
 ## §1 Purpose
@@ -55,7 +55,7 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/outgoing` | the calls of a project to other servers, protected                      | 4     |
 | `internal/demo`     | the tables and records of the demonstration (§10)                       | 4 bis |
 | `internal/sync`     | push, pull, compaction                                                  | on demand |
-| `modules/<name>`    | `geo`, `duckdb`, then `mcp`, `crdt` on demand                           | 6 on  |
+| `modules/<name>`    | the geographic services, `duckdb`, then `mcp`, `crdt` on demand         | 7 on  |
 
 A project uses Amer in one of two ways (ADR-0014): the ready binary with its files, or its own binary
 importing the package `github.com/amauryval/amer`, to add Go functions, hooks and business components.
@@ -128,7 +128,7 @@ has an `id`, its instants of creation and update, and its `_version`. Its fields
 | `relation`   | one record of a table                                               | `TEXT`, referencing its `id`  |
 | `relations`  | an ordered list of records of a table, each once                    | none: a link table            |
 | `file`, `files` | one file, or an ordered list of them (`engine-files.md` §8.1), step 4 | as `relation` and `relations` |
-| geometry     | step 6                                                              |                               |
+| `geometry`   | a point, a line or a polygon (`engine-geometry.md` §14), step 6      | `TEXT`                        |
 
 - **Required, unique, default** and the reference of a relation are in the SQL of the table. The rest
   (pattern, bounds, allowed values, what a delete does) is in the rules (§4.2). A pattern matches the whole value.
@@ -265,7 +265,7 @@ A visitor reads public data without signing in; a sign-in serves only what a rul
   include by these fields alone: another one is refused as unknown, so that nothing hidden is guessed.
 - A record that is not public answers as absent, whatever public record points at it; its `id` may show in a
   public field pointing at it.
-- A page holds 200 records at most. The rate limit per IP comes with production (step 4).
+- A page holds 200 records at most, more by rectangle (`engine-geometry.md` §14.3). The rate limit per IP comes with production (step 4).
 - An anonymous write (a contact form) goes through a function opened to the public (§5.5), which
   checks what it receives.
 
@@ -630,6 +630,7 @@ flag nor option of the package says it too. An archive holds them.
 | `max_file_mb` | 50      | the largest file sent, in MiB, 1 to 10 240                                |
 | `archive_every` | 1     | the days from one archive to the next, 1 to 30 (`engine-archives.md` §10.2) |
 | `archive_at`  | 03:00   | the hour of the archive, `HH:MM`, in the server's time                    |
+| `map_style`   | OpenFreeMap | the background of the maps, an `https` address, or empty for none (`admin.md` §A5) |
 | `rate_limit`  | 300     | the requests a minute for one address: 0 for no limit, or 60 to 100 000, less locking the administrator out |
 
 `GET /api/settings` gives them all, and `PATCH /api/settings` changes those it names and gives them all back, for the administrator alone; a value refused is `invalid`, by the

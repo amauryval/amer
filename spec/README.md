@@ -12,8 +12,9 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `engine-archives.md` | its part on the archives: content, retention, storage, restore          |
 | `engine-migrations.md` | its part on the migrations a project gives: files, start, record    |
 | `engine-versions.md` | its part on the APIs and their versions: contract, addresses, administration |
+| `engine-geometry.md` | its part on the geometries: field, changes, reading by rectangle        |
 | `admin.md`     | the administration interface                                                   |
-| `modules.md`   | the optional parts: geography, DuckDB, geographic services, MCP, CRDT          |
+| `modules.md`   | the optional parts: DuckDB, geographic services, MCP, CRDT          |
 | `sync.md`      | the offline protocol and its SDK                                               |
 | `pilot.md`     | the first application on Amer, a notes application                             |
 | `portfolio.md` | what Amer must be able to do to replace MyPortfolio's backend one day          |
@@ -64,6 +65,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0034](adr/0034-a-version-of-the-api-is-a-contract.md)     | a version of the API is a contract over the tables, not a copy of them       |
 | [0035](adr/0035-the-addresses-of-amer-fit-under-one-prefix.md) | the addresses of Amer fit under one prefix, chosen at the start          |
 | [0036](adr/0036-amer-builds-no-image.md)                   | Amer is a Go package and a ready binary, without a container image           |
+| [0037](adr/0037-the-engine-keeps-geometries-without-projecting-them.md) | the engine keeps geometries as they came and projects none |
 
 ## Reading order
 
