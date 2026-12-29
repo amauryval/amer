@@ -238,7 +238,7 @@ or a limit has been measured.
 
 | Module                          | Triggered by                                            | Question to settle                                 |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
-| Full-text search                | an application with a search box, or a table too large to filter | which fields, and in the API for whom?      |
+| A search index                  | a table too large for `search` (`engine.md` §6.2), or accents to ignore | which fields, and how its size weighs on the writes? |
 | CSV import and export           | data to bring in or to hand over                        | what does an import do of a record already there?  |
 | A cell changed in place         | many small corrections in the admin                     | must a change be undoable?                         |
 | Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
@@ -370,3 +370,5 @@ hard to undo have a record.
 | A named API says what it allows on each table, read, create, change or delete, besides the rights, which stay read or write by role; the page gives every address of an API, to copy | asked by the user | rights split by operation, for the roles, if one is needed |
 | The records are at `/api/table/{table}`, no longer `/api/t/{table}` | asked by the user: `t` does not say what it is | — |
 | The first application, step 5, is the notes (`pilot.md`) | they are small, MyPortfolio is demanding and already in use | MyPortfolio, later |
+| What the notes met is fixed in Amer: a front not built yet only warns in development, the client is made from the migrations alone, `amer.OptionsFromEnv` reads what the ready binary does | asked by the user | — |
+| A list is searched by words in all its texts, `search`, reading the records as `contains` does, and folding the capitals alone | asked by the user; the need is met without an index to keep, to migrate and to restore | an index, once a table is too large; the accents |

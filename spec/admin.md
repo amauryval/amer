@@ -176,7 +176,7 @@ reload; it is kept while a record is opened and left, and dropped with the table
   asks nothing yet; one whose value is wrong says so, and the list stays.
 - When nothing matches, the list says so and offers to remove the conditions.
 
-Full-text search, CSV and a cell changed in place come on demand (`ROADMAP.md`, Later).
+A search in all the texts, CSV and a cell changed in place come on demand (`ROADMAP.md`, Later).
 
 ## §A5 Data on a map — step 6
 

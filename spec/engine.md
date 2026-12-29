@@ -465,6 +465,9 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
   An empty value is `ne` to any other, and neither lower nor greater. A day given for an instant is its first instant. A
   structured value takes `null` alone, a list `has` alone, a boolean or a relation no order. A request holds 500 values
   at most.
+- **Search**: `search=pond garden` keeps the records holding every word, each in any of the texts, capitals or not, as `contains` does. The texts are the fields of type text the caller may
+  read; `search_in=title,body` keeps those alone. A table showing no text refuses both, a version of an API searches in what it serves alone. Ten words at most (`max`), none being no search. Every record the
+  other filters leave is read: it is for thousands of records, not millions.
 - **Sort**: `sort=-published_at,title`, `-` for descending, an empty value being the lowest; what is
   equal goes by `id`, descending. When absent, by `id` alone, which follows the creation: the latest first. A
   structured value and a list are not sorted on.
@@ -478,7 +481,7 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
   that its session ended. `as=admin` is refused to anyone else (401, or
   403), instead of the answer of a visitor: the administration reads so, and learns that its session ended.
 - Any other parameter is refused, as an unknown field is, so that a filter misspelt never answers everything. Its problem
-  has the parameter for path, `filter[status][gt]`. Of `sort`, `limit`, `cursor`, `include` and `as`, each is given once.
+  has the parameter for path, `filter[status][gt]`. Of `search`, `search_in`, `sort`, `limit`, `cursor`, `include` and `as`, each is given once.
 
 ### §6.3 The schema — step 2
 
@@ -520,12 +523,12 @@ opens it, what a create and an update take, and each filter its fields accept. E
 the type, what is required, the allowed values, the pattern, the bounds. A function open to the public is
 described at its address; of two addresses OpenAPI cannot tell apart, the first by name. Who may call an operation is in `x-access`: `admin`, or `rules` when the rules of the table decide.
 
-**`amer gen`** writes one TypeScript file from the database of the work directory, which it only reads, whether the
-instance runs or not; without a database it fails and leaves the former file. A project with its own binary calls the same from Go. The file depends on nothing and holds:
+**`amer gen`** writes one TypeScript file from the project's migrations when some are given (`engine-migrations.md` §12.1), no database being needed nor read, else from the database of the work directory, which
+it only reads, whether the instance runs or not; without either it fails and leaves the former file. A project with its own binary calls the same from Go. The file depends on nothing and holds:
 
 - the types of the records a visitor reads, by table: the public fields of the tables switched on, an empty value being
   `null` unless the field is required, the allowed values as a union. A table no visitor reads is not in it;
-- a client: the list of a table, with its filters, sort, limit, cursor and included relations; one record; the call of a
+- a client: the list of a table, with its filters, search, sort, limit, cursor and included relations; one record; the call of a
   public function without an address of its own. A table, a field, an operator or a relation that does not exist does not compile;
 - the failure it throws, with the status, the `code` and the `params` of §6.1. A network failure is left as it is.
 
@@ -647,6 +650,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 
 **The front of a project** is served at the root, step 4: from a directory for the ready binary, or from the files a project in Go gives.
 
+- A front without `index.html` stops the start, which says to build it. With the simulated sign-in, for development, it is only a warning, and the instance runs without a front.
 - An address of a function comes first, then the file of that name, then `index.html` for a path without an extension, which the front's router
   reads; a path with one that no file has is `not_found`. The addresses of Amer (§6) stay its own. No directory is listed, and a name beginning with a dot is never served.
 - What is under `assets/`, named by its content, is kept a year by the browser; the rest is asked again each time, and answered as unchanged by its digest.

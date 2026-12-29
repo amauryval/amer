@@ -12,7 +12,7 @@ application like any other: nothing of it enters the engine.
 | My notes         | the owner     | every note, drafts included, filtered by tag, live                        | 3    |
 | A note           | the owner     | its title, its text, its tags; publish or withdraw it, delete it          | 3    |
 | Attachments      | the owner     | the files of a note, visible to all once it is published                  | 4    |
-| Search           | the owner     | full-text search in the notes                                             | on demand |
+| Search           | the owner     | the notes holding every word typed                                        | 5         |
 
 Its published notes exist since step 2; the rest is not begun.
 
