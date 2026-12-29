@@ -95,7 +95,7 @@ that is said above of the versions of `/api` holds for each: its own numbers, it
   `method_not_allowed`, in a batch too, which is then refused whole, and neither OpenAPI nor the client has it. A table without `read` is, to be read, included or followed, as one not served; the record a write answers is given all the same.
   `main` allows the four on a table until it is changed there, and a version frozen from it keeps what it allowed.
 - **On `main`**, `allows` is kept with the rights of the table: it follows its rename, and goes with it in a migration. `as=admin`, for the administrator alone, is outside what `main` allows, for a write and a batch as for a read, at `/api` without a number: the
-  administration works so, whatever the fronts are allowed. It lifts nothing elsewhere, and the writes of the project in Go are not concerned.
+  administration works so, whatever the fronts are allowed. It lifts nothing elsewhere, real time included, and the writes of the project in Go are not concerned. A change of it is signalled in real time as one of the tables it is said of.
 - **The rights stay on the table**, the same in every API. A table served by a named one is still in `main` when its API is on, and absent from both when it is off: what a visitor or a user may read is decided by its rules alone.
 
 | Address                                           | Serves                                             |

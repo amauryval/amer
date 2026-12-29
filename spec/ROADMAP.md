@@ -117,21 +117,21 @@ Its questions are answered in the journal below. Its parts, in order, each with 
 | The records filtered and sorted in the admin (`admin.md` §A4)                                   | done    |
 | The jobs of a project and its calls to other servers (`engine.md` §9); their screen             | done    |
 | The archives and the restore, on the disk and on a storage (`engine-archives.md`); their screen | done    |
-| The settings, the limits, the proxy, the project's front, the first instance online (`engine.md` §10) | under way |
+| The settings, the limits, the proxy, the project's front (`engine.md` §10) | under way |
 
 **To take up again**, on the branch `feat/step-4-files-production`. The last part is written, back and front, tested, its Go code
 audited, and PocketBase compared (`engine.md` §10). What is left, in order:
 
-1. **The instance online**, with the user: access to the server, a domain name, the settings of the sign-in provider, an S3 storage if
-   wanted, the key of the archives kept elsewhere. `README.md` (Going online) gives the files, never run yet.
-2. **The reading of the admin's code** written since the redesign, against `essentials`; its automatic checks found nothing.
-3. **The review of the step**: the exit criterion below, and the
+1. **The reading of the admin's code** written since the redesign, against `essentials`; its automatic checks found nothing.
+2. **The review of the step**: the exit criterion below, and the
    question of the application of step 5.
 
 **Left to the user's trial**, in a browser and at 360 px: the files and the links, the sort and the filters, the jobs, the archives, the
 settings.
 
-**Exit:** an instance is online, and a complete restore on a blank machine has succeeded.
+**Going online is not part of it**: the user does it alone, later. `README.md` (Going online) gives the files, never run yet.
+
+**Exit:** a complete restore into an empty directory, by the built binary alone, has succeeded.
 
 ## Step 4 bis — migrations
 
@@ -352,6 +352,7 @@ hard to undo have a record.
 | Protected calls to other servers in the public package               | chosen by the user                                  | —                         |
 | The front of a project served by Amer, the head of a page completed in Go | chosen by the user: one deployment              | —                         |
 | Rate limits by Amer, the visitor's address believed from a declared proxy alone | chosen by the user                        | —                         |
+| Going online leaves step 4: the user does it alone, when they choose | asked by the user | — |
 | The first instance goes on the user's server, behind their Caddy, with the image | chosen by the user                       | —                         |
 | The size of a file, the hour of the archive and the limit of requests are set in the administration, no longer in the environment (ADR-0031) | asked by the user | — |
 | Step 4 opens with the files, the instance online comes last           | chosen by the user                                  | —                         |
