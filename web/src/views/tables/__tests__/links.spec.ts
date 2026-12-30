@@ -216,7 +216,13 @@ describe('the links of a table', () => {
 
     it('offer as a field the plain fields only, after Nouveau champ', async () => {
         await open('/tables/tags', [], {
-            fields: [title, { name: 'pics', type: 'file' }, { name: 'docs', type: 'files' }, price]
+            fields: [
+                title,
+                { name: 'pics', type: 'file' },
+                { name: 'docs', type: 'files' },
+                { name: 'area', type: 'geometry', shape: 'point', srid: 4326 },
+                price
+            ]
         })
         await press('Ajouter une clé étrangère')
 
@@ -224,6 +230,19 @@ describe('the links of a table', () => {
             'Nouveau champ',
             'title',
             'price'
+        ])
+    })
+
+    it('leaves out a saved geometry, retyped to json too', async () => {
+        await open('/tables/tags', [], {
+            fields: [{ name: 'area', type: 'geometry', shape: 'point', srid: 4326 }, title]
+        })
+        await type('Type', 'json')
+        await press('Ajouter une clé étrangère')
+
+        expect([...selectOf('Champ').options].map((choice) => choice.textContent.trim())).toEqual([
+            'Nouveau champ',
+            'title'
         ])
     })
 

@@ -39,6 +39,18 @@ describe('the indexes of a table', () => {
         expect(columnsOffered()).toEqual(['title', 'id', 'created_at', 'updated_at', '_version'])
     })
 
+    it('do not offer a geometry for an index', async () => {
+        await open({
+            fields: [
+                { name: 'title', type: 'text' },
+                { name: 'area', type: 'geometry', shape: 'point', srid: 4326 }
+            ]
+        })
+        await press('Ajouter un index')
+
+        expect(columnsOffered()).toEqual(['title', 'id', 'created_at', 'updated_at', '_version'])
+    })
+
     it('index a column every record has, and send it', async () => {
         const { changes } = await open()
         await press('Ajouter un index')

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { File, FileText, Film, Globe, Image, Music, Video } from '@lucide/vue'
 import { thumbnailUrl, type AmerFile } from '@/api/files'
+import { FIELD_HUES } from '@/components/iconHues'
 
 const props = defineProps<{ file: AmerFile; small?: boolean }>()
 
@@ -36,8 +37,7 @@ const icon = computed(() => {
         <component
             :is="icon"
             v-else
-            class="text-base-content/65"
-            :class="small ? 'h-4 w-4' : 'h-5 w-5'"
+            :class="[FIELD_HUES.file, small ? 'h-4 w-4' : 'h-5 w-5']"
             aria-hidden="true"
         />
     </span>

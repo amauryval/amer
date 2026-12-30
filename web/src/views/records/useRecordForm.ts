@@ -5,6 +5,7 @@ import type { Schema } from '@/api/schema'
 import { useDraft } from '@/components/composables/useDraft'
 import { pointingNames, servedFields } from './recordText'
 import { draftOf, noProblems, type FormDraft } from './recordValues'
+import { useHeldChanges } from './useHeldChanges'
 
 // Told beside the form: the record was deleted meanwhile, or changed before its deletion.
 export type Notice = '' | 'gone' | 'changed'
@@ -31,6 +32,10 @@ export function useRecordForm(schema: () => Schema | null) {
         fingerprint: (draft: FormDraft) => JSON.stringify(draft),
         nothingPlaced: noProblems
     })
+    const drawn = useHeldChanges(state.draft)
+    // What is said of the records around when they could not be saved.
+    const aroundNotice = ref('')
+    const dirty = computed(() => state.dirty.value || drawn.writes.value.length > 0)
     const fields = computed(() => servedFields(schema()?.tables[table.value]))
     let underWay: AbortController | null = null
 
@@ -46,6 +51,8 @@ export function useRecordForm(schema: () => Schema | null) {
         table.value = name
         record.value = saved
         notice.value = ''
+        aroundNotice.value = ''
+        drawn.forget()
         state.open(draftOf(fields.value, saved))
     }
 
@@ -53,6 +60,8 @@ export function useRecordForm(schema: () => Schema | null) {
         stopReading()
         record.value = null
         loadError.value = null
+        aroundNotice.value = ''
+        drawn.forget()
         state.open(null)
     }
 
@@ -90,6 +99,9 @@ export function useRecordForm(schema: () => Schema | null) {
 
     return {
         ...state,
+        dirty,
+        drawn,
+        aroundNotice,
         table,
         record,
         fields,

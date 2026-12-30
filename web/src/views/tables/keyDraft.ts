@@ -86,7 +86,10 @@ export const holders = (draft: TableDraft, link: FieldDraft): FieldDraft[] =>
     draft.fields.filter(
         (field) =>
             (field.key === link.key && field.plainBefore !== null) ||
-            (!isLink(field) && !['', 'file', 'files'].includes(field.type) && field.name !== '')
+            (!isLink(field) &&
+                !['', 'file', 'files', 'geometry'].includes(field.type) &&
+                field.original?.type !== 'geometry' &&
+                field.name !== '')
     )
 
 // Moves a key being set to another field, a new one for null, and answers the key of that field.

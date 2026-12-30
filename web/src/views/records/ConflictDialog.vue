@@ -31,6 +31,7 @@ const rows = computed(() => {
             name: field.name,
             type: field.type,
             choices: isChoiceList(field),
+            shape: field.shape,
             inPlace: words(inPlace[field.name]),
             // A field nobody typed in shows what it held before, which keeping does not bring back.
             isTyped: isTyped(field.name),
@@ -49,7 +50,7 @@ const rows = computed(() => {
             class="border-b border-(--rule) py-2 last:border-b-0"
         >
             <h3 class="mb-1 flex items-center gap-2">
-                <FieldTypeIcon :type="row.type" :choices="row.choices" />
+                <FieldTypeIcon :type="row.type" :choices="row.choices" :shape="row.shape" />
                 <span class="ident font-medium">{{ row.name }}</span>
             </h3>
             <dl class="grid grid-cols-[auto_1fr] gap-x-3 text-sm">

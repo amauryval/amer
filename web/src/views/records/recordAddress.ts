@@ -72,12 +72,17 @@ export const fingerprint = (conditions: Condition[]): string =>
             .sort()
     )
 
-export const addressOf = (conditions: Condition[], sort: LocationQuery[string]) => {
+// `kept` is what the address says besides the list: the view of the records.
+export const addressOf = (
+    conditions: Condition[],
+    sort: LocationQuery[string],
+    kept: LocationQueryRaw = {}
+) => {
     const filters: Record<string, string[]> = {}
     for (const [param, value] of appliedOf(conditions)) {
         filters[param] = [...(filters[param] ?? []), value]
     }
-    const query: LocationQueryRaw = { ...(sort && { sort }), ...filters }
+    const query: LocationQueryRaw = { ...kept, ...(sort && { sort }), ...filters }
     return query
 }
 

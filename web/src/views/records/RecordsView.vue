@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import CreateTableLink from '@/components/CreateTableLink.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
+import MapFailed from './map/MapFailed.vue'
+import { viewOf } from './mapAddress'
 import RecordDetail from './RecordDetail.vue'
 import RecordList from './RecordList.vue'
 import { askedBy } from './recordAddress'
@@ -16,6 +19,13 @@ import { pointingNames } from './recordText'
 import { useRecordChange } from './useRecordChange'
 import { useRecordForm } from './useRecordForm'
 import { useRecordPages } from './useRecordPages'
+
+// MapLibre is loaded only when a map opens.
+const RecordMapView = defineAsyncComponent({
+    loader: () => import('./map/RecordMapView.vue'),
+    loadingComponent: LoadingSpinner,
+    errorComponent: MapFailed
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -30,8 +40,9 @@ const id = computed(() => param(route.params.id))
 const isNew = computed(() => route.name === 'record-new')
 const isForm = computed(() => isNew.value || id.value !== '')
 const asked = computed(() => askedBy(route.query, schema.value?.tables[table.value]))
-// A form is not read again for what the address says of its list.
-const listKey = computed(() => (isForm.value ? '' : JSON.stringify(asked.value)))
+const view = computed(() => viewOf(route.query, schema.value?.tables[table.value]))
+// A form is not read again for what the address says of its list, nor a list for the map's place.
+const listKey = computed(() => (isForm.value ? '' : JSON.stringify([view.value, asked.value])))
 const loaded = computed(() => schema.value !== null)
 
 const open = () => {
@@ -40,7 +51,8 @@ const open = () => {
     else if (id.value) void form.load(table.value, id.value)
     else {
         form.close()
-        void pages.open(table.value, asked.value)
+        // The map reads its own records.
+        if (view.value === 'list') void pages.open(table.value, asked.value)
     }
 }
 
@@ -121,6 +133,7 @@ const select = (name: string) =>
                 @undo="undo"
                 @retry="open"
             />
+            <RecordMapView v-else-if="view === 'map'" :key="table" :schema="data" :table="table" />
             <RecordList v-else :schema="data" :table="table" :pages="pages" @refresh="refresh" />
         </template>
     </SchemaFrame>

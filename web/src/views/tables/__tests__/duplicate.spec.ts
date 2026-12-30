@@ -59,6 +59,15 @@ describe('copyOf', () => {
             }
         })
     })
+
+    it('keeps the shape and the projection of a geometry', () => {
+        const places = makeTable({
+            fields: [{ name: 'area', type: 'geometry', shape: 'polygon', srid: 3857 }]
+        })
+        expect(tableDefinition(copyOf('places', places, [])).definition.fields).toEqual(
+            places.fields
+        )
+    })
 })
 
 describe('the duplication of a table', () => {

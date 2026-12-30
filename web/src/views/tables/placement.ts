@@ -23,8 +23,8 @@ export const nothingPlaced = (): Placed => ({
 
 // The place of a path on the field of that name, null when the path is not about it.
 const placeOn = ({ path, code }: Problem, name: string): Place | null => {
-    // The records holding a file no longer taken are told of the field itself.
-    if (path === `fields.${name}` && code === 'accept') return 'accept'
+    // The records a new rule of files or of shape would break are told of the field itself.
+    if (path === `fields.${name}` && (code === 'accept' || code === 'shape')) return code
     if ([`fields.${name}`, `public.fields.${name}`, `public.where.${name}`].includes(path)) {
         return 'row'
     }

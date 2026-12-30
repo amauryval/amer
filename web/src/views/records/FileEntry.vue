@@ -6,6 +6,7 @@ import FormSwitch from '@/components/form/FormSwitch.vue'
 import IconButton from '@/components/IconButton.vue'
 import { buttonClasses } from '@/components/buttonTone'
 import { t } from '@/i18n/text'
+import { actionHue } from '@/components/iconHues'
 import { detailText } from './fileTexts'
 import FileThumb from './FileThumb.vue'
 import { useFileChange } from './useFileChange'
@@ -105,7 +106,7 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                 :title="t('files.download', { name: file.name })"
                 :aria-label="t('files.download', { name: file.name })"
             >
-                <Download class="h-4 w-4" aria-hidden="true" />
+                <Download class="h-4.5 w-4.5" :class="actionHue(Download)" aria-hidden="true" />
             </a>
         </div>
     </div>

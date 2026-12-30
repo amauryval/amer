@@ -143,6 +143,50 @@ describe('tableDefinition', () => {
     })
 })
 
+describe('a geometry field', () => {
+    it('is sent with its shape and its projection, and no unique nor default', () => {
+        const { field, problems } = fieldDefinitionOf({
+            type: 'geometry',
+            shape: 'linestring',
+            srid: '2154',
+            unique: true,
+            defaultText: 'x'
+        })
+
+        expect(problems).toEqual([])
+        expect(field).toEqual({ name: 'a', type: 'geometry', shape: 'linestring', srid: 2154 })
+    })
+
+    it('refuses an empty projection', () => {
+        expect(fieldDefinitionOf({ type: 'geometry', srid: '' }).problems).toEqual([
+            { path: 'fields.a.srid', code: 'required', params: {} }
+        ])
+    })
+
+    it.each(['abc', '4.5'])('refuses the projection %s, which is no whole number', (srid) => {
+        expect(fieldDefinitionOf({ type: 'geometry', srid }).problems).toEqual([
+            { path: 'fields.a.srid', code: 'type', params: { type: 'integer' } }
+        ])
+    })
+
+    it('reads its shape and its projection from the definition', () => {
+        const area: FieldDefinition = {
+            name: 'area',
+            type: 'geometry',
+            shape: 'linestring',
+            srid: 2154
+        }
+        const draft = draftOf('items', { fields: [area], indexes: [], api: false, public: null })
+
+        expect(fieldOf(draft, 'area')).toMatchObject({ shape: 'linestring', srid: '2154' })
+        expect(tableDefinition(draft).definition.fields).toEqual([area])
+    })
+
+    it('proposes a point in WGS 84 to a new field', () => {
+        expect(newField()).toMatchObject({ shape: 'point', srid: '4326' })
+    })
+})
+
 describe('fingerprint', () => {
     it('is the same again once a change is undone by hand', () => {
         const draft = draftOf('items', everything)

@@ -17,7 +17,17 @@ export interface RecordAnswer {
     included?: Included
 }
 
-export type FilterOperator = 'contains' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'has' | 'null'
+export type FilterOperator =
+    | 'contains'
+    | 'ne'
+    | 'gt'
+    | 'gte'
+    | 'lt'
+    | 'lte'
+    | 'has'
+    | 'null'
+    | 'in'
+    | 'bbox'
 
 export interface Filter {
     field: string
@@ -42,7 +52,7 @@ export const idOf = (record: RecordData): string => (typeof record.id === 'strin
 export const versionOf = (record: RecordData | null): number =>
     typeof record?._version === 'number' ? record._version : 0
 
-const tableUrl = (table: string) => `/api/table/${encodeURIComponent(table)}`
+export const tableUrl = (table: string) => `/api/table/${encodeURIComponent(table)}`
 
 export const tableAddress = (table: string) => addressOf(tableUrl(table))
 
@@ -58,13 +68,17 @@ const readQuery = (include: string[] = []) => {
     return query
 }
 
+export const filterQuery = (filters: Filter[], query = new URLSearchParams()) => {
+    for (const filter of filters) query.append(filterParam(filter), filter.value)
+    return query
+}
+
 export const listQuery = ({ limit, include, cursor, sort, filters = [] }: ListParams) => {
     const query = readQuery(include)
     query.set('limit', String(limit))
     if (cursor) query.set('cursor', cursor)
     if (sort) query.set('sort', sort)
-    for (const filter of filters) query.append(filterParam(filter), filter.value)
-    return query
+    return filterQuery(filters, query)
 }
 
 export const listRecords = (
@@ -88,3 +102,11 @@ export const updateRecord = (table: string, id: string, version: number, values:
 
 export const removeRecord = (table: string, id: string, version: number) =>
     sendJson('DELETE', `${asAdmin(recordUrl(table, id))}&_version=${version}`)
+
+export type Write =
+    | { op: 'create'; table: string; values: RecordData }
+    | { op: 'update'; table: string; id: string; _version: number; values: RecordData }
+
+// All made or none, answered in the order asked.
+export const writeBatch = (writes: Write[]) =>
+    sendJson<{ items: RecordData[] }>('POST', asAdmin('/api/batch'), { writes })

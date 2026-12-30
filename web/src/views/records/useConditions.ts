@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { FieldDefinition } from '@/api/schema'
+import { mapParams } from './mapAddress'
 import { addressOf, fingerprint, readConditions } from './recordAddress'
 import {
     emptinessValue,
@@ -35,8 +36,10 @@ export function useConditions(fields: () => FieldDefinition[]) {
         }
     )
 
-    const commit = (navigation: Navigation) =>
-        void router[navigation]({ query: addressOf(conditions.value, route.query.sort) })
+    const commit = (navigation: Navigation) => {
+        const query = addressOf(conditions.value, route.query.sort, mapParams(route.query))
+        void router[navigation]({ query })
+    }
 
     const fieldOf = (name: string) => fields().find((field) => field.name === name)
 

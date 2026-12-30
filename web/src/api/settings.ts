@@ -7,6 +7,8 @@ export interface Settings {
     archive_at: string
     // Requests a minute for one address, 0 for no limit.
     rate_limit: number
+    // The background of the maps: the address of a style or of image tiles, '' for none.
+    map_style: string
 }
 
 export const getSettings = (signal?: AbortSignal): Promise<Settings> =>

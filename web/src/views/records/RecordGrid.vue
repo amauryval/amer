@@ -39,7 +39,7 @@ defineExpose({ picker: computed(() => inner.value?.picker) })
         @open="router.push($event.to)"
     >
         <template v-for="column in columns" :key="column.id" #[`head-${column.id}`]>
-            <FieldTypeIcon :type="column.type" :choices="column.choices" />
+            <FieldTypeIcon :type="column.type" :choices="column.choices" :shape="column.shape" />
             <span class="truncate" :class="{ ident: column.ident }">{{ column.label }}</span>
         </template>
         <template #[`cell-${first}`]="{ row }">

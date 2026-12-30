@@ -13,6 +13,8 @@
     },
     "dependencies": {
         "@lucide/vue": "1.24.0",
+        "maplibre-gl": "6.16.0",
+        "proj4": "2.23.0",
         "vue": "3.5.44",
         "vue-i18n": "11.4.24",
         "vue-router": "5.1.0"

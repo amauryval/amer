@@ -78,6 +78,15 @@ const addValues = (built: Built, field: FieldDraft) => {
     })
 }
 
+const addGeometry = (built: Built, field: FieldDraft) => {
+    if (!takes(field.type, 'shape')) return
+    built.definition.shape = field.shape
+    const parsed = parseValue('integer', field.srid)
+    if (parsed.ok && typeof parsed.value === 'number') built.definition.srid = parsed.value
+    else if (field.srid === '') problemAt(built, 'srid', 'required')
+    else typeProblem(built, 'srid', 'integer')
+}
+
 // The fields of a copy keep those they were read from, and have no former name in the new table.
 export const fieldDefinition = (field: FieldDraft, table: TableDraft): Built => {
     const { original, name, type } = field
@@ -98,5 +107,6 @@ export const fieldDefinition = (field: FieldDraft, table: TableDraft): Built => 
         definition.on_delete = field.onDelete
     }
     if (takes(type, 'accept') && field.accept) definition.accept = field.accept
+    addGeometry(built, field)
     return built
 }

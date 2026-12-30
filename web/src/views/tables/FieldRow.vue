@@ -32,8 +32,14 @@ const types = computed(() => {
             ? [option, { value: CHOICES, label: kindName(type, true) }]
             : [option]
     })
-    const file = props.saved !== undefined && holdsFiles(props.saved)
-    return file ? plain : [...plain, { value: KEY, label: t('links.kind') }]
+    const { saved } = props
+    if (saved !== undefined && (holdsFiles(saved) || saved === 'geometry')) return plain
+    // A saved field of another type is told why a geometry is not for it.
+    const refused =
+        saved !== undefined && saved !== 'json'
+            ? [{ value: 'geometry', label: t('tables.geometryFromJson'), disabled: true }]
+            : []
+    return [...plain, ...refused, { value: KEY, label: t('links.kind') }]
 })
 
 const retyped = computed(() => props.saved !== undefined && field.value.type !== props.saved)
@@ -52,7 +58,12 @@ const kept = (type: FieldType) => {
 
 // The records already there need a value of a new required field: a file has no default to give.
 const required = computed(() => field.value.required && takes(field.value.type, 'required'))
-const fileLater = computed(() => props.added && holdsFiles(field.value.type))
+// A file and a geometry have none either, so a new one is not required at first.
+const later = computed(() => {
+    if (!props.added) return null
+    if (holdsFiles(field.value.type)) return 'tables.fileNotRequired'
+    return field.value.type === 'geometry' ? 'tables.geometryNotRequired' : null
+})
 const needsDefault = computed(
     () =>
         props.added &&
@@ -79,6 +90,8 @@ const setKind = (kind: string) => {
     if (!type) return
     field.value.type = type
     field.value.choices = kept(type)
+    // Its shape and its projection are asked for.
+    if (type === 'geometry') expanded.value = true
 }
 watch(
     () => props.problems,
@@ -105,7 +118,11 @@ watch(
         <template v-else>
             <div :class="LEDGER_LINE">
                 <span class="col-start-1 row-start-1" :class="LEDGER_CELL">
-                    <FieldTypeIcon :type="field.type" :choices="isChoices" />
+                    <FieldTypeIcon
+                        :type="field.type"
+                        :choices="isChoices"
+                        :shape="field.type === 'geometry' ? field.shape : undefined"
+                    />
                 </span>
                 <FormInput
                     v-model="field.name"
@@ -129,7 +146,7 @@ watch(
                     <FormCheckbox
                         v-if="takes(field.type, 'required')"
                         v-model="field.required"
-                        :disabled="fileLater && !field.required"
+                        :disabled="later !== null && !field.required"
                         label-class="@xl:sr-only"
                         :label="t('fieldProp.required')"
                         :errors="texts('required')"
@@ -154,8 +171,11 @@ watch(
             <p v-if="needsDefault" class="mb-2 ml-6 text-xs text-error" role="status">
                 {{ t('tables.needsDefault') }}
             </p>
-            <p v-if="fileLater" class="mb-2 ml-6 text-xs text-base-content/65">
-                {{ t('tables.fileNotRequired') }}
+            <p v-if="later" class="mb-2 ml-6 text-xs text-base-content/65">
+                {{ t(later) }}
+            </p>
+            <p v-if="saved === 'geometry'" class="mb-2 ml-6 text-xs text-base-content/65">
+                {{ t('tables.geometryConversions') }}
             </p>
             <p v-if="retyped" class="mb-2 ml-6 text-xs text-base-content/65" role="status">
                 {{

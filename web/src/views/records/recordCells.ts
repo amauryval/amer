@@ -2,7 +2,8 @@
 import { FILES_TABLE, readFile, type AmerFile } from '@/api/files'
 import type { Included, RecordData } from '@/api/records'
 import type { FieldDefinition, Schema, TableDefinition } from '@/api/schema'
-import { formatNumber } from '@/i18n/formats'
+import { exactText } from '@/i18n/formats'
+import { geometryText } from './geometryText'
 import { fileLabel, labelField, readableText, relationLabel, servedFields } from './recordText'
 import { draftValue } from './recordValues'
 
@@ -34,18 +35,6 @@ export const gridFields = (table: TableDefinition | undefined): FieldDefinition[
 
 export const isNumeric = ({ type }: FieldDefinition) => type === 'integer' || type === 'decimal'
 
-const DIGITS = /^(-?)(\d+)(?:\.(\d+))?$/
-
-// The digits as they are, never rounded, with the separators of the catalog's numbers.
-export const exactText = (text: string): string => {
-    const [, sign, whole, decimals] = DIGITS.exec(text) ?? []
-    if (whole === undefined) return text
-    const group = formatNumber(1000).charAt(1)
-    const comma = formatNumber(0.5, 'decimal').charAt(1)
-    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, group)
-    return `${sign}${grouped}${decimals === undefined ? '' : `${comma}${decimals}`}`
-}
-
 const heldFile = (id: string, included: Included): HeldFile => {
     const record = included[FILES_TABLE]?.[id]
     return { id, name: fileLabel(id, included), file: record ? readFile(record) : null }
@@ -76,5 +65,6 @@ export const cellOf = (
         return { kind: 'date', text: readableText(schema, field, value, included) }
     }
     if (type === 'json') return { kind: 'json', text: first }
+    if (type === 'geometry') return { kind: 'text', text: geometryText(first) }
     return { kind: field.values ? 'choice' : 'text', text: first }
 }

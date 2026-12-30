@@ -7,6 +7,7 @@ import ChoiceEditor from './ChoiceEditor.vue'
 import DefaultValue from './DefaultValue.vue'
 import { isChoiceDraft, type FieldDraft } from './draft'
 import FieldBounds from './FieldBounds.vue'
+import GeometrySettings from './GeometrySettings.vue'
 import type { Place } from './placement'
 import { takes } from './properties'
 
@@ -52,6 +53,12 @@ const refused = computed(() =>
             v-model="field.accept"
             class="@md:col-span-2"
             :errors="texts('accept')"
+        />
+        <GeometrySettings
+            v-if="takes(field.type, 'shape')"
+            v-model="field"
+            class="@md:col-span-2"
+            :texts="texts"
         />
         <DefaultValue
             v-if="takes(field.type, 'default')"

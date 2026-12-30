@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { Problem } from '@/api/problems'
 import type { Settings } from '@/api/settings'
+import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 import {
+    type Background,
     changesOf,
     draftOf,
     fingerprintOf,
     type SettingsDraft
 } from '@/views/settings/settingsDraft'
 
-const saved: Settings = { max_file_mb: 50, archive_every: 1, archive_at: '03:00', rate_limit: 300 }
+const HOSTED = 'https://example.org/style.json'
+const saved: Settings = {
+    max_file_mb: 50,
+    archive_every: 1,
+    archive_at: '03:00',
+    rate_limit: 300,
+    map_style: OPENFREEMAP
+}
 const typed = (given: Partial<SettingsDraft> = {}): SettingsDraft => ({
     ...draftOf(saved),
     ...given
@@ -21,7 +30,9 @@ describe('draftOf', () => {
             archive_every: '1',
             archive_at: '03:00',
             limited: false,
-            rate_limit: ''
+            rate_limit: '',
+            background: 'openFreeMap',
+            address: ''
         })
     })
 
@@ -31,7 +42,31 @@ describe('draftOf', () => {
             archive_every: '1',
             archive_at: '03:00',
             limited: true,
-            rate_limit: '300'
+            rate_limit: '300',
+            background: 'openFreeMap',
+            address: ''
+        })
+    })
+
+    it.each<[string, string, Background]>([
+        ['openFreeMap', OPENFREEMAP, 'openFreeMap'],
+        ['ignPlan', IGN_PLAN, 'ignPlan'],
+        ['ignPhotos', IGN_PHOTOS, 'ignPhotos'],
+        ['none', '', 'none']
+    ])(
+        'reads the address of %s as its choice, with no address typed',
+        (_name, map_style, choice) => {
+            expect(draftOf({ ...saved, map_style })).toMatchObject({
+                background: choice,
+                address: ''
+            })
+        }
+    )
+
+    it('reads another address as the choice other, with that address', () => {
+        expect(draftOf({ ...saved, map_style: HOSTED })).toMatchObject({
+            background: 'other',
+            address: HOSTED
         })
     })
 })
@@ -40,6 +75,18 @@ describe('fingerprintOf', () => {
     it('ignores the number of a limit that is off', () => {
         expect(fingerprintOf(typed({ limited: false, rate_limit: '80' }))).toBe(
             fingerprintOf(typed({ limited: false, rate_limit: '' }))
+        )
+    })
+
+    it('ignores the address typed unless the choice is other', () => {
+        expect(fingerprintOf(typed({ background: 'ignPlan', address: HOSTED }))).toBe(
+            fingerprintOf(typed({ background: 'ignPlan', address: '' }))
+        )
+    })
+
+    it('tells apart the addresses typed for other', () => {
+        expect(fingerprintOf(typed({ background: 'other', address: HOSTED }))).not.toBe(
+            fingerprintOf(typed({ background: 'other', address: 'https://example.org/b.json' }))
         )
     })
 })
@@ -91,6 +138,33 @@ describe('changesOf', () => {
         })
     })
 
+    it('sends the background changed, as its address', () => {
+        expect(changesOf(saved, typed({ background: 'ignPlan' }))).toEqual({
+            values: { map_style: IGN_PLAN },
+            problems: []
+        })
+    })
+
+    it('sends none as an empty address', () => {
+        expect(changesOf(saved, typed({ background: 'none' }))).toEqual({
+            values: { map_style: '' },
+            problems: []
+        })
+    })
+
+    it('sends the address typed for other, trimmed', () => {
+        expect(changesOf(saved, typed({ background: 'other', address: ` ${HOSTED} ` }))).toEqual({
+            values: { map_style: HOSTED },
+            problems: []
+        })
+    })
+
+    it('sends nothing for the saved address typed for other, trimmed', () => {
+        expect(
+            changesOf(saved, typed({ background: 'other', address: ` ${OPENFREEMAP} ` }))
+        ).toEqual({ values: {}, problems: [] })
+    })
+
     it.each<[string, Partial<SettingsDraft>, Problem]>([
         [
             'an empty size',
@@ -132,6 +206,16 @@ describe('changesOf', () => {
             'a limit of 0 while on',
             { rate_limit: '0' },
             { path: 'rate_limit', code: 'min', params: { min: 60 } }
+        ],
+        [
+            'an empty address for another background',
+            { background: 'other', address: '' },
+            { path: 'map_style', code: 'required', params: {} }
+        ],
+        [
+            'an address not starting with https://',
+            { background: 'other', address: 'http://example.org/style.json' },
+            { path: 'map_style', code: 'pattern', params: {} }
         ]
     ])('refuses %s, and sends nothing of it', (_name, given, problem) => {
         expect(changesOf(saved, typed(given))).toEqual({ values: {}, problems: [problem] })

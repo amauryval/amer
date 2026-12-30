@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { List, RotateCw } from '@lucide/vue'
+import { List, Map as MapIcon, RotateCw } from '@lucide/vue'
 import { useRoute } from 'vue-router'
 import { idOf } from '@/api/records'
 import type { Schema } from '@/api/schema'
@@ -14,12 +14,14 @@ import IconLink from '@/components/IconLink.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import TableHead from '@/components/TableHead.vue'
 import { formatDate } from '@/i18n/formats'
-import { errorText, problemTexts, t } from '@/i18n/text'
+import { countText, errorText, problemTexts, t } from '@/i18n/text'
 import ConflictDialog from './ConflictDialog.vue'
+import { viewOf } from './mapAddress'
 import { listRoute } from './recordRoutes'
 import { labelOf } from './recordText'
 import type { DraftValue } from './recordValues'
 import RecordInput from './RecordInput.vue'
+import { useDrawing } from './useDrawing'
 import type { RecordChange } from './useRecordChange'
 import type { RecordForm } from './useRecordForm'
 
@@ -33,7 +35,8 @@ const props = defineProps<{
 const emit = defineEmits<{ undo: []; retry: [] }>()
 
 const { record, fields, draft, included, dirty, placed, failure, opening } = props.form
-const { loadError, notice, learn } = props.form
+const { loadError, notice, learn, drawn, aroundNotice } = props.form
+const { writes } = drawn
 const { busy, save, remove } = props.change
 const route = useRoute()
 
@@ -49,6 +52,9 @@ const system = computed(() => {
         { label: t('records.updatedAt'), text: formatDate(String(updated)), ident: false }
     ]
 })
+
+// Where the way back leads.
+const onMap = computed(() => viewOf(route.query, props.schema.tables[props.table]) === 'map')
 
 const set = (name: string, value: DraftValue) => {
     if (draft.value) draft.value = { ...draft.value, [name]: value }
@@ -66,6 +72,17 @@ const fresh = useFreshProblems(
     () => placed.value.fields,
     (name) => draft.value?.[name]
 )
+
+// Why a save waits, told beside the form and on its enlarged map.
+const { waiting } = useDrawing({
+    schema: () => props.schema,
+    table: () => props.table,
+    form: props.form,
+    change: props.change,
+    sending: () => sending.value.length > 0,
+    problems: () => [...Object.keys(placed.value.fields).flatMap(fresh), ...placed.value.other],
+    undo: () => emit('undo')
+})
 </script>
 
 <template>
@@ -78,7 +95,7 @@ const fresh = useFreshProblems(
             :fresh="record === null"
             :dirty="dirty"
             :saving="busy"
-            :blocked="sending.length > 0"
+            :blocked="waiting.length > 0"
             @save="save"
             @remove="remove(title)"
             @undo="emit('undo')"
@@ -87,18 +104,24 @@ const fresh = useFreshProblems(
                 <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
+                <span v-if="writes.length > 0" class="text-sm text-base-content/85" role="status">
+                    {{ countText('map.edit.others', writes.length) }}
+                </span>
                 <IconLink
                     tone="plain"
                     class="max-sm:hidden"
-                    :icon="List"
-                    :label="t('records.list')"
+                    :icon="onMap ? MapIcon : List"
+                    :label="t(onMap ? 'map.map' : 'records.list')"
                     :to="listRoute(table, route.query)"
                 />
             </template>
         </DetailHeader>
         <div class="flex w-full max-w-2xl flex-col gap-4">
             <AlertMessage v-if="notice" type="warning" :message="t(`records.${notice}`)" />
-            <p v-if="sending.length > 0" class="text-sm" role="status">{{ t('files.waiting') }}</p>
+            <AlertMessage v-if="aroundNotice" type="error" :message="aroundNotice" />
+            <p v-for="reason in waiting" :key="reason" class="text-sm" role="status">
+                {{ reason }}
+            </p>
             <ChangeAlert :failure="failure" :problems="placed.other" />
             <dl
                 v-if="system.length > 0"

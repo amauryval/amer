@@ -5,6 +5,7 @@ import type {
     OnDelete,
     PublicDefinition,
     RoleRight,
+    Shape,
     TableDefinition,
     TableDescription
 } from '@/api/schema'
@@ -33,6 +34,9 @@ export interface FieldDraft {
     onDelete: OnDelete
     // Null: any content and no link.
     accept: string[] | null
+    // What a geometry says: its shape, and its EPSG code as typed.
+    shape: Shape
+    srid: string
     // The name last proposed to a key, followed until another is typed.
     proposed: string
     // What a plain field was before it was made a key.
@@ -58,6 +62,9 @@ export interface TableDraft {
     realtime: boolean
     formerNames: string[]
 }
+
+// WGS 84, proposed to a new geometry.
+const PROPOSED_SRID = '4326'
 
 let lastKey = 0
 const newKey = () => ++lastKey
@@ -85,6 +92,8 @@ export const newField = (): FieldDraft => ({
     table: '',
     onDelete: 'refuse',
     accept: null,
+    shape: 'point',
+    srid: PROPOSED_SRID,
     proposed: '',
     plainBefore: null
 })
@@ -105,7 +114,9 @@ const fieldDraft = (field: FieldDefinition, tableName: string): FieldDraft => ({
     own: field.table === tableName,
     table: field.table === tableName ? '' : (field.table ?? ''),
     onDelete: field.on_delete ?? 'refuse',
-    accept: field.accept ?? null
+    accept: field.accept ?? null,
+    shape: field.shape ?? 'point',
+    srid: String(field.srid ?? PROPOSED_SRID)
 })
 
 export const newIndex = (): IndexDraft => ({ key: newKey(), columns: [], unique: false })
@@ -184,7 +195,9 @@ const TYPED_AS = {
     values: 'choices',
     table: 'table',
     on_delete: 'onDelete',
-    accept: 'accept'
+    accept: 'accept',
+    shape: 'shape',
+    srid: 'srid'
 } satisfies Record<Property, keyof FieldDraft>
 
 // What is typed of a property.

@@ -16,6 +16,13 @@ const unnamed = makeTable({
     ]
 })
 
+const shaped = makeTable({
+    fields: [
+        { name: 'place', type: 'geometry', shape: 'linestring' },
+        { name: 'title', type: 'text' }
+    ]
+})
+
 describe('the columns of the grid', () => {
     it('puts the field naming the record first, the others next, the creation date last', () => {
         const { columns } = gridColumns(named, {})
@@ -37,5 +44,18 @@ describe('the columns of the grid', () => {
             direction: 'descending'
         })
         expect(gridColumns(named, {}).sorted).toBeUndefined()
+    })
+
+    it('does not sort a geometry, and sorts a text beside it', () => {
+        const { columns } = gridColumns(shaped, {})
+
+        expect(columns.find(({ id }) => id === 'place')?.sortable).toBeFalsy()
+        expect(columns.find(({ id }) => id === 'title')?.sortable).toBe(true)
+    })
+
+    it('gives a geometry column its shape', () => {
+        const { columns } = gridColumns(shaped, {})
+
+        expect(columns.find(({ id }) => id === 'place')?.shape).toBe('linestring')
     })
 })

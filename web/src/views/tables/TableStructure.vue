@@ -9,6 +9,7 @@ import { acceptText, t } from '@/i18n/text'
 import LedgerHead from './LedgerHead.vue'
 import { LEDGER_CELL, LEDGER_LINE } from './ledger'
 import PrimaryKey from './PrimaryKey.vue'
+import { projectionText } from './projections'
 
 defineProps<{ table: TableDefinition }>()
 
@@ -26,7 +27,9 @@ const properties = (field: FieldDefinition): [string, string][] => {
         [t('fieldProp.values'), (field.values ?? []).map((v) => toText(field.type, v)).join(', ')],
         [t('fieldProp.table'), field.table ?? ''],
         [t('fieldProp.onDelete'), field.on_delete ? t(`links.${field.on_delete}`) : ''],
-        [t('fieldProp.accept'), holdsFiles(field.type) ? acceptText(field.accept) : '']
+        [t('fieldProp.accept'), holdsFiles(field.type) ? acceptText(field.accept) : ''],
+        [t('fieldProp.shape'), field.shape ? t(`geometry.shape.${field.shape}`) : ''],
+        [t('fieldProp.srid'), field.srid ? projectionText(field.srid) : '']
     ]
     return all.filter(([, value]) => value !== '')
 }
@@ -43,7 +46,10 @@ const properties = (field: FieldDefinition): [string, string][] => {
                 <li v-for="field in table.fields" :key="field.name">
                     <div :class="LEDGER_LINE">
                         <span :class="LEDGER_CELL"
-                            ><FieldTypeIcon :type="field.type" :choices="isChoiceList(field)"
+                            ><FieldTypeIcon
+                                :type="field.type"
+                                :choices="isChoiceList(field)"
+                                :shape="field.shape"
                         /></span>
                         <span class="ident font-semibold break-all" :class="LEDGER_CELL">{{
                             field.name

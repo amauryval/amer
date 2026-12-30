@@ -13,12 +13,14 @@ import TablePager from '@/components/table/TablePager.vue'
 import type { ColumnPickerState } from '@/components/table/types'
 import TableHead from '@/components/TableHead.vue'
 import { errorText, t } from '@/i18n/text'
+import { mapParams } from './mapAddress'
 import { addressOf, toggledSort } from './recordAddress'
 import RecordFilters from './RecordFilters.vue'
 import { gridColumns, gridRow } from './recordGrid'
 import RecordGrid from './RecordGrid.vue'
 import { newRecordRoute, recordRoute } from './recordRoutes'
 import { PAGE_SIZE, type RecordPages } from './useRecordPages'
+import ViewSwitch from './ViewSwitch.vue'
 
 const props = defineProps<{ schema: Schema; table: string; pages: RecordPages }>()
 const emit = defineEmits<{ refresh: [] }>()
@@ -33,7 +35,8 @@ const grid = computed(() => gridColumns(props.schema.tables[props.table], route.
 const sortBy = (name: string) =>
     router.push({ query: toggledSort(route.query, props.schema.tables[props.table], name) })
 
-const clearFilters = () => router.push({ query: addressOf([], route.query.sort) })
+const clearFilters = () =>
+    router.push({ query: addressOf([], route.query.sort, mapParams(route.query)) })
 
 const rows = computed(() => {
     if (!page.value) return []
@@ -95,6 +98,7 @@ const newRecord = computed(() => newRecordRoute(props.table, route.query))
                     @toggle="picker.toggle"
                     @reset="picker.reset"
                 />
+                <ViewSwitch :table="schema.tables[table]" />
             </RecordFilters>
             <AlertMessage v-if="errorCode" type="error" :message="errorText(errorCode)">
                 <IconButton

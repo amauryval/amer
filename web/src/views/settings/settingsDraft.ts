@@ -1,8 +1,19 @@
 import type { Problem } from '@/api/problems'
 import type { Settings } from '@/api/settings'
+import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 
 export const DEFAULT_RATE_LIMIT = 300
 const MIN_RATE_LIMIT = 60
+
+// The backgrounds named by a choice; '' is none.
+const NAMED = { openFreeMap: OPENFREEMAP, ignPlan: IGN_PLAN, ignPhotos: IGN_PHOTOS, none: '' }
+
+export const BACKGROUNDS = ['openFreeMap', 'ignPlan', 'ignPhotos', 'none', 'other'] as const
+
+export type Background = (typeof BACKGROUNDS)[number]
+
+const backgroundOf = (address: string): Background =>
+    BACKGROUNDS.find((one) => one !== 'other' && NAMED[one] === address) ?? 'other'
 
 export interface SettingsDraft {
     max_file_mb: string
@@ -10,19 +21,25 @@ export interface SettingsDraft {
     archive_at: string
     limited: boolean
     rate_limit: string
+    background: Background
+    // The address typed for another background.
+    address: string
 }
 
 export const draftOf = ({
     max_file_mb,
     archive_every,
     archive_at,
-    rate_limit
+    rate_limit,
+    map_style
 }: Settings): SettingsDraft => ({
     max_file_mb: String(max_file_mb),
     archive_every: String(archive_every),
     archive_at,
     limited: rate_limit > 0,
-    rate_limit: rate_limit > 0 ? String(rate_limit) : ''
+    rate_limit: rate_limit > 0 ? String(rate_limit) : '',
+    background: backgroundOf(map_style),
+    address: backgroundOf(map_style) === 'other' ? map_style : ''
 })
 
 export const fingerprintOf = ({
@@ -30,9 +47,18 @@ export const fingerprintOf = ({
     archive_every,
     archive_at,
     limited,
-    rate_limit
+    rate_limit,
+    background,
+    address
 }: SettingsDraft) =>
-    JSON.stringify([max_file_mb, archive_every, archive_at, limited ? rate_limit : null])
+    JSON.stringify([
+        max_file_mb,
+        archive_every,
+        archive_at,
+        limited ? rate_limit : null,
+        background,
+        background === 'other' ? address : null
+    ])
 
 const WHOLE = /^-?\d+$/
 
@@ -56,6 +82,13 @@ const rateLimit = ({ limited, rate_limit }: SettingsDraft): number | Problem => 
     return typed === 0 ? problem('rate_limit', 'min', { min: MIN_RATE_LIMIT }) : typed
 }
 
+const mapStyle = ({ background, address }: SettingsDraft): string | Problem => {
+    if (background !== 'other') return NAMED[background]
+    const typed = address.trim()
+    if (typed === '') return problem('map_style', 'required')
+    return typed.startsWith('https://') ? typed : problem('map_style', 'pattern')
+}
+
 // The settings to send, only those changed, and what cannot be sent.
 export const changesOf = (saved: Settings, draft: SettingsDraft) => {
     const values: Partial<Settings> = {}
@@ -75,6 +108,10 @@ export const changesOf = (saved: Settings, draft: SettingsDraft) => {
     const rate = rateLimit(draft)
     if (typeof rate !== 'number') problems.push(rate)
     else if (rate !== saved.rate_limit) values.rate_limit = rate
+
+    const style = mapStyle(draft)
+    if (typeof style !== 'string') problems.push(style)
+    else if (style !== saved.map_style) values.map_style = style
 
     return { values, problems }
 }

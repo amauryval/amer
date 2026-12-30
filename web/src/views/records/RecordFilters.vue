@@ -19,7 +19,7 @@ const { conditions, type, setField, setOperator, add, remove, clear } = useCondi
 
 <template>
     <div class="flex shrink-0 flex-col gap-2">
-        <div class="flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-1">
             <IconButton
                 tone="plain"
                 named

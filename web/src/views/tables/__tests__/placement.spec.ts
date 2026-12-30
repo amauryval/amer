@@ -46,4 +46,17 @@ describe('placeProblems', () => {
     ])('shows %j where it belongs', (path, expected) => {
         expect(place(path)).toEqual({ ...nowhere, ...expected })
     })
+
+    it('shows the shape problem of a geometry on its shape', () => {
+        const table = draftOf('items', {
+            fields: [{ name: 'g', type: 'geometry', shape: 'point', srid: 4326 }],
+            indexes: [],
+            api: false,
+            public: null
+        })
+        const placed = placeProblems([{ path: 'fields.g', code: 'shape', params: {} }], table)
+        expect(
+            table.fields.map((field) => Object.keys(placed.fields.get(field.key) ?? {}))
+        ).toEqual([['shape']])
+    })
 })

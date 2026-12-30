@@ -9,16 +9,17 @@ import FormSwitch from '@/components/form/FormSwitch.vue'
 import PolledPage from '@/components/PolledPage.vue'
 import { problemTexts, t } from '@/i18n/text'
 import ArchiveCadence from './ArchiveCadence.vue'
+import MapBackground from './MapBackground.vue'
 import SettingField from './SettingField.vue'
 import SettingSection from './SettingSection.vue'
-import { DEFAULT_RATE_LIMIT } from './settingsDraft'
+import { DEFAULT_RATE_LIMIT, type Background } from './settingsDraft'
 import { useSettings } from './useSettings'
 
 const { draft, readAt, errorCode, failure, problems, dirty, busy, read, save, undo } = useSettings()
 
 useUnsavedGuard(dirty)
 
-const NAMES = ['max_file_mb', 'archive_every', 'archive_at', 'rate_limit']
+const NAMES = ['max_file_mb', 'archive_every', 'archive_at', 'rate_limit', 'map_style']
 
 const placed = computed(() => {
     const byName: Partial<Record<string, Problem[]>> = {}
@@ -34,15 +35,20 @@ const fresh = useFreshProblems(
         if (name === 'max_file_mb') return typed?.max_file_mb
         if (name === 'archive_every') return typed?.archive_every
         if (name === 'archive_at') return typed?.archive_at
+        if (name === 'map_style') return [typed?.background, typed?.address]
         return [typed?.limited, typed?.rate_limit]
     }
 )
 const errorsOf = (name: string) => fresh(name).flatMap(problemTexts)
 
-type Typed = 'max_file_mb' | 'archive_every' | 'archive_at' | 'rate_limit'
+type Typed = 'max_file_mb' | 'archive_every' | 'archive_at' | 'rate_limit' | 'address'
 
 const type = (field: Typed, value: string) => {
     if (draft.value) draft.value = { ...draft.value, [field]: value }
+}
+
+const choose = (background: Background) => {
+    if (draft.value) draft.value = { ...draft.value, background }
 }
 
 const limit = (limited: boolean) => {
@@ -87,6 +93,15 @@ const limit = (limited: boolean) => {
                         :hour-errors="errorsOf('archive_at')"
                         @update:days="type('archive_every', $event)"
                         @update:hour="type('archive_at', $event)"
+                    />
+                </SettingSection>
+                <SettingSection :title="t('settings.maps')">
+                    <MapBackground
+                        :background="draft.background"
+                        :address="draft.address"
+                        :errors="errorsOf('map_style')"
+                        @update:background="choose"
+                        @update:address="type('address', $event)"
                     />
                 </SettingSection>
                 <SettingSection :title="t('settings.requests')">

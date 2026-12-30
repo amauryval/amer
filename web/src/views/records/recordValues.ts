@@ -2,8 +2,9 @@
 import type { Problem } from '@/api/problems'
 import type { RecordData } from '@/api/records'
 import { isList, type FieldDefinition } from '@/api/schema'
-import { parseValue, toText, type Parsed } from '@/components/fieldValues'
+import { parseValue, toText } from '@/components/fieldValues'
 import { localText, utcText } from './instantText'
+import { isWkt, readWkt, wktProblem } from './wkt'
 
 // A list of relations or files is a list of ids, anything else the text of its input.
 export type DraftValue = string | string[]
@@ -28,11 +29,28 @@ export const draftOf = (fields: FieldDefinition[], record: RecordData | null): F
 export const sameValue = (a: DraftValue | undefined, b: DraftValue | undefined) =>
     JSON.stringify(a) === JSON.stringify(b)
 
-const sent = (field: FieldDefinition, value: DraftValue): Parsed => {
+type Sent = { ok: true; value: unknown } | { ok: false; problem: Problem }
+
+const sent = (field: FieldDefinition, value: DraftValue): Sent => {
     if (Array.isArray(value)) return { ok: true, value }
-    if (field.type !== 'instant' || value === '') return parseValue(field.type, value)
-    const instant = utcText(value)
-    return instant === null ? { ok: false } : { ok: true, value: instant }
+    const path = field.name
+    const unread: Sent = {
+        ok: false,
+        problem: { path, code: 'type', params: { type: field.type } }
+    }
+    if (field.type === 'instant' && value !== '') {
+        const instant = utcText(value)
+        return instant === null ? unread : { ok: true, value: instant }
+    }
+    let text = value
+    if (field.type === 'geometry' && isWkt(value)) {
+        const srid = field.srid ?? 4326
+        const read = readWkt(value, srid)
+        if (!read.ok) return { ok: false, problem: wktProblem(path, srid, read) }
+        text = read.text
+    }
+    const parsed = parseValue(field.type, text)
+    return parsed.ok ? parsed : unread
 }
 
 // The fields whose text changed, and those of them that cannot be read.
@@ -44,7 +62,7 @@ export const changesOf = (fields: FieldDefinition[], original: FormDraft, draft:
         if (value === undefined || sameValue(value, original[field.name])) continue
         const parsed = sent(field, value)
         if (parsed.ok) values[field.name] = parsed.value
-        else problems.push({ path: field.name, code: 'type', params: { type: field.type } })
+        else problems.push(parsed.problem)
     }
     return { values, problems }
 }

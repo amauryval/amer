@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { KeyRound } from '@lucide/vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import { t } from '@/i18n/text'
+import { FIELD_HUES } from '@/components/iconHues'
 import type { FieldDraft, TableDraft } from './draft'
 import { linkTo, OWN_TABLE } from './keyDraft'
 import type { Place } from './placement'
@@ -39,7 +40,11 @@ const targets = computed(() => {
             @update:model-value="linkTo(draft, field, $event)"
         />
         <p class="mt-1 flex min-h-8 items-center gap-2 text-base-content/65">
-            <KeyRound class="h-3.5 w-3.5 shrink-0 text-mark" aria-hidden="true" />
+            <KeyRound
+                class="h-3.5 w-3.5 shrink-0"
+                :class="FIELD_HUES.relation"
+                aria-hidden="true"
+            />
             <span class="ident">{{ COLUMN }}</span>
             <span class="text-xs">{{ t('links.primaryKey') }}</span>
         </p>

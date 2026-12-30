@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DetailSection from '@/components/DetailSection.vue'
+import HelpLink from '@/components/HelpLink.vue'
 import { computed } from 'vue'
 import { Plus } from '@lucide/vue'
 import { isList } from '@/api/schema'
@@ -34,7 +35,7 @@ const links = computed(() => draft.value.fields.filter(isLink))
 
 const columns = computed(() =>
     draft.value.fields
-        .filter((field) => !isList(field.type))
+        .filter((field) => !isList(field.type) && field.type !== 'geometry')
         .map((field) => ({ value: field.key, label: field.name }))
 )
 
@@ -98,6 +99,9 @@ const hold = (link: FieldDraft, holder: number | null) => {
         />
     </DetailSection>
     <DetailSection class="@container items-start" :title="t('links.title')">
+        <template #help>
+            <HelpLink topic="tables/relations" :label="t('links.title')" />
+        </template>
         <p v-if="links.length === 0" class="text-sm text-base-content/65">{{ t('links.none') }}</p>
         <ul v-else ref="linkList" class="w-full divide-y divide-(--rule) border-y border-(--rule)">
             <LinkRow

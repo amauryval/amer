@@ -81,3 +81,28 @@ describe('a conflict', () => {
         ])
     })
 })
+
+describe('changesOf of a geometry', () => {
+    const place: FieldDefinition = { name: 'place', type: 'geometry', srid: 4326 }
+    const changed = (typed: string) => changesOf([place], { place: '' }, { place: typed })
+
+    it('sends the GeoJSON of a WKT', () => {
+        expect(changed('SRID=4326;POINT (1 2)')).toEqual({
+            values: { place: { type: 'Point', coordinates: [1, 2] } },
+            problems: []
+        })
+    })
+
+    it.each<[string, string, string, object]>([
+        [
+            'an srid of another projection',
+            'SRID=2154;POINT (1 2)',
+            'wkt_srid',
+            { srid: 4326, given: 2154 }
+        ],
+        ['a measure', 'POINT ZM (1 2 3 4)', 'wkt_measure', { srid: 4326 }],
+        ['a syntax error', 'POINT (1-2)', 'wkt_syntax', { srid: 4326 }]
+    ])('refuses %s', (_name, typed, code, params) => {
+        expect(changed(typed)).toEqual({ values: {}, problems: [{ path: 'place', code, params }] })
+    })
+})

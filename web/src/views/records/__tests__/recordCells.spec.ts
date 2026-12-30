@@ -1,20 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { exactText } from '../recordCells'
+import type { FieldDefinition, Schema } from '@/api/schema'
+import { cellOf } from '../recordCells'
 
-describe('exactText', () => {
-    it('writes a decimal with a decimal comma', () => {
-        expect(exactText('12.5')).toBe('12,5')
-    })
+const schema: Schema = { version: 1, tables: {}, functions: {} }
 
-    it('keeps every digit of a large whole number', () => {
-        expect(exactText('90071992547409931').replace(/\D/g, '')).toBe('90071992547409931')
-    })
+describe('cellOf', () => {
+    it('gives a geometry in words', () => {
+        const field: FieldDefinition = { name: 'place', type: 'geometry' }
+        const record = { place: { type: 'Point', coordinates: [2.35, 48.85] } }
 
-    it('keeps the sign and the decimals as they are', () => {
-        expect(exactText('-1234.50')).toMatch(/^-1\s?234,50$/)
-    })
-
-    it('leaves a text that is not a number as it is', () => {
-        expect(exactText('abc')).toBe('abc')
+        expect(cellOf(schema, field, record, {})).toEqual({
+            kind: 'text',
+            text: 'Point (2,35\u00a0; 48,85)'
+        })
     })
 })

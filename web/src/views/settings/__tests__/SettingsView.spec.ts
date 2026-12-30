@@ -1,6 +1,8 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Problem } from '@/api/problems'
 import type { Settings } from '@/api/settings'
+import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 import { t } from '@/i18n/text'
 import type { MessageKey } from '@/i18n/keys'
 import { NAV_ENTRIES } from '@/router'
@@ -21,12 +23,23 @@ import {
 } from '@/test/server'
 import { forgetMaxFileBytes, maxFileBytes } from '@/views/records/fileLimit'
 
-const SAVED: Settings = { max_file_mb: 50, archive_every: 1, archive_at: '03:00', rate_limit: 300 }
+const SAVED: Settings = {
+    max_file_mb: 50,
+    archive_every: 1,
+    archive_at: '03:00',
+    rate_limit: 300,
+    map_style: OPENFREEMAP
+}
 const MAX = 'Taille maximale d’un fichier'
 const DAYS = 'Nombre de jours entre deux archives'
 const ARCHIVE = 'Heure de l’archive'
 const LIMITED = 'Limiter les demandes'
 const RATE = 'Demandes par minute et par adresse'
+const BACKGROUND = 'Fond de carte'
+const ADDRESS = 'Adresse du fond de carte'
+const HOSTED = 'https://example.org/style.json'
+const ADDRESS_ERROR =
+    'Une adresse https complète, avec un nom d’hôte simple, sans espace ni identifiant de connexion.'
 const SAVE = 'Enregistrer'
 const PATH = '/api/settings'
 
@@ -69,8 +82,9 @@ const setupSettings = () => {
 describe('SettingsView', () => {
     const open = setupSettings()
 
-    it('is the last navigation entry, under « Réglages »', () => {
-        expect(NAV_ENTRIES.at(-1)?.name).toBe('settings')
+    it('is the navigation entry before the documentation, under « Réglages »', () => {
+        expect(NAV_ENTRIES.at(-1)?.name).toBe('help')
+        expect(NAV_ENTRIES.at(-2)?.name).toBe('settings')
         expect(t('settings.title')).toBe('Réglages')
     })
 
@@ -264,6 +278,116 @@ describe('SettingsView', () => {
             expect(document.querySelector('[role="alert"]')?.textContent).toContain(
                 'Le serveur a rencontré une erreur.'
             )
+        })
+    })
+
+    describe('the map background', () => {
+        const refusing =
+            (problems: Problem[]): Answer =>
+            ({ method }) =>
+                method === 'PATCH'
+                    ? jsonResponse({ code: 'invalid', params: { problems } }, 400)
+                    : undefined
+
+        it('shows the saved choice, with no address for a named background', async () => {
+            await open()
+
+            expect(valueOf(BACKGROUND)).toBe('openFreeMap')
+            expect(isShown(ADDRESS)).toBe(false)
+        })
+
+        it('fills the address with the saved one when it is none of the named', async () => {
+            await open(undefined, { ...SAVED, map_style: HOSTED })
+
+            expect(valueOf(BACKGROUND)).toBe('other')
+            expect(valueOf(ADDRESS)).toBe(HOSTED)
+        })
+
+        it('shows the address only for « Autre adresse »', async () => {
+            await open()
+            await type(BACKGROUND, 'other')
+
+            expect(byLabel(BACKGROUND).textContent).toContain(t('settings.backgrounds.other'))
+            expect(isShown(ADDRESS)).toBe(true)
+
+            await type(BACKGROUND, 'none')
+            expect(isShown(ADDRESS)).toBe(false)
+        })
+
+        it('shows the hint that the provider sees the address of the device', async () => {
+            await open()
+
+            expect(describedBy(BACKGROUND)).toBe(t('settings.backgroundHint'))
+        })
+
+        it.each<[string, string]>([
+            ['ignPlan', IGN_PLAN],
+            ['ignPhotos', IGN_PHOTOS]
+        ])('sends only the map style %s, with its address', async (choice, address) => {
+            const { changes } = await open(accepting)
+            await type(BACKGROUND, choice)
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ map_style: address })])
+        })
+
+        it('sends the address typed for other', async () => {
+            const { changes } = await open(accepting)
+            await type(BACKGROUND, 'other')
+            await type(ADDRESS, HOSTED)
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ map_style: HOSTED })])
+        })
+
+        it('sends an empty address for none', async () => {
+            const { changes } = await open(accepting)
+            await type(BACKGROUND, 'none')
+            await press(SAVE)
+
+            expect(changes()).toEqual([sent({ map_style: '' })])
+        })
+
+        it('says an empty address is required, under it, and sends nothing', async () => {
+            const { changes } = await open(accepting)
+            await type(BACKGROUND, 'other')
+            await press(SAVE)
+
+            expect(fieldOf(ADDRESS)).toContain('Obligatoire.')
+            expect(changes()).toEqual([])
+        })
+
+        it('says an address not starting with https:// is refused, and sends nothing', async () => {
+            const { changes } = await open(accepting)
+            await type(BACKGROUND, 'other')
+            await type(ADDRESS, 'http://example.org/style.json')
+            await press(SAVE)
+
+            expect(fieldOf(ADDRESS)).toContain(ADDRESS_ERROR)
+            expect(changes()).toEqual([])
+        })
+
+        it('shows a server refusal of the address as the sentence, never its expression', async () => {
+            const pattern = '^https://\\S+$'
+            const { changes } = await open(
+                refusing([{ path: 'map_style', code: 'pattern', params: { pattern } }])
+            )
+            await type(BACKGROUND, 'other')
+            await type(ADDRESS, HOSTED)
+            await press(SAVE)
+
+            expect(fieldOf(ADDRESS)).toContain(ADDRESS_ERROR)
+            expect(fieldOf(ADDRESS)).not.toContain(pattern)
+            expect(changes()).toHaveLength(1)
+        })
+
+        it('shows a server refusal of the type of the address under it', async () => {
+            await open(refusing([{ path: 'map_style', code: 'type', params: { type: 'url' } }]))
+            await type(BACKGROUND, 'other')
+            await type(ADDRESS, HOSTED)
+            await press(SAVE)
+
+            expect(fieldOf(ADDRESS)).toContain('Ce n’est pas une valeur du type')
         })
     })
 

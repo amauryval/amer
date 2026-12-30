@@ -1,13 +1,15 @@
 import { type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TableDescription } from '@/api/schema'
+import type { FieldDefinition, TableDescription } from '@/api/schema'
 import {
     inputLabelled,
+    isShown,
     makeSchema,
     makeTable,
     openSchema,
     press,
     screenText,
+    selectOf,
     setChecked,
     type,
     type Asked
@@ -18,8 +20,16 @@ const NEEDS_DEFAULT =
 const FILE_LATER =
     'Un nouveau champ fichier d’une table existante ne peut pas être obligatoire tout de suite.'
 
+const GEOMETRY_LATER =
+    'Un nouveau champ géométrie d’une table existante ne peut pas être obligatoire tout de suite.'
+const CONVERSION = 'Une géométrie ne se convertit qu’en donnée structurée (JSON), et inversement.'
+const title: FieldDefinition = { name: 'title', type: 'text' }
+const area: FieldDefinition = { name: 'area', type: 'geometry', shape: 'point', srid: 4326 }
+
 const sentFields = (changes: () => Asked[]) =>
     (changes().at(-1)?.body as { fields: unknown[] }).fields
+
+const geometryOption = () => [...selectOf('Type').options].find(({ value }) => value === 'geometry')
 
 describe('the fields of a saved table', () => {
     let mounted: VueWrapper | undefined
@@ -109,5 +119,74 @@ describe('the fields of a saved table', () => {
         await press('Enregistrer')
 
         expect(sentFields(changes)).toMatchObject([{ name: 'memo', type: 'text', default: '' }])
+    })
+
+    it('offers a saved geometry json and geometry only, and says why', async () => {
+        await open({ fields: [area] })
+
+        expect([...selectOf('Type').options].map(({ value }) => value)).toEqual([
+            'json',
+            'geometry'
+        ])
+        expect(screenText()).toContain(CONVERSION)
+    })
+
+    it('offers a saved field of another type geometry disabled, with its reason', async () => {
+        await open({ fields: [title] })
+
+        expect(geometryOption()?.disabled).toBe(true)
+        expect(geometryOption()?.textContent.trim()).toBe('Géométrie (depuis du JSON seulement)')
+    })
+
+    it('offers a saved json geometry enabled', async () => {
+        await open({ fields: [{ name: 'extra', type: 'json' }] })
+
+        expect(geometryOption()?.disabled).toBe(false)
+    })
+
+    it('offers a new field geometry enabled', async () => {
+        await open()
+        await addField('area')
+
+        expect(geometryOption()?.disabled).toBe(false)
+    })
+
+    it('opens the details of a new field when geometry is chosen', async () => {
+        await open()
+        await addField('area')
+        expect(isShown('Code EPSG')).toBe(false)
+        await type('Type', 'geometry')
+
+        expect(isShown('Code EPSG')).toBe(true)
+    })
+
+    it('names the icon of a geometry by the shape chosen in its details', async () => {
+        await open()
+        await addField('area')
+        await type('Type', 'geometry')
+        expect(isShown('Géométrie\u00a0: Point')).toBe(true)
+        await type('Forme', 'polygon')
+
+        expect(isShown('Géométrie\u00a0: Polygone')).toBe(true)
+        expect(isShown('Géométrie\u00a0: Point')).toBe(false)
+    })
+
+    it('gives a text field no shape icon, though its geometry draft held one', async () => {
+        await open()
+        await addField('title')
+        await type('Type', 'geometry')
+        await type('Type', 'text')
+
+        expect(isShown('Texte')).toBe(true)
+        expect(isShown('Géométrie\u00a0: Point')).toBe(false)
+    })
+
+    it('cannot make a new geometry required yet', async () => {
+        await open()
+        await addField('area')
+        await type('Type', 'geometry')
+
+        expect(screenText()).toContain(GEOMETRY_LATER)
+        expect(inputLabelled('Obligatoire').disabled).toBe(true)
     })
 })
