@@ -35,6 +35,10 @@ const serveState = (replies: Record<string, Reply> = {}) => {
 }
 
 const verdictOf = (wrapper: VueWrapper) => wrapper.get('[role="status"]').text()
+const RED = '[--color-beacon:var(--color-error)]'
+const ORANGE = '[--color-beacon:var(--color-warning)]'
+const beaconHas = (wrapper: VueWrapper, tone: string) =>
+    wrapper.get('.beacon-sweep').element.parentElement?.classList.contains(tone)
 const linkOf = (wrapper: VueWrapper, start: string) =>
     wrapper.findAll('a').find((link) => link.text().startsWith(start))
 
@@ -96,6 +100,67 @@ describe('StateView', () => {
         expect(wrapper.findAll('li')[0]?.text()).toBe('Le serveur ne répond plus.')
         expect(wrapper.findAll('li')[0]?.find('a').exists()).toBe(false)
         expect(wrapper.text()).toContain('abc1234')
+    })
+
+    it('lights the beacon yellow when all is well', async () => {
+        const { wrapper } = await openState()
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(true)
+        expect(beaconHas(wrapper, RED)).toBe(false)
+        expect(beaconHas(wrapper, ORANGE)).toBe(false)
+    })
+
+    it('lights the beacon orange when a point asks for attention', async () => {
+        const { wrapper } = await openState({
+            '/api/jobs': { jobs: [aJob({ name: 'backup', runs: [aRun({ state: 'failed' })] })] }
+        })
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(true)
+        expect(beaconHas(wrapper, ORANGE)).toBe(true)
+        expect(beaconHas(wrapper, RED)).toBe(false)
+    })
+
+    it('lights the beacon orange when the watch is not fully read', async () => {
+        const { answers, wrapper } = await openState()
+
+        answers['/api/jobs'] = 'down'
+        await vi.advanceTimersByTimeAsync(15000)
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(true)
+        expect(beaconHas(wrapper, ORANGE)).toBe(true)
+        expect(beaconHas(wrapper, RED)).toBe(false)
+    })
+
+    it('lights the beacon red, and not orange, when the server stops answering', async () => {
+        const { answers, wrapper } = await openState()
+
+        answers['/api/status'] = 'down'
+        await vi.advanceTimersByTimeAsync(5000)
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(true)
+        expect(beaconHas(wrapper, RED)).toBe(true)
+        expect(beaconHas(wrapper, ORANGE)).toBe(false)
+        expect(verdictOf(wrapper)).toBe('Un point demande votre attention.')
+        expect(wrapper.findAll('li')[0]?.text()).toBe('Le serveur ne répond plus.')
+    })
+
+    it('does not light the beacon before the watch is first read', async () => {
+        const { wrapper } = await openState({ '/api/jobs': 'pending' })
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(false)
+    })
+
+    it('lights the beacon yellow again when the server answers after an outage', async () => {
+        const { answers, wrapper } = await openState()
+
+        answers['/api/status'] = 'down'
+        await vi.advanceTimersByTimeAsync(5000)
+        answers['/api/status'] = makeStatus()
+        await vi.advanceTimersByTimeAsync(5000)
+
+        expect(wrapper.find('.beacon-sweep').exists()).toBe(true)
+        expect(beaconHas(wrapper, RED)).toBe(false)
+        expect(beaconHas(wrapper, ORANGE)).toBe(false)
     })
 
     it('shows the realtime block with the open connections', async () => {

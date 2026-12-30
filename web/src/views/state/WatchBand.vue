@@ -12,9 +12,17 @@ const props = defineProps<{
     // When the watch was last read, null before it ever was.
     readAt: Date | null
     unread: boolean
+    // The server does not answer.
+    down: boolean
 }>()
 
-const well = computed(() => props.points.length === 0 && !props.unread && !!props.readAt)
+const troubled = computed(() => props.points.length > 0 || props.unread)
+// Out only until the watch is first read.
+const lit = computed(() => props.down || troubled.value || !!props.readAt)
+const light = computed(() => {
+    if (props.down) return '[--color-beacon:var(--color-error)]'
+    return troubled.value ? '[--color-beacon:var(--color-warning)]' : ''
+})
 
 const verdict = computed(() => {
     if (props.points.length > 0) return countText('state.points', props.points.length)
@@ -32,12 +40,13 @@ const verdict = computed(() => {
         <div class="flex flex-col gap-4 p-5 sm:flex-row sm:gap-8 sm:p-8">
             <div
                 class="relative flex h-14 w-14 shrink-0 items-center justify-center sm:h-28 sm:w-28"
+                :class="light"
             >
-                <div v-if="well" class="beacon-sweep absolute -inset-6" aria-hidden="true" />
+                <div v-if="lit" class="beacon-sweep absolute -inset-6" aria-hidden="true" />
                 <BeaconMark
-                    :lit="well"
+                    :lit="lit"
                     class="relative h-14 w-14 sm:h-24 sm:w-24"
-                    :class="{ 'text-night-muted [&_circle]:opacity-40': !well }"
+                    :class="{ 'text-night-muted [&_circle]:opacity-40': !lit }"
                 />
             </div>
             <div class="flex min-w-0 flex-1 flex-col justify-center gap-2">

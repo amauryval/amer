@@ -38,7 +38,7 @@ after it (ADR-0032).
 - **The icons have the colours of a chart**: a few hues, neither the yellow nor the red, each standing for one family everywhere. The types of field: texts, numbers, dates, geometries, keys, files. The entries of the navigation: each has one, never that of its neighbour. The actions: going and
   seeing, editing, taking back and reading again, copying and moving files, choosing what is shown, drawing. Closing, unfolding and moving up or down stay neutral. A hue is never alone to say something: the shape and the name do. Each has a contrast of 3 to 1 at least on its ground, in both themes; an action not available has none.
 - **What the machine reads is in a fixed-width type**: the names of tables, fields, roles and functions, identifiers, addresses.
-- **The light turns** where one waits: at the sign-in and while a page loads. It stands still for who asked their system for less motion.
+- **The light turns** where one waits: at the sign-in and while a page loads. On the watch of the state (§A1) it turns yellow when all is well, orange when something asks for attention, red when the server does not answer. It stands still for who asked their system for less motion.
 
 ## §A1 Shell and state of the instance — step 1
 

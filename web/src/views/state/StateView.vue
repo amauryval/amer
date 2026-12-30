@@ -26,7 +26,12 @@ const retry = () => {
 <template>
     <PolledPage :read-at="readAt" :error-code="errorCode" @retry="retry">
         <template v-if="status">
-            <WatchBand :points="points" :read-at="watch.readAt.value" :unread="unread" />
+            <WatchBand
+                :points="points"
+                :read-at="watch.readAt.value"
+                :unread="unread"
+                :down="errorCode !== null"
+            />
             <OpenBlock v-if="watched" :tables="watched.schema.tables" />
             <div class="grid gap-6 lg:grid-cols-3">
                 <StorageBlock class="lg:col-span-2" :storage="status.storage" />
