@@ -2385,7 +2385,7 @@
                 "tags": [
                     "amer"
                 ],
-                "summary": "Change the name of a file, whether it is private, or the url of a link",
+                "summary": "Change the name of a file, whether it is private, the url of a link, or the types of a CSV",
                 "parameters": [
                     {
                         "type": "string",
@@ -2395,7 +2395,7 @@
                         "required": true
                     },
                     {
-                        "description": "The version, then the name, private or url",
+                        "description": "The version, then the name, private, url or columns",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -2453,6 +2453,12 @@
                             "$ref": "#/definitions/api.Problem"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
                     "429": {
                         "description": "Too Many Requests",
                         "schema": {
@@ -2467,6 +2473,228 @@
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "rules"
+            }
+        },
+        "/files/{id}/columns": {
+            "get": {
+                "description": "The file is a CSV, a Parquet or a GeoParquet. types[\u003ccolumn\u003e]=\u003ctype\u003e answers as if the type of a column of\na CSV were corrected, with refused, the number of its values that would be lost.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "The columns of a data file and the number of its rows",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "File id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Type tried: text, integer, decimal, boolean, date or instant",
+                        "name": "types[column]",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Answer as to visitor, user or admin",
+                        "name": "as",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/datafile.Table"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "rules"
+            }
+        },
+        "/files/{id}/rows": {
+            "get": {
+                "description": "It takes the filters, the sort and the pages of a list of records, on the columns of the file; a geometry\ntakes bbox, in the projection of the file, and null. Without a sort the rows come in the order of the file.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "A page of the rows of a data file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "File id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Size of the page",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Columns to sort by",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The page to read",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Answer as to visitor, user or admin",
+                        "name": "as",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/datafile.Page"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
                         "schema": {
                             "$ref": "#/definitions/api.Problem"
                         }
@@ -4183,6 +4411,13 @@
                 "_version": {
                     "type": "integer"
                 },
+                "columns": {
+                    "description": "Columns corrects the types of the columns of a CSV, null giving back the type found.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
                 "name": {
                     "type": "string"
                 },
@@ -4662,6 +4897,67 @@
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "datafile.Column": {
+            "type": "object",
+            "properties": {
+                "found": {
+                    "description": "the one read in the file",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.Type"
+                        }
+                    ]
+                },
+                "name": {
+                    "type": "string"
+                },
+                "refused": {
+                    "description": "Refused is the number of values the type tried would lose.",
+                    "type": "integer"
+                },
+                "srid": {
+                    "description": "SRID is that of a geometry, null without an EPSG code, absent for another type.",
+                    "type": "integer"
+                },
+                "type": {
+                    "description": "the one served",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/schema.Type"
+                        }
+                    ]
+                }
+            }
+        },
+        "datafile.Page": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                },
+                "next": {
+                    "type": "string"
+                }
+            }
+        },
+        "datafile.Table": {
+            "type": "object",
+            "properties": {
+                "columns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/datafile.Column"
+                    }
+                },
+                "rows": {
+                    "type": "integer"
                 }
             }
         },

@@ -4,11 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/amauryval/amer/internal/auth"
+	"github.com/amauryval/amer/internal/datafile"
 	"github.com/amauryval/amer/internal/disk"
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
 	"github.com/amauryval/amer/internal/tiles"
@@ -29,14 +32,26 @@ func (l listeners) Changed(tables []string) {
 	}
 }
 
-// tilesDir is where the work directory keeps the extension of DuckDB and what it spills.
-const tilesDir = "duckdb"
+// duckDir is where the work directory keeps the extension of DuckDB and what it spills.
+const duckDir = "duckdb"
+
+// openFiles opens the contents and what reads the data files among them, which opens nothing before
+// the first reading; closing releases both.
+func (a *App) openFiles() (*files.Dir, *datafile.Reader, func() error, error) {
+	contents, err := files.Open(a.options.WorkDir)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("open the files: %w", err)
+	}
+	reader := datafile.New(filepath.Join(a.options.WorkDir, duckDir), contents, a.diskRoom().Take,
+		a.options.Logger)
+	return contents, reader, func() error { return errors.Join(reader.Close(), contents.Close()) }, nil
+}
 
 // openStorage opens the storage and what makes its tiles; closing releases both, the tiles first.
 func (a *App) openStorage(ctx context.Context, hub *realtime.Hub,
 	beforeFiles func(context.Context, func(context.Context, string) error) (func() error, error),
 ) (*store.Store, *tiles.Maker, func() error, error) {
-	maker := tiles.New(filepath.Join(a.options.WorkDir, tilesDir), a.options.Logger)
+	maker := tiles.New(filepath.Join(a.options.WorkDir, duckDir), a.options.Logger)
 	// The tiles are told first: who the hub tells of a write then asks for what is current.
 	storage, err := a.open(ctx, a.options.WorkDir, listeners{maker, hub}, beforeFiles)
 	if err != nil {

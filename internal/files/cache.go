@@ -40,26 +40,36 @@ func (d *Dir) cached(id string, width int) (Image, bool) {
 }
 
 // keepReduced writes a reduced image whole, then names it.
-func (d *Dir) keepReduced(id string, width int, encoded []byte) (err error) {
+func (d *Dir) keepReduced(id string, width int, encoded []byte) error {
+	return d.keepCached(d.cachePath(id, width), func(out io.Writer) error {
+		_, err := out.Write(encoded)
+		return err
+	})
+}
+
+// keepCached writes a file of the cache whole, then names it.
+func (d *Dir) keepCached(path string, write func(io.Writer) error) error {
 	if err := os.MkdirAll(d.cache, 0o700); err != nil {
 		return fmt.Errorf("create the cache: %w", err)
 	}
 	file, err := os.CreateTemp(d.cache, temporaryPrefix+"*")
 	if err != nil {
-		return fmt.Errorf("create a reduced image: %w", err)
+		return fmt.Errorf("create a file of the cache: %w", err)
 	}
-	_, err = file.Write(encoded)
+	if err = write(file); err == nil {
+		err = file.Sync()
+	}
 	if err = errors.Join(err, file.Close()); err == nil {
-		err = os.Rename(file.Name(), d.cachePath(id, width))
+		err = os.Rename(file.Name(), path)
 	}
 	if err != nil {
-		return errors.Join(fmt.Errorf("write a reduced image: %w", err), os.Remove(file.Name()))
+		return errors.Join(fmt.Errorf("write a file of the cache: %w", err), os.Remove(file.Name()))
 	}
 	return nil
 }
 
-// cleanCache removes the reduced images of the contents no longer there, and what was left of an
-// image being written before the instant.
+// cleanCache removes what is made of the contents no longer there, and what was left of a file being
+// written before the instant.
 func (d *Dir) cleanCache(before time.Time) error {
 	entries, err := os.ReadDir(d.cache)
 	if errors.Is(err, fs.ErrNotExist) {

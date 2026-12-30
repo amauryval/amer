@@ -27,17 +27,20 @@ type NewFile struct {
 }
 
 // FileEdit is what changes of a file, nil being kept. A source is of the kind of the one in place.
+// Columns corrects the types of the columns of a data file, a nil one giving back the type found.
 type FileEdit struct {
 	Name    *string
 	Private *bool
 	Source  FileSource
+	Columns map[string]*schema.Type
 }
 
 // FoundFile is a file someone may open: its served fields, the identifier of its content, which a
-// link has not, and whether a visitor may open it too.
+// link has not, the types corrected of its columns, and whether a visitor may open it too.
 type FoundFile struct {
 	Record  Record
 	Content string
+	Columns map[string]schema.Type
 	Link    bool
 	Public  bool
 }
@@ -55,7 +58,9 @@ func (d FileData) record() Record {
 		return size
 	}
 	return Record{schema.FileContent: d.Content, schema.FileType: d.Type, schema.FileDigest: d.Digest,
-		schema.FileSize: d.Size, schema.FileWidth: orNull(d.Width), schema.FileHeight: orNull(d.Height)}
+		schema.FileSize: d.Size, schema.FileWidth: orNull(d.Width), schema.FileHeight: orNull(d.Height),
+		// Another content forgets the types corrected.
+		schema.FileColumns: nil}
 }
 
 func (l Link) record() Record {

@@ -35,6 +35,8 @@ type Config struct {
 	// Migrations tells and gathers the migrations of the project.
 	Migrations Migrations
 	Versions   Versions
+	// DataFiles reads the CSV and Parquet files as tables.
+	DataFiles DataFiles
 	// TileSources and Tiles make the vector tiles of the geometries.
 	TileSources TileSources
 	Tiles       TileMaker
@@ -82,6 +84,7 @@ type server struct {
 	migrations   Migrations
 	versions     Versions
 	tileSources  TileSources
+	dataFiles    DataFiles
 	tiles        TileMaker
 	limits       *limits.Guard
 	front        *front
@@ -104,6 +107,7 @@ func New(config Config) http.Handler {
 		migrations:   config.Migrations,
 		versions:     config.Versions,
 		tileSources:  config.TileSources,
+		dataFiles:    config.DataFiles,
 		tiles:        config.Tiles,
 		limits:       config.Limits,
 		files:        config.Files,

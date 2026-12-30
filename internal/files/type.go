@@ -51,10 +51,37 @@ func inspect(content io.ReaderAt, name string, data *store.FileData) error {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return fmt.Errorf("read a content: %w", err)
 	}
-	data.Type = typeOf(head[:n], io.NewSectionReader(content, 0, min(data.Size, prologLimit)))
-	data.Type = toldApart(data.Type, head[:n], name, content, data.Size)
+	parquet, err := isParquet(content, data.Size)
+	if err != nil {
+		return err
+	}
+	if parquet {
+		data.Type = TypeParquet
+	} else {
+		data.Type = typeOf(head[:n], io.NewSectionReader(content, 0, min(data.Size, prologLimit)))
+		data.Type = toldApart(data.Type, head[:n], name, content, data.Size)
+	}
 	data.Width, data.Height = dimensions(data.Type, io.NewSectionReader(content, 0, data.Size))
 	return nil
+}
+
+// isParquet reports the mark of a Parquet at both ends of a content.
+func isParquet(content io.ReaderAt, size int64) (bool, error) {
+	mark := []byte("PAR1")
+	length := int64(len(mark))
+	if size < 2*length {
+		return false, nil
+	}
+	for _, at := range []int64{0, size - length} {
+		found := make([]byte, length)
+		if _, err := content.ReadAt(found, at); err != nil && !errors.Is(err, io.EOF) {
+			return false, fmt.Errorf("read a content: %w", err)
+		}
+		if !bytes.Equal(found, mark) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 func typeOf(head []byte, start io.Reader) string {

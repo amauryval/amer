@@ -24,10 +24,20 @@ func (v *View) order(texts []string, p *schema.Problems) []key {
 	if len(texts) == 0 {
 		return []key{byID}
 	}
+	keys := sortKeys(v.byName, texts[0], p)
+	// Nothing after the id may tell two records apart.
+	if at := slices.IndexFunc(keys, func(k key) bool { return k.field == byID.field }); at >= 0 {
+		return keys[:at+1]
+	}
+	return append(keys, byID)
+}
+
+// sortKeys reads the columns a sort names, each once.
+func sortKeys(byName map[string]*schema.Field, text string, p *schema.Problems) []key {
 	var keys []key
-	for _, part := range strings.Split(texts[0], ",") {
+	for _, part := range strings.Split(text, ",") {
 		name, descending := strings.CutPrefix(part, "-")
-		field := v.byName[name]
+		field := byName[name]
 		if field == nil || !Sortable(field) {
 			p.Unknown(ParamSort)
 			continue
@@ -36,11 +46,7 @@ func (v *View) order(texts []string, p *schema.Problems) []key {
 			keys = append(keys, key{field: field, descending: descending})
 		}
 	}
-	// Nothing after the id may tell two records apart.
-	if at := slices.IndexFunc(keys, func(k key) bool { return k.field == byID.field }); at >= 0 {
-		return keys[:at+1]
-	}
-	return append(keys, byID)
+	return keys
 }
 
 func orderBy(keys []key) string {

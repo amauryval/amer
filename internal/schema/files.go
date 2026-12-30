@@ -16,6 +16,7 @@ const (
 	FileContent = "content"
 	FileSender  = "sender"
 	FileURL     = "url"
+	FileColumns = "columns"
 )
 
 var fileRecords = newFileRecords()
@@ -33,6 +34,7 @@ func newFileRecords() *Table {
 		{Name: FileHeight, Type: Integer},
 		{Name: FileContent},
 		{Name: FileSender},
+		{Name: FileColumns},
 	} {
 		table.add(field)
 	}

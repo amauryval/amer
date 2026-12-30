@@ -29,7 +29,11 @@ func (v *View) fingerprint(filters []clause, keys []key) string {
 			parts = append(parts, c.canonical())
 		}
 	}
-	parts = append(parts, orderBy(keys))
+	return digestOf(append(parts, orderBy(keys)))
+}
+
+// digestOf is the short digest of what a list is made of.
+func digestOf(parts []string) string {
 	content, err := json.Marshal(parts)
 	if err != nil {
 		return ""

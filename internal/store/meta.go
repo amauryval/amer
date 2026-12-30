@@ -50,7 +50,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 			created_at TEXT NOT NULL, updated_at TEXT NOT NULL, _version INTEGER NOT NULL,
 			name TEXT NOT NULL, type TEXT NOT NULL, url TEXT, size INTEGER, digest TEXT,
 			private INTEGER NOT NULL, width INTEGER, height INTEGER, content TEXT UNIQUE,
-			sender TEXT, unheld_since TEXT, CHECK ((content IS NULL) <> (url IS NULL)))`,
+			sender TEXT, unheld_since TEXT, columns TEXT, CHECK ((content IS NULL) <> (url IS NULL)))`,
 		`CREATE TABLE IF NOT EXISTS _jobs (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
 			job TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, started_by TEXT NOT NULL,
 			state TEXT NOT NULL, step TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
@@ -61,6 +61,9 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		if _, err := conn.ExecContext(ctx, statement); err != nil {
 			return fmt.Errorf("create the system tables: %w", err)
 		}
+	}
+	if err := addFileColumns(ctx, conn); err != nil {
+		return err
 	}
 	if err := initAPITables(ctx, conn); err != nil {
 		return err
@@ -78,6 +81,18 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		if err != nil {
 			return fmt.Errorf("write %s: %w", key, err)
 		}
+	}
+	return nil
+}
+
+// addFileColumns gives the files of a database made before the column of the types corrected.
+func addFileColumns(ctx context.Context, conn *sql.Conn) error {
+	known, err := countOne(ctx, conn, "SELECT count(*) FROM pragma_table_info('_files') WHERE name = 'columns'")
+	if err != nil || known > 0 {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, "ALTER TABLE _files ADD COLUMN columns TEXT"); err != nil {
+		return fmt.Errorf("add the types of the columns to the files: %w", err)
 	}
 	return nil
 }

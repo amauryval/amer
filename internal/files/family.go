@@ -8,6 +8,12 @@ import (
 	"strings"
 )
 
+// The types of the files that are read as a table.
+const (
+	TypeCSV     = "text/csv"
+	TypeParquet = "application/vnd.apache.parquet"
+)
+
 const (
 	// entriesLimit and typesLimit bound what is looked at of an archive.
 	entriesLimit = 10_000
@@ -31,7 +37,7 @@ var (
 		".ppt": "application/vnd.ms-powerpoint",
 	}
 	textTypes = map[string]string{
-		".csv":      "text/csv",
+		".csv":      TypeCSV,
 		".md":       "text/markdown",
 		".markdown": "text/markdown",
 		".json":     "application/json",

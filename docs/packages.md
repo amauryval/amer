@@ -14,8 +14,10 @@ flowchart TB
   n_internal_archives["internal/archives"]:::module
   n_internal_auth["internal/auth"]:::module
   n_internal_auth_authtest["internal/auth/authtest"]:::module
+  n_internal_datafile["internal/datafile"]:::module
   n_internal_demo["internal/demo"]:::module
   n_internal_disk["internal/disk"]:::module
+  n_internal_duck["internal/duck"]:::module
   n_internal_env["internal/env"]:::module
   n_internal_files["internal/files"]:::module
   n_internal_gen["internal/gen"]:::module
@@ -36,6 +38,7 @@ flowchart TB
   n_amer --> n_internal_api
   n_amer --> n_internal_archives
   n_amer --> n_internal_auth
+  n_amer --> n_internal_datafile
   n_amer --> n_internal_demo
   n_amer --> n_internal_disk
   n_amer --> n_internal_env
@@ -57,6 +60,7 @@ flowchart TB
   n_cmd_amer --> n_internal_env
   n_internal_api --> n_internal_archives
   n_internal_api --> n_internal_auth
+  n_internal_api --> n_internal_datafile
   n_internal_api --> n_internal_disk
   n_internal_api --> n_internal_files
   n_internal_api --> n_internal_gen
@@ -77,6 +81,11 @@ flowchart TB
   n_internal_archives --> n_internal_sealed
   n_internal_archives --> n_internal_store
   n_internal_archives --> n_internal_version
+  n_internal_datafile --> n_internal_duck
+  n_internal_datafile --> n_internal_files
+  n_internal_datafile --> n_internal_rules
+  n_internal_datafile --> n_internal_schema
+  n_internal_datafile --> n_internal_store
   n_internal_demo --> n_internal_rules
   n_internal_demo --> n_internal_schema
   n_internal_demo --> n_internal_store
@@ -93,6 +102,7 @@ flowchart TB
   n_internal_settings --> n_internal_store
   n_internal_store --> n_internal_rules
   n_internal_store --> n_internal_schema
+  n_internal_tiles --> n_internal_duck
   n_internal_tiles --> n_internal_schema
   n_internal_versions --> n_internal_rules
   n_internal_versions --> n_internal_schema

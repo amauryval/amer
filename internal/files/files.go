@@ -35,9 +35,12 @@ var (
 
 // Dir is the directory of the contents, with the cache of the reduced images.
 type Dir struct {
+	path  string
 	root  *os.Root
 	cache string
 	slots chan struct{}
+	// transcoding holds one value while a content is written in UTF-8.
+	transcoding chan struct{}
 	// removal is held while contents are removed, and alone while none may be.
 	removal sync.RWMutex
 }
@@ -55,10 +58,17 @@ func Open(workDir string) (*Dir, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open the directory of the files: %w", err)
 	}
+	absolute, err := filepath.Abs(workDir)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("locate the directory of the files: %w", err), root.Close())
+	}
 	return &Dir{
+		path:  filepath.Join(absolute, Directory),
 		root:  root,
-		cache: filepath.Join(workDir, CacheDirectory),
+		cache: filepath.Join(absolute, CacheDirectory),
 		slots: make(chan struct{}, reductionsAtOnce),
+
+		transcoding: make(chan struct{}, 1),
 	}, nil
 }
 
@@ -108,6 +118,28 @@ func (d *Dir) Open(id string) (io.ReadSeekCloser, error) {
 		return nil, fmt.Errorf("open a content: %w", err)
 	}
 	return file, nil
+}
+
+// Root is the absolute path of the directory of the contents.
+func (d *Dir) Root() string {
+	return d.path
+}
+
+// Cache is the absolute path of the directory of what is made of the contents.
+func (d *Dir) Cache() string {
+	return d.cache
+}
+
+// Path is where the content of an identifier is, for who reads it by its name, fs.ErrNotExist when
+// there is none.
+func (d *Dir) Path(id string) (string, error) {
+	if err := checkID(id); err != nil {
+		return "", err
+	}
+	if _, err := d.root.Stat(id); err != nil {
+		return "", fmt.Errorf("find a content: %w", err)
+	}
+	return filepath.Join(d.path, id), nil
 }
 
 // Hold waits for the removals under way and keeps any content until release is called.

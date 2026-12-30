@@ -222,10 +222,10 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 
 // updateFile renames a file, changes whether it is private, or the address of a link.
 //
-//	@Summary	Change the name of a file, whether it is private, or the url of a link
+//	@Summary	Change the name of a file, whether it is private, the url of a link, or the types of a CSV
 //	@Tags		amer
 //	@Param		id		path	string		true	"File id"
-//	@Param		body	body	FileChange	true	"The version, then the name, private or url"
+//	@Param		body	body	FileChange	true	"The version, then the name, private, url or columns"
 //	@Accept		json
 //	@Produce	json
 //	@Success	200	{object}	store.Item
@@ -236,9 +236,11 @@ func (s *server) replaceFile(w http.ResponseWriter, r *http.Request, by rules.Wh
 //	@Failure	405	{object}	Problem
 //	@Failure	409	{object}	Problem
 //	@Failure	413	{object}	Problem
+//	@Failure	422	{object}	Problem
 //	@Failure	429	{object}	Problem
 //	@Failure	500	{object}	Problem
 //	@Failure	503	{object}	Problem
+//	@Failure	507	{object}	Problem
 //	@x-access	"rules"
 //	@Router		/files/{id} [patch]
 func (s *server) updateFile(w http.ResponseWriter, r *http.Request, by rules.Who) {
@@ -246,6 +248,12 @@ func (s *server) updateFile(w http.ResponseWriter, r *http.Request, by rules.Who
 	if err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	if edit.Columns != nil {
+		if err := s.checkColumns(r, by, edit.Columns); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 	}
 	updated, err := s.files.UpdateFile(r.Context(), by, r.PathValue("id"), version, edit)
 	if err != nil {

@@ -40,10 +40,14 @@ func (s *Store) FindFile(ctx context.Context, id string, who rules.Who) (FoundFi
 			return err
 		}
 		found.Public = len(open) > 0
-		var content sql.NullString
-		err = tx.QueryRowContext(ctx, "SELECT content FROM "+quote(schema.FilesTable)+" WHERE id = ?", id).
-			Scan(&content)
+		var content, columns sql.NullString
+		err = tx.QueryRowContext(ctx, "SELECT content, columns FROM "+quote(schema.FilesTable)+" WHERE id = ?", id).
+			Scan(&content, &columns)
+		if err != nil {
+			return err
+		}
 		found.Content, found.Link = content.String, !content.Valid
+		found.Columns, err = readCorrections(columns.String)
 		return err
 	})
 	return found, err
@@ -159,6 +163,12 @@ func (t *Tx) updateFile(by rules.Who, id string, base int64, edit FileEdit) (Rec
 	}
 	if edit.Private != nil {
 		record[schema.FilePrivate] = *edit.Private
+	}
+	if edit.Columns != nil {
+		kept, _ := current[schema.FileColumns].(string)
+		if record[schema.FileColumns], err = correctedColumns(kept, edit.Columns); err != nil {
+			return nil, err
+		}
 	}
 	stored, err := t.change(t.catalog.files, id, 0, record, &writing{})
 	if err != nil {

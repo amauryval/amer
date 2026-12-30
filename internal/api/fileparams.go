@@ -23,12 +23,14 @@ const (
 	maxNameLength = 255
 )
 
-// FileChange is what changes of a file, one of name, private and url at least.
+// FileChange is what changes of a file, one of name, private, url and columns at least.
 type FileChange struct {
 	Version int     `json:"_version"`
 	Name    *string `json:"name,omitempty"`
 	Private *bool   `json:"private,omitempty"`
 	URL     *string `json:"url,omitempty"`
+	// Columns corrects the types of the columns of a CSV, null giving back the type found.
+	Columns map[string]*string `json:"columns,omitempty"`
 }
 
 // NewLink is the address of a page or of a video to record as a file.
@@ -111,6 +113,8 @@ func fileEdit(r *http.Request) (int64, store.FileEdit, error) {
 			if address := bodyValue[string](&p, values, key, wantedString); address != nil {
 				edit.Source = p.link(*address)
 			}
+		case schema.FileColumns:
+			edit.Columns = p.corrections(values)
 		default:
 			p.Unknown(key)
 			continue

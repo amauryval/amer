@@ -252,7 +252,19 @@ La table est créée à l'ouverture (`internal/store/meta.go`) et n'appartient �
 les descriptions et un changement du schéma l'ignorent. Elle est lue et écrite par les opérations des fichiers
 (`internal/store/files.go`), avec les versions et le signal du temps réel des autres écritures. Un fichier s'ouvre
 par les enregistrements qui le tiennent, en une requête (`internal/rules/files.go`) ; le moteur indexe pour cela
-chaque colonne de fichier (`internal/store/fileindex.go`). `content` et `sender` ne sont jamais servis.
+chaque colonne de fichier (`internal/store/fileindex.go`). `content`, `sender` et `columns`, les types corrigés des
+colonnes d'un CSV (`internal/store/filecolumns.go`), ne sont jamais servis ; un autre contenu les oublie.
+
+Un CSV, un Parquet ou un GeoParquet se lit aussi comme une table, là où est son contenu, sans rien copier dans
+SQLite (`internal/datafile`, `internal/api/datafiles.go`). DuckDB n'ouvre que les contenus, désignés par leur seul
+identifiant ; deux lectures à la fois, 20 s chacune. Un CSV qui n'est pas en UTF-8 est lu comme du Windows-1252 :
+il est écrit une fois en UTF-8 dans `cache/` (`internal/files/utf8.go`), dans la place demandée au disque, et refait
+quand il n'y est plus. Le séparateur, l'en-tête et les types d'un CSV sont trouvés une
+fois sur tout le fichier et gardés en mémoire avec le nombre de lignes (`internal/datafile/profile.go`).
+
+Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en mémoire et fermées à l'extérieur
+(`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
+charge aucune.
 
 Un fichier est un contenu ou un lien, l'adresse d'une page ou d'une vidéo ailleurs (`internal/store/filesource.go`).
 Le type d'un lien se lit dans son adresse, qui n'est jamais appelée (`internal/files/link.go`) ; il est envoyé par
@@ -322,6 +334,13 @@ flowchart TB
   A --> TIL["internal/tiles<br/>tuiles vectorielles, DuckDB"]:::module
   API --> TIL
   TIL --> SC
+  A --> DF["internal/datafile<br/>fichiers de données, DuckDB"]:::module
+  API --> DF
+  DF --> RU
+  DF --> FI
+  DUCK["internal/duck<br/>instances de DuckDB"]:::module
+  TIL --> DUCK
+  DF --> DUCK
   ST --> SC
   ST --> RU --> SC
   API --> RU
@@ -608,8 +627,9 @@ flowchart TB
 SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le verrou `amer.lock`, qui
 interdit une seconde instance (`internal/store/lock.go`), `archives`, les archives et leurs épingles
 (`internal/archives`), `restoring` et `restored`, le temps d'une restauration, et `files`, les contenus des fichiers
-(`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites, peut être supprimé
-à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu.
+(`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites et les CSV réécrits en UTF-8, peut être supprimé
+à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu. `duckdb` garde l'extension
+spatiale de DuckDB et ce que ses instances débordent sur le disque.
 
 # Démarrage
 

@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/amauryval/amer/internal/archives"
+	"github.com/amauryval/amer/internal/datafile"
 	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
@@ -124,7 +125,10 @@ func conflictOfState(err error) (Problem, bool) {
 func unprocessable(err error) (Problem, bool) {
 	var refusal *store.Refusal
 	var projection *tiles.UnknownProjectionError
+	var data *datafile.Failure
 	switch {
+	case errors.As(err, &data):
+		return Problem{Code: data.Code, Params: data.Params}, true
 	case errors.As(err, &refusal):
 		return Problem{Code: refusal.Code, Params: refusal.Params}, true
 	case errors.As(err, &projection):
@@ -164,7 +168,7 @@ func answerOf(err error) (int, Problem) {
 	case errors.Is(err, errTooManyRequests):
 		return http.StatusTooManyRequests, Problem{Code: codeTooManyRequests}
 	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped),
-		errors.Is(err, tiles.ErrUnavailable):
+		errors.Is(err, tiles.ErrUnavailable), errors.Is(err, datafile.ErrUnavailable):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}

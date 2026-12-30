@@ -107,7 +107,7 @@ func (m *Maker) Close() error {
 	m.stop()
 	m.mu.Unlock()
 	m.running.Wait()
-	return m.engine.close()
+	return m.engine.Close()
 }
 
 // borrow gives DuckDB to a request that is not a tile: the maker does not close before release is called.

@@ -68,16 +68,23 @@ func split(params url.Values, p *schema.Problems, filtering bool, named ...strin
 
 func (v *View) filters(asked map[string][]string, p *schema.Problems) []clause {
 	var clauses []clause
+	eachFilter(asked, p, func(name string, texts []string) {
+		clauses = append(clauses, v.filter(name, texts, p)...)
+	})
+	sortClauses(clauses)
+	return clauses
+}
+
+// eachFilter visits the filters by parameter, up to the most values a request holds.
+func eachFilter(asked map[string][]string, p *schema.Problems, visit func(name string, texts []string)) {
 	count := 0
 	for _, name := range slices.Sorted(maps.Keys(asked)) {
 		if count += len(asked[name]); count > maxFilterValues {
 			p.Add(name, schema.CodeMax, map[string]any{"max": maxFilterValues})
-			break
+			return
 		}
-		clauses = append(clauses, v.filter(name, asked[name], p)...)
+		visit(name, asked[name])
 	}
-	sortClauses(clauses)
-	return clauses
 }
 
 func limit(texts []string, most int64, p *schema.Problems) int {

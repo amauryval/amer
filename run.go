@@ -18,7 +18,6 @@ import (
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/demo"
-	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
@@ -125,11 +124,11 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	if err := a.finishRestore(ctx); err != nil {
 		return err
 	}
-	contents, err := files.Open(a.options.WorkDir)
+	contents, reader, closeFiles, err := a.openFiles()
 	if err != nil {
-		return fmt.Errorf("open the files: %w", err)
+		return err
 	}
-	defer func() { err = errors.Join(err, contents.Close()) }() // run once the storage is closed
+	defer func() { err = errors.Join(err, closeFiles()) }() // run once the storage is closed
 	keeper, err := a.newArchives()
 	if err != nil {
 		return err
@@ -166,7 +165,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 
 	config := a.served(kept, storage)
 	config.Contents, config.Jobs, config.Archives, config.Tiles = contents, scheduler, own, maker
-	config.SignIn, config.Hub, config.Admin = signIn, hub, admin
+	config.SignIn, config.Hub, config.Admin, config.DataFiles = signIn, hub, admin, reader
 	return a.serve(ctx, api.New(config), hub, port)
 }
 

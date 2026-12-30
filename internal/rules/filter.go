@@ -35,23 +35,33 @@ type operator struct {
 	clause func(table string, field *schema.Field, values []any) []clause
 }
 
+// The operators of a filter; OpEquals is that of a filter naming none.
 const (
-	opEquals = "eq" // the operator of a filter naming none
-	opAmong  = "in"
+	OpEquals         = "eq"
+	OpNotEquals      = "ne"
+	OpLess           = "lt"
+	OpLessOrEqual    = "lte"
+	OpGreater        = "gt"
+	OpGreaterOrEqual = "gte"
+	OpAmong          = "in"
+	OpNull           = "null"
+	OpContains       = "contains"
+	OpHas            = "has"
+	OpBox            = "bbox"
 )
 
 var operators = []operator{
-	{name: opEquals, needs: schema.TakesEquality, clause: compared("=")},
-	{name: "ne", needs: schema.TakesEquality, clause: compared("IS NOT")},
-	{name: "lt", needs: schema.TakesOrder, clause: compared("<")},
-	{name: "lte", needs: schema.TakesOrder, clause: compared("<=")},
-	{name: "gt", needs: schema.TakesOrder, clause: compared(">")},
-	{name: "gte", needs: schema.TakesOrder, clause: compared(">=")},
-	{name: opAmong, needs: schema.TakesEquality, clause: among},
-	{name: "null", needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
-	{name: "contains", needs: schema.TakesPart, typed: &schema.Field{Type: schema.Text}, clause: containing},
-	{name: "has", needs: schema.TakesHas, typed: &schema.Field{Type: schema.Text}, clause: holding},
-	{name: opBox, needs: schema.TakesBox, parse: parseRectangle, clause: touching},
+	{name: OpEquals, needs: schema.TakesEquality, clause: compared("=")},
+	{name: OpNotEquals, needs: schema.TakesEquality, clause: compared("IS NOT")},
+	{name: OpLess, needs: schema.TakesOrder, clause: compared("<")},
+	{name: OpLessOrEqual, needs: schema.TakesOrder, clause: compared("<=")},
+	{name: OpGreater, needs: schema.TakesOrder, clause: compared(">")},
+	{name: OpGreaterOrEqual, needs: schema.TakesOrder, clause: compared(">=")},
+	{name: OpAmong, needs: schema.TakesEquality, clause: among},
+	{name: OpNull, needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
+	{name: OpContains, needs: schema.TakesPart, typed: &schema.Field{Type: schema.Text}, clause: containing},
+	{name: OpHas, needs: schema.TakesHas, typed: &schema.Field{Type: schema.Text}, clause: holding},
+	{name: OpBox, needs: schema.TakesBox, parse: parseRectangle, clause: touching},
 }
 
 // Filter is one filter a field accepts: its parameter, what types its values, whether it names one
@@ -74,11 +84,11 @@ func Filters(field *schema.Field) []Filter {
 			continue
 		}
 		param := "filter[" + field.Name + "]"
-		if op.name != opEquals {
+		if op.name != OpEquals {
 			param += "[" + op.name + "]"
 		}
-		filters = append(filters, Filter{Param: param, Value: cmp.Or(op.typed, field), Several: op.name == opAmong,
-			Box: op.name == opBox})
+		filters = append(filters, Filter{Param: param, Value: cmp.Or(op.typed, field), Several: op.name == OpAmong,
+			Box: op.name == OpBox})
 	}
 	return filters
 }
@@ -150,22 +160,33 @@ func RenameFilter(param string, rename func(string) string) string {
 
 // filter turns one parameter into its conditions, none when something is wrong with it.
 func (v *View) filter(param string, texts []string, p *schema.Problems) []clause {
+	asked, op, ok := condition(v.byName, param, texts, p)
+	if !ok {
+		return nil
+	}
+	return op.clause(v.table, asked.Field, asked.Values)
+}
+
+// condition reads one filter parameter, false when, noted, something is wrong with it.
+func condition(byName map[string]*schema.Field, param string, texts []string,
+	p *schema.Problems,
+) (Condition, operator, bool) {
 	parts := filterParam.FindStringSubmatch(param)
 	if parts == nil {
 		p.Unknown(param)
-		return nil
+		return Condition{}, operator{}, false
 	}
-	field := v.byName[parts[1]]
-	name := cmp.Or(parts[2], opEquals)
+	field := byName[parts[1]]
+	name := cmp.Or(parts[2], OpEquals)
 	at := slices.IndexFunc(operators, func(op operator) bool { return op.name == name })
 	if field == nil || at < 0 || !field.Can(operators[at].needs) {
 		p.Unknown(param)
-		return nil
+		return Condition{}, operator{}, false
 	}
 	op := operators[at]
-	if op.name == opBox && len(texts) > 1 {
+	if op.name == OpBox && len(texts) > 1 {
 		p.Add(param, schema.CodeDuplicate, nil)
-		return nil
+		return Condition{}, op, false
 	}
 	parse := op.parse
 	if parse == nil {
@@ -176,9 +197,9 @@ func (v *View) filter(param string, texts []string, p *schema.Problems) []clause
 		value, problem := parse(text)
 		if problem != nil {
 			p.Add(param, problem.Code, problem.Params)
-			return nil
+			return Condition{}, op, false
 		}
 		values = append(values, value)
 	}
-	return op.clause(v.table, field, values)
+	return Condition{Field: field, Operator: op.name, Values: values}, op, true
 }

@@ -17,6 +17,7 @@ func Test_Dir_Keep_type(t *testing.T) {
 		slides     = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 	)
 	contentTypes := member{contentTypesEntry, "<Types/>"}
+	parquet := []byte("PAR1 a parquet body PAR1")
 	cases := []struct {
 		name     string
 		content  []byte
@@ -65,6 +66,11 @@ func Test_Dir_Keep_type(t *testing.T) {
 		{name: "text with no known name", content: []byte("hello"), fileName: "a", wantType: "text/plain"},
 		{name: "a png named .csv", content: pngOf(t), fileName: "a.csv", wantType: "image/png"},
 		{name: "an html page named .csv", content: []byte("<!DOCTYPE html><html></html>"), fileName: "a.csv", wantType: "text/html"},
+		{name: "a parquet named .bin", content: parquet, fileName: "a.bin", wantType: "application/vnd.apache.parquet"},
+		{name: "a parquet named .csv", content: parquet, fileName: "a.csv", wantType: "application/vnd.apache.parquet"},
+		{name: "a mark at the start alone", content: []byte("PAR1 some text here"), fileName: "a", wantType: "text/plain"},
+		{name: "a mark at the end alone", content: []byte("some text here PAR1"), fileName: "a", wantType: "text/plain"},
+		{name: "a content of the mark alone", content: []byte("PAR1"), fileName: "a", wantType: "text/plain"},
 		{name: "random bytes", content: []byte{0x00, 0x9f, 0x92, 0x96, 0x01, 0xfe, 0xff}, fileName: "a.bin", wantType: "application/octet-stream"},
 	}
 	for _, c := range cases {
