@@ -10,6 +10,7 @@ flowchart TB
   classDef bin fill:#e9ecf1,stroke:#586174,color:#1b2130
   n_amer["amer"]:::root
   n_cmd_amer["cmd/amer"]:::bin
+  n_internal_analysis["internal/analysis"]:::module
   n_internal_api["internal/api"]:::module
   n_internal_archives["internal/archives"]:::module
   n_internal_auth["internal/auth"]:::module
@@ -36,6 +37,7 @@ flowchart TB
   n_internal_version["internal/version"]:::module
   n_internal_versions["internal/versions"]:::module
   n_web["web"]:::bin
+  n_amer --> n_internal_analysis
   n_amer --> n_internal_api
   n_amer --> n_internal_archives
   n_amer --> n_internal_auth
@@ -60,6 +62,10 @@ flowchart TB
   n_amer --> n_web
   n_cmd_amer --> n_amer
   n_cmd_amer --> n_internal_env
+  n_internal_analysis --> n_internal_datafile
+  n_internal_analysis --> n_internal_duck
+  n_internal_analysis --> n_internal_rules
+  n_internal_analysis --> n_internal_store
   n_internal_api --> n_internal_archives
   n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_datafile

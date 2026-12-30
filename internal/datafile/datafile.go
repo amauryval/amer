@@ -13,6 +13,7 @@ import (
 	"github.com/amauryval/amer/internal/duck"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
 )
 
 const (
@@ -78,6 +79,16 @@ type Source struct {
 	Digest      string
 	Type        string // the type of the file, "" for a link
 	Corrections map[string]schema.Type
+}
+
+// SourceOf is what to read of a file found.
+func SourceOf(found store.FoundFile) Source {
+	src := Source{Content: found.Content, Corrections: found.Columns}
+	src.Digest, _ = found.Record[schema.FileDigest].(string)
+	if !found.Link {
+		src.Type, _ = found.Record[schema.FileType].(string)
+	}
+	return src
 }
 
 // Reader reads the data files of an instance.

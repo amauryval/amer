@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/amauryval/amer/internal/analysis"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/datafile"
 	"github.com/amauryval/amer/internal/disk"
@@ -45,6 +46,16 @@ func (a *App) openFiles() (*files.Dir, *datafile.Reader, func() error, error) {
 	reader := datafile.New(filepath.Join(a.options.WorkDir, duckDir), contents, a.diskRoom().Take,
 		a.options.Logger)
 	return contents, reader, func() error { return errors.Join(reader.Close(), contents.Close()) }, nil
+}
+
+// openAnalyses answers the questions of the project from now on; closing gives them up.
+func (a *App) openAnalyses(storage *store.Store, reader *datafile.Reader) (func() error, error) {
+	analyzer, err := analysis.New(filepath.Join(a.options.WorkDir, duckDir), storage, reader, a.options.Logger)
+	if err != nil {
+		return nil, fmt.Errorf("open the analyses: %w", err)
+	}
+	a.analyzer.Store(analyzer)
+	return analyzer.Close, nil
 }
 
 // openStorage opens the storage and what makes its tiles; closing releases both, the tiles first.

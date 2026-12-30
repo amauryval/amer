@@ -51,6 +51,27 @@ func (r *Reader) Stream(ctx context.Context, src Source, wanted []Wanted,
 	})
 }
 
+// Select is the question of DuckDB that reads every row of a file under the names of its columns, as
+// their types in force, and whether it takes the spatial extension. It serves another DuckDB.
+func (r *Reader) Select(ctx context.Context, src Source) (_ string, spatial bool, err error) {
+	defer r.vanished(src, &err)
+	p, err := r.profileOf(ctx, src)
+	if err != nil {
+		return "", false, err
+	}
+	path, err := r.readable(ctx, src, p)
+	if err != nil {
+		return "", false, err
+	}
+	types := p.typesInForce(src, nil)
+	kinds, values := p.read(types)
+	given := make([]string, len(p.columns))
+	for i, one := range p.columns {
+		given[i] = shown(values[i], types[i]) + " AS " + duck.Identifier(one.name)
+	}
+	return "SELECT " + strings.Join(given, ", ") + " FROM " + p.from(path, false, kinds), p.spatial, nil
+}
+
 // whole is the question reading the columns wanted of every row.
 func (p *profile) whole(src Source, path string, wanted []Wanted) (string, error) {
 	types := p.typesInForce(src, nil)

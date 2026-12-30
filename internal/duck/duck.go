@@ -121,9 +121,26 @@ func (e *Engine) failed(err error) error {
 	return errors.Join(e.options.Unavailable, err)
 }
 
-func (e *Engine) start(ctx context.Context) (_ *sql.DB, err error) {
+func (e *Engine) start(ctx context.Context) (*sql.DB, error) {
+	return e.opened(ctx, e.options.Temporary, nil)
+}
+
+// Fresh opens another database, apart from that of the engine, spilling into temporary, for its caller
+// to close. fill reads the files it needs before the outside is closed to it.
+func (e *Engine) Fresh(ctx context.Context, temporary string,
+	fill func(context.Context, *sql.DB) error,
+) (*sql.DB, error) {
+	if e.closed.Load() {
+		return nil, ErrClosed
+	}
+	return e.opened(ctx, temporary, fill)
+}
+
+func (e *Engine) opened(ctx context.Context, temporary string,
+	fill func(context.Context, *sql.DB) error,
+) (_ *sql.DB, err error) {
 	// DuckDB creates the directory it spills into, not the ones above.
-	if err := os.MkdirAll(filepath.Dir(e.options.Temporary), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(temporary), 0o750); err != nil {
 		return nil, fmt.Errorf("create the directory of DuckDB: %w", err)
 	}
 	connector, err := duckdb.NewConnector("", nil)
@@ -140,7 +157,15 @@ func (e *Engine) start(ctx context.Context) (_ *sql.DB, err error) {
 	if err := e.load(ctx, db); err != nil {
 		return nil, err
 	}
-	return db, e.lockDown(ctx, db)
+	if err := e.bound(ctx, db, temporary); err != nil {
+		return nil, err
+	}
+	if fill != nil {
+		if err := fill(ctx, db); err != nil {
+			return nil, err
+		}
+	}
+	return db, run(ctx, db, "SET enable_external_access = false", "SET lock_configuration = true")
 }
 
 // load keeps DuckDB from taking extensions by itself, and loads the one asked.
@@ -155,14 +180,13 @@ func (e *Engine) load(ctx context.Context, db *sql.DB) error {
 	return run(ctx, db, "INSTALL spatial", "LOAD spatial")
 }
 
-// lockDown bounds what DuckDB takes and reaches, once the extension is loaded.
-func (e *Engine) lockDown(ctx context.Context, db *sql.DB) error {
-	statements := append([]string{
+// bound bounds what DuckDB takes and reaches, once the extension is loaded.
+func (e *Engine) bound(ctx context.Context, db *sql.DB, temporary string) error {
+	return run(ctx, db, append([]string{
 		"SET memory_limit = " + Literal(e.options.Memory),
 		fmt.Sprintf("SET threads = %d", e.options.Threads),
-		"SET temp_directory = " + Literal(filepath.Clean(e.options.Temporary)),
-	}, e.options.Settings...)
-	return run(ctx, db, append(statements, "SET enable_external_access = false", "SET lock_configuration = true")...)
+		"SET temp_directory = " + Literal(filepath.Clean(temporary)),
+	}, e.options.Settings...)...)
 }
 
 // Discard closes the database when it is still that one, so that the next Open starts another: after a

@@ -143,6 +143,11 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	defer a.hub.Store(nil) // deferred first, so run last: a write still draining may send
 	a.storage.Store(storage)
 	defer func() { err = errors.Join(err, closeStorage()) }()
+	closeAnalyses, err := a.openAnalyses(storage, reader)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, closeAnalyses()) }() // run before the storage closes
 	if err := a.checkKept(storage); err != nil {
 		return err
 	}

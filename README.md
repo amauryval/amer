@@ -235,6 +235,31 @@ app.Page("/notes/{id}", func(r *http.Request) (amer.Page, error) {
 })
 ```
 
+`app.Analyze` asks DuckDB a question over records chosen by a question to SQLite (`amer.Records`), data files kept by
+the instance (`amer.DataFile`) or several of both, and gives its rows. The question reaches nothing else, writes
+nothing and reads the records without the rights of a caller: the function decides what it answers.
+Never build the question from a text a visitor sent, nor take a projection from one: pass values in `Args`, and choose
+projections in your code.
+
+```go
+err := app.Analyze(r.Context(), amer.Analysis{
+	Sources: map[string]amer.Source{
+		"items": amer.Records("SELECT id, a FROM items WHERE a = ?", "x"),
+		"b":     amer.DataFile(fileID),
+	},
+	Query: "SELECT items.a, CAST(sum(b.n) AS BIGINT) FROM items JOIN b USING (id) GROUP BY items.a",
+}, func(rows *sql.Rows) error {
+	for rows.Next() {
+		var a string
+		var total int64
+		if err := rows.Scan(&a, &total); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+})
+```
+
 `amer.CallerOf(r)` tells who calls: a visitor or a user, with their identifier at the provider, their roles and whether
 they are the administrator. Ask before answering, and return its error as is. A hook reads who writes in
 `change.Author`, nil for a write made outside any request.

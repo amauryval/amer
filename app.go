@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/amauryval/amer/internal/analysis"
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/disk"
@@ -57,6 +58,7 @@ type App struct {
 	hub     atomic.Pointer[realtime.Hub] // nil while the instance does not run
 	// scheduler is nil before the instance runs.
 	scheduler atomic.Pointer[jobs.Scheduler]
+	analyzer  atomic.Pointer[analysis.Analyzer] // nil before the instance runs
 
 	mu        sync.Mutex
 	started   bool

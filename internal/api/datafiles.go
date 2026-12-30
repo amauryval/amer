@@ -201,12 +201,7 @@ func (s *server) dataSource(r *http.Request, who rules.Who) (datafile.Source, er
 	if err != nil {
 		return datafile.Source{}, err
 	}
-	src := datafile.Source{Content: found.Content, Corrections: found.Columns}
-	src.Digest, _ = found.Record[schema.FileDigest].(string)
-	if !found.Link {
-		src.Type, _ = found.Record[schema.FileType].(string)
-	}
-	return src, nil
+	return datafile.SourceOf(found), nil
 }
 
 // contentGone answers not_found for a content that has disappeared from the disk, and says which.

@@ -280,6 +280,13 @@ Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en 
 (`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
 charge aucune.
 
+Le code d'un projet pose aussi une question à DuckDB (`App.Analyze`, `analysis.go`, `internal/analysis`), sur des
+enregistrements choisis par une question à SQLite et sur des fichiers de données, deux à la fois. Chaque question a
+son DuckDB, jeté ensuite : les fichiers nommés y sont chargés dans des tables, comme un fichier se lit
+(`internal/datafile/stream.go`), et les enregistrements ligne à ligne, chaque colonne typée selon les valeurs lues
+(`internal/analysis/records.go`). L'extérieur est ensuite fermé, puis la question posée : elle n'atteint aucun
+fichier ni aucune adresse. Sa mémoire est bornée à 512 Mo et ce qu'elle déverse à 4 Go, sous `duckdb/analysis`.
+
 Un fichier est un contenu ou un lien, l'adresse d'une page ou d'une vidéo ailleurs (`internal/store/filesource.go`).
 Le type d'un lien se lit dans son adresse, qui n'est jamais appelée (`internal/files/link.go`) ; il est envoyé par
 `POST /api/files/links`.
@@ -355,6 +362,11 @@ flowchart TB
   DF --> RU
   DF --> FI
   DUCK["internal/duck<br/>instances de DuckDB"]:::module
+  A --> AN["internal/analysis<br/>questions du projet, DuckDB"]:::module
+  AN --> DF
+  AN --> DUCK
+  AN --> ST
+  AN --> RU
   A --> TC["internal/tablecopy<br/>table faite d'un fichier"]:::module
   API --> TC
   TC --> DF
@@ -651,7 +663,8 @@ interdit une seconde instance (`internal/store/lock.go`), `archives`, les archiv
 (`internal/archives`), `restoring` et `restored`, le temps d'une restauration, et `files`, les contenus des fichiers
 (`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites et les CSV réécrits en UTF-8, peut être supprimé
 à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu. `duckdb` garde l'extension
-spatiale de DuckDB et ce que ses instances débordent sur le disque.
+spatiale de DuckDB et ce que ses instances débordent sur le disque, les questions d'un projet sous `analysis`, vidé
+au démarrage.
 
 # Démarrage
 
