@@ -19,6 +19,7 @@ It is standalone (ADR-0011): no library of `MyAppLibs`. Built and run via `mise`
 - `internal/` — the core: `schema` (types, constraints, rules, the SQL of a change), `store`
   (schema, writer, reads), `api` (routes, errors, guards), `version`.
   The target split is `spec/engine.md` §2
+- `tests` — the tests of a whole instance, seen from outside as a project sees it; those of a package are beside it
 - `web` — the admin, Vue 3: `src/` and `embed.go`; what is built into `web/dist` is not tracked (ADR-0018)
 - `docs` — `architecture.md`, `swagger.json` and the generated `packages.md` (the `app-docs` skill)
 - `spec` — the authority on behaviour, indexed by `spec/README.md` (the `specs` skill). Implement what

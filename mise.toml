@@ -2,7 +2,7 @@
 # Local, git-ignored overrides (see .env.example / .env.local.example).
 # Missing files are ignored, and .env.local wins over .env.
 _.file = [".env", ".env.local"]
-GO_PKGS = ". ./cmd/... ./internal/... ./docs ./web"
+GO_PKGS = ". ./cmd/... ./internal/... ./docs ./tests ./web"
 WEB_DIR = "web"
 # DuckDB, which makes the tiles, is C++ (ADR-0039): every build needs cgo and a C and C++ compiler.
 CGO_ENABLED = "1"
@@ -52,7 +52,7 @@ description = "Fail on a spec too long to be read or holding code"
 depends = ["check-api-doc-generated"]
 run = """
 go test ${GO_PKGS} -cover &&
-go test -tags authdemo . ./internal/auth &&
+go test -tags authdemo . ./tests ./internal/auth &&
 (cd example && go test -tags authdemo ./... -cover)
 """
 description = "Run Go tests with coverage, those of the simulated sign-in built apart, then the example's"
