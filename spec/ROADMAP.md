@@ -31,6 +31,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 5    | a first application in use        | B                      | done                     |
 | 6    | geometries, map                   | C                      | done, accepted by the user; its exit on a real table left |
 | 7    | data files, geographic services   | C                      | in progress              |
+| 8    | the notes on every feature of Amer | C                     | asked by the user, once step 7 is done |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -48,6 +49,7 @@ steps to come is a starting point, like their questions.
 | 5    | the front of the application itself                                                            |
 | 6    | the map in the admin                                                                           |
 | 7    | the content of a data file, and the geographic services of a table, in the admin               |
+| 8    | the notes themselves, in their own repository                                                  |
 
 ## Step 1 — storage
 
@@ -218,7 +220,7 @@ Five parts, each with its back and its front, tried by the user and merged befor
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
 | 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | done |
-| 2. « En faire une table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | in progress |
+| 2. « Convertir en table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | in progress |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
 | 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
@@ -229,11 +231,27 @@ Questions left to the opening of their part:
 
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
-| Part 4: what stops a visitor who asks costly tiles without end? | the tiles of a public table are public          | the limit of requests by address, and the few tiles made at once |
-| Part 5: how does QGIS sign in?                             | Amer has a session of a browser and no token: without one, QGIS reads the public tables alone | to be asked with the ways QGIS knows in front of us |
-| Part 5: is writing from QGIS feasible?                     | the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | after the read part, on a real trial |
+| Part 5: is writing from QGIS feasible?                     | it needs the access keys, put off; the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | tried in a real QGIS after the read part; opened with the keys if QGIS tells the version it read, else the user chooses, by table, that the last write wins, or stays read only |
 
-**Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map and in QGIS, with the same rights.
+**Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map with the rights of its reader, and in QGIS with those of a visitor.
+
+## Step 8 — the notes on every feature of Amer
+
+Asked by the user. The notes (`pilot.md`) were made at step 5, over what Amer offered then. They take up what it has gained
+since, so that each feature is proven in a real application before MyPortfolio needs it.
+
+- **Back:** only what the notes show to be missing or wrong in Amer, kept generic.
+- **Front:** the screens of the notes, in their own repository, `../amer-notes`.
+- **To start with:** the list of the features of Amer against what the notes use, and for each one left the screen it would give.
+
+| Question                           | At stake                                                        | Proposal                                              |
+| ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
+| How does each feature enter the notes? | decided by the user: all of them do, to prove that Amer works in a real application | a screen or an option by feature, those of little daily use kept out of the way |
+| A place on a note, and a map?      | geometries and tiles have no other use there                    | yes, optional: a point on a note, a map of the notes  |
+| Data files?                        | a CSV attached to a note could be read as a table, or imported  | yes, from the attachments                             |
+| Who writes in `../amer-notes`?     | that repository is not changed from here                        | a session of its own, opened there                    |
+
+**Exit:** every feature of Amer works in the notes, in production, tried by the user one by one from the list.
 
 ## Later
 
@@ -243,7 +261,14 @@ Questions left to the opening of their part:
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
   fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
-- **The history of the records**, once step 6 is done: who changed what and when, a table seen as
+- **Queries saved and served by the API**, wanted by the user, once step 7 is done: in the administration, the administrator writes a
+  `SELECT` over tables and data files, answered by DuckDB, sees its rows in a table or on a map, then publishes it at an address, read only.
+  To settle: who may read it, and how is what it opens shown, private fields included? does it take parameters? what bounds
+  its time and its memory? what becomes of it when a table it reads changes? does it travel with the migrations?
+- **A table updated from a new data file**, wanted by the user, no date set: a newer CSV or Parquet is compared with the table by a key, the
+  rows added, changed and missing are shown, then applied. To settle: which field is the key? are the missing rows deleted or
+  left? what of a row changed by hand since the last file? is the matching of the columns kept for the next time?
+- **The history of the records**, put off by the user, perhaps later: who changed what and when, a table seen as
   it was, a record or a whole import put back. The changes of the tables stay out (ADR-0023). To settle: switched on by
   table? kept how long? what erases a value for good? what does it cost the writes, measured?
 - **The answer of a function kept until its data change**, once step 6 is done: the function names the tables it reads, and
@@ -347,7 +372,7 @@ hard to undo have a record.
 | A project reads the sign-in's settings by `amer.AuthFromEnv` | asked by the user: the variables are named in one place | — |
 | A neutral example project, tested with the rest                       | the Go package is proved from outside               | —                         |
 | What a change of the rules opens, shown before it is saved           | asked by the user: no exposure by oversight         | once step 3 is merged     |
-| A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | end of step 6 |
+| A history of the records, to see and undo; not of the tables          | asked by the user: a backup takes the whole base back for one mistake | put off, when the user asks |
 | Long works followed and protected calls to other servers join the questions of step 4 | asked by the user: MyPortfolio and GTFS Viewer both need them | step 4 |
 | The answer of a function kept until its data change                   | asked by the user: heavy readings asked again and again | end of step 6         |
 | A file is a record the fields point at, reusable, opened by who reads one of them; a private one never by a visitor (ADR-0028) | chosen by the user | — |
@@ -410,9 +435,12 @@ hard to undo have a record.
 | Step 7 goes in five parts, each merged before the next: data files, a table made of one, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
 | Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
-| « En faire une table » tells the rows refused, why and with examples, before copying; the user then leaves them out or gives up | asked by the user | — |
+| « Convertir en table » tells the rows refused, why and with examples, before copying; the user then leaves them out or gives up | asked by the user | — |
+| A table is also made from the page of the tables, by « Importer un fichier », within part 2; the file sent serves the import alone and is removed after a day | asked by the user: a record was needed first | — |
 | It copies 1 000 000 rows at most, by batches, the other writes going between two | asked by the user; measured: 50 seconds and 300 MB for 8 fields, the other writes waiting 50 ms, 200 at worst | a real file larger |
 | The demonstration has no test of its data, only of what protects an instance: it loads on an empty one alone, and a failure leaves nothing | asked by the user: it is throwaway data | — |
+| The tiles have a limit of requests by address of their own, wider than that of the API (1 200 a minute to start from, to be measured), and a caller takes one place of making at a time when others wait | asked by the user: the tiles of a public table are public | — |
+| OGC API Features serves what is public, and nothing else: no key, the cookie stays the only way in | asked by the user: no private data to open in QGIS for now | private data to open in QGIS or in another program, or writing from there: an access key made in the admin, read only at first, bound to a role, with an end date, shown once, removed at any time |
 | No Parquet copy of a large CSV is kept | measured over 1 GB: seven seconds the first time, then about a second for a page or a filter, a few for a sort | a CSV really too slow |
 | A CSV that is not in UTF-8 has a UTF-8 version in the cache, which may be deleted at any time | what Excel writes in French holds `€` and `’`, and the extension of DuckDB that reads it weighs 336 MB | — |
 | A function in Go gives DuckDB records, data files, or both; no ready-made `near` in the API | asked by the user; a function published is a promise | an application on the ready binary that needs the nearest |
@@ -420,3 +448,4 @@ hard to undo have a record.
 | A geometry is read in the projection asked by `srid=`, converted on the fly and never stored; a write stays in that of the field | asked by the user | — |
 | OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |
 | darow and GeoAPI stay apart: Amer is a tool of its own | asked by the user | — |
+| Queries written in the administration and served by the API come after step 7; the history of the records waits | chosen by the user | the opening of the step |
