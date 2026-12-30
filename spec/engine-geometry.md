@@ -74,19 +74,21 @@ file, which still depends on nothing.
 
 A geometry field is also read as vector tiles (MVT), so that a map shows a whole table at every zoom. DuckDB makes them from the records Amer reads (ADR-0039).
 
-`GET /api/table/{table}/tiles/{field}/{z}/{x}/{y}` gives one tile of the Web Mercator grid, zooms 0 to 22, for the administrator alone in step 6. It takes the filters and the search of
-the list, and nothing else of it. A tile without anything is an empty answer, 204; one outside the grid is `not_found`.
+`GET /api/table/{table}/tiles/{field}/{z}/{x}/{y}` gives one tile of the Web Mercator grid, zooms 0 to 22, to **who may read the table and the field**, by the same rules as its list (§6 of `engine.md`): what one would not find in the list is not in the tile, nor counted in it. It takes the filters and the search of
+the list, and `fields`, nothing else of it. It is also answered under a version of the API and a named API, by the names they serve, when they allow reading. A tile without anything is an empty answer, 204; one outside the grid is `not_found`.
 
-`GET /api/table/{table}/tiles/{field}`, under the same filters and for the same caller, says where the records are: `{"bounds": [west, south, east, north], "count": 12}`, in degrees of WGS 84
-whatever the projection of the field, and the number of records having a geometry. Without any, or when nothing of them can be converted, `bounds` is `null`.
+`GET /api/table/{table}/tiles/{field}`, under the same filters and for the same caller, describes them as TileJSON 3.0, which web maps and QGIS open as it is: the whole address of the tiles, `fields` and filters included, `minzoom`, `maxzoom`, `vector_layers` with the fields asked and their types, `bounds` in degrees of WGS 84
+whatever the projection of the field, and besides `count`, the number of records having a geometry. Without any, or when nothing of them can be converted, `bounds` is left out.
 
-- **What it holds**: one layer, named after the field, whose objects have the `id` of their record and nothing else. What else is shown is read from the record itself.
+- **What it holds**: one layer, named after the field, whose objects have the `id` of their record, and the fields named by `fields=a,b`, among those the caller may read: texts, numbers, booleans, dates and single relations, an empty one being left out. Another field is refused. Objects merged into one carry no field but the number merged. A text is cut at 200 characters.
 - **The projection** of the field is converted by DuckDB from its EPSG code, x before y. A code DuckDB does not know is refused (`unknown_srid`). An object
   one of whose coordinates cannot be converted is left out, never the tile.
 - **Seen from afar, nothing disappears**: a line or a polygon smaller than a pixel is given as a point, a polygon too thin to be drawn as a line, and the objects falling in the same place are merged into one, which gives the `id` of one of them and
   the number merged. Zoomed in, each is alone. A collection is given as its parts, each with the `id` of the record. A tile stays under 1 MB in every case the benchmark measures.
 - **As fresh as the table**: a tile is made from the records at the time it is asked. Those that took long, seen from afar, are kept in memory, 64 MB in all, and forgotten at the stop; after a write,
   such a tile may be given as it was, 5 seconds at most, while it is made again.
+- **A tile kept is given only to who has the same rights** and asked the same filters and fields; the browser keeps it for itself alone, and asks again whether it changed.
+- **Its own limit**: 1 200 tiles a minute for one address, apart from that of the API, the administrator's not counted; beyond, `too_many_requests`. One caller takes one place of making at a time while others wait, so that a map left open does not hold them.
 - **It never slows a write**: a few tiles at most are made at once, the others wait; the memory of DuckDB is bounded, and a tile nobody waits for any more is given up.
 - **The spatial extension** of DuckDB is downloaded once, at the first tile, into the work directory. A server without the Internet has it put there by hand. Without it, the tiles
   answer that they are unavailable and the rest of the instance runs.
@@ -101,3 +103,12 @@ whatever the projection of the field, and the number of records having a geometr
 - `length` is that of the lines, `area` that of the polygons without their holes, `perimeter` that of all their rings, holes included, `position` the longitude and the latitude of a lone point. Each is `null` when the geometry has nothing of the kind. A
   multiple form and a collection give the totals of their parts, each counted whole when they overlap.
 - A geometry the field would refuse is `invalid`, a projection DuckDB does not know `unknown_srid`; one that cannot be converted gives `null` everywhere. Without DuckDB the answer is `unavailable`, as for the tiles.
+
+### §14.8 Reading in another projection — step 7
+
+`srid=4326`, on the list of a table and on one record, gives every geometry of the answer, those of the included records too, in the projection asked, converted by DuckDB as the tiles are, x before y. It goes with `geometry=wkt`.
+
+- Nothing converted is stored. A write stays in the projection of the field, and `filter[area][bbox]` too. Asked in the projection of the field, the answer is unchanged, digits included, and needs no DuckDB.
+- The numbers are given with the digits a millimetre needs, 9 decimals in degrees, 3 in metres. An altitude is kept as it is.
+- A code DuckDB does not know is refused (`unknown_srid`), one that is no whole number from 1 to 999 999 as `type` or `min`/`max`. A geometry one of whose coordinates cannot be converted is `null`. Without DuckDB the answer is `unavailable`.
+- OpenAPI describes the parameter; the real time does not take it.

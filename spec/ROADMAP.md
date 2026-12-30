@@ -222,7 +222,7 @@ Five parts, each with its back and its front. Part 3, the tree of the APIs and w
 | 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | done |
 | 2. « Convertir en table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | done |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | done |
-| 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=`; a whole data file on the map | to do, on a branch of its own, with an audit of its security |
+| 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` (`engine-geometry.md` §14.6, §14.8); a whole data file on the map | in progress |
 | 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
 
 Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
