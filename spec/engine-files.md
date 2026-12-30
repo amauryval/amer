@@ -116,6 +116,9 @@ copy is made but for a CSV that is not in UTF-8 (below). It is opened by who may
 - **A value that does not fit the type corrected is given empty.** Before it is kept, `GET /api/files/{id}/columns?types[code]=integer` answers as if it were, each column so asked with `refused`, the
   number of its values that would be lost.
 - **A geometry of a GeoParquet** is given in GeoJSON, in the projection of the file, which `columns` gives as `srid`, null when it has no EPSG code. It takes `bbox` and `null` as filters.
+- **A geometry is read as tiles** too, `GET /api/files/{id}/tiles/{column}/{z}/{x}/{y}` and its TileJSON `GET /api/files/{id}/tiles/{column}`, as those of a table (`engine-geometry.md` §14.6): the same filters as the rows, the same merging, `fields`, weight and
+  limit, for who may open the file. An object has the `row` of its record, its rank in the file, and `GET /api/files/{id}/rows/{row}` gives that row whole. A file whose projection is not known answers `unknown_srid`. A tile
+  kept is that of a content, which never changes: it is never stale. Those of a file count among its readings, two at a time.
 - **A file that cannot be read** so answers 422, `unreadable_data`, `params.reason` saying which: `format` for a file of another kind, `content` for one that is broken. It stays a file like any other. A link is `format`.
 - **DuckDB opens the file asked and nothing else**: neither another file of the instance, nor the database, nor an address, whatever the file contains. A name of a column is never part of a question as it is written.
 - **It is bounded**: a reading has its memory, apart from that of the tiles, two at a time, and 20 seconds once begun, beyond which it answers 422, `too_long`. One nobody waits for any more is given up.
@@ -141,3 +144,34 @@ The administrator, and nobody else, copies the rows of a data file (§8.7) into 
 - **The table is closed when it is born**: its API is off and nobody reads it but the administrator, who opens it as any other. Its creation is a change of the schema like the others, written in the migrations when they are.
 - **The copy is a job of Amer** (`engine.md` §9), `_table`, one at a time: `running` when another is under way. It tells its progress and is canceled there. It writes by batches of 1 000 rows, each one request of the writer, so that the other writes go between two.
 - **All or nothing**: a copy that fails, is canceled or lacks room on the disk (`disk_full`, §10) removes its table. One cut by a stop of the instance has its table removed at the next start, before anything is served. Until it ends, nothing of the definition of the table can change (`in_use`).
+
+### §8.9 The other geographic formats — step 7, part 6
+
+A table is also made of a GeoJSON, a GeoPackage, a FlatGeobuf, a KML, or a Shapefile sent as a `.zip`, by the administrator, with the two requests of §8.8, their checks, their job and their bounds. These files are not data files: they have neither
+columns nor rows to read in place (§8.7), and serve the import alone.
+
+| Request                        | Answers                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `GET /api/files/{id}/layers`   | `{"format", "layers": [{"name", "rows", "columns": [{"name", "type"}, …], "srid"}, …]}`, for the administrator alone |
+
+- **A layer is chosen** when there are several: `layer` joins the body of the two requests, required then, refused when unknown. One import makes one table; the same file, kept a day, serves the next one.
+- **The projection** is that of the file. GeoJSON and KML are in WGS 84, longitude first. Without an EPSG code, `srid` is asked, as for a GeoParquet.
+- **A KML gives the name, the description and the geometry** of its objects and nothing else, which the answer says by its columns and the screen in words.
+- **A Shapefile** is one layer by `.shp` of the archive, with its `.dbf`, `.shx`, `.prj` and `.cpg` beside it, whatever the folder and the case. Without `.cpg`, its texts are read as UTF-8 when they are, else as Windows-1252.
+- **The archive is opened by Amer**, never by the reader: only the files of those five kinds, written under names of Amer in a directory of its own, removed at the end. Their size once opened is bounded as that of a file sent, and counted against the room of
+  the disk before writing; an archive that says less than it holds is stopped there.
+- **Amer tells the format from the content itself**, before the reader sees it, and gives the reader that one format as the only one allowed: a file that points to another file, an address or a database is refused, `unreadable_data`, `format`. The directories open to DuckDB do not protect from it alone.
+- A reading has the memory, the two places and the wait of the copies of §8.8. A GeoJSON is read whole, in memory: beyond 200 MB it is refused, `max`, the message advising a GeoPackage or a FlatGeobuf.
+
+### §8.10 Exporting a table — step 7, part 6
+
+`GET /api/table/{table}/export?format=csv` gives a whole table in one file, to **who reads the table**, by the rules of its list: the records and the fields they would find there, and no other. It is also answered under a version and a named API, by the names they serve.
+
+- **`format`** is `csv`, `geojson` or `parquet`. The filters, the search and the sort of the list go with it, as `as` and `srid` (`engine-geometry.md` §14.8); no `limit`, `cursor` nor `include`.
+- **The fields** are those served, in the order of the table, the system's `id`, `created_at` and `updated_at` included, or those named by `fields=a,b`. A relation is its identifier, a list of them and a `json` their JSON, a file its identifier.
+- **CSV**: UTF-8 with its mark, so that Excel reads the accents, comma, a header, an instant in UTC, a geometry in WKT. A text beginning with `=`, `+`, `-`, `@`, a tabulation or a return is preceded by an apostrophe, so that a spreadsheet runs nothing; `raw=true` gives it as it is, for a program.
+- **GeoJSON** needs a geometry field, `geometry=area` naming it when there are several, and is in WGS 84 unless `srid` says otherwise. A record without a geometry has `null`.
+- **Parquet** keeps the types, a geometry in GeoParquet with its projection. It is made in a temporary file, removed at the end, against the room of the disk.
+- **One state of the database**: a write made meanwhile is not in it, and is never held up. The two first are sent as they are read, nothing being kept in memory; a failure on the way cuts the answer, so that no half file passes for whole.
+- **It is bounded**: 10 a minute by address, the administrator's not counted, and two made at once, the others answered `too_many_requests`; an hour at most, and one nobody receives any more is given up.
+- The file is named after the table and the day. It is described in OpenAPI and in the client. What Amer exports in CSV with `raw` or in Parquet is imported again with nothing lost but the relations, which come back as texts.

@@ -31,7 +31,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 5    | a first application in use        | B                      | done                     |
 | 6    | geometries, map                   | C                      | done, accepted by the user; its exit on a real table left |
 | 7    | data files, geographic services   | C                      | in progress              |
-| 8    | the notes on every feature of Amer | C                     | asked by the user, once step 7 is done |
+| 8    | the notes on every feature of Amer | C                     | after parts 4 and 6 of step 7 |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -215,7 +215,7 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 ## Step 7 — data files and geographic services
 
-Five parts, each with its back and its front. Part 3, the tree of the APIs and what the trial of part 2 asks for are built side by side with it; parts 4 and 5 each start once what precedes is merged.
+Six parts, each with its back and its front. Part 3, the tree of the APIs and what the trial of part 2 asks for are built side by side with it; part 4 starts once they are merged, part 6 after it, and part 5 after step 8, which does not need it.
 
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
@@ -223,9 +223,17 @@ Five parts, each with its back and its front. Part 3, the tree of the APIs and w
 | 2. « Convertir en table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | done |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | done |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` (`engine-geometry.md` §14.6, §14.8); a whole data file on the map | in progress |
-| 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
+| 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do, after step 8 |
+| 6. Import and export: a table made of a GeoJSON, a GeoPackage, a FlatGeobuf, a KML or a zipped Shapefile too; a table, as filtered, exported as CSV, GeoJSON or Parquet (`engine-files.md` §8.9, §8.10) | to do, after part 4, on a branch of its own |
 
 Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
+
+What the preparation of part 6 found, tried on DuckDB 1.5.5 with 200 000 points:
+
+- The spatial extension already loaded reads GeoJSON, GeoPackage and FlatGeobuf whole, in less than a second, their projection included, whatever the name of the file. No library is added. It writes GeoJSON and Parquet too.
+- **A KML keeps the name, the description and the geometry of its objects alone**: its other fields are lost by the reader. The screen must say so before the copy.
+- **A file may point to another one.** A virtual source of GDAL (VRT) sent under any name was read, and so was a file outside the directories allowed: that bound of DuckDB does not hold inside GDAL.
+  `ST_Read` closes it by `allowed_drivers`, set to the one format expected. `ST_Read_Meta`, which lists the layers, has no such parameter: Amer first tells the format from the content itself, and refuses the rest. Tests try both.
 
 Questions left to the opening of their part:
 
@@ -233,12 +241,13 @@ Questions left to the opening of their part:
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
 | Part 5: is writing from QGIS feasible?                     | it needs the access keys, put off; the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | tried in a real QGIS after the read part; opened with the keys if QGIS tells the version it read, else the user chooses, by table, that the last write wins, or stays read only |
 
-**Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map with the rights of its reader, and in QGIS with those of a visitor.
+**Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map with the rights of its reader, and, by part 5, in a real QGIS with those of a visitor.
 
 ## Step 8 — the notes on every feature of Amer
 
 Asked by the user. The notes (`pilot.md`) were made at step 5, over what Amer offered then. They take up what it has gained
-since, so that each feature is proven in a real application before MyPortfolio needs it.
+since, so that each feature is proven in a real application before MyPortfolio needs it. It starts after parts 4 and 6 of step 7. OGC API Features is left out: the notes have no use for it,
+and QGIS proves it.
 
 - **Back:** only what the notes show to be missing or wrong in Amer, kept generic.
 - **Front:** the screens of the notes, in their own repository, `../amer-notes`.
@@ -246,7 +255,7 @@ since, so that each feature is proven in a real application before MyPortfolio n
 
 | Question                           | At stake                                                        | Proposal                                              |
 | ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| How does each feature enter the notes? | decided by the user: all of them do, to prove that Amer works in a real application | a screen or an option by feature, those of little daily use kept out of the way |
+| How does each feature enter the notes? | decided by the user: all of them do but OGC API Features, to prove that Amer works in a real application | a screen or an option by feature, those of little daily use kept out of the way |
 | A place on a note, and a map?      | geometries and tiles have no other use there                    | yes, optional: a point on a note, a map of the notes  |
 | Data files?                        | a CSV attached to a note could be read as a table, or imported  | yes, from the attachments                             |
 | Who writes in `../amer-notes`?     | that repository is not changed from here                        | a session of its own, opened there                    |
@@ -279,7 +288,6 @@ or a limit has been measured.
 | Module                          | Triggered by                                            | Question to settle                                 |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
 | A search index                  | a table too large for `search` (`engine.md` §6.2), or accents to ignore | which fields, and how its size weighs on the writes? |
-| CSV export                      | data to hand over                                       | which columns, under which names?                  |
 | A cell changed in place         | many small corrections in the admin                     | must a change be undoable?                         |
 | The administration in English   | someone who does not read French uses it                | the screens and the documentation (`admin.md` §A11) together, asked by the user: is the language that of the browser, or a choice kept on the device? |
 | Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
@@ -445,6 +453,10 @@ hard to undo have a record.
 | A function in Go gives DuckDB records, data files, or both; no ready-made `near` in the API | asked by the user; a function published is a promise | an application on the ready binary that needs the nearest |
 | The tiles open to who reads the table, without a setting, and carry the fields asked among those one may read | asked by the user | — |
 | A geometry is read in the projection asked by `srid=`, converted on the fly and never stored; a write stays in that of the field | asked by the user | — |
+| Import and export of the common geographic formats are part of step 7, before the notes | the user finds them essential; with OGC API Features, they are what their former server of geographic tables does and Amer does not | — |
+| Who reads a table exports it, without a setting, under a limit of its own | chosen by the user: they already read it page by page | — |
+| A Shapefile is imported from a `.zip`; one layer is chosen by import; the geographic formats are imported only, never read in place | chosen by the user | a GeoPackage of many layers to import often |
+| Step 8 comes before part 5 of step 7, OGC API Features | decided by the user: the notes do not use it, and show sooner what Amer lacks | — |
 | OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |
 | darow and GeoAPI stay apart: Amer is a tool of its own | asked by the user | — |
 | Queries written in the administration and served by the API come after step 7; the history of the records waits | chosen by the user | the opening of the step |
