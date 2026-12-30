@@ -9,6 +9,7 @@ import {
 } from '@/api/schema'
 import { useSchemaChange } from '@/components/composables/useSchemaChange'
 import { hiddenFields, revokedRights } from '@/components/hiddenFields'
+import { forgetChoices, moveChoices } from '@/components/table/tableChoices'
 import { t } from '@/i18n/text'
 import { renamedFrom } from './draft'
 import { placeProblems, nothingPlaced } from './placement'
@@ -65,7 +66,10 @@ export function useTableChange({ state, schema, read, reopen, show }: Context) {
                 moved: former && before(former)?.api ? { from: former, to: name } : undefined,
                 savedMessage: t('tables.saved'),
                 plan: () => planTable(name, version, definition, former),
-                apply: () => saveTable(name, version, definition, former),
+                apply: async () => {
+                    await saveTable(name, version, definition, former)
+                    if (former) moveChoices(former, name)
+                },
                 show: () => show(name)
             }
         })
@@ -82,7 +86,10 @@ export function useTableChange({ state, schema, read, reopen, show }: Context) {
                 revoked: revokedRights(before(name), null),
                 savedMessage: t('tables.dropped'),
                 plan: () => planDrop(name, version),
-                apply: () => dropTable(name, version),
+                apply: async () => {
+                    await dropTable(name, version)
+                    forgetChoices(name)
+                },
                 show: () => show(null)
             }
         })

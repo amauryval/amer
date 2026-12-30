@@ -99,6 +99,9 @@ func (s *Store) applyStep(ctx context.Context, next step) error {
 	if err != nil {
 		return err
 	}
+	if err := forgetPlaces(ctx, s.writer, gone); err != nil {
+		return err
+	}
 	if err := renameLists(ctx, s.writer, current, renamed, gone); err != nil {
 		return err
 	}

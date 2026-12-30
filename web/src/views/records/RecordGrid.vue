@@ -3,6 +3,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import FieldTypeIcon from '@/components/FieldTypeIcon.vue'
 import DataTable from '@/components/table/DataTable.vue'
+import { columnsKey, widthsKey } from '@/components/table/tableChoices'
 import type { DataTableHandle, Sorted } from '@/components/table/types'
 import { t } from '@/i18n/text'
 import RecordCell from './RecordCell.vue'
@@ -31,8 +32,8 @@ defineExpose({ picker: computed(() => inner.value?.picker) })
         ref="inner"
         :rows="rows"
         :columns="columns"
-        :sizing-key="`amer.widths.${table}`"
-        :visibility-key="`amer.columns.${table}`"
+        :sizing-key="widthsKey(table)"
+        :visibility-key="columnsKey(table)"
         :sorted="sorted"
         :busy="busy"
         @sort="$emit('sort', $event)"

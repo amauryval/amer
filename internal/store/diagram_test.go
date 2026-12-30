@@ -77,6 +77,15 @@ func Test_Diagram_DroppedTable(t *testing.T) {
 	assert.Equal(t, map[string]Place{"items": {X: 2, Y: 2}}, setupReadDiagram(t, s))
 }
 
+func Test_Store_Change_DiagramDroppedThenCreated(t *testing.T) {
+	s := setupStore(t, setupOptions(t.TempDir(), setupItemsSeries()))
+	setupApply(t, s, "things", fieldTitle)
+	setupWriteDiagram(t, s, map[string]Place{"things": {X: 1, Y: 1}, "items": {X: 2, Y: 2}})
+	setupChanged(t, s, setupDrop(setupVersion(t, s), "things"))
+	setupChanged(t, s, setupPutJSON(t, setupVersion(t, s), "things", `{"fields":[`+fieldTitle+`]}`))
+	assert.Equal(t, map[string]Place{"items": {X: 2, Y: 2}}, setupReadDiagram(t, s))
+}
+
 func Test_Store_Change_DiagramRename(t *testing.T) {
 	s := setupStore(t, setupOptions(t.TempDir(), setupItemsSeries()))
 	setupApply(t, s, "a", fieldTitle)

@@ -25,12 +25,18 @@ const two = () => makeSchema({ items: makeTable({ records: 2 }), tags: makeTable
 
 const inDialog = (): ParentNode => dialog() ?? document
 
+const setupChoices = (table: string) => {
+    localStorage.setItem(`amer.columns.${table}`, 'title')
+    localStorage.setItem(`amer.widths.${table}`, '160')
+}
+
 describe('the menu of a table', () => {
     let mounted: VueWrapper | undefined
 
     afterEach(() => {
         mounted?.unmount()
         mounted = undefined
+        localStorage.clear()
         vi.unstubAllGlobals()
     })
 
@@ -275,5 +281,81 @@ describe('the menu of a table', () => {
 
         expect(save.getAttribute('title')).toBe('Enregistrer')
         expect(save.textContent?.trim()).toBe('')
+    })
+
+    it('moves the choices of a table to its new name once the rename is confirmed', async () => {
+        const server = serveSchema(
+            makeSchema({ items: makeTable({ api: true }), tags: makeTable() }),
+            accept
+        )
+        setupChoices('items')
+        await open('/tables/items')
+        await pressInMenu('items', 'Renommer')
+        await type('Nom de la table', 'things', inDialog())
+        await press('Renommer')
+        await press('Confirmer')
+
+        expect(server.changes()).toHaveLength(2)
+        expect(localStorage.getItem('amer.columns.things')).toBe('title')
+        expect(localStorage.getItem('amer.widths.things')).toBe('160')
+        expect(localStorage.getItem('amer.columns.items')).toBeNull()
+        expect(localStorage.getItem('amer.widths.items')).toBeNull()
+    })
+
+    it('forgets the choices of a table once its removal is confirmed, and no other', async () => {
+        const server = serveSchema(two(), accept)
+        setupChoices('items')
+        setupChoices('tags')
+        await open('/tables/items')
+        await pressInMenu('items', 'Supprimer')
+        server.served.schema = makeSchema({ tags: makeTable() }, { version: 4 })
+        await press('Confirmer')
+
+        expect(localStorage.getItem('amer.columns.items')).toBeNull()
+        expect(localStorage.getItem('amer.widths.items')).toBeNull()
+        expect(localStorage.getItem('amer.columns.tags')).toBe('title')
+        expect(localStorage.getItem('amer.widths.tags')).toBe('160')
+    })
+
+    it('keeps the choices of a table whose rename is cancelled', async () => {
+        serveSchema(makeSchema({ items: makeTable({ api: true }), tags: makeTable() }), accept)
+        setupChoices('items')
+        await open('/tables/items')
+        await pressInMenu('items', 'Renommer')
+        await type('Nom de la table', 'things', inDialog())
+        await press('Renommer')
+        await press('Annuler')
+
+        expect(localStorage.getItem('amer.columns.items')).toBe('title')
+        expect(localStorage.getItem('amer.widths.items')).toBe('160')
+        expect(localStorage.getItem('amer.columns.things')).toBeNull()
+    })
+
+    it('keeps the choices of a table whose rename the server refuses', async () => {
+        serveSchema(two(), (asked) =>
+            isPlan(asked)
+                ? jsonResponse({ code: 'in_use', params: { table: 'items' } }, 409)
+                : undefined
+        )
+        setupChoices('items')
+        await open('/tables/items')
+        await pressInMenu('items', 'Renommer')
+        await type('Nom de la table', 'things', inDialog())
+        await press('Renommer')
+
+        expect(localStorage.getItem('amer.columns.items')).toBe('title')
+        expect(localStorage.getItem('amer.widths.items')).toBe('160')
+        expect(localStorage.getItem('amer.columns.things')).toBeNull()
+    })
+
+    it('keeps the choices of a table whose removal is cancelled', async () => {
+        serveSchema(two(), accept)
+        setupChoices('items')
+        await open('/tables/items')
+        await pressInMenu('items', 'Supprimer')
+        await press('Annuler')
+
+        expect(localStorage.getItem('amer.columns.items')).toBe('title')
+        expect(localStorage.getItem('amer.widths.items')).toBe('160')
     })
 })

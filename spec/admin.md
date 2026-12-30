@@ -126,7 +126,7 @@ When the server no longer answers, the last values stay, marked as old.
   right, a record pointed at by its name), the titles and the first column staying in sight, and one created, changed or
   deleted in a plain form whose inputs follow the types.
   - A column is made wider or narrower by its edge, with a mouse, a finger or the keyboard, and shown or hidden from a list of the columns;
-    both are kept on the device, table by table, and put back at once. The first column is always shown.
+    both are kept on the device, table by table, following a rename and forgotten with the table, and put back at once. The first column is always shown.
   - An empty input is an empty value, and on a creation leaves the field to its default. An update sends the fields
     changed alone. An integer is shown and saved whole, however large: a browser rounds those beyond 2⁵³.
   - An instant is shown and typed in the time of the device.

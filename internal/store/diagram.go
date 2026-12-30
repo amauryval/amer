@@ -65,10 +65,20 @@ func (s *Store) WriteDiagram(ctx context.Context, places map[string]Place) (map[
 	return kept, nil
 }
 
+// forgetPlaces leaves no place to a table made later under the name of one gone.
+func forgetPlaces(ctx context.Context, conn *sql.Conn, gone []string) error {
+	for _, name := range gone {
+		if _, err := conn.ExecContext(ctx, "DELETE FROM _diagram WHERE name = ?", name); err != nil {
+			return fmt.Errorf("forget the place of %q: %w", name, err)
+		}
+	}
+	return nil
+}
+
 // renamePlace moves the place of a table to its new name, over one left there by a table dropped.
 func renamePlace(ctx context.Context, conn *sql.Conn, rename schema.TableRename) error {
-	if _, err := conn.ExecContext(ctx, "DELETE FROM _diagram WHERE name = ?", rename.To); err != nil {
-		return fmt.Errorf("forget the place of %q: %w", rename.To, err)
+	if err := forgetPlaces(ctx, conn, []string{rename.To}); err != nil {
+		return err
 	}
 	_, err := conn.ExecContext(ctx, "UPDATE _diagram SET name = ? WHERE name = ?", rename.To, rename.From)
 	if err != nil {

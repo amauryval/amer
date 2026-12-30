@@ -511,7 +511,7 @@ refused. A change with problems is refused, the same list in `params.problems`.
   and the table switched on. It takes no parameter; a `public` that names an unknown field is refused as in a definition.
 - **The place of the tables in the diagram**: `GET /api/diagram` answers `cards`, by table, each an `x` and a `y`; `PUT /api/diagram` takes the same
   and replaces them all, an empty one letting the administration place the cards by itself, and answers what it kept. A place is two whole numbers from 0 to 100 000. A table that
-  does not exist, dropped meanwhile, is left out on both sides. A renamed table keeps its place; the version of the schema does not change.
+  does not exist, dropped meanwhile, is left out on both sides. A renamed table keeps its place, one dropped leaves none; the version of the schema does not change.
 
 ### §6.4 The contract of the tables — step 2
 
