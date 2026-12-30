@@ -1,7 +1,13 @@
 // What a record and its values read as.
 import { idOf, type Included, type RecordData } from '@/api/records'
 import { FILES_TABLE } from '@/api/files'
-import { holdsFiles, type FieldDefinition, type Schema, type TableDefinition } from '@/api/schema'
+import {
+    holdsFiles,
+    type FieldDefinition,
+    type FieldType,
+    type Schema,
+    type TableDefinition
+} from '@/api/schema'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
 import type { DraftValue } from './recordValues'
@@ -40,6 +46,10 @@ export const fileLabel = (id: string, included: Included): string => {
     return typeof name === 'string' ? name : id
 }
 
+// A day, or an instant, in words.
+export const dateText = (type: FieldType, text: string): string =>
+    type === 'instant' ? formatDate(text) : formatDate(text, 'dayUtc')
+
 // A value as typed or read, in words; '' when empty.
 export const readableText = (
     schema: Schema,
@@ -63,6 +73,5 @@ export const readableText = (
     const text = texts.join(', ')
     if (text === '') return ''
     if (field.type === 'boolean') return t(text === 'true' ? 'value.yes' : 'value.no')
-    if (field.type === 'instant') return formatDate(text)
-    return field.type === 'date' ? formatDate(text, 'dayUtc') : text
+    return field.type === 'instant' || field.type === 'date' ? dateText(field.type, text) : text
 }

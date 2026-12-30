@@ -46,14 +46,18 @@ const oneOf = (ids: string[]): ExpressionSpecification => ['in', ['get', 'id'], 
 const filtered = (
     base: ExpressionSpecification,
     source: string,
-    { changedIds, hidden }: MapContent
+    { changedIds, hidden }: Pick<MapContent, 'changedIds' | 'hidden'>
 ): FilterSpecification => {
     const left = source === RECORDS ? [...changedIds, ...hidden] : hidden
     return left.length > 0 ? ['all', base, ['any', MERGED, ['!', oneOf(left)]]] : base
 }
 
-const layersOf = (source: string, content: MapContent, colors: MapColors): Layer[] => {
-    const common = { source, 'source-layer': content.field }
+// What of the content says how the layers look; a source of GeoJSON has no field.
+type Drawn = Pick<MapContent, 'changedIds' | 'hidden' | 'selected'> & { field?: string }
+
+export const layersOf = (source: string, content: Drawn, colors: MapColors): Layer[] => {
+    const { field } = content
+    const common = { source, ...(field !== undefined && { 'source-layer': field }) }
     const layer = (name: string) => ({ ...common, id: `${source}-${name}` })
     const only = (base: ExpressionSpecification) => filtered(base, source, content)
     const chosen = (base: ExpressionSpecification): FilterSpecification => [

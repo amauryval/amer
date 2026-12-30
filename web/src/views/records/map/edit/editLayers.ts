@@ -25,7 +25,7 @@ interface Feature {
     properties: { role: Role }
 }
 
-const degrees = (single: Single, projection: Projection): Single | null => {
+export const degrees = (single: Single, projection: Projection): Single | null => {
     let lost = false
     const convert = (position: Position): Position => {
         const [lng, lat] = projection.toMap(position)

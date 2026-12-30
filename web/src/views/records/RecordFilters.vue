@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { FilterX, ListFilter } from '@lucide/vue'
+import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { Problem } from '@/api/problems'
-import type { Schema } from '@/api/schema'
+import type { FieldDefinition, Schema } from '@/api/schema'
 import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
 import FilterCondition from './FilterCondition.vue'
-import { conditionFields } from './recordConditions'
 import { useConditions } from './useConditions'
 
-const props = defineProps<{ schema: Schema; table: string; problems: Problem[] }>()
+const props = defineProps<{
+    fields: FieldDefinition[]
+    problems: Problem[]
+    schema?: Schema
+    // What the address says besides the list.
+    kept?: (query: LocationQuery) => LocationQueryRaw
+}>()
 
-const fields = computed(() => conditionFields(props.schema.tables[props.table]))
 const { conditions, type, setField, setOperator, add, remove, clear } = useConditions(
-    () => fields.value
+    () => props.fields,
+    props.kept
 )
 </script>
 

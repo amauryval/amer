@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from 'vue-router'
 import type { FieldDefinition } from '@/api/schema'
 import { mapParams } from './mapAddress'
 import { addressOf, fingerprint, readConditions } from './recordAddress'
@@ -17,7 +17,10 @@ const DEBOUNCE_MS = 300
 type Navigation = 'push' | 'replace'
 
 // The conditions shown, those without a value included; the address says what they ask.
-export function useConditions(fields: () => FieldDefinition[]) {
+export function useConditions(
+    fields: () => FieldDefinition[],
+    kept: (query: LocationQuery) => LocationQueryRaw = mapParams
+) {
     const route = useRoute()
     const router = useRouter()
     const read = () => readConditions(route.query, fields())
@@ -37,7 +40,7 @@ export function useConditions(fields: () => FieldDefinition[]) {
     )
 
     const commit = (navigation: Navigation) => {
-        const query = addressOf(conditions.value, route.query.sort, mapParams(route.query))
+        const query = addressOf(conditions.value, route.query.sort, kept(route.query))
         void router[navigation]({ query })
     }
 

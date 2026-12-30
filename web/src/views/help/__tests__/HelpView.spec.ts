@@ -46,14 +46,15 @@ describe('HelpView', () => {
         expect(wrapper.text()).toContain('Chapitre introuvable')
     })
 
-    it('lists the twelve chapters in the contents', async () => {
+    it('lists the thirteen chapters in the contents, the data files after the maps', async () => {
         const wrapper = await openHelp('/help')
         const listed = wrapper
             .findAll('nav[aria-label="Sommaire"] > ul > li')
             .map((item) => item.get('a').text())
 
-        expect(listed).toHaveLength(12)
+        expect(listed).toHaveLength(13)
         expect(listed).toEqual(chapters.map((chapter) => chapter.title))
+        expect(listed.indexOf('Fichiers de données')).toBe(listed.indexOf('Cartes') + 1)
     })
 
     it('finds the paragraphs of a search, whatever the case, and links to them', async () => {

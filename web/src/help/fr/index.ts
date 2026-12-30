@@ -1,6 +1,7 @@
 import type { Chapter } from '../types'
 import apis from './apis'
 import archives from './archives'
+import data from './data'
 import diagram from './diagram'
 import functions from './functions'
 import jobs from './jobs'
@@ -18,6 +19,7 @@ export default [
     tables,
     records,
     maps,
+    data,
     rules,
     diagram,
     functions,

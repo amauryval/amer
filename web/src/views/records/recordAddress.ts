@@ -2,7 +2,9 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import { filterParam, type Filter } from '@/api/records'
 import type { FieldDefinition, TableDefinition } from '@/api/schema'
+import type { ListAsked } from '@/components/composables/usePages'
 import { COMPARABLE } from '@/components/fieldValues'
+import type { Sorted } from '@/components/table/types'
 import {
     conditionFields,
     emptinessValue,
@@ -15,7 +17,6 @@ import {
     type Operator
 } from './recordConditions'
 import { servedFields } from './recordText'
-import type { ListAsked } from './useRecordPages'
 
 const PARAM = /^filter\[([^[\]]*)\](?:\[([^[\]]*)\])?$/
 
@@ -92,33 +93,60 @@ const SORTED_SYSTEM = ['created_at', 'updated_at', 'id']
 export const isSortable = ({ type }: FieldDefinition): boolean =>
     type !== 'relation' && COMPARABLE.includes(type)
 
-export const sortKeys = (query: LocationQuery, table: TableDefinition | undefined): string[] => {
-    if (typeof query.sort !== 'string') return []
-    const names = servedFields(table)
+const sortableNames = (table: TableDefinition | undefined): string[] => [
+    ...servedFields(table)
         .filter(isSortable)
-        .map((field) => field.name)
-    const known = [...names, ...SORTED_SYSTEM]
-    return query.sort.split(',').filter((key) => known.includes(key.replace(/^-/, '')))
+        .map((field) => field.name),
+    ...SORTED_SYSTEM
+]
+
+// The keys of the address that are among the columns sorted on.
+export const keysAmong = (query: LocationQuery, names: string[]): string[] => {
+    if (typeof query.sort !== 'string') return []
+    return query.sort.split(',').filter((key) => names.includes(key.replace(/^-/, '')))
+}
+
+export const sortKeys = (query: LocationQuery, table: TableDefinition | undefined): string[] =>
+    keysAmong(query, sortableNames(table))
+
+export const sortedOf = ([key]: string[]): Sorted | undefined => {
+    if (key === undefined) return undefined
+    return key.startsWith('-')
+        ? { id: key.slice(1), direction: 'descending' }
+        : { id: key, direction: 'ascending' }
 }
 
 // Ascending, then descending, then none.
-export const toggledSort = (
+export const toggledAmong = (
     query: LocationQuery,
-    table: TableDefinition | undefined,
+    names: string[],
     name: string
 ): LocationQueryRaw => {
-    const [current] = sortKeys(query, table)
+    const [current] = keysAmong(query, names)
     const { sort: _former, ...others } = query
     if (current === `-${name}`) return others
     return { ...others, sort: current === name ? `-${name}` : name }
 }
 
-export const askedBy = (query: LocationQuery, table: TableDefinition | undefined): ListAsked => {
-    const sort = sortKeys(query, table).join(',')
-    const filters = readConditions(query, conditionFields(table)).flatMap((condition) =>
+export const toggledSort = (
+    query: LocationQuery,
+    table: TableDefinition | undefined,
+    name: string
+): LocationQueryRaw => toggledAmong(query, sortableNames(table), name)
+
+export const askedAmong = (
+    query: LocationQuery,
+    fields: FieldDefinition[],
+    names: string[]
+): ListAsked => {
+    const sort = keysAmong(query, names).join(',')
+    const filters = readConditions(query, fields).flatMap((condition) =>
         condition.applied === null || condition.wrong
             ? []
             : [filterOf(condition, condition.applied)]
     )
     return { ...(sort && { sort }), filters }
 }
+
+export const askedBy = (query: LocationQuery, table: TableDefinition | undefined): ListAsked =>
+    askedAmong(query, conditionFields(table), sortableNames(table))

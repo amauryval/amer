@@ -74,9 +74,10 @@ const SYSTEM: (FieldDefinition & { titleKey: MessageKey })[] = [
 export const conditionFields = (table: TableDefinition | undefined): FieldDefinition[] =>
     [...servedFields(table), ...SYSTEM].filter((field) => operatorsOf(field).length > 0)
 
-export const fieldTitle = (name: string): string => {
-    const system = SYSTEM.find((field) => field.name === name)
-    return system ? t(system.titleKey) : name
+// Known by identity: a column of a file may bear the name of a system field.
+export const fieldTitle = (field: FieldDefinition): string => {
+    const system = SYSTEM.find((one) => one === field)
+    return system ? t(system.titleKey) : field.name
 }
 
 export const operatorText = (field: FieldDefinition, operator: Operator): string => {

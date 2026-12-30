@@ -1,9 +1,14 @@
 // The kinds of files a field takes, as accept names them (internal/schema/accept.go).
+import { PARQUET_TYPE } from '@/api/dataFiles'
+
 const OFFICE = 'application/vnd.openxmlformats-officedocument.'
 const OPEN = 'application/vnd.oasis.opendocument.'
 
 const LINK_FAMILY = 'link/'
 const EVERY = '*'
+
+// What a browser cannot tell from a type alone is offered by its extension too.
+const EXTENSIONS: Record<string, string> = { [PARQUET_TYPE]: '.parquet' }
 
 export const FILE_KINDS = [
     { key: 'images', link: false, types: ['image/*'] },
@@ -31,6 +36,7 @@ export const FILE_KINDS = [
         types: [`${OPEN}text`, `${OPEN}spreadsheet`, `${OPEN}presentation`]
     },
     { key: 'csv', link: false, types: ['text/csv'] },
+    { key: 'parquet', link: false, types: [PARQUET_TYPE] },
     { key: 'text', link: false, types: ['text/plain', 'text/markdown'] },
     { key: 'linkVideo', link: true, types: ['link/video'] },
     { key: 'linkImage', link: true, types: ['link/image'] },
@@ -56,7 +62,10 @@ export const takesContents = (accept: string[] | undefined): boolean =>
 // The accept attribute of a file input, when it can narrow the choice.
 export const inputAccept = (accept: string[] | undefined): string | undefined => {
     if (!accept || accept.includes(EVERY)) return undefined
-    return accept.filter((kind) => !kind.startsWith(LINK_FAMILY)).join(',')
+    return accept
+        .filter((kind) => !kind.startsWith(LINK_FAMILY))
+        .flatMap((kind) => [kind, ...(EXTENSIONS[kind] ? [EXTENSIONS[kind]] : [])])
+        .join(',')
 }
 
 export const holdsKind = (accept: string[], kind: FileKind): boolean =>

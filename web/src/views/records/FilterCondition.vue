@@ -23,7 +23,8 @@ import {
 import RelationCondition from './RelationCondition.vue'
 
 const props = defineProps<{
-    schema: Schema
+    // None without relations to choose among.
+    schema?: Schema
     fields: FieldDefinition[]
     condition: Condition
     position: number
@@ -39,7 +40,7 @@ const emit = defineEmits<{
 const field = computed(() => props.fields.find((other) => other.name === props.condition.field))
 const operators = computed(() => (field.value ? operatorsOf(field.value) : []))
 const fieldOptions = computed(() =>
-    props.fields.map(({ name }) => ({ value: name, label: fieldTitle(name) }))
+    props.fields.map((one) => ({ value: one.name, label: fieldTitle(one) }))
 )
 const operatorOptions = computed(() => {
     const { value } = field
@@ -102,7 +103,7 @@ const label = computed(() => t('filters.value', { position: props.position }))
         <div class="order-last col-span-3 min-w-0 sm:order-none sm:w-64">
             <FieldErrors v-if="isValueless(condition.operator)" :errors="errors" />
             <RelationCondition
-                v-else-if="isRelation"
+                v-else-if="isRelation && schema"
                 :schema="schema"
                 :field="field"
                 :label="label"

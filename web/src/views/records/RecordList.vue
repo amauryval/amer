@@ -15,6 +15,7 @@ import TableHead from '@/components/TableHead.vue'
 import { errorText, t } from '@/i18n/text'
 import { mapParams } from './mapAddress'
 import { addressOf, toggledSort } from './recordAddress'
+import { conditionFields } from './recordConditions'
 import RecordFilters from './RecordFilters.vue'
 import { gridColumns, gridRow } from './recordGrid'
 import RecordGrid from './RecordGrid.vue'
@@ -81,7 +82,7 @@ const newRecord = computed(() => newRecordRoute(props.table, route.query))
                 v-if="!isEmpty"
                 :key="table"
                 :schema="schema"
-                :table="table"
+                :fields="conditionFields(schema.tables[table])"
                 :problems="problems"
             >
                 <IconButton

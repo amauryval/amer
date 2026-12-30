@@ -176,6 +176,13 @@ const routes: RouteRecordRaw[] = [
             { path: '/new-record/:table', name: 'record-new', component: Nothing }
         ]
     },
+    // Reached from a record, in no entry of the navigation.
+    {
+        path: '/files/:id/data',
+        name: 'file-data',
+        component: () => import('./views/files/DataView.vue'),
+        meta: { titleKey: 'data.title', section: 'tables', help: 'data' }
+    },
     // The third tab of the tables.
     {
         path: '/channels/tables',

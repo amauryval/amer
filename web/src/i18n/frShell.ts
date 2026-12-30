@@ -41,3 +41,10 @@ export const access = {
     rolesHint: 'Lue par des rôles ou des personnes connectées',
     publicHint: 'Lue par tout le monde'
 }
+
+export const notFound = {
+    title: 'Page introuvable',
+    lost: 'Perdu en mer',
+    hint: 'Cette adresse ne correspond à aucune page.',
+    back: 'Revenir à l’état de l’instance'
+}

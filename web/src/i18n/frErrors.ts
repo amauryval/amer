@@ -6,6 +6,8 @@ export const error = {
     host_refused: 'L’instance ne répond pas à cette adresse.',
     not_found: 'Le serveur ne connaît pas cette adresse.',
     unknown: 'Une erreur est survenue.',
+    unreadable_data: 'Ce fichier ne se lit pas comme un tableau.',
+    too_long: 'La lecture a pris trop de temps.',
     withCode: '{message} (code\u00a0: {code})',
     invalid: 'La demande a été refusée.',
     unauthenticated: 'Votre session est terminée.',

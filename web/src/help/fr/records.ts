@@ -62,6 +62,7 @@ export default {
             blocks: [
                 'Un champ fichier accepte un fichier de votre appareil, un fichier déjà envoyé ou un lien, selon les réglages du champ. La fenêtre d’ajout indique les genres et la taille acceptés.',
                 '**Privé** empêche les visiteurs d’ouvrir un fichier, même si l’enregistrement qui le contient est public.',
+                'Un fichier CSV, Parquet ou GeoParquet a en plus **Voir les données**, qui l’ouvre comme un tableau.',
                 { note: 'Attendez la fin d’un envoi avant d’enregistrer.' }
             ]
         }

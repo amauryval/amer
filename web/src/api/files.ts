@@ -31,6 +31,8 @@ export interface FileChanges {
     name?: string
     private?: boolean
     url?: string
+    // The types of the columns of a CSV; null gives back the type found.
+    columns?: Record<string, string | null>
 }
 
 export const readFile = (record: RecordData): AmerFile => {
@@ -48,7 +50,7 @@ export const readFile = (record: RecordData): AmerFile => {
     }
 }
 
-const fileUrlOf = (id: string) => `/api/files/${encodeURIComponent(id)}`
+export const fileUrlOf = (id: string) => `/api/files/${encodeURIComponent(id)}`
 
 interface Answer {
     item: RecordData

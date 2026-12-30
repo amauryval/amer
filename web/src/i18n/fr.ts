@@ -1,3 +1,4 @@
+import { data } from './frData'
 import { diagram } from './frDiagram'
 import { archives } from './frArchives'
 import { error, problem } from './frErrors'
@@ -12,7 +13,7 @@ import { choices, links } from './frLinks'
 import { migrations } from './frMigrations'
 import { settings } from './frSettings'
 import { apis } from './frApis'
-import { access, app, nav, search, shell } from './frShell'
+import { access, app, nav, notFound, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
 
 export const fr = {
@@ -336,10 +337,6 @@ export const fr = {
         hours: '{value}\u00a0h',
         justNow: 'à l’instant'
     },
-    notFound: {
-        title: 'Page introuvable',
-        lost: 'Perdu en mer',
-        hint: 'Cette adresse ne correspond à aucune page.',
-        back: 'Revenir à l’état de l’instance'
-    }
+    notFound,
+    data
 }

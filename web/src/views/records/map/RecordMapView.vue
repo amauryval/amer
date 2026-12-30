@@ -3,7 +3,7 @@ import { useHelpChapter } from '@/help/useHelpPanel'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, RotateCw } from '@lucide/vue'
-import type { FieldDefinition, Schema } from '@/api/schema'
+import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -22,9 +22,11 @@ import {
     type Place
 } from '../mapAddress'
 import { addressOf, askedBy } from '../recordAddress'
+import { conditionFields } from '../recordConditions'
 import RecordFilters from '../RecordFilters.vue'
 import { newRecordRoute } from '../recordRoutes'
 import ViewSwitch from '../ViewSwitch.vue'
+import MapFieldSelect from './MapFieldSelect.vue'
 import MapNotices from './MapNotices.vue'
 import RecordMap from './RecordMap.vue'
 import RecordPanel from './RecordPanel.vue'
@@ -38,7 +40,9 @@ const route = useRoute()
 const router = useRouter()
 
 const definition = computed(() => props.schema.tables[props.table])
-const fields = computed(() => geometryFields(definition.value))
+const fields = computed(() =>
+    geometryFields(definition.value).map((one) => ({ ...one, shape: one.shape ?? 'point' }))
+)
 const field = computed(() => mapFieldOf(route.query, definition.value)?.name ?? '')
 const filters = computed(() => askedBy(route.query, definition.value).filters ?? [])
 const place = computed(() => placeOf(route.query))
@@ -76,13 +80,7 @@ const savePlace = (moved: Place) => {
     void router.replace({ query: withPlace(route.query, moved) })
 }
 
-const chooseField = (event: Event) => {
-    if (!(event.target instanceof HTMLSelectElement)) return
-    void router.push({ query: withField(route.query, event.target.value) })
-}
-
-const optionText = ({ name, shape = 'point' }: FieldDefinition) =>
-    t('map.fieldOption', { name, shape: t(`geometry.shape.${shape}`) })
+const chooseField = (name: string) => router.push({ query: withField(route.query, name) })
 
 const clearFilters = () =>
     router.push({ query: addressOf([], route.query.sort, mapParams(route.query)) })
@@ -105,18 +103,13 @@ useHelpChapter('maps')
             </template>
         </TableHead>
         <div class="flex min-h-[28rem] flex-1 flex-col gap-2 pt-3">
-            <RecordFilters :key="table" :schema="schema" :table="table" :problems="problems">
-                <select
-                    v-if="fields.length > 1"
-                    class="select w-32 ident select-sm sm:w-44"
-                    :aria-label="t('map.field')"
-                    :value="field"
-                    @change="chooseField"
-                >
-                    <option v-for="one in fields" :key="one.name" :value="one.name">
-                        {{ optionText(one) }}
-                    </option>
-                </select>
+            <RecordFilters
+                :key="table"
+                :schema="schema"
+                :fields="conditionFields(definition)"
+                :problems="problems"
+            >
+                <MapFieldSelect :fields="fields" :field="field" @choose="chooseField" />
                 <IconButton
                     tone="plain"
                     :icon="RotateCw"

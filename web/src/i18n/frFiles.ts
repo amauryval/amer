@@ -24,6 +24,7 @@ export const fileKind = {
     powerpoint: 'PowerPoint',
     libreoffice: 'LibreOffice',
     csv: 'CSV',
+    parquet: 'Parquet',
     text: 'Texte',
     linkVideo: 'Vidéo',
     linkImage: 'Image',

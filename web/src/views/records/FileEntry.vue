@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
-import { Check, Download, Pencil, X } from '@lucide/vue'
-import { contentUrl, type AmerFile } from '@/api/files'
+import { Check, Pencil, X } from '@lucide/vue'
+import { isDataFile } from '@/api/dataFiles'
+import type { AmerFile } from '@/api/files'
 import FormSwitch from '@/components/form/FormSwitch.vue'
 import IconButton from '@/components/IconButton.vue'
-import { buttonClasses } from '@/components/buttonTone'
+import DownloadLink from '@/components/DownloadLink.vue'
 import { t } from '@/i18n/text'
-import { actionHue } from '@/components/iconHues'
+import ViewDataLink from '@/views/files/ViewDataLink.vue'
 import { detailText } from './fileTexts'
 import FileThumb from './FileThumb.vue'
 import { useFileChange } from './useFileChange'
@@ -99,15 +100,8 @@ const setPrivate = (hidden: boolean) => change({ private: hidden })
                 :label="t('files.rename', { name: file.name })"
                 @click="startRenaming"
             />
-            <a
-                v-if="file.digest !== null"
-                :class="buttonClasses('plain')"
-                :href="contentUrl(file, { download: true })"
-                :title="t('files.download', { name: file.name })"
-                :aria-label="t('files.download', { name: file.name })"
-            >
-                <Download class="h-4.5 w-4.5" :class="actionHue(Download)" aria-hidden="true" />
-            </a>
+            <ViewDataLink v-if="isDataFile(file)" :file="file" />
+            <DownloadLink v-if="file.digest !== null" :file="file" />
         </div>
     </div>
 </template>

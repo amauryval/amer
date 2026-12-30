@@ -3,9 +3,9 @@ import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import { idOf, type Included, type RecordData } from '@/api/records'
 import type { FieldDefinition, FieldType, Schema, Shape, TableDefinition } from '@/api/schema'
 import { isChoiceList } from '@/components/fieldKinds'
-import type { DataColumn, Sorted } from '@/components/table/types'
+import type { DataColumn } from '@/components/table/types'
 import { t } from '@/i18n/text'
-import { isSortable, sortKeys } from './recordAddress'
+import { isSortable, sortedOf, sortKeys } from './recordAddress'
 import { cellOf, CREATED_AT, gridFields, isNumeric, type Cell } from './recordCells'
 import { labelField, labelOf } from './recordText'
 
@@ -26,7 +26,7 @@ export interface Row {
     cells: Record<string, Cell>
 }
 
-const SIZES: Record<FieldType, number> = {
+export const SIZES: Record<FieldType, number> = {
     text: 220,
     integer: 120,
     decimal: 120,
@@ -56,14 +56,6 @@ const columnOf = (field: FieldDefinition): RecordColumn => ({
     sortable: isSortable(field)
 })
 
-const sortedBy = (table: TableDefinition | undefined, query: LocationQuery): Sorted | undefined => {
-    const [key] = sortKeys(query, table)
-    if (key === undefined) return undefined
-    return key.startsWith('-')
-        ? { id: key.slice(1), direction: 'descending' }
-        : { id: key, direction: 'ascending' }
-}
-
 // The first column names the record: by its field, or by its id when it has none.
 export const gridColumns = (table: TableDefinition | undefined, query: LocationQuery) => {
     const ordered = gridFields(table)
@@ -78,7 +70,11 @@ export const gridColumns = (table: TableDefinition | undefined, query: LocationQ
     }
     const [first] = ordered
     const label = named && first ? { ...columnOf(first), size: LABEL_SIZE } : unnamed
-    return { columns: [label, ...fields.map(columnOf)], fields, sorted: sortedBy(table, query) }
+    return {
+        columns: [label, ...fields.map(columnOf)],
+        fields,
+        sorted: sortedOf(sortKeys(query, table))
+    }
 }
 
 export const gridRow = (

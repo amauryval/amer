@@ -4,8 +4,8 @@ import type { Included, RecordData } from '@/api/records'
 import type { FieldDefinition, Schema, TableDefinition } from '@/api/schema'
 import { exactText } from '@/i18n/formats'
 import { geometryText } from './geometryText'
-import { fileLabel, labelField, readableText, relationLabel, servedFields } from './recordText'
-import { draftValue } from './recordValues'
+import { dateText, fileLabel, labelField, relationLabel, servedFields } from './recordText'
+import { draftValue, type DraftValue } from './recordValues'
 
 export interface HeldFile {
     id: string
@@ -40,6 +40,21 @@ const heldFile = (id: string, included: Included): HeldFile => {
     return { id, name: fileLabel(id, included), file: record ? readFile(record) : null }
 }
 
+const textsOf = (value: DraftValue) => [value].flat().filter((text) => text !== '')
+
+// What a value pointing at nothing shows, of a record or of any typed column.
+export const plainCell = (field: FieldDefinition, value: DraftValue): Cell => {
+    const [first] = textsOf(value)
+    if (first === undefined) return { kind: 'empty' }
+    const { type } = field
+    if (type === 'boolean') return { kind: 'boolean', value: first === 'true' }
+    if (isNumeric(field)) return { kind: 'number', text: exactText(first) }
+    if (type === 'date' || type === 'instant') return { kind: 'date', text: dateText(type, first) }
+    if (type === 'json') return { kind: 'json', text: first }
+    if (type === 'geometry') return { kind: 'text', text: geometryText(first) }
+    return { kind: field.values ? 'choice' : 'text', text: first }
+}
+
 export const cellOf = (
     schema: Schema,
     field: FieldDefinition,
@@ -47,11 +62,9 @@ export const cellOf = (
     included: Included
 ): Cell => {
     const value = draftValue(field, record[field.name])
-    const texts = [value].flat().filter((text) => text !== '')
-    const [first] = texts
-    if (first === undefined) return { kind: 'empty' }
+    const texts = textsOf(value)
+    if (texts.length === 0) return { kind: 'empty' }
     const { type } = field
-    if (type === 'boolean') return { kind: 'boolean', value: first === 'true' }
     if (type === 'relation' || type === 'relations') {
         const target = field.table ?? ''
         const names = texts.map((id) => relationLabel(schema, target, id, included))
@@ -60,11 +73,5 @@ export const cellOf = (
     if (type === 'file' || type === 'files') {
         return { kind: 'files', files: texts.map((id) => heldFile(id, included)) }
     }
-    if (isNumeric(field)) return { kind: 'number', text: exactText(first) }
-    if (type === 'date' || type === 'instant') {
-        return { kind: 'date', text: readableText(schema, field, value, included) }
-    }
-    if (type === 'json') return { kind: 'json', text: first }
-    if (type === 'geometry') return { kind: 'text', text: geometryText(first) }
-    return { kind: field.values ? 'choice' : 'text', text: first }
+    return plainCell(field, value)
 }

@@ -15,11 +15,15 @@ const props = defineProps<{
     visibilityKey: string
     sorted?: Sorted
     busy?: boolean
+    // Its rows open nothing.
+    still?: boolean
 }>()
 const emit = defineEmits<{ sort: [id: string]; open: [row: T] }>()
 defineSlots<{
     [key: `cell-${string}`]: (props: { row: T }) => unknown
     [key: `head-${string}`]: () => unknown
+    // A control of a column, beside its title.
+    [key: `tool-${string}`]: () => unknown
 }>()
 
 const { widthOf, resize, reset, resetAll } = useColumnWidths(props.sizingKey)
@@ -52,7 +56,7 @@ const onScroll = ({ target }: Event) => {
 
 // A click made to select a text opens nothing.
 const openRow = (row: T) => {
-    if (!window.getSelection()?.toString()) emit('open', row)
+    if (!props.still && !window.getSelection()?.toString()) emit('open', row)
 }
 
 const EDGE = 'shadow-[1px_0_0_var(--rule),8px_0_10px_-8px_rgb(0_0_0/0.45)]'
@@ -89,32 +93,39 @@ defineExpose({ picker })
                         class="px-3 font-medium whitespace-nowrap"
                         :class="position === 0 ? ['left-0 z-20', scrolled ? EDGE : ''] : 'z-10'"
                     >
-                        <component
-                            :is="column.sortable ? 'button' : 'span'"
-                            :type="column.sortable ? 'button' : undefined"
-                            class="group/sort flex min-h-9 w-full min-w-0 items-center gap-1.5 overflow-hidden pointer-coarse:min-h-11"
-                            :class="{
-                                'cursor-pointer hover:text-mark': column.sortable,
-                                'flex-row-reverse': column.numeric
-                            }"
-                            :title="column.label"
-                            @click="column.sortable && emit('sort', column.id)"
-                        >
-                            <slot :name="`head-${column.id}`">
-                                <span class="truncate">{{ column.label }}</span>
-                            </slot>
+                        <div class="flex min-w-0 items-center gap-1">
                             <component
-                                :is="directionOf(column.id) === 'descending' ? ArrowDown : ArrowUp"
-                                v-if="column.sortable"
-                                class="h-3.5 w-3.5 shrink-0"
-                                :class="
-                                    directionOf(column.id)
-                                        ? 'text-mark'
-                                        : 'opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50'
-                                "
-                                aria-hidden="true"
-                            />
-                        </component>
+                                :is="column.sortable ? 'button' : 'span'"
+                                :type="column.sortable ? 'button' : undefined"
+                                class="group/sort flex min-h-9 w-full flex-1 min-w-0 items-center gap-1.5 overflow-hidden pointer-coarse:min-h-11"
+                                :class="{
+                                    'cursor-pointer hover:text-mark': column.sortable,
+                                    'flex-row-reverse': column.numeric
+                                }"
+                                :title="column.label"
+                                @click="column.sortable && emit('sort', column.id)"
+                            >
+                                <slot :name="`head-${column.id}`">
+                                    <span class="truncate">{{ column.label }}</span>
+                                </slot>
+                                <component
+                                    :is="
+                                        directionOf(column.id) === 'descending'
+                                            ? ArrowDown
+                                            : ArrowUp
+                                    "
+                                    v-if="column.sortable"
+                                    class="h-3.5 w-3.5 shrink-0"
+                                    :class="
+                                        directionOf(column.id)
+                                            ? 'text-mark'
+                                            : 'opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50'
+                                    "
+                                    aria-hidden="true"
+                                />
+                            </component>
+                            <slot :name="`tool-${column.id}`" />
+                        </div>
                         <ColumnResizer
                             :width="column.width"
                             :column="column.label"
@@ -129,7 +140,8 @@ defineExpose({ picker })
                 <tr
                     v-for="row in rows"
                     :key="row.id"
-                    class="group cursor-pointer *:border-b *:border-(--rule) *:bg-base-100 last:*:border-b-0 hover:*:bg-base-200"
+                    class="group *:border-b *:border-(--rule) *:bg-base-100 last:*:border-b-0 hover:*:bg-base-200"
+                    :class="{ 'cursor-pointer': !still }"
                     @click="openRow(row)"
                 >
                     <template v-for="(column, position) in sized" :key="column.id">

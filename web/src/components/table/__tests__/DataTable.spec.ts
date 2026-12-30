@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
 import DataTable from '../DataTable.vue'
 import type { ColumnPickerState, DataColumn, Sorted } from '../types'
 
@@ -22,7 +23,13 @@ const columns: DataColumn[] = [
 
 let mounted: VueWrapper | null = null
 
-const mountTable = (given: { sorted?: Sorted } = {}, key = 'k') => {
+const mountTable = (
+    {
+        slots,
+        ...given
+    }: { sorted?: Sorted; still?: boolean; slots?: Record<string, () => unknown> } = {},
+    key = 'k'
+) => {
     const wrapper = mount(DataTable<Row>, {
         props: {
             rows,
@@ -31,6 +38,7 @@ const mountTable = (given: { sorted?: Sorted } = {}, key = 'k') => {
             visibilityKey: `${key}.columns`,
             ...given
         },
+        slots,
         attachTo: document.body
     })
     mounted = wrapper
@@ -219,6 +227,26 @@ describe('DataTable', () => {
             await wrapper.findAll('tbody tr')[0]?.trigger('click')
 
             expect(wrapper.emitted('open')).toBeUndefined()
+        })
+
+        it('opens no row when the table is still, whatever the click', async () => {
+            const wrapper = mountTable({ still: true })
+            await wrapper.findAll('tbody tr')[1]?.trigger('click')
+
+            expect(wrapper.emitted('open')).toBeUndefined()
+        })
+
+        it('shows a tool beside the title of its column, and a click on it asks no sort', async () => {
+            const wrapper = mountTable({
+                slots: {
+                    'tool-name': () => h('button', { type: 'button', class: 'tool' }, 'Outil')
+                }
+            })
+            const buttons = wrapper.findAll('thead th')[0]?.findAll('button') ?? []
+            await buttons[1]?.trigger('click')
+
+            expect(buttons[1]?.classes()).toContain('tool')
+            expect(wrapper.emitted('sort')).toBeUndefined()
         })
 
         it('aligns a numeric column at the right, its cells too', () => {

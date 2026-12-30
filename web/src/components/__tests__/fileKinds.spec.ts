@@ -65,6 +65,12 @@ describe('inputAccept', () => {
         expect(inputAccept(['image/png', 'link/page'])).toBe('image/png')
         expect(inputAccept(['image/*', 'application/pdf'])).toBe('image/*,application/pdf')
     })
+
+    it('adds the extension of a Parquet file', () => {
+        expect(inputAccept(['application/vnd.apache.parquet', 'link/page'])).toBe(
+            'application/vnd.apache.parquet,.parquet'
+        )
+    })
 })
 
 describe('uncoveredTypes', () => {
