@@ -48,6 +48,16 @@ const propose = () => {
 }
 watch([table, schema], propose)
 
+// Come back to, a copy is shown while its table is there: deleted since, the file is asked anew.
+if (made.value) {
+    const stop = watch([jobs, schema], () => {
+        if (!jobs.value || !schema.value) return
+        stop()
+        const over = !run.value || run.value.state === 'done'
+        if (over && made.value && !Object.hasOwn(schema.value.tables, made.value)) copy.forget()
+    })
+}
+
 // A copy creates its table, and removes it when it fails: the schema read before is of the past.
 const restart = () => {
     if (run.value?.state === 'done') draft.value = null
