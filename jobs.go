@@ -63,6 +63,8 @@ func (a *App) StartJob(name string) error {
 // keepJobs runs the jobs of the project and those of Amer from now on.
 func (a *App) keepJobs(ctx context.Context, storage *store.Store, own map[string]jobs.Job) (*jobs.Scheduler, error) {
 	declared := maps.Clone(own)
+	// Started by a copy alone, which gives it what to copy.
+	declared[jobs.TableJob] = jobs.Job{Name: jobs.TableJob}
 	maps.Copy(declared, a.jobs)
 	scheduler, err := jobs.Open(ctx, storage, declared, a.options.Logger)
 	if err != nil {

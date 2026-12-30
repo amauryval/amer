@@ -81,6 +81,12 @@ func (t *table) encode(record Record, names []string, w *writing) {
 	}
 }
 
+// checkNew is what a create checks of a record before it asks the database anything.
+func (t *table) checkNew(record Record, w *writing) {
+	t.encode(record, slices.Sorted(maps.Keys(record)), w)
+	t.missing(record, w)
+}
+
 // missing reports the required fields a new record leaves to no default.
 func (t *table) missing(record Record, w *writing) {
 	for _, field := range t.def.Fields {

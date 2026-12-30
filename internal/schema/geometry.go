@@ -148,14 +148,20 @@ func convertGeometry(value any) (any, bool) {
 	return convertJSON(read)
 }
 
-// takes reports a stored geometry of the shape, read from the type its stored form starts with.
+// takes reports a stored geometry of the shape.
 func (s Shape) takes(stored any) bool {
 	text, _ := stored.(string)
-	name, _, _ := strings.Cut(strings.TrimPrefix(text, `{"type":"`), `"`)
+	return ShapeOf(text) == s
+}
+
+// ShapeOf is the shape of a geometry in its stored form, read from the type it starts with, "" for
+// none.
+func ShapeOf(stored string) Shape {
+	name, _, _ := strings.Cut(strings.TrimPrefix(stored, `{"type":"`), `"`)
 	if name == collectionType {
-		return s == CollectionShape
+		return CollectionShape
 	}
-	return geometryTypes[name].shape == s
+	return geometryTypes[name].shape
 }
 
 // GeometryOf is a text in the stored form of a geometry of the shape, false when it is none.

@@ -18,6 +18,8 @@ import (
 const (
 	memoryLimit = "512MB"
 	atOnce      = 2
+	// streamsAtOnce bounds the readings of a whole file, which the pages do not wait for.
+	streamsAtOnce = 2
 )
 
 // The failures of a reading, by their code and, for a file that cannot be read, why.
@@ -84,7 +86,7 @@ type Reader struct {
 	room     Room
 	// plain reads with what DuckDB holds, spatial reads the geometries too.
 	plain, spatial *duck.Engine
-	slots          chan struct{}
+	slots, streams chan struct{}
 	// base ends when the reader closes, and every reading with it.
 	base     context.Context
 	stop     context.CancelFunc
@@ -103,7 +105,8 @@ func New(dir string, contents Contents, room Room, logger *slog.Logger) *Reader 
 		room:     room,
 		plain:    newEngine(dir, contents, "tmp-data", logger, false),
 		spatial:  newEngine(dir, contents, "tmp-geo", logger, true),
-		slots:    make(chan struct{}, atOnce), base: base, stop: stop, profiles: map[string]*profile{},
+		slots:    make(chan struct{}, atOnce), streams: make(chan struct{}, streamsAtOnce),
+		base: base, stop: stop, profiles: map[string]*profile{},
 	}
 }
 
@@ -113,7 +116,7 @@ func newEngine(dir string, contents Contents, temporary string, logger *slog.Log
 		Temporary:   filepath.Join(dir, temporary),
 		Memory:      memoryLimit,
 		Threads:     max(1, runtime.NumCPU()/2),
-		Connections: atOnce,
+		Connections: atOnce + streamsAtOnce,
 		Settings: []string{
 			// The contents and what is made of them alone are opened, whatever a question or a file names.
 			"SET allowed_directories = [" + directory(contents.Root()) + ", " + directory(contents.Cache()) + "]",

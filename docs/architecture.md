@@ -106,6 +106,7 @@ classDiagram
     component_rules
     project_rules
     api_last_version[:nom]
+    copied_table
   }
   class _migrations {
     component
@@ -262,6 +263,19 @@ il est écrit une fois en UTF-8 dans `cache/` (`internal/files/utf8.go`), dans l
 quand il n'y est plus. Le séparateur, l'en-tête et les types d'un CSV sont trouvés une
 fois sur tout le fichier et gardés en mémoire avec le nombre de lignes (`internal/datafile/profile.go`).
 
+L'administrateur fait d'un fichier de données une table (`internal/tablecopy`, `internal/api/tablecopy.go`). La
+vérification et la copie lisent les mêmes lignes, d'une seule question sur tout le fichier, typées comme un
+enregistrement les prend (`internal/datafile/stream.go`) : sa réponse est d'abord gardée dans une table temporaire de
+DuckDB, bornée en mémoire et déversée dans `duckdb/`, dans le temps d'une lecture, puis les lignes en sont prises par
+tranches au pas de l'appelant, sans occuper la place d'une lecture. Chaque
+ligne est vérifiée par le code d'une création, sans rien écrire (`internal/store/draft.go`) ; la copie écrit par
+requêtes de 1 000 lignes.
+
+La copie est tout ou rien. `_meta` nomme la table en cours de copie, dans la transaction qui la crée
+(`internal/store/copying.go`) : sa structure ne change pas tant qu'il la nomme, un échec la supprime, et une table
+encore nommée à l'ouverture de la base est supprimée avant que rien ne soit servi. La création et la suppression sont
+des changements du schéma comme les autres, écrits tous deux dans les migrations.
+
 Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en mémoire et fermées à l'extérieur
 (`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
 charge aucune.
@@ -341,6 +355,11 @@ flowchart TB
   DF --> RU
   DF --> FI
   DUCK["internal/duck<br/>instances de DuckDB"]:::module
+  A --> TC["internal/tablecopy<br/>table faite d'un fichier"]:::module
+  API --> TC
+  TC --> DF
+  TC --> J
+  TC --> ST
   TIL --> DUCK
   DF --> DUCK
   ST --> SC
@@ -447,8 +466,9 @@ démarrage suivant. `App.StartJob` n'écrit rien lui-même, un crochet peut l'ap
 
 L'administrateur les liste, les lance et les arrête par `/api/jobs` (`internal/api/jobs.go`).
 
-Amer a deux tâches à lui, à côté de celles du projet (`archiving.go`) : `_archive`, chaque nuit, et `_restore`, sans
-horaire. Elles ne se lancent que par les routes des archives, et un projet ne peut pas prendre leur nom.
+Amer a trois tâches à lui, à côté de celles du projet : `_archive`, chaque nuit, `_restore` (`archiving.go`) et
+`_table`, la copie d'un fichier de données dans une table (`jobs.go`), ces deux sans horaire. Elles ne se lancent que
+par les routes de ce qu'elles font, et un projet ne peut pas prendre leur nom.
 
 # Archives
 

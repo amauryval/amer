@@ -24,6 +24,7 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/settings"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/tablecopy"
 	"github.com/amauryval/amer/web"
 )
 
@@ -166,6 +167,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	config := a.served(kept, storage)
 	config.Contents, config.Jobs, config.Archives, config.Tiles = contents, scheduler, own, maker
 	config.SignIn, config.Hub, config.Admin, config.DataFiles = signIn, hub, admin, reader
+	config.TableCopies = tablecopy.New(reader, storage, scheduler, a.diskRoom().Take)
 	return a.serve(ctx, api.New(config), hub, port)
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/tablecopy"
 	"github.com/amauryval/amer/internal/tiles"
 	"github.com/amauryval/amer/internal/versions"
 )
@@ -126,7 +127,10 @@ func unprocessable(err error) (Problem, bool) {
 	var refusal *store.Refusal
 	var projection *tiles.UnknownProjectionError
 	var data *datafile.Failure
+	var refused *tablecopy.RefusedError
 	switch {
+	case errors.As(err, &refused):
+		return Problem{Code: tablecopy.CodeRefusedRows, Params: map[string]any{"rows": refused.Rows}}, true
 	case errors.As(err, &data):
 		return Problem{Code: data.Code, Params: data.Params}, true
 	case errors.As(err, &refusal):

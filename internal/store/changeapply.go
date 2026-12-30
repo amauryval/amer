@@ -8,7 +8,7 @@ import (
 )
 
 // applyChange applies an effect in one transaction, then puts the catalog it leaves in place.
-func (s *Store) applyChange(ctx context.Context, change schema.Change, effect *schema.Effect, loses bool) (int, error) {
+func (s *Store) applyChange(ctx context.Context, change SchemaChange, effect *schema.Effect, loses bool) (int, error) {
 	current := s.catalog.Load()
 	version := current.version + 1
 	var wrote string
@@ -22,10 +22,13 @@ func (s *Store) applyChange(ctx context.Context, change schema.Change, effect *s
 				return err
 			}
 		}
+		if err := s.markCopy(ctx, change); err != nil {
+			return err
+		}
 		if !s.recording {
 			return nil
 		}
-		return s.keepChange(ctx, madeChange{change: change, effect: effect, loses: loses, from: current}, &wrote)
+		return s.keepChange(ctx, madeChange{change: change.Change, effect: effect, loses: loses, from: current}, &wrote)
 	})
 	if err != nil && wrote != "" {
 		err = errors.Join(err, s.removeUnrecorded(ctx, wrote))

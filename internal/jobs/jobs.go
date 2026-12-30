@@ -22,6 +22,7 @@ var (
 const (
 	ArchiveJob = reservedPrefix + "archive"
 	RestoreJob = reservedPrefix + "restore"
+	TableJob   = reservedPrefix + "table"
 
 	reservedPrefix = "_"
 )

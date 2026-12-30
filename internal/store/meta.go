@@ -19,6 +19,8 @@ const (
 	// The number of the last version of the main API frozen, which no other takes again; that of a
 	// named one is under this key followed by ":" and its name.
 	metaLastVersion = "api_last_version"
+	// The table a copy is filling, "" when none is.
+	metaCopy = "copied_table"
 )
 
 type querier interface {
@@ -75,6 +77,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		metaComponentRules: "{}",
 		metaProjectRules:   "{}",
 		metaLastVersion:    "0",
+		metaCopy:           "",
 	}
 	for key, value := range defaults {
 		_, err := conn.ExecContext(ctx, "INSERT OR IGNORE INTO _meta (key, value) VALUES (?, ?)", key, value)

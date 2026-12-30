@@ -14,7 +14,9 @@ type underWay struct {
 	record    store.JobRecord // as started
 	progress  Run
 	canceling bool
+	finishing bool // whether it can no longer be stopped
 	cancel    context.CancelFunc
+	recorded  chan error // told once whether the start is recorded
 }
 
 // Start starts a job and returns at once, writing nothing on the caller's goroutine.
@@ -25,23 +27,47 @@ func (s *Scheduler) Start(name string, by store.JobStarter) error {
 // StartWith starts a job with run in place of its own, what a start asks of it being held there;
 // nil keeps its own.
 func (s *Scheduler) StartWith(name string, by store.JobStarter, run func(context.Context, *Run) error) error {
+	_, err := s.begin(name, by, run)
+	return err
+}
+
+// StartRecorded is StartWith returning once the start of the run is recorded, run being then sure to
+// be called; a start that cannot be recorded is its error.
+func (s *Scheduler) StartRecorded(name string, by store.JobStarter, run func(context.Context, *Run) error) error {
+	under, err := s.begin(name, by, run)
+	if err != nil {
+		return err
+	}
+	return <-under.recorded
+}
+
+func (s *Scheduler) begin(name string, by store.JobStarter,
+	run func(context.Context, *Run) error) (*underWay, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := s.find(name)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if e.under != nil {
-		return ErrRunning
+		return nil, ErrRunning
 	}
 	at := now()
 	job := e.job
 	if run != nil {
 		job.Run = run
 	}
-	s.launch(e, job, by, at)
+	under := s.launch(e, job, by, at)
 	e.next = e.schedule.Next(at, at)
-	return nil
+	return under, nil
+}
+
+// Running reports whether a run of the job is under way.
+func (s *Scheduler) Running(name string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.entries[name]
+	return ok && e.under != nil
 }
 
 // Cancel asks the run under way of a job to stop.
@@ -52,7 +78,7 @@ func (s *Scheduler) Cancel(name string) error {
 	if err != nil {
 		return err
 	}
-	if e.under == nil {
+	if e.under == nil || e.under.finishing {
 		return ErrNotRunning
 	}
 	e.under.canceling = true
@@ -73,17 +99,19 @@ func (s *Scheduler) find(name string) (*entry, error) {
 }
 
 // launch puts a run of the job under way. The lock is held.
-func (s *Scheduler) launch(e *entry, job Job, by store.JobStarter, at time.Time) {
+func (s *Scheduler) launch(e *entry, job Job, by store.JobStarter, at time.Time) *underWay {
 	ctx, cancel := context.WithCancel(s.ctx)
-	under := &underWay{cancel: cancel, record: store.JobRecord{
+	under := &underWay{cancel: cancel, recorded: make(chan error, 1), record: store.JobRecord{
 		ID: uuid.NewV7().String(), Job: job.Name, StartedAt: at, StartedBy: by, State: store.JobRunning,
 	}}
 	ctx = context.WithValue(ctx, recordKey{}, under.record)
+	ctx = context.WithValue(ctx, finishKey{}, func() bool { return s.finish(under) })
 	e.under = under
 	s.working.Go(func() {
 		defer cancel()
 		s.release(e, at, s.carry(ctx, job, under))
 	})
+	return under
 }
 
 type recordKey struct{}
@@ -94,10 +122,28 @@ func RecordOf(ctx context.Context) store.JobRecord {
 	return record
 }
 
+type finishKey struct{}
+
+// Finish says the run of ctx is about to keep its work: from then on no cancel nor stop changes how
+// it ended. It is false when one was already asked, the work being then to give up.
+func Finish(ctx context.Context) bool {
+	finish, ofRun := ctx.Value(finishKey{}).(func() bool)
+	return !ofRun || finish()
+}
+
+func (s *Scheduler) finish(under *underWay) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	under.finishing = !under.canceling && s.ctx.Err() == nil
+	return under.finishing
+}
+
 // carry records the start of a run, runs the job, then records how it ended.
 func (s *Scheduler) carry(ctx context.Context, job Job, under *underWay) store.JobState {
 	kept := context.WithoutCancel(s.ctx)
-	if err := s.storage.StartJobRun(kept, under.record); err != nil {
+	err := s.storage.StartJobRun(kept, under.record)
+	under.recorded <- err
+	if err != nil {
 		s.logger.Error("job not run: its start cannot be recorded", "job", job.Name, "error", err)
 		return store.JobFailed
 	}
@@ -139,7 +185,7 @@ func (s *Scheduler) ended(under *underWay, err error) store.JobRecord {
 	switch {
 	case under.canceling:
 		record.State = store.JobCanceled
-	case s.ctx.Err() != nil:
+	case s.ctx.Err() != nil && !under.finishing:
 		record.State = store.JobInterrupted
 	case err != nil:
 		record.State, record.Error = store.JobFailed, err.Error()

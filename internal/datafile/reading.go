@@ -46,13 +46,18 @@ func (r *Reader) read(ctx context.Context, engine *duck.Engine,
 	bounded, stop := context.WithTimeout(ctx, readingWait)
 	defer stop()
 	err = asked(bounded, db, ask)
+	return r.failureOf(ctx, errors.Is(bounded.Err(), context.DeadlineExceeded), engine, db, err)
+}
+
+// failureOf tells what a question that failed says to its caller; late says its time was over.
+func (r *Reader) failureOf(ctx context.Context, late bool, engine *duck.Engine, db *sql.DB, err error) error {
 	var failed *duckdb.Error
 	switch {
 	case err == nil:
 		return nil
 	case ctx.Err() != nil:
 		return r.givenUp(ctx.Err())
-	case errors.Is(bounded.Err(), context.DeadlineExceeded):
+	case late:
 		return &Failure{Code: CodeTooLong, cause: err}
 	case !errors.As(err, &failed):
 		return err

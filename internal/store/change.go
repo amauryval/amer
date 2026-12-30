@@ -18,6 +18,8 @@ import (
 type SchemaChange struct {
 	schema.Change
 	Version int
+	// Copy says the change makes the table a copy fills, or removes it.
+	Copy bool
 }
 
 // SchemaPlan is what a change would do: whether it changes anything, the values it loses and the
@@ -37,8 +39,9 @@ func (e *SchemaConflictError) Error() string {
 	return fmt.Sprintf("version conflict: the schema is at version %d", e.Current)
 }
 
-// InUseError is a table a hook names, which can be neither dropped nor renamed, or one a
-// component's table references, which cannot be renamed.
+// InUseError is a table a hook names, which can be neither dropped nor renamed, one a
+// component's table references, which cannot be renamed, or one a copy is filling, whose
+// structure cannot change.
 type InUseError struct {
 	Table string
 }
@@ -106,7 +109,7 @@ func (s *Store) changeSchema(ctx context.Context, change SchemaChange) (int, *sc
 	if err := checkFingerprint(ctx, s.writer); err != nil {
 		return 0, nil, nil, err
 	}
-	version, err := s.applyChange(ctx, change.Change, effect, planned.loses())
+	version, err := s.applyChange(ctx, change, effect, planned.loses())
 	if err != nil {
 		return 0, nil, nil, err
 	}
@@ -150,11 +153,7 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 	if change.API != nil && !knownTarget(current.schema, *change.API) {
 		return planned, nil, ErrNotFound
 	}
-	instance := schema.Instance{Tables: current.existing, Functions: current.schema.Functions,
-		Components: s.components(), AdminRole: s.adminRole,
-		Versions: current.schema.Versions, LastVersion: current.schema.LastVersion,
-		APIs: current.schema.APIs, Numbers: current.schema.Numbers, Now: time.Now()}
-	effect, problems, err := schema.Generate(instance, change.Change)
+	effect, problems, err := schema.Generate(s.instance(current), change.Change)
 	if err != nil {
 		return planned, nil, err
 	}
@@ -171,8 +170,19 @@ func (s *Store) plan(ctx context.Context, db querier, current *catalog, change S
 			return planned, nil, err
 		}
 	}
+	if err := refuseCopied(ctx, db, change, effect); err != nil {
+		return planned, nil, err
+	}
 	planned.Changes = !effect.Empty()
 	return planned, effect, count(ctx, db, effect, &planned)
+}
+
+// instance is what a change of the catalog given is made from.
+func (s *Store) instance(current *catalog) schema.Instance {
+	return schema.Instance{Tables: current.existing, Functions: current.schema.Functions,
+		Components: s.components(), AdminRole: s.adminRole,
+		Versions: current.schema.Versions, LastVersion: current.schema.LastVersion,
+		APIs: current.schema.APIs, Numbers: current.schema.Numbers, Now: time.Now()}
 }
 
 // knownTarget reports that what a change of the versions is made on is there: the API, and the

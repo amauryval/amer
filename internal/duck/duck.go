@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -121,6 +122,10 @@ func (e *Engine) failed(err error) error {
 }
 
 func (e *Engine) start(ctx context.Context) (_ *sql.DB, err error) {
+	// DuckDB creates the directory it spills into, not the ones above.
+	if err := os.MkdirAll(filepath.Dir(e.options.Temporary), 0o750); err != nil {
+		return nil, fmt.Errorf("create the directory of DuckDB: %w", err)
+	}
 	connector, err := duckdb.NewConnector("", nil)
 	if err != nil {
 		return nil, fmt.Errorf("open DuckDB: %w", err)

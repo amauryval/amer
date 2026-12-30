@@ -37,6 +37,8 @@ type Config struct {
 	Versions   Versions
 	// DataFiles reads the CSV and Parquet files as tables.
 	DataFiles DataFiles
+	// TableCopies makes tables of the data files.
+	TableCopies TableCopies
 	// TileSources and Tiles make the vector tiles of the geometries.
 	TileSources TileSources
 	Tiles       TileMaker
@@ -85,6 +87,7 @@ type server struct {
 	versions     Versions
 	tileSources  TileSources
 	dataFiles    DataFiles
+	tableCopies  TableCopies
 	tiles        TileMaker
 	limits       *limits.Guard
 	front        *front
@@ -108,6 +111,7 @@ func New(config Config) http.Handler {
 		versions:     config.Versions,
 		tileSources:  config.TileSources,
 		dataFiles:    config.DataFiles,
+		tableCopies:  config.TableCopies,
 		tiles:        config.Tiles,
 		limits:       config.Limits,
 		files:        config.Files,

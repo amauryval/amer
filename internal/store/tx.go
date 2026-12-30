@@ -75,8 +75,7 @@ func (t *Tx) create(tbl *table, record Record, w *writing) (Record, error) {
 	if err := t.before(tbl, change); err != nil {
 		return nil, err
 	}
-	tbl.encode(change.After, slices.Sorted(maps.Keys(change.After)), w)
-	tbl.missing(change.After, w)
+	tbl.checkNew(change.After, w)
 	if given {
 		if err := t.checkUnique(tbl, columnID, "", id, w); err != nil {
 			return nil, err

@@ -104,7 +104,7 @@ func applyScript(s *Store, script string) error {
 	}
 	var failure error
 	err = s.onWriter(context.Background(), func(ctx context.Context) {
-		_, failure = s.applyChange(ctx, schema.Change{}, &schema.Effect{Statements: []string{script}, Block: block}, false)
+		_, failure = s.applyChange(ctx, SchemaChange{}, &schema.Effect{Statements: []string{script}, Block: block}, false)
 	})
 	return errors.Join(err, failure)
 }

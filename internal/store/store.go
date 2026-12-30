@@ -4,6 +4,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -104,6 +105,12 @@ func Open(ctx context.Context, opts Options) (*Store, error) {
 		return nil, err
 	}
 	go s.run()
+	// Before anything is served: nothing but the caller holds the store yet.
+	if !opts.Checking {
+		if err := s.RemoveUnfinishedCopy(ctx); err != nil {
+			return nil, errors.Join(fmt.Errorf("remove the table of a copy cut short: %w", err), s.Close())
+		}
+	}
 	return s, nil
 }
 
