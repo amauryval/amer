@@ -660,13 +660,13 @@ that passed by a proxy not declared, from this machine or a private network, is 
   When the function fails, the page is served as it is and the log says so. The address of the image is made whole from the public address of the
   instance (the sign-in's), or else from that of the request.
 
-**The demonstration**, step 4 bis: a library, six related tables with their records, to try Amer without creating anything. `auteurs` (40), `genres` (12), `bibliotheques` (8),
-`livres` (150), `lecteurs` (60) and `emprunts` (300), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
+**The demonstration**, step 4 bis: a library, six related tables with their records and one of data files, to try Amer without creating anything. `auteurs` (40), `genres` (12), `bibliotheques` (8),
+`livres` (150), `lecteurs` (60), `emprunts` (300) and `jeux_de_donnees` (4), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
 
 - Together they show a required relation and an optional one, a list of relations, a list of choices, a unique field, bounds, a decimal, dates, an image drawn by Amer, several files on one record, a public table
   with a filter and fields left out, tables kept private, a role that writes (`bibliothecaire`), real time, and a diagram already arranged.
 - `bibliotheques`, public, shows the geometries, all in 4326: `emplacement` (a point, required), `secteur` (the area served: a polygon, one with a hole, one in two parts), `tournee` (the route of its
-  bookmobile: a line, one in two parts, absent for some) and `plan` (a collection, for two). A book names the library that keeps it, `bibliotheque`, optional.
+  bookmobile: a line, one in two parts, absent for some) and `plan` (a collection, for two). A book names the library that keeps it, `bibliotheque`, optional. `jeux_de_donnees`, public, holds one data file by record: `engine-files.md` §8.7.
 - It is loaded at the start, by the option `-demo` (`DEMO`) of `serve` or `Options.Demo` of the package, and in no other way. The development tasks give it by default.
 - **Only on an instance without any table**: otherwise the start says it in its log and goes on. Never beside the migrations of a project, whose
   structure it would change: the option with migrations is an error at the start.

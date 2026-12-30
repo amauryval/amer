@@ -19,7 +19,7 @@ func places(tables []table) map[string]store.Place {
 		heights[t.name] = headerHeight + (len(t.definition.Fields)+1)*rowHeight
 	}
 	placed := map[string]store.Place{}
-	for column, names := range [][]string{{authors, genres, libraries}, {books}, {loans, readers}} {
+	for column, names := range [][]string{{authors, genres, libraries}, {books, datasets}, {loans, readers}} {
 		y := margin
 		for _, name := range names {
 			placed[name] = store.Place{X: margin + column*(cardWidth+columnGap), Y: y}

@@ -27,7 +27,7 @@ type Store interface {
 	WriteDiagram(ctx context.Context, places map[string]store.Place) (map[string]store.Place, error)
 }
 
-// Contents keeps the contents of the covers and documents.
+// Contents keeps the contents of the covers, documents and data files.
 type Contents interface {
 	Keep(content io.Reader, name string) (store.FileData, error)
 }
@@ -80,7 +80,11 @@ func (l *loading) run(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := l.Store.Apply(ctx, administrator(), records(now, covers, documents)); err != nil {
+	dataFiles, err := l.keepDatasets(ctx, now)
+	if err != nil {
+		return err
+	}
+	if _, err := l.Store.Apply(ctx, administrator(), records(now, covers, documents, dataFiles)); err != nil {
 		return fmt.Errorf("write the records: %w", err)
 	}
 	if _, err := l.Store.WriteDiagram(ctx, places(tables)); err != nil {

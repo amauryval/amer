@@ -120,3 +120,5 @@ copy is made but for a CSV that is not in UTF-8 (below). It is opened by who may
 - **DuckDB opens the file asked and nothing else**: neither another file of the instance, nor the database, nor an address, whatever the file contains. A name of a column is never part of a question as it is written.
 - **It is bounded**: a reading has its memory, apart from that of the tiles, two at a time, and 20 seconds once begun, beyond which it answers 422, `too_long`. One nobody waits for any more is given up.
 - A file of 1 GB is the size aimed at: in CSV, its first reading takes several seconds, to find the types and count the rows, then a page or a filter about a second at most and a sort a few; in Parquet, a fraction of a second.
+- **The demonstration** (`engine.md` §10) holds four of them in `jeux_de_donnees`, all made at its loading, without a download: a CSV read as it should be at once, one as Excel writes it in French with a
+  column to correct, a Parquet of 100 000 rows and a GeoParquet of points and areas.

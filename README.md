@@ -62,8 +62,8 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-write-migrations` | `WRITE_MIGRATIONS` | `false`; write the changes of the tables in that directory, for development |
 | `-demo`       | `DEMO`           | `false`; load the demonstration on an instance without tables |
 
-`-demo`, or `Options.Demo` of the package, loads a library to try Amer with: six related tables, their records,
-covers and geometries, its books open to visitors, only on an instance without tables and never beside migrations.
+`-demo`, or `Options.Demo` of the package, loads a library to try Amer with: seven tables, their records,
+covers, geometries and data files, its books open to visitors, only on an instance without tables and never beside migrations.
 `mise run dev` and `dev-server` load it by default on `./data`; with `DEMO=false` in `.env.local`, they do not.
 
 All but `-workdir` are those of `serve`, `-base-path` and `-migrations` being also those of `gen`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of

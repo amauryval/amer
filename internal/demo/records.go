@@ -27,8 +27,8 @@ type library struct {
 }
 
 // records are those of every table, each after those it references; covers are by genre, documents
-// by the rank of their book.
-func records(now time.Time, covers []string, documents [][]string) []store.Write {
+// by the rank of their book, dataFiles in the order of datasetFiles.
+func records(now time.Time, covers []string, documents [][]string, dataFiles []string) []store.Write {
 	l := &library{now: now}
 	l.addGenres()
 	l.addAuthors()
@@ -36,6 +36,7 @@ func records(now time.Time, covers []string, documents [][]string) []store.Write
 	l.addBooks(covers, documents)
 	l.addReaders()
 	l.addLoans()
+	l.addDatasets(dataFiles)
 	return l.writes
 }
 
@@ -87,6 +88,12 @@ func (l *library) addLibraries() {
 			values["plan"] = json.RawMessage(place.plan)
 		}
 		l.libraries = append(l.libraries, l.add(libraries, values))
+	}
+}
+
+func (l *library) addDatasets(ids []string) {
+	for i, dataset := range datasetFiles() {
+		l.add(datasets, store.Record{"nom": dataset.name, "description": dataset.description, "fichier": ids[i]})
 	}
 }
 

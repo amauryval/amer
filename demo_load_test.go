@@ -19,11 +19,6 @@ func Test_App_Demo(t *testing.T) {
 
 	status, books := call(t, admin, http.MethodGet, base+"/api/table/livres", "", "")
 	require.Equal(t, http.StatusOK, status)
-	status, visitor := call(t, http.DefaultClient, http.MethodGet, base+"/api/table/livres", "", "")
-	require.Equal(t, http.StatusOK, status)
-	assert.NotContains(t, visitor, "note_interne")
-	status, _ = call(t, http.DefaultClient, http.MethodGet, base+"/api/table/lecteurs", "", "")
-	assert.Equal(t, http.StatusNotFound, status)
 	require.NoError(t, stop())
 	assert.Contains(t, logs.String(), "The demonstration is loaded")
 

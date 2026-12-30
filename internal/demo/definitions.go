@@ -3,6 +3,7 @@ package demo
 import (
 	"slices"
 
+	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/schema"
 )
 
@@ -13,6 +14,7 @@ const (
 	books     = "livres"
 	readers   = "lecteurs"
 	loans     = "emprunts"
+	datasets  = "jeux_de_donnees"
 	roleName  = "bibliothecaire"
 
 	statusReturned = "rendu"
@@ -38,6 +40,7 @@ func definitions() []table {
 		{books, booksDefinition()},
 		{readers, readersDefinition()},
 		{loans, loansDefinition()},
+		{datasets, datasetsDefinition()},
 	}
 }
 
@@ -117,6 +120,18 @@ func librariesDefinition() schema.Definition {
 			name, location, geometry("secteur", schema.PolygonShape), geometry("tournee", schema.LineStringShape),
 			geometry("plan", schema.CollectionShape),
 		},
+	}
+	definition.Public = open(definition, nil)
+	return definition
+}
+
+func datasetsDefinition() schema.Definition {
+	name := required("nom", schema.Text)
+	name.Unique = true
+	file := required("fichier", schema.File)
+	file.Accept = []string{files.TypeCSV, files.TypeParquet}
+	definition := schema.Definition{
+		API: true, Fields: []schema.FieldDefinition{name, field("description", schema.Text), file},
 	}
 	definition.Public = open(definition, nil)
 	return definition

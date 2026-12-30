@@ -86,6 +86,8 @@ flowchart TB
   n_internal_datafile --> n_internal_rules
   n_internal_datafile --> n_internal_schema
   n_internal_datafile --> n_internal_store
+  n_internal_demo --> n_internal_duck
+  n_internal_demo --> n_internal_files
   n_internal_demo --> n_internal_rules
   n_internal_demo --> n_internal_schema
   n_internal_demo --> n_internal_store

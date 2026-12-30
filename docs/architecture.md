@@ -315,6 +315,8 @@ flowchart TB
   A --> DM --> ST
   DM --> SC
   DM --> RU
+  DM --> FI
+  DM --> DUCK
   A --> API --> ST
   A --> J --> ST
   A --> ARC["internal/archives<br/>archives et restauration"]:::module
@@ -634,8 +636,9 @@ spatiale de DuckDB et ce que ses instances débordent sur le disque.
 # Démarrage
 
 Avec l'option `Demo`, une instance sans aucune table charge la démonstration une fois le stockage ouvert
-(`demo.go`, `internal/demo`) : ses tables une à une, ses couvertures, ses enregistrements en une écriture et les places
-du schéma. Un échec retire ce qui a été créé et arrête le démarrage. Elle est refusée avec des migrations.
+(`demo.go`, `internal/demo`) : ses tables une à une, ses couvertures, ses documents et ses fichiers
+de données (les Parquet écrits par DuckDB dans un répertoire temporaire), ses enregistrements en une écriture et les
+places du schéma. Un échec retire ce qui a été créé et arrête le démarrage. Elle est refusée avec des migrations.
 
 Les réglages des archives, les proxies déclarés et le front sont contrôlés avant tout, puis la connexion est préparée : des réglages incorrects arrêtent
 tout, un fournisseur muet non. Une restauration validée est appliquée sous le verrou, avant l'ouverture. Les fichiers SQL manquants des composants s'appliquent tous dans une transaction : la moindre erreur annule tout et
