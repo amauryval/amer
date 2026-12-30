@@ -29,8 +29,8 @@ One step is one branch, and it opens with questions: no code is written before t
 | 4 ter | versions of the API              | B                      | built, the user's trial left |
 | 4 quater | a prefix, several APIs        | B                      | built, the user's trial left |
 | 5    | a first application in use        | B                      | done                     |
-| 6    | geometries, map                   | C                      | in progress              |
-| 7    | geographic services, DuckDB       | C                      | later, after step 6      |
+| 6    | geometries, map                   | C                      | done, accepted by the user; its exit on a real table left |
+| 7    | data files, geographic services   | C                      | later, after step 6      |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -47,7 +47,7 @@ steps to come is a starting point, like their questions.
 | 4 ter | the versions, what each serves and under which names, in the admin                             |
 | 5    | the front of the application itself                                                            |
 | 6    | the map in the admin                                                                           |
-| 7    | the geographic services of a table in the admin, with a preview                                |
+| 7    | the content of a data file, and the geographic services of a table, in the admin               |
 
 ## Step 1 — storage
 
@@ -188,6 +188,7 @@ found to lack; nothing else is added to it meanwhile.
 ## Step 6 — geometries and map
 
 - **Back:** the type of field `geometry`, kept and served as it came, and the reading by rectangle (`engine-geometry.md` §14).
+- **Back, also:** DuckDB, part of Amer, which makes the vector tiles (§14.6). Brought forward from step 7: two thousand records on a map were not enough.
 - **Front:** the records on a map, and a geometry drawn in the form of its record (`admin.md` §A5).
 
 Amer stays a generic backend: the map helps to see and change data, it is not an application. Its questions are answered in the journal below.
@@ -196,23 +197,24 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 | Part                                                                        | State |
 | --------------------------------------------------------------------------- | ----- |
-| The specs and the decisions (ADR-0037, ADR-0038)                             | done |
-| 1. The field: schema, values, changes, contract; its form without a map      | code written and read again, not committed |
-| 1. Its tests: the engine (`schema`, `store`, `gen`) and the admin (tables, records, texts), then `lint`, `test-all` and the audit | to do, hardly begun |
-| 2. The reading by rectangle, its index and its benchmark on a million records | to do |
-| 3. The map: MapLibre, the background, the projections, the records shown     | to do |
-| 4. The drawing in the form, the snapping, the topological editing            | to do |
+| The specs and the decisions (ADR-0037, ADR-0039)                             | done |
+| 1. The field: schema, values, changes, contract; its form without a map; tests and audit | done |
+| 1 bis. The collections, the altitude, and the names of GeoJSON for the shapes | done |
+| 1 ter. The geometries of the demonstration, loaded by default in development | done |
+| 2. The reading by rectangle, its index and its benchmark on a million records; the reading as WKT | done |
+| 3. The tiles: DuckDB in the build, the conversion, the merging, the cache, the benchmark | done |
+| 4. The map: MapLibre, the background, the records shown by the tiles         | done |
+| 5. The drawing in the form, the snapping, the topological editing; GeoJSON and WKT copied, WKT pasted; the measures of a geometry; the map enlarged | done |
+| 6. The documentation of the administration, beside the pages and in one page (`admin.md` §A11) | done |
 
-**Left to the user:** try the field in the browser, and name the real table of the exit criterion.
+**Left to the user:** name the real table of the exit criterion.
 
 **Exit:** a real table shown on the map, changed and read again without alteration.
 
-## Step 7 — geographic services and DuckDB
+## Step 7 — data files and geographic services
 
-Publish the tables with a geometry field as vector tiles and OGC API Features, then plug DuckDB for the analyses.
-
-The tiles are all made here, step 6 making none. They are made by DuckDB, which converts
-them, from a copy of what SQLite keeps (ADR-0038, `modules.md` §M2).
+In this order: the data files of the file fields, Parquet and CSV first, read where they are by DuckDB (`modules.md` §M2); DuckDB open to the functions a project writes in Go,
+asked by the user; the tiles opened to other applications and OGC API Features for QGIS (§M3).
 
 To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
 several servers to maintain; the write part of OGC API
@@ -221,13 +223,16 @@ Features is still a draft at the end of 2026.
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
 | Do darow or GeoAPI become a module of Amer?                | one code and the same rights, or a lighter binary   | to be asked with both in front of us; darow is left alone until then |
-| How late may a tile be on a write?                         | the copy follows the writes, grouped to cost less   | a few seconds, measured on a million records                |
-| Must it work on a server without the Internet?             | the spatial extension of DuckDB is downloaded at the first start | a file put beside the binary, when a server needs it |
+| Which formats of data files first?                         | each has its traps: a CSV does not say its types    | Parquet, GeoParquet and CSV; JSON after                     |
+| Is a data file read by the API too, or in the admin alone? | an application may show it without a table          | both, with the rights of the file                           |
+| What does a project's function in Go give DuckDB, and how? | a name of the public package is a promise; DuckDB never opens the file of SQLite (ADR-0039) | the records it chose, or a data file, and a question in SQL; DuckDB answers and forgets, a write stays in SQLite |
+| What bounds a question asked by a function?                | a heavy one would hold up the tiles of the map      | a time and a memory of its own, apart from the tiles        |
+| Does the API also offer ready-made functions over geometries? | each one is a promise of the API; the ready binary holds no function in Go | not before an application asks for one, `near` first: the rectangle serves a map, and a project writes its own |
+| In which projection does the API give a geometry?          | a web map wants WGS 84 whatever the field; ADR-0037 has the API convert nothing | the one asked by `srid=` at the reading, for every reader of the API, the rectangle asked in it too; converted by DuckDB, never stored; a write stays in that of the field |
 | Which software will read these services?                   | no client, no service to write                      | QGIS, read-only first                                       |
 | Will you really change data from QGIS?                     | writing brings conflicts and rights                 | no, as long as Amer's editor is enough                      |
-| How often do these tables change?                          | tiles on demand or computed ahead                   | planned refresh, with a cache                               |
 
-**Exit:** the same table opens in a web map and in QGIS, with the same rights.
+**Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map and in QGIS, with the same rights.
 
 ## Later
 
@@ -235,6 +240,7 @@ Features is still a draft at the end of 2026.
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
   fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
+- **"En faire une table"**, once step 7 is done: the rows of a data file become the records of a table (`modules.md` §M2). To settle: what does it do of the rows refused, and of a record already there?
 - **The history of the records**, once step 6 is done: who changed what and when, a table seen as
   it was, a record or a whole import put back. The changes of the tables stay out (ADR-0023). To settle: switched on by
   table? kept how long? what erases a value for good? what does it cost the writes, measured?
@@ -248,8 +254,9 @@ or a limit has been measured.
 | Module                          | Triggered by                                            | Question to settle                                 |
 | ------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
 | A search index                  | a table too large for `search` (`engine.md` §6.2), or accents to ignore | which fields, and how its size weighs on the writes? |
-| CSV import and export           | data to bring in or to hand over                        | what does an import do of a record already there?  |
+| CSV export                      | data to hand over                                       | which columns, under which names?                  |
 | A cell changed in place         | many small corrections in the admin                     | must a change be undoable?                         |
+| The administration in English   | someone who does not read French uses it                | the screens and the documentation (`admin.md` §A11) together, asked by the user: is the language that of the browser, or a choice kept on the device? |
 | Offline use (`sync.md`)         | an application that must work without a network         | the questions of `sync.md` §S11                    |
 | MCP server (`modules.md` §M4)   | three real sentences one would say to an assistant      | how is an assistant let in, without a token?       |
 | Live presence                   | several people on one screen                            | is seeing who is there enough?                     |
@@ -278,7 +285,7 @@ hard to undo have a record.
 | A first application, step 5, comes right after step 4; the map and the geographic services wait for it | chosen by the user: the engine is proved by a real use first | review of step 5 |
 | A layer is a table with a geometry field, nothing more                | asked by the user: one notion, the same rights      | —                         |
 | The front handles the editing of geometries, the engine only stores them | asked by the user: the difficulties of drawing stay out of the core | — |
-| SQLite keeps everything; DuckDB makes the tiles, the conversions and the analyses on a copy, as an option at the build (ADR-0038) | asked by the user: one place for the data | — |
+| SQLite keeps everything; DuckDB, always there, reads what Amer gives it, in real time and without a copy (ADR-0039) | asked by the user: one place for the data, which must not take room twice; measured | — |
 | For the owner first, not other developers (default, not contested)    | no public documentation nor support to carry        | later                     |
 | One instance and one database per project                             | failures isolated                                   | step 4                    |
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
@@ -287,13 +294,13 @@ hard to undo have a record.
 | Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | —                         |
 | Editing on a map                                                      | manage data without SQL                             | step 6                    |
-| DuckDB before PostGIS                                                 | embedded, existing code to draw from                | step 7                    |
+| DuckDB before PostGIS                                                 | embedded, existing code to draw from                | —                         |
 | Offline use on demand; steps 9 and 10 are withdrawn                   | no field application in view; it is the hardest part | a real need              |
 | An MCP server on demand, no embedded model; step 8 is withdrawn       | no use for it today; nothing depends on it          | a real need               |
 | Every step delivers a back and a front                                | asked by the user                                   | —                         |
 | The Go package: start an instance, function routes, write hooks, components (ADR-0014) | each exported name is a promise    | on a real need            |
 | A component brings its own tables, in SQL files of the program (ADR-0023) | plugged in, it works                                | —                         |
-| SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
+| The driver of SQLite without cgo, one database, `FULL`, grouped commits (ADR-0016)  | measured: cgo gains 6 % at 100 clients              | —                         |
 | One process, one port, one binary (ADR-0015)                          | simple to start and to develop                      | —                         |
 | The write target: 2 000 a second with 16 clients (`engine.md` §10)     | a third of what was measured, for a small server    | on the reference machine  |
 | TLS and the proxy belong to each deployment, no `Caddyfile` here      | asked by the user                                   | —                         |
@@ -386,8 +393,15 @@ hard to undo have a record.
 | A geometry is a type of field of the core, kept and served in the projection of its data, never converted by the engine (ADR-0037) | asked by the user: the projection of the data decides, and Amer is not a map application | — |
 | Points, lines and polygons drawn from the start, holes and multiples included | chosen by the user: the owner's editor does them all | — |
 | Shared borders follow each other when the user switches it on, in the admin alone | asked by the user, as in darow | — |
-| Tables of millions of geometries: the map shows them once zoomed in, 2 000 at most; the tiles wait for step 7 | chosen by the user | step 7 |
+| Tables of millions of geometries: the map shows them all at every zoom, by vector tiles, made in step 6 | asked by the user: 2 000 records are not enough | — |
 | MapLibre and `proj4` added to the admin, loaded with a map alone | agreed by the user: the first does the map, the second the projections it does not know | — |
 | The background of the maps is a setting, among free providers, the one outside address the admin reaches | asked by the user | — |
-| Reading by rectangle alone; no `near`, `within`, measure nor import of a file | chosen by the user | on a real need |
-| No SpatiaLite: the index of SQLite, R*Tree, is enough to read by rectangle | the build stays pure Go; DuckDB does the rest | a need for exact geometry in SQL |
+| Reading by rectangle alone; no `near`, `within` nor import of a file | chosen by the user | on a real need |
+| The icons take a hue by family, the yellow and the red kept for what they mean | asked by the user: all grey, they were not told apart | — |
+| The administration has its documentation, beside each page in a panel at the right and gathered in a page; written once, without a guided tour | asked by the user: it is read where the question arises | — |
+| The length, the area and the perimeter of one geometry are shown in the admin, in a small panel opened on request, computed by DuckDB and never stored | asked by the user | lists sorted by them, on a real need |
+| No SpatiaLite: the index of SQLite, R*Tree, is enough to read by rectangle | the driver of SQLite stays in pure Go; DuckDB does the rest | a need for exact geometry in SQL |
+| WKT is a way in and out, never what is kept: pasted and copied in the admin, read from the API by `geometry=wkt`; a write to the API takes GeoJSON alone | asked by the user; one format kept | a program that writes WKT |
+| A geometry field may hold a collection too, a fourth `shape`, drawn on the map with the tools of the three others; the names and the forms are those of GeoJSON (RFC 7946) and of the OGC | asked by the user: the conventions are followed | — |
+| An altitude is taken, kept and served, as GeoJSON lets it; neither the reading by rectangle nor the map uses it | asked by the user | — |
+| A Parquet or a CSV held by a file field is read by DuckDB where it is, as a table in read only, first thing of step 7; making a table of it comes later | asked by the user: nothing is copied, the rights are those of the file | — |

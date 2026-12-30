@@ -1,6 +1,6 @@
 # ADR-0014 — Amer is a ready binary and an importable Go package
 
-Status: Accepted
+Status: Accepted, amended by ADR-0039: the core needs cgo
 
 ## Context
 

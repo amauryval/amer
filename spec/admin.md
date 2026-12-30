@@ -10,7 +10,7 @@ here. It configures what an instance stores and serves, then shows and edits its
    is brought in.
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
 3. The people and their roles are managed at the provider: the administration only says what a role may do.
-4. Every text is in French, in one catalog; the server sends codes (ADR-0003).
+4. Every text is in French, in one catalog, the documentation (§A11) apart; the server sends codes (ADR-0003).
 5. **What the engine can change, a screen changes**: no change of a table or of a rule asks for the API or for SQL. What the engine refuses is not offered, and why is said.
 6. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it. One exception: the origin of the background of the maps (§A5).
@@ -18,7 +18,8 @@ here. It configures what an instance stores and serves, then shows and edits its
    their name beside their icon. The actions repeated on a row or in a bar are icons, whose name shows on hover and is read by a
    screen reader. Two different actions of one screen never look the same.
 8. **One light on a screen**: the beacon's yellow marks the main action, the one that creates, saves or confirms, and what is
-   selected, nothing else. Red is what loses something, its confirmation included, a restore too. Every other action is neutral.
+   selected, nothing else. Red is what loses something, its confirmation included, a restore too. **The icons of the rest have a hue by family**, so that they are told
+   apart at a glance (§A0.1); their button and their words stay neutral.
 9. **Every screen is responsive**: it does all it does at the width of a phone (360 px), of a tablet and of a computer, with
    a finger as with a mouse. The page itself never scrolls sideways; what is wider, a table of records or the diagram,
    scrolls in its own frame.
@@ -33,7 +34,9 @@ after it (ADR-0032).
   deep blue by night, with a thin graticule behind and, under the header, the graduated edge of a chart.
 - **The shapes of the buoys say who may read.** A table or a function closed to all but the administrator is a red can, one opened to roles or to
   whoever is signed in a blue diamond, one opened to the public a green cone. The shape and the word say it, never the colour alone, and the same shape stands for it everywhere.
-- **A type of field has its own icon**, the same in the columns of the records, the fields of a table, the filters and the diagram.
+- **A type of field has its own icon**, and each shape of a geometry its own, the same in the columns of the records, the fields of a table, the filters and the diagram.
+- **The icons have the colours of a chart**: a few hues, neither the yellow nor the red, each standing for one family everywhere. The types of field: texts, numbers, dates, geometries, keys, files. The entries of the navigation: each has one, never that of its neighbour. The actions: going and
+  seeing, editing, taking back and reading again, copying and moving files, choosing what is shown, drawing. Closing, unfolding and moving up or down stay neutral. A hue is never alone to say something: the shape and the name do. Each has a contrast of 3 to 1 at least on its ground, in both themes; an action not available has none.
 - **What the machine reads is in a fixed-width type**: the names of tables, fields, roles and functions, identifiers, addresses.
 - **The light turns** where one waits: at the sign-in and while a page loads. It stands still for who asked their system for less motion.
 
@@ -70,7 +73,7 @@ When the server no longer answers, the last values stay, marked as old.
   to try again; so does a provider that cannot be reached. A session that ends while a page is open brings back the
   button, over nothing else.
 - **One table, three tabs**: its records, its structure, its exposure, reached from one entry of the navigation, which opens on the records. At the left, the list of the
-  tables, searched by name, with the number of records and who may read each; at the right the table chosen, its name, its number of records, its mark and
+  tables, searched by name, with the number of records, who may read each and, by an icon, whether it has geometries, so opens on a map; at the right the table chosen, its name, its number of records, its mark and
   its tabs, which the address names. Another table chosen in the list keeps the tab; a table is created from any of them. On a phone, one side at a time. Leaving a
   form changed and not saved asks first. The bar holding the name and the save of a form stays in sight while it scrolls, and saving is offered once something changed.
 - **Tables**: a table's page creates, changes and deletes its fields, their type, their constraints and its
@@ -180,24 +183,36 @@ A search in all the texts, CSV and a cell changed in place come on demand (`ROAD
 
 ## §A5 Data on a map — step 6
 
-A help to see and change the geometries of a table (`engine-geometry.md` §14), not a map application: no style to choose, legend, layer, measure
+A help to see and change the geometries of a table (`engine-geometry.md` §14), not a map application: no style to choose, legend, layer, measuring tool
 nor import. MapLibre does the whole map, and the editor written over it is the owner's existing component; both are loaded only when a map
 opens.
 
 - **The records of a table with a geometry** are shown as a list or on a map, by a button; the address keeps the choice, and the filters are the same. With several geometry fields,
-  one is chosen. The map opens on the records, and reads those of the rectangle shown, 2 000 at most: beyond, it shows none and says to zoom in or to filter. It
-  says how many records it shows. A record clicked shows its first fields and opens its form, from which one comes back to the same place of the map.
+  one is chosen. The map opens on the records and shows them all, at every zoom, by the tiles (`engine-geometry.md` §14.6), with the number of records that have a geometry under the filters asked. Several merged into one,
+  seen from afar, say how many they are, and a click zooms in on them. A record created, changed or deleted is seen so at once on coming back to the map. A record clicked shows its first fields and opens its form, from which one comes back to the same place of the map.
 - **In the form of a record**, a geometry is drawn and changed on a map: vertices added, moved and removed, parts and holes, undo and redo, following the
-  `shape` of the field. The other records around are shown, and the drawing snaps to their vertices and edges. The value is also shown as GeoJSON, which may be typed or
+  `shape` of the field. A collection takes the tools of the three shapes, and what is drawn joins it as one more geometry. The other records around are shown, and the drawing snaps to their vertices and edges, read exactly by rectangle (§14.3), never from a tile: when more than 2 000 are in view, it says to zoom in to snap. The value is also shown as GeoJSON, which may be typed or
   pasted: all a map does can be done without one.
-- **Topological editing**, off until switched on: a vertex shared with the records around moves, is added or is removed in all of them. The form says how
-  many other records change, and saves them all with it or none, each by its version. More than 99 others is refused before saving.
-- **The projection**: the administration shows and draws in WGS 84, Web Mercator, Lambert-93, the nine conformal conics of France (CC42 to CC50) and
+- **The map of the form** opens by a button of the field, one at a time, is closed from the line of its tools, and opens by itself on the field the map of the records was showing. It opens on the geometry; without one, on the place that map showed, else on the records of the table.
+  It is enlarged over the whole page and put back, the drawing and its steps kept. Enlarged, it has all it takes to work there: the tools, the save and the dropping of the changes of the form, how many other records change, and what a save refused,
+  on any field. A save, or the changes dropped, leaves it enlarged, at the same place. A drawing not ended blocks the save of the form, enlarged or not, which says to end it or to give it up.
+  Outside a collection, a shape drawn beside one already there makes a multiple form. A vertex is chosen by a click or a finger, then removed by a button, with its part when too few are left; a drawing is ended by a button too. What is typed as text
+  afterwards is a new start: the undo and the changes of the records around are forgotten.
+- **WKT** is taken by the same input, recognised by itself and turned into GeoJSON, which alone is sent; a button copies the geometry, as GeoJSON or as WKT. One that names its projection,
+  `SRID=2154;POINT (…)`, is taken when the code is that of the field, and refused otherwise, saying both. Its altitudes, `POINT Z`, are kept; measures, `M`, are refused.
+- **What a geometry measures** opens in a small panel, by a button beside the copy and by the same one on the record clicked on the map: longitude and latitude of a point, length of a line,
+  area and perimeter of a polygon, then the numbers of vertices, parts and holes, and for a collection of its objects by type. It is that of the geometry as typed or drawn, saved or not, on the ground (`engine-geometry.md` §14.7), in metres or kilometres, square metres, hectares or square
+  kilometres. Nothing is asked of the server while the panel is closed, and doing anything else closes it. When the server cannot measure, the panel says so and keeps the numbers. In the form it also says how the text is written: the GeoJSON expected, the projection, the order of the coordinates, that WKT is taken.
+- **A polygon drawn** turns as GeoJSON asks: its outer ring counterclockwise, its holes clockwise. One that came turning otherwise is taken, and is not turned until it is changed.
+- **Altitudes** are not shown on the map: a vertex moved keeps its own, one added has none, one snapped to another takes only its place.
+- **Topological editing**, off until switched on: a vertex shared with the records around, or by several parts of the geometry, moves, is added or is removed in all of them; one that a shape needs to stand is not removed from it. The shared vertices are marked and counted. The form says how
+  many other records change, and saves them all with it or none, each by its version. When one of them changed meanwhile, nothing is saved and the form says so. More than 99 others is refused before saving.
+- **The projection**: the records on the map are converted by the server, whatever their projection. The administration draws in WGS 84, Web Mercator, Lambert-93, the nine conformal conics of France (CC42 to CC50) and
   the UTM zones, those of the overseas departments included. In another one, the form has the GeoJSON alone, and says why. A vertex that was not moved keeps
   its coordinates exactly; one snapped to another takes the other's.
 - **The background** is chosen in the settings: OpenFreeMap (the default), the plan or the photographs of IGN, none, or an `https` address of one's own,
   that of a MapLibre style or of image tiles (`{z}/{x}/{y}`). The setting says that its provider sees the address of the device and the place looked at. The administration may reach the
-  origin of that address and no other, from the next loading of the page. Without a background, or when it does not answer, the geometries are shown over a plain one.
+  origin of that address and no other, for its images, its fonts and its data, never for a script, from the next loading of the page. Without a background, or when it does not answer, the geometries are shown over a plain one.
 - **The structure of a table** asks for the shape and the projection of a geometry field, WGS 84 being proposed; changing the projection says that the coordinates are not converted.
 
 ## §A6 Jobs — step 4
@@ -269,3 +284,17 @@ The APIs of `engine-versions.md`, an entry of the navigation after the functions
 - **Changing a table** served by versions: a refusal (`served`) names them, with a link to each.
 - **Retiring the former ones**, once there are two or more frozen: the oldest version to keep is chosen, and those before it are listed with their last use. They are deprecated, still answering, or
   deleted. Deleting says which of them were used in the last 30 days, and that whoever still reads them stops working. A deprecated version is marked in the list, and can be so, or no longer, on its own page.
+
+## §A11 Documentation — step 6
+
+How the administration is used, read beside what it explains.
+
+- **The panel.** A button of the header, at every page, opens the documentation at the right, on the chapter of the page shown. It stays open while one works and follows the page: another page, its chapter. On a wide
+  screen it takes its place beside the page; on a smaller one it goes over it, and on a phone it fills the screen. It closes by its button or by Escape, and does not open by itself.
+- **A small button beside a title** opens the panel at the very paragraph, where a word of the screen needs one: the rules, a relation, a geometry and its projection, topological editing, a version of an API, an archive, a migration. It is discreet and names itself, « Aide : … ».
+- **The page « Documentation »**, last entry of the navigation, gathers the same chapters: a table of contents, and a search in the titles and the texts, whatever the case and the accents. Each chapter and each paragraph has its address. The panel leads to it.
+- **One text, one place**: the panel and the page show the same chapters. They are loaded when first opened, from the instance alone.
+- **What a chapter holds**: what the page is for, in one or two sentences; how to do each usual thing, in steps; what is worth knowing, limits and what cannot be undone. The names are those of the screen, word for word.
+- **The tone** is professional and plain: short sentences, facts, no praise, no slogan, no joke. A technical word is explained the first time, and database words stay those of databases.
+- **Kept true**: a change of a screen changes its chapter in the same change; a page without a chapter, or a button naming a paragraph that does not exist, fails the tests.
+- Left out: a guided tour, videos, another language, and the documentation of the applications an instance serves, whose API has its own (§A10).

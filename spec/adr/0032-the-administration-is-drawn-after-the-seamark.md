@@ -19,7 +19,7 @@ The fonts stay those of the system: a font would be a dependency, to be agreed o
 
 ## Consequences
 
-- Colour is scarce, so each one keeps its meaning; a new screen has one yellow action, or none.
+- Colour is scarce on surfaces and words, and the icons alone take hues, by family, the yellow and the red being kept for theirs; a new screen has one yellow action, or none.
 - The shapes of the buoys are a vocabulary: a new degree of access needs its own.
 - The panel and the sign-in are dark in both themes: their colours are set apart from those of the pages.
 - A component taken from `web-platform` is redrawn when it enters.

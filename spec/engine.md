@@ -21,8 +21,7 @@ nothing is built from it.
 5. **The schema lives in the database** (ADR-0023), and nowhere else: no file is written, no history kept.
 6. **Performance is measured.** A choice made for speed has its benchmark in the repository.
 7. **The server writes no text for the user** (ADR-0003): a refusal is a code with its parameters.
-8. **A small core.** Geographic services, DuckDB, MCP and CRDT are modules (`modules.md`); the core runs
-   without them.
+8. **A small core.** Geographic services, MCP and CRDT are modules (`modules.md`); the core runs without them. DuckDB is part of the core (ADR-0039).
 
 ## §1 Purpose
 
@@ -53,17 +52,17 @@ The target split. A package appears with the step that needs it, never before.
 | `internal/jobs`     | the jobs of a project: their times, their runs                          | 4     |
 | `internal/archives` | the archives: made, kept, sent, restored                                 | 4     |
 | `internal/outgoing` | the calls of a project to other servers, protected                      | 4     |
+| `internal/tiles`    | the vector tiles of the geometries, by DuckDB (`engine-geometry.md` §14.6) | 6    |
 | `internal/demo`     | the tables and records of the demonstration (§10)                       | 4 bis |
 | `internal/sync`     | push, pull, compaction                                                  | on demand |
-| `modules/<name>`    | the geographic services, `duckdb`, then `mcp`, `crdt` on demand         | 7 on  |
+| `modules/<name>`    | the geographic services, then `mcp`, `crdt` on demand                   | 7 on  |
 
 A project uses Amer in one of two ways (ADR-0014): the ready binary with its files, or its own binary
 importing the package `github.com/amauryval/amer`, to add Go functions, hooks and business components.
 Both behave alike. Only the root package and `modules/` can be imported from outside; the rest is
 internal and may change freely.
 
-A module uses the core through the root package, as a project's component does; the core never imports a
-module.
+A module uses the core through the root package, as a project's component does; the core never imports a module.
 
 ### §2.1 What a project may do in Go
 
@@ -99,7 +98,7 @@ module.
 - **Reads** go through a separate read-only pool, in short transactions, so that checkpoints proceed.
 - Settings: WAL, `synchronous=FULL`, foreign keys on, recursive triggers on (otherwise a replacing
   insert deletes a row without firing its triggers), a busy timeout of 5 seconds.
-- **One database per instance**, `amer.db` in the work directory, in pure Go (ADR-0016). A second process
+- **One database per instance**, `amer.db` in the work directory, its driver in pure Go (ADR-0016). A second process
   opening the same work directory to write is refused at its start.
 - **SQLite 3.51.3 at least**: earlier versions may corrupt a database in WAL mode.
 - **Identifiers are UUIDv7**: a client can make them offline, and they sort by date. The engine makes
@@ -128,7 +127,7 @@ has an `id`, its instants of creation and update, and its `_version`. Its fields
 | `relation`   | one record of a table                                               | `TEXT`, referencing its `id`  |
 | `relations`  | an ordered list of records of a table, each once                    | none: a link table            |
 | `file`, `files` | one file, or an ordered list of them (`engine-files.md` §8.1), step 4 | as `relation` and `relations` |
-| `geometry`   | a point, a line or a polygon (`engine-geometry.md` §14), step 6      | `TEXT`                        |
+| `geometry`   | a point, a line, a polygon or a collection (`engine-geometry.md` §14), step 6 | `TEXT`                        |
 
 - **Required, unique, default** and the reference of a relation are in the SQL of the table. The rest
   (pattern, bounds, allowed values, what a delete does) is in the rules (§4.2). A pattern matches the whole value.
@@ -397,11 +396,12 @@ alone.
 | 409    | `running`, `not_running` | a job started while it runs, or stopped while it does not (§9)       |
 | 409    | `served`             | a version of the API serves what a change would take from it (`engine-versions.md` §13.3) |
 | 409    | `unsupported`, `in_use`, `component_table` | a change of the schema that cannot be made (§4.2); `params` name the `table` and the `field` |
+| 422    | `unknown_srid`       | no tile can be made of a projection DuckDB does not know; `params` give its `srid` (`engine-geometry.md` §14.6) |
 | 422    | the hook's own code  | a hook, or a function, refused; `params` are its own                       |
 | 500    | `internal`           | anything else, a panic included                                            |
 | 429    | `too_many_requests`  | more requests or connections from one address than the limit (§10)          |
 | 507    | `disk_full`          | the file would leave too little room on the disk (§10)                     |
-| 503    | `unavailable`        | the instance is stopping, or the sign-in provider does not answer          |
+| 503    | `unavailable`        | the instance is stopping, the sign-in provider does not answer, or DuckDB has not its extension |
 
 A problem is `{"path": "…", "code": "…", "params": {…}}`, its path the field, or `writes[1].title` in a batch, and
 empty when the whole body is not what was expected, its `type` then being `object`:
@@ -481,7 +481,7 @@ table's, a boolean as `true` or `false`, a structured value as itself, a relatio
   that its session ended. `as=admin` is refused to anyone else (401, or
   403), instead of the answer of a visitor: the administration reads so, and learns that its session ended.
 - Any other parameter is refused, as an unknown field is, so that a filter misspelt never answers everything. Its problem
-  has the parameter for path, `filter[status][gt]`. Of `search`, `search_in`, `sort`, `limit`, `cursor`, `include` and `as`, each is given once.
+  has the parameter for path, `filter[status][gt]`. Of `search`, `search_in`, `sort`, `limit`, `cursor`, `include`, `geometry` (`engine-geometry.md` §14.5) and `as`, each is given once.
 
 ### §6.3 The schema — step 2
 
@@ -630,7 +630,7 @@ flag nor option of the package says it too. An archive holds them.
 | `max_file_mb` | 50      | the largest file sent, in MiB, 1 to 10 240                                |
 | `archive_every` | 1     | the days from one archive to the next, 1 to 30 (`engine-archives.md` §10.2) |
 | `archive_at`  | 03:00   | the hour of the archive, `HH:MM`, in the server's time                    |
-| `map_style`   | OpenFreeMap | the background of the maps, an `https` address, or empty for none (`admin.md` §A5) |
+| `map_style`   | OpenFreeMap | the background of the maps, an `https` address of 2 000 characters at most, its host a plain name (no user, no IPv6), or empty for none (`admin.md` §A5) |
 | `rate_limit`  | 300     | the requests a minute for one address: 0 for no limit, or 60 to 100 000, less locking the administrator out |
 
 `GET /api/settings` gives them all, and `PATCH /api/settings` changes those it names and gives them all back, for the administrator alone; a value refused is `invalid`, by the
@@ -644,7 +644,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 
 - **300 requests a minute for one address** by default (the setting), given back as time passes; an IPv6 address counts by its /64. Beyond, `too_many_requests`, with
   `Retry-After`. What counts is what may cost: the API, the functions of the project, the pages whose head it gives, the opening of `/ws`. The files of the front and of the admin, and
-  the contents of the files, do not.
+  the contents of the files and the tiles, do not.
 - 100 connections of `/ws` for one address, refused beyond in the same way.
 - A file is refused (`disk_full`) when it would leave less than 1 GiB free on the disk of the work directory: a sender cannot stop the
   instance by filling it. An archive is refused in the same way, its run failing.
@@ -660,12 +660,14 @@ that passed by a proxy not declared, from this machine or a private network, is 
   When the function fails, the page is served as it is and the log says so. The address of the image is made whole from the public address of the
   instance (the sign-in's), or else from that of the request.
 
-**The demonstration**, step 4 bis: a library, five related tables with their records, to try Amer without creating anything. `auteurs` (40), `genres` (12), `livres` (150),
-`lecteurs` (60) and `emprunts` (300), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
+**The demonstration**, step 4 bis: a library, six related tables with their records, to try Amer without creating anything. `auteurs` (40), `genres` (12), `bibliotheques` (8),
+`livres` (150), `lecteurs` (60) and `emprunts` (300), in French as the administration is, with invented names, the same at each loading but for the dates, which follow the day.
 
 - Together they show a required relation and an optional one, a list of relations, a list of choices, a unique field, bounds, a decimal, dates, an image drawn by Amer, several files on one record, a public table
   with a filter and fields left out, tables kept private, a role that writes (`bibliothecaire`), real time, and a diagram already arranged.
-- It is loaded at the start, by the option `-demo` (`DEMO`) of `serve` or `Options.Demo` of the package, and in no other way.
+- `bibliotheques`, public, shows the geometries, all in 4326: `emplacement` (a point, required), `secteur` (the area served: a polygon, one with a hole, one in two parts), `tournee` (the route of its
+  bookmobile: a line, one in two parts, absent for some) and `plan` (a collection, for two). A book names the library that keeps it, `bibliotheque`, optional.
+- It is loaded at the start, by the option `-demo` (`DEMO`) of `serve` or `Options.Demo` of the package, and in no other way. The development tasks give it by default.
 - **Only on an instance without any table**: otherwise the start says it in its log and goes on. Never beside the migrations of a project, whose
   structure it would change: the option with migrations is an error at the start.
 - It goes through the same writer and the same checks as the administrator. A failure removes the tables it had created. Nothing marks them afterwards: they are changed and deleted as any other.

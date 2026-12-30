@@ -1,6 +1,6 @@
 # ADR-0016 — One SQLite database per instance, in pure Go, and no confirmed write lost
 
-Status: Accepted
+Status: Accepted, amended by ADR-0039: the SQLite driver stays in pure Go, the build no longer is
 
 ## Context
 

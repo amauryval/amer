@@ -66,7 +66,8 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0035](adr/0035-the-addresses-of-amer-fit-under-one-prefix.md) | the addresses of Amer fit under one prefix, chosen at the start          |
 | [0036](adr/0036-amer-builds-no-image.md)                   | Amer is a Go package and a ready binary, without a container image           |
 | [0037](adr/0037-the-engine-keeps-geometries-without-projecting-them.md) | the engine keeps geometries as they came and projects none |
-| [0038](adr/0038-duckdb-works-on-a-copy-of-what-sqlite-keeps.md) | SQLite keeps the data, DuckDB does the heavy work on a copy |
+| [0038](adr/0038-duckdb-works-on-a-copy-of-what-sqlite-keeps.md) | superseded by 0039 |
+| [0039](adr/0039-duckdb-reads-what-amer-gives-it-and-keeps-nothing.md) | DuckDB is part of Amer, reads what Amer gives it and keeps nothing |
 
 ## Reading order
 

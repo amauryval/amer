@@ -14,20 +14,22 @@ Not a module: a geometry is a type of field of the core (`engine-geometry.md` §
 
 ## §M2 Analysis and other sources — step 7
 
-SQLite keeps everything, geometries included, takes every write, and stays the only database of the core and of the synchronisation. A file
-brought in (GeoJSON, Shapefile, GeoParquet) becomes records of a table. DuckDB does the heavy work on a copy (ADR-0038).
+SQLite keeps everything, geometries included, takes every write, and stays the only database of the core and of the synchronisation. DuckDB is no module: it is part of the core from step 6,
+where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 
-| Need                                                                             | Module                                 |
+**A data file is read where it is**: a Parquet, GeoParquet, CSV or JSON file held by a field `file` or `files` (`engine-files.md` §8) is read by DuckDB as a table, without being copied into SQLite.
+
+- Its rows are given page by page, with filters and a sort, to who may open the file, and to nobody else. They are read only: the file is changed by sending another.
+- The administration shows its columns with their types, its rows in a table, and on a map when it holds geometries.
+- A file DuckDB cannot read stays an ordinary file, and the administration says why. A file never makes DuckDB open another file nor an address.
+- **"En faire une table"**, later: the rows become the records of a new table, its types proposed and corrected before, the rows refused shown.
+
+**Functions over geometries**, chosen with the user when the step opens: `near`, within an area, distances and surfaces, over the tables and the data files.
+
+| Need                                                                             | Answer                                 |
 | -------------------------------------------------------------------------------- | -------------------------------------- |
-| Vector tiles and conversions of projection (§M3); aggregates, joins and statistics over many records | DuckDB, first, on its copy |
-| Data changed continuously, several writing applications, an existing base, topology, routing | PostGIS, when an application needs it |
-
-- DuckDB never opens the engine's SQLite file: two SQLite libraries in one process can corrupt it. Amer gives it the records of the tables
-  that need it, then, after each write committed, those that changed. A write never waits for the copy, and a copy that fails refuses none.
-- The copy is made again when it is missing, damaged or behind, after a restore and after a change of the schema of its tables. No archive holds it.
-- Nothing is written from DuckDB: a result to keep goes through the write path of the engine.
-- PostGIS is an external source served by REST, without offline sync.
-- DuckDB needs cgo: it is compiled in only when asked for, so that the core stays free of it.
+| Aggregates, joins and statistics over many records                               | DuckDB, when an application asks for them |
+| Data changed continuously, several writing applications, an existing base, topology, routing | PostGIS, when an application needs it: an external source served by REST, without offline sync |
 
 ## §M3 Geographic services — step 7
 
@@ -36,7 +38,7 @@ beside its API, and serve its public fields, its filter and its roles.
 
 | Order | Service                                      | For                                      |
 | ----- | -------------------------------------------- | ---------------------------------------- |
-| 1     | vector tiles (MVT) and TileJSON              | web maps, the editor, QGIS               |
+| 1     | the tiles of step 6 (`engine-geometry.md` §14.6) opened to the readers of the table, and TileJSON | web maps, the editor, QGIS               |
 | 2     | OGC API Features, read                       | QGIS and other GIS clients               |
 | 3     | OGC API Features, write                      | editing from QGIS, if it is really wanted |
 | —     | WMS, WMTS raster                             | not planned: a rendering engine's job    |
@@ -44,12 +46,8 @@ beside its API, and serve its public fields, its filter and its roles.
 - **OGC API Features is the current WFS** (published at first as WFS 3.0), always served by this module; WFS 2.0 is not. Its approved parts
   are: 1, core; 2, coordinate systems; 3, filters, written in CQL2. Part 4, writing, is taken up once approved. The parts
   and their versions are checked again when step 7 opens.
-- The tiles are made by DuckDB from its copy (§M2), which converts from the projection of the field. Without that module, the binary has no
-  tiles. Zoomed in, the administration reads and edits the records themselves (`admin.md` §A5), never a tile.
 - The services apply the same rights as the API; a write goes through the rules and the versions.
-- The tile cache is keyed by the table, the tile, the version of the data and the access perimeter:
-  otherwise a user would receive another's tiles.
-- At low zooms, geometries are simplified and their number bounded.
+- A tile kept is given only to who has the same rights and asked the same filters: otherwise a user would receive another's tiles.
 
 ## §M4 MCP server — on demand
 

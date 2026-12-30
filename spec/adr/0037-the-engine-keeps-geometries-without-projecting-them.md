@@ -1,6 +1,6 @@
 # ADR-0037 — The engine keeps geometries and projects none
 
-Status: Accepted
+Status: Accepted, amended by ADR-0039 on the build and the tiles
 
 ## Context
 

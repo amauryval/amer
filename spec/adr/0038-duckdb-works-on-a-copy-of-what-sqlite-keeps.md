@@ -1,6 +1,6 @@
 # ADR-0038 — DuckDB works on a copy of what SQLite keeps
 
-Status: Accepted
+Status: Superseded by ADR-0039
 
 ## Context
 
