@@ -16,6 +16,7 @@ const (
 	ArchiveEveryName = "archive_every"
 	ArchiveAtName    = "archive_at"
 	RateLimitName    = "rate_limit"
+	MapStyleName     = "map_style"
 )
 
 const (
@@ -38,11 +39,12 @@ type Values struct {
 	ArchiveEvery int    `json:"archive_every"` // the days from one archive to the next
 	ArchiveAt    string `json:"archive_at"`    // the hour of the archive, "15:04"
 	RateLimit    int    `json:"rate_limit"`    // the requests a minute of one address, 0 for no limit
+	MapStyle     string `json:"map_style"`     // the https address of the background of the maps, "" for none
 }
 
 // Default is what an instance has while nothing was changed.
 func Default() Values {
-	return Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}
+	return Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}
 }
 
 // MaxFileBytes is the largest file sent.
@@ -57,6 +59,10 @@ type setting struct {
 }
 
 var byName = map[string]setting{
+	MapStyleName: {
+		get: func(v Values) any { return v.MapStyle },
+		set: setMapStyle,
+	},
 	MaxFileMBName: {
 		get: func(v Values) any { return v.MaxFileMB },
 		set: func(v *Values, given any, p *schema.Problems) {

@@ -135,14 +135,14 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 		return err
 	}
 	hub := realtime.New(a.currentSchema, a.channels)
-	storage, err := a.open(ctx, a.options.WorkDir, hub, beforeFiles(keeper, contents))
+	storage, maker, closeStorage, err := a.openStorage(ctx, hub, beforeFiles(keeper, contents))
 	if err != nil {
 		return err
 	}
 	a.hub.Store(hub)
 	defer a.hub.Store(nil) // deferred first, so run last: a write still draining may send
 	a.storage.Store(storage)
-	defer func() { err = errors.Join(err, storage.Close()) }()
+	defer func() { err = errors.Join(err, closeStorage()) }()
 	if err := a.checkKept(storage); err != nil {
 		return err
 	}
@@ -165,7 +165,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	a.follow(kept, scheduler)
 
 	config := a.served(kept, storage)
-	config.Contents, config.Jobs, config.Archives = contents, scheduler, own
+	config.Contents, config.Jobs, config.Archives, config.Tiles = contents, scheduler, own, maker
 	config.SignIn, config.Hub, config.Admin = signIn, hub, admin
 	return a.serve(ctx, api.New(config), hub, port)
 }
@@ -185,7 +185,7 @@ func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 	front, pages := a.servedFront()
 	return api.Config{
 		State: storage, Records: storage, Writes: storage, Files: storage, Schema: storage,
-		Diagram: storage, Migrations: storage, Versions: storage,
+		Diagram: storage, Migrations: storage, Versions: storage, TileSources: storage,
 		Settings:     kept,
 		MaxFileBytes: func() int64 { return kept.Current().MaxFileBytes() },
 		Room:         a.diskRoom().Take,

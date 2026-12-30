@@ -3,13 +3,16 @@ package api
 import (
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// contentPattern is the route of the contents of the files, which are not counted.
-const contentPattern = http.MethodGet + " /api/files/{id}"
+// uncounted are the routes a page asks by the dozen, which are not counted: the contents of the files,
+// and the tiles, which the administrator alone gets and few of which are made at once.
+var uncounted = []string{http.MethodGet + " /api/files/{id}", http.MethodGet + " " + tilePattern,
+	http.MethodGet + " " + extentPattern}
 
 // limitGuard refuses the requests an address makes beyond its rate, before anyone is asked who
 // sends them.
@@ -30,7 +33,7 @@ func isAPI(path string) bool {
 	return path == "/ws" || strings.HasPrefix(path, "/api/")
 }
 
-// countedOwn reports what of Amer's may cost: the API but the contents, and the opening of /ws.
+// countedOwn reports what of Amer's may cost: the API but the uncounted routes, and the opening of /ws.
 func (s *server) countedOwn(routes *http.ServeMux, r *http.Request) bool {
 	if !isAPI(r.URL.Path) {
 		return false
@@ -39,7 +42,7 @@ func (s *server) countedOwn(routes *http.ServeMux, r *http.Request) bool {
 		return true
 	}
 	_, pattern := routes.Handler(r)
-	return pattern != contentPattern
+	return !slices.Contains(uncounted, pattern)
 }
 
 // countedProject reports what of the project's may cost: the functions with an address and the

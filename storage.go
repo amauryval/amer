@@ -3,12 +3,47 @@ package amer
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
+	"path/filepath"
 
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/disk"
+	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/tiles"
 )
+
+// listeners tells each of them what a commit changed.
+type listeners []store.Listener
+
+func (l listeners) Written(tables map[string]bool) {
+	for _, listener := range l {
+		listener.Written(tables)
+	}
+}
+
+func (l listeners) Changed(tables []string) {
+	for _, listener := range l {
+		listener.Changed(tables)
+	}
+}
+
+// tilesDir is where the work directory keeps the extension of DuckDB and what it spills.
+const tilesDir = "duckdb"
+
+// openStorage opens the storage and what makes its tiles; closing releases both, the tiles first.
+func (a *App) openStorage(ctx context.Context, hub *realtime.Hub,
+	beforeFiles func(context.Context, func(context.Context, string) error) (func() error, error),
+) (*store.Store, *tiles.Maker, func() error, error) {
+	maker := tiles.New(filepath.Join(a.options.WorkDir, tilesDir), a.options.Logger)
+	// The tiles are told first: who the hub tells of a write then asks for what is current.
+	storage, err := a.open(ctx, a.options.WorkDir, listeners{maker, hub}, beforeFiles)
+	if err != nil {
+		return nil, nil, nil, errors.Join(err, maker.Close())
+	}
+	return storage, maker, func() error { return errors.Join(maker.Close(), storage.Close()) }, nil
+}
 
 // Write runs fn in one transaction and returns once committed. It returns ErrClosed while the
 // instance is not running, and must not be called from within fn or a before hook. With the context

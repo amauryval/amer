@@ -4,8 +4,8 @@ Un seul programme, un seul port, une seule base. Une requête passe d'abord les 
 route de l'API, un fichier de l'administration ou le front du projet.
 
 Ce qui peut coûter (l'API, les fonctions à leur adresse, les pages dont le projet dit la tête, l'ouverture de `/ws`) est compté par adresse de visiteur
-avant que la connexion soit interrogée (`internal/api/limit.go`, `internal/limits`) ; les fichiers et les contenus
-ne le sont pas. L'adresse est celle de la connexion, ou celle que dit un proxy déclaré.
+avant que la connexion soit interrogée (`internal/api/limit.go`, `internal/limits`) ; les fichiers, les contenus et les
+tuiles ne le sont pas. L'adresse est celle de la connexion, ou celle que dit un proxy déclaré.
 
 Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon ce que dit le schéma.
 Une route publique ou réservée est gardée avant son traitement (`internal/api/access.go`), et n'interroge pas
@@ -55,6 +55,7 @@ flowchart TB
     PL["Planification<br/>internal/jobs"]:::module
     W["Écrivain unique<br/>internal/store/writer.go"]:::module
     Q["Lectures<br/>internal/store/query.go"]:::module
+    TU["Tuiles /api/table/…/tiles et mesures<br/>internal/api/tiles.go · measure.go · internal/tiles"]:::module
   end
   DB[("amer.db")]:::storage
   U --> G
@@ -72,6 +73,8 @@ flowchart TB
   AC -- oui --> RE --> Q
   AC -- oui --> VN --> RE
   Q --> RU
+  AC -- oui --> TU --> Q
+  W -. après validation .-> TU
   AC -- oui --> SI
   AC -- oui --> WS["Temps réel /ws<br/>internal/api/realtime.go · internal/realtime"]:::module
   W -. après validation .-> WS
@@ -90,7 +93,8 @@ flowchart TB
 
 Amer ne connaît aucune table d'application : chaque projet crée les siennes dans l'administration. Il ne
 possède que `_meta`, `_migrations`, `_files`, `_jobs`, `_settings`, `_diagram`,
-`_changes_applied`, `_api_versions`, `_api_uses` et une table de liaison par liste de relations ou de fichiers. Il ne garde aucun compte :
+`_changes_applied`, `_api_versions`, `_api_uses`, une table de liaison par liste de relations ou de fichiers et un
+index des rectangles par champ géométrie. Il ne garde aucun compte :
 les personnes et leurs rôles sont chez le fournisseur.
 
 ```mermaid
@@ -167,11 +171,23 @@ classDiagram
     position
     target
   }
+  class _box_table_champ {
+    id
+    xmin
+    xmax
+    ymin
+    ymax
+  }
 ```
 
 Une liste de relations d'un champ est gardée dans `_rel_<table>_<champ>`, que le moteur crée, renomme avec sa
 table et supprime quand le schéma change (`internal/store/lists.go`). `_migrations` ne connaît que les fichiers
 SQL des composants.
+
+Les rectangles englobants d'un champ géométrie sont gardés dans la table virtuelle R*Tree `_box_<table>.<champ>.`,
+dont `id` est le `_rowid` de l'enregistrement, tenue par trois déclencheurs de la table, donc quelle que soit
+l'écriture. Après un changement du schéma, un index dont les déclencheurs sont restés est gardé, renommé au besoin ;
+les autres sont reconstruits (`internal/store/boxindex.go`).
 
 `_changes_applied` garde les migrations du projet appliquées, avec leur texte, leur origine (un fichier ou
 l'administration) et ce qu'elles ont ouvert au public (`internal/store/changes.go`). Rien n'y est écrit quand le projet
@@ -179,7 +195,8 @@ ne donne aucune migration.
 
 Les réglages de l'administration (`internal/settings`) ont chacun une valeur par défaut. `_settings` ne garde que ce
 qui en diffère (`internal/store/settings.go`) ; ils sont lus à l'ouverture puis tenus en mémoire, et un changement
-s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure de l'archive.
+s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure de l'archive. Le fond des cartes
+`map_style` (`internal/settings/mapstyle.go`) s'applique à la page suivante de l'administration.
 
 `_diagram` garde la place des cartes du schéma qu'on a déplacées (`internal/store/diagram.go`,
 `internal/api/diagram.go`). Elle suit le renommage de sa table, sans changer la version du schéma ; celle d'une table
@@ -302,6 +319,9 @@ flowchart TB
   A --> FI["internal/files<br/>contenus sur le disque"]:::module
   API --> FI
   FI --> ST
+  A --> TIL["internal/tiles<br/>tuiles vectorielles, DuckDB"]:::module
+  API --> TIL
+  TIL --> SC
   ST --> SC
   ST --> RU --> SC
   API --> RU
@@ -327,6 +347,32 @@ Aucun contenu et aucune archive ne sont écrits s'ils laissaient moins de 1 Gio 
 travail (`internal/disk`).
 
 `internal/version` porte l'identité de la construction, fixée par `scripts/ldflags.sh`.
+
+# Tuiles
+
+`GET /api/table/{table}/tiles/{field}/{z}/{x}/{y}` donne à l'administrateur une tuile MVT d'un champ géométrie, avec
+les filtres et la recherche de la liste (ADR-0039). Le stockage vérifie la demande puis lit les objets dans une seule
+transaction, par l'index des rectangles (`internal/store/tiles.go`, `internal/rules/tile.go`) : ceux plus petits qu'un
+pixel sont fusionnés par case dans SQLite, à partir des seuls rectangles.
+
+`GET /api/table/{table}/tiles/{field}` dit, sous les mêmes filtres, où sont les enregistrements et combien ont une
+géométrie. SQLite lit le rectangle qui les tient tous, dans l'index seul sans filtre, et DuckDB le convertit en degrés
+WGS 84, bornés à ce que la carte montre (`internal/tiles/bounds.go`).
+
+`internal/tiles` les passe à DuckDB, en mémoire et sans fichier à lui, qui les convertit dans la projection de la carte,
+termine la fusion et fait la tuile (`internal/tiles/render.go`). DuckDB est ouvert à la première tuile ; son extension
+spatiale est alors téléchargée dans `duckdb/extensions` du répertoire de travail si elle n'y est pas, puis DuckDB n'a
+plus accès à rien d'autre, avec une mémoire et des fils bornés (`internal/tiles/duck.go`). Sans extension, les tuiles
+répondent `unavailable`.
+
+Peu de tuiles sont faites à la fois, une seule fois pour qui la demande en même temps, et une tuile que personne
+n'attend est abandonnée. Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
+(`internal/tiles/cache.go`) ; le stockage dit au paquet les tables écrites et changées, comme au temps réel, et une
+tuile périmée par une écriture est encore donnée cinq secondes au plus, le temps de la refaire.
+
+`POST /api/geometry/measure` dit à l'administrateur ce que mesure une géométrie, enregistrée ou non : longueur, surface,
+périmètre et position d'un point seul. `internal/schema` la valide et lui retire ses altitudes, puis DuckDB la convertit en
+WGS 84 et mesure sur l'ellipsoïde (`internal/api/measure.go`, `internal/tiles/measure.go`). Rien n'est lu ni écrit en base.
 
 # Connexion
 
@@ -627,6 +673,9 @@ navigation (déclarée dans `router.ts`), recherche (`SearchPalette.vue`), compt
 répertoire dans `web/src/views`. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n`.
 Les deux thèmes et leurs couleurs sont dans `theme.css`, le reste de l'identité dans `style.css` (ADR-0032).
 
+Chaque page de l'administration est servie avec une Content-Security-Policy (`internal/api/admin.go`) : elle ne charge
+que ses propres fichiers, plus, pour les données et les images, l'origine du fond des cartes du réglage `map_style`.
+
 La page « État » (`web/src/views/state`) relit `/api/status` toutes les cinq secondes tant qu'elle est visible. Sa
 « veille » lit aussi les tâches, les archives et le schéma, plus lentement (`useWatch.ts`), et en tire ce qui demande
 l'attention (`watchPoints.ts`).
@@ -650,3 +699,10 @@ La page « Schéma » (`web/src/views/diagram`, adresse `/diagram`) dessine une 
 place des cartes est calculée (`layout.ts`) tant qu'aucune n'est déplacée, puis gardée dans `_diagram`
 (`/api/diagram`). Une clé ajoutée depuis le schéma passe par le même formulaire
 (`KeyForm.vue`), le même brouillon et le même enregistrement que dans l'onglet Structure (`useNewLink.ts`).
+
+La carte (`web/src/views/records/map`) montre les tuiles des enregistrements avec MapLibre ; `map/edit` y dessine la géométrie
+d'une fiche, dans le formulaire ou agrandie (`EditMap.vue`), et n'écrit que le texte du champ.
+
+L'aide (`web/src/help`) est un seul texte, les chapitres de `help/fr`, chargé à la première ouverture. Il est montré par le
+panneau de droite (`components/shell/HelpPanel.vue`), au chapitre que la page déclare dans `router.ts`, et par la page
+« Documentation » (`web/src/views/help`).

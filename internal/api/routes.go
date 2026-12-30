@@ -31,7 +31,7 @@ func (s *server) routes() []Route {
 	get, post := http.MethodGet, http.MethodPost
 	return append(slices.Concat(s.recordRoutes(), s.fileRoutes(), s.schemaRoutes(), s.jobRoutes(),
 		s.archiveRoutes(), s.settingsRoutes(), s.diagramRoutes(), s.migrationRoutes(),
-		s.versionRoutes()), []Route{
+		s.versionRoutes(), s.tileRoutes(), s.measureRoutes()), []Route{
 		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},

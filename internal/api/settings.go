@@ -19,6 +19,7 @@ type SettingsChange struct {
 	ArchiveEvery *int    `json:"archive_every,omitempty"`
 	ArchiveAt    *string `json:"archive_at,omitempty"`
 	RateLimit    *int    `json:"rate_limit,omitempty"`
+	MapStyle     *string `json:"map_style,omitempty"`
 }
 
 func (s *server) settingsRoutes() []Route {

@@ -7,7 +7,24 @@ import (
 )
 
 func Test_Default(t *testing.T) {
-	assert.Equal(t, Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}, Default())
+	assert.Equal(t, Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://tiles.openfreemap.org/styles/liberty"}, Default())
+}
+
+func Test_Values_MapOrigin(t *testing.T) {
+	cases := []struct {
+		name   string
+		values Values
+		want   string
+	}{
+		{name: "a tile address", values: Values{MapStyle: "https://a.test:8443/t/{z}/{x}/{y}.png"}, want: "https://a.test:8443"},
+		{name: "none", want: ""},
+		{name: "the default", values: Default(), want: "https://tiles.openfreemap.org"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			assert.Equal(t, c.want, c.values.MapOrigin())
+		})
+	}
 }
 
 func Test_Values_MaxFileBytes(t *testing.T) {

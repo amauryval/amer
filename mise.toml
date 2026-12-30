@@ -4,8 +4,8 @@
 _.file = [".env", ".env.local"]
 GO_PKGS = ". ./cmd/... ./internal/... ./docs ./web"
 WEB_DIR = "web"
-# Every build is pure Go, the SQLite driver included.
-CGO_ENABLED = "0"
+# DuckDB, which makes the tiles, is C++ (ADR-0039): every build needs cgo and a C and C++ compiler.
+CGO_ENABLED = "1"
 
 [tools]
 go = "1.27.5"
@@ -146,16 +146,9 @@ description = "Open the dev database, ./data/amer.db, read-only in the SQLite sh
 [tasks.dev-server]
 env = { AUTH_DEMO = "true" }
 run = """
-go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data
+go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data -demo=${DEMO:-true}
 """
-description = "Run the instance on ./data (port 3000), sign-in simulated, with the admin last built"
-
-[tasks.dev-demo]
-env = { AUTH_DEMO = "true" }
-run = """
-go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data/demo -demo
-"""
-description = "Run the instance on ./data/demo with the demonstration, sign-in simulated"
+description = "Run the instance on ./data (port 3000), the demonstration loaded when it has no table, sign-in simulated"
 
 [tasks.dev-front]
 run = "cd ${WEB_DIR} && npm run start-dev"

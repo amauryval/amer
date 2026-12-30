@@ -15,6 +15,10 @@ are the provider's, and each table says what a role may read or write. What come
 [mise](https://mise.jdx.dev/), which installs the toolchain listed in [mise.toml](mise.toml). Entering the
 directory runs `mise install` and `mise run setup` (the front's dependencies, the pre-commit hooks).
 
+A C and C++ compiler (`gcc` and `g++`, or `clang`) is needed besides: DuckDB, which makes the map's vector tiles,
+is built with cgo. A project importing the package needs it too. At the first tile an instance downloads the spatial
+extension of DuckDB into `duckdb/extensions` of its work directory; a server without the Internet has it put there by hand.
+
 ## Development
 
 | Command                | Does                                                              |
@@ -58,9 +62,9 @@ The file of `amer gen` depends on nothing and holds two clients: `createClient()
 | `-write-migrations` | `WRITE_MIGRATIONS` | `false`; write the changes of the tables in that directory, for development |
 | `-demo`       | `DEMO`           | `false`; load the demonstration on an instance without tables |
 
-`-demo`, or `Options.Demo` of the package, loads a library to try Amer with: five related tables, their records and
-covers, its books open to visitors, only on an instance without tables and never beside migrations.
-The mise task `dev-demo` runs it on `./data/demo`, with the simulated sign-in.
+`-demo`, or `Options.Demo` of the package, loads a library to try Amer with: six related tables, their records,
+covers and geometries, its books open to visitors, only on an instance without tables and never beside migrations.
+`mise run dev` and `dev-server` load it by default on `./data`; with `DEMO=false` in `.env.local`, they do not.
 
 All but `-workdir` are those of `serve`, `-base-path` and `-migrations` being also those of `gen`; `restore` also takes `-migrations` and `-write-migrations`. The size of the files sent, the hour of the archive of the night and the limit of
 requests per address are changed in the administration, without a restart.

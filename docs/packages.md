@@ -29,6 +29,7 @@ flowchart TB
   n_internal_sealed["internal/sealed"]:::module
   n_internal_settings["internal/settings"]:::module
   n_internal_store["internal/store"]:::module
+  n_internal_tiles["internal/tiles"]:::module
   n_internal_version["internal/version"]:::module
   n_internal_versions["internal/versions"]:::module
   n_web["web"]:::bin
@@ -50,6 +51,7 @@ flowchart TB
   n_amer --> n_internal_sealed
   n_amer --> n_internal_settings
   n_amer --> n_internal_store
+  n_amer --> n_internal_tiles
   n_amer --> n_web
   n_cmd_amer --> n_amer
   n_cmd_amer --> n_internal_env
@@ -65,6 +67,7 @@ flowchart TB
   n_internal_api --> n_internal_schema
   n_internal_api --> n_internal_settings
   n_internal_api --> n_internal_store
+  n_internal_api --> n_internal_tiles
   n_internal_api --> n_internal_version
   n_internal_api --> n_internal_versions
   n_internal_archives --> n_internal_disk
@@ -90,6 +93,7 @@ flowchart TB
   n_internal_settings --> n_internal_store
   n_internal_store --> n_internal_rules
   n_internal_store --> n_internal_schema
+  n_internal_tiles --> n_internal_schema
   n_internal_versions --> n_internal_rules
   n_internal_versions --> n_internal_schema
   n_internal_versions --> n_internal_store

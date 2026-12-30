@@ -79,15 +79,18 @@ func Test_Open(t *testing.T) {
 		warned     []string
 	}{
 		{name: "nothing kept", want: Default()},
-		{name: "kept values are read", kept: map[string]string{MaxFileMBName: "20", ArchiveAtName: `"04:30"`, RateLimitName: "0"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 0}},
+		{name: "a map style kept is read", kept: map[string]string{MapStyleName: `"https://a.test"`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test"}},
+		{name: "a map style kept as none is read as none", kept: map[string]string{MapStyleName: `""`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
+		{name: "a map style of the wrong type", kept: map[string]string{MapStyleName: "1"}, want: Default(), warned: []string{MapStyleName}},
+		{name: "kept values are read", kept: map[string]string{MaxFileMBName: "20", ArchiveAtName: `"04:30"`, RateLimitName: "0"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 0, MapStyle: defaultMapStyle}},
 		{name: "a value of bad JSON", kept: map[string]string{MaxFileMBName: "{"}, want: Default(), warned: []string{MaxFileMBName}},
 		{name: "a value of the wrong type", kept: map[string]string{RateLimitName: `"300"`}, want: Default(), warned: []string{RateLimitName}},
 		{name: "a value out of bounds", kept: map[string]string{MaxFileMBName: "0"}, want: Default(), warned: []string{MaxFileMBName}},
 		{name: "an hour out of the form", kept: map[string]string{ArchiveAtName: `"24:00"`}, want: Default(), warned: []string{ArchiveAtName}},
 		{name: "an unknown setting", kept: map[string]string{"gone": "1"}, want: Default(), warned: []string{"gone"}},
-		{name: "the others still read", kept: map[string]string{MaxFileMBName: "{", ArchiveAtName: `"04:30"`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 300}, warned: []string{MaxFileMBName}},
-		{name: "no archive every kept reads 1", kept: map[string]string{MaxFileMBName: "20"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "an archive every kept is read", kept: map[string]string{ArchiveEveryName: "7"}, want: Values{MaxFileMB: 50, ArchiveEvery: 7, ArchiveAt: "03:00", RateLimit: 300}},
+		{name: "the others still read", kept: map[string]string{MaxFileMBName: "{", ArchiveAtName: `"04:30"`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 300, MapStyle: defaultMapStyle}, warned: []string{MaxFileMBName}},
+		{name: "no archive every kept reads 1", kept: map[string]string{MaxFileMBName: "20"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every kept is read", kept: map[string]string{ArchiveEveryName: "7"}, want: Values{MaxFileMB: 50, ArchiveEvery: 7, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
 		{name: "an archive every out of bounds", kept: map[string]string{ArchiveEveryName: "31"}, want: Default(), warned: []string{ArchiveEveryName}},
 		{name: "an archive every of the wrong type", kept: map[string]string{ArchiveEveryName: `"7"`}, want: Default(), warned: []string{ArchiveEveryName}},
 		{name: "a failing storage", storageErr: errStorage},
@@ -119,16 +122,18 @@ func Test_Keeper_Change(t *testing.T) {
 		patch map[string]any
 		want  Values
 	}{
-		{name: "a max file of 1", patch: map[string]any{MaxFileMBName: json.Number("1")}, want: Values{MaxFileMB: 1, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "a max file of 10240", patch: map[string]any{MaxFileMBName: json.Number("10240")}, want: Values{MaxFileMB: 10240, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "a rate limit of 0 for no limit", patch: map[string]any{RateLimitName: json.Number("0")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0}},
-		{name: "a rate limit of 60", patch: map[string]any{RateLimitName: json.Number("60")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 60}},
-		{name: "a rate limit of 100000", patch: map[string]any{RateLimitName: json.Number("100000")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 100000}},
-		{name: "an archive hour at midnight", patch: map[string]any{ArchiveAtName: "00:00"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "00:00", RateLimit: 300}},
-		{name: "an archive hour at 23:59", patch: map[string]any{ArchiveAtName: "23:59"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "23:59", RateLimit: 300}},
-		{name: "an archive every of 1", patch: map[string]any{ArchiveEveryName: json.Number("1")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "an archive every of 30", patch: map[string]any{ArchiveEveryName: json.Number("30")}, want: Values{MaxFileMB: 50, ArchiveEvery: 30, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "several settings at once", patch: map[string]any{MaxFileMBName: json.Number("20"), ArchiveAtName: "04:30", RateLimitName: json.Number("120")}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 120}},
+		{name: "a map style of an address with a port and a path", patch: map[string]any{MapStyleName: "https://a.test:8443/t/{z}/{x}/{y}.png"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test:8443/t/{z}/{x}/{y}.png"}},
+		{name: "a map style of none", patch: map[string]any{MapStyleName: ""}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
+		{name: "a max file of 1", patch: map[string]any{MaxFileMBName: json.Number("1")}, want: Values{MaxFileMB: 1, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "a max file of 10240", patch: map[string]any{MaxFileMBName: json.Number("10240")}, want: Values{MaxFileMB: 10240, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 0 for no limit", patch: map[string]any{RateLimitName: json.Number("0")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 60", patch: map[string]any{RateLimitName: json.Number("60")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 60, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 100000", patch: map[string]any{RateLimitName: json.Number("100000")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 100000, MapStyle: defaultMapStyle}},
+		{name: "an archive hour at midnight", patch: map[string]any{ArchiveAtName: "00:00"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "00:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive hour at 23:59", patch: map[string]any{ArchiveAtName: "23:59"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "23:59", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every of 1", patch: map[string]any{ArchiveEveryName: json.Number("1")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every of 30", patch: map[string]any{ArchiveEveryName: json.Number("30")}, want: Values{MaxFileMB: 50, ArchiveEvery: 30, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "several settings at once", patch: map[string]any{MaxFileMBName: json.Number("20"), ArchiveAtName: "04:30", RateLimitName: json.Number("120")}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 120, MapStyle: defaultMapStyle}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -148,6 +153,22 @@ func Test_Keeper_Change_Storage(t *testing.T) {
 		patch    map[string]any
 		wantKept map[string]string
 	}{
+		{
+			name:     "a map style off its default is kept as JSON",
+			patch:    map[string]any{MapStyleName: "https://a.test"},
+			wantKept: map[string]string{MapStyleName: `"https://a.test"`},
+		},
+		{
+			name:     "no map style is kept as an empty JSON string",
+			patch:    map[string]any{MapStyleName: ""},
+			wantKept: map[string]string{MapStyleName: `""`},
+		},
+		{
+			name:     "a map style back to its default is forgotten",
+			kept:     map[string]string{MapStyleName: `"https://a.test"`},
+			patch:    map[string]any{MapStyleName: defaultMapStyle},
+			wantKept: map[string]string{},
+		},
 		{
 			name:     "a setting off its default is kept as JSON",
 			patch:    map[string]any{MaxFileMBName: json.Number("20"), ArchiveAtName: "04:30", RateLimitName: json.Number("0")},
@@ -236,6 +257,26 @@ func Test_Keeper_Change_Refused(t *testing.T) {
 			want: []schema.Problem{problem(ArchiveEveryName, schema.CodeType, map[string]any{"type": string(schema.Integer)})}},
 		{name: "an archive every of 1.5", patch: map[string]any{ArchiveEveryName: json.Number("1.5")},
 			want: []schema.Problem{problem(ArchiveEveryName, schema.CodeType, map[string]any{"type": string(schema.Integer)})}},
+		{name: "a map style of http", patch: map[string]any{MapStyleName: "http://a.test"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style of a path", patch: map[string]any{MapStyleName: "/a"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with no host", patch: map[string]any{MapStyleName: "https://"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with a user", patch: map[string]any{MapStyleName: "https://u:p@a.test"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style of more than 2000 characters", patch: map[string]any{MapStyleName: "https://a.test/" + strings.Repeat("a", 2000)},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with a semicolon", patch: map[string]any{MapStyleName: "https://a;b"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with a space", patch: map[string]any{MapStyleName: "https://a b"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with a wildcard host", patch: map[string]any{MapStyleName: "https://*.a.test"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style with an IPv6 host", patch: map[string]any{MapStyleName: "https://[::1]"},
+			want: []schema.Problem{problem(MapStyleName, schema.CodePattern, map[string]any{"pattern": mapStylePattern})}},
+		{name: "a map style as a number", patch: map[string]any{MapStyleName: json.Number("1")},
+			want: []schema.Problem{problem(MapStyleName, schema.CodeType, map[string]any{"type": "string"})}},
 		{name: "an unknown setting", patch: map[string]any{"gone": json.Number("1")},
 			want: []schema.Problem{problem("gone", schema.CodeUnknown, nil)}},
 		{name: "several bad settings give several problems", patch: map[string]any{MaxFileMBName: json.Number("0"), RateLimitName: json.Number("59")},
@@ -319,8 +360,8 @@ func Test_Keeper_Watch(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, []Values{
-		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300},
-		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0},
+		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle},
+		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle},
 	}, applied)
 }
 

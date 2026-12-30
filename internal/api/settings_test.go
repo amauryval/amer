@@ -18,7 +18,7 @@ import (
 
 const notObjectBody = `{"code":"invalid","params":{"problems":[{"path":"","code":"type","params":{"type":"object"}}]}}`
 
-const settingsDocument = `{"max_file_mb":50,"archive_every":1,"archive_at":"03:00","rate_limit":300}`
+const settingsDocument = `{"max_file_mb":50,"archive_every":1,"archive_at":"03:00","rate_limit":300,"map_style":"https://tiles.openfreemap.org/styles/liberty"}`
 
 type fakeSettings struct {
 	values settings.Values
@@ -73,6 +73,8 @@ func Test_server_settings(t *testing.T) {
 			wantStatus: http.StatusOK, wantBody: settingsDocument},
 		{name: "a patch gives all of them back", method: http.MethodPatch, body: `{"rate_limit":0}`, caller: callerAdmin,
 			wantStatus: http.StatusOK, wantBody: settingsDocument, wantPatch: map[string]any{"rate_limit": json.Number("0")}},
+		{name: "a patch changes the map style", method: http.MethodPatch, body: `{"map_style":"https://tiles.example.test/styles/dark"}`, caller: callerAdmin,
+			wantStatus: http.StatusOK, wantBody: settingsDocument, wantPatch: map[string]any{"map_style": "https://tiles.example.test/styles/dark"}},
 		{name: "an invalid value", method: http.MethodPatch, body: `{"max_file_mb":0}`, caller: callerAdmin,
 			err:        &store.InvalidError{Problems: []schema.Problem{{Path: "max_file_mb", Code: schema.CodeMin, Params: map[string]any{"min": 1}}}},
 			wantStatus: http.StatusBadRequest, wantBody: `{"code":"invalid","params":{"problems":[{"path":"max_file_mb","code":"min","params":{"min":1}}]}}`,
@@ -96,7 +98,7 @@ func Test_server_settings(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			fake := &fakeSettings{values: settings.Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}, err: c.err}
+			fake := &fakeSettings{values: settings.Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://tiles.openfreemap.org/styles/liberty"}, err: c.err}
 			handler := setupSettingsAPI(t, &fakeSignIn{caller: c.caller}, fake)
 
 			rec := serve(handler, setupRequest(t, c.method, "/api/settings", c.body, nil))
@@ -111,26 +113,55 @@ func Test_server_settings(t *testing.T) {
 	}
 }
 
-func Test_server_settings_keeper(t *testing.T) {
+func setupKeeperAPI(t *testing.T) (http.Handler, *memorySettings) {
+	t.Helper()
 	storage := &memorySettings{kept: map[string]string{}}
 	keeper, err := settings.Open(t.Context(), storage, slog.New(slog.DiscardHandler))
 	require.NoError(t, err)
-	handler := setupSettingsAPI(t, &fakeSignIn{caller: callerAdmin}, keeper)
+	return setupSettingsAPI(t, &fakeSignIn{caller: callerAdmin}, keeper), storage
+}
 
-	rec := serve(handler, setupRequest(t, http.MethodPatch, "/api/settings", `{"max_file_mb":0,"nope":1}`, nil))
-
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
+func refusedProblems(t *testing.T, body []byte) []schema.Problem {
+	t.Helper()
 	var problem struct {
 		Code   string `json:"code"`
 		Params struct {
 			Problems []schema.Problem `json:"problems"`
 		} `json:"params"`
 	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &problem))
+	require.NoError(t, json.Unmarshal(body, &problem))
 	assert.Equal(t, codeInvalid, problem.Code)
-	require.Len(t, problem.Params.Problems, 2)
-	assert.Equal(t, "max_file_mb", problem.Params.Problems[0].Path)
-	assert.Equal(t, "nope", problem.Params.Problems[1].Path)
+	return problem.Params.Problems
+}
+
+func Test_server_settings_keeper(t *testing.T) {
+	handler, storage := setupKeeperAPI(t)
+
+	rec := serve(handler, setupRequest(t, http.MethodPatch, "/api/settings", `{"max_file_mb":0,"nope":1}`, nil))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	problems := refusedProblems(t, rec.Body.Bytes())
+	require.Len(t, problems, 2)
+	assert.Equal(t, "max_file_mb", problems[0].Path)
+	assert.Equal(t, "nope", problems[1].Path)
+	assert.Empty(t, storage.kept)
+
+	read := serve(handler, setupRequest(t, http.MethodGet, "/api/settings", "", nil))
+
+	assert.Equal(t, http.StatusOK, read.Code)
+	assert.JSONEq(t, settingsDocument, read.Body.String())
+}
+
+func Test_server_settings_keeperMapStyle(t *testing.T) {
+	handler, storage := setupKeeperAPI(t)
+
+	rec := serve(handler, setupRequest(t, http.MethodPatch, "/api/settings", `{"map_style":"http://a.test"}`, nil))
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	problems := refusedProblems(t, rec.Body.Bytes())
+	require.Len(t, problems, 1)
+	assert.Equal(t, "map_style", problems[0].Path)
+	assert.Equal(t, schema.CodePattern, problems[0].Code)
 	assert.Empty(t, storage.kept)
 
 	read := serve(handler, setupRequest(t, http.MethodGet, "/api/settings", "", nil))

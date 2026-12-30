@@ -15,6 +15,7 @@ import (
 	"github.com/amauryval/amer/internal/gen"
 	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
+	"github.com/amauryval/amer/internal/store"
 )
 
 const (
@@ -63,12 +64,14 @@ func exhaust(t *testing.T, handler http.Handler, address string) {
 
 func limitedConfig(signIn SignIn) Config {
 	return Config{
-		SignIn:    signIn,
-		Front:     setupFront(),
-		Admin:     setupAdmin(),
-		Pages:     map[string]PageFunc{"/notes/{id}": fixedPage(Page{Title: "Note"})},
-		Functions: map[string]Function{"rpc": {Serve: answerNothing}, "hello": {Serve: answerNothing, Address: gen.Address{Method: http.MethodGet, Path: "/hello"}}},
-		Hub:       &fakeHub{},
+		SignIn:      signIn,
+		Front:       setupFront(),
+		Admin:       setupAdmin(),
+		Pages:       map[string]PageFunc{"/notes/{id}": fixedPage(Page{Title: "Note"})},
+		Functions:   map[string]Function{"rpc": {Serve: answerNothing}, "hello": {Serve: answerNothing, Address: gen.Address{Method: http.MethodGet, Path: "/hello"}}},
+		Hub:         &fakeHub{},
+		TileSources: &fakeTileSources{tiled: store.Tiled{SRID: 3857, Extent: setupExtent(0, nil)}},
+		Tiles:       &fakeTileMaker{content: []byte(tileContent)},
 	}
 }
 
@@ -114,6 +117,8 @@ func Test_server_limit_free(t *testing.T) {
 	}{
 		{name: "a content of the api", method: http.MethodGet, target: "/api/files/a", wantStatus: http.StatusNotFound},
 		{name: "a content of the api, HEAD", method: http.MethodHead, target: "/api/files/a", wantStatus: http.StatusNotFound},
+		{name: "a tile of the api", method: http.MethodGet, target: "/api/table/items/tiles/a/0/0/0", wantStatus: http.StatusOK, wantBody: tileContent},
+		{name: "an extent of the api", method: http.MethodGet, target: "/api/table/items/tiles/a", wantStatus: http.StatusOK},
 		{name: "the admin", method: http.MethodGet, target: "/_/", wantStatus: http.StatusOK, wantBody: "<html>admin</html>"},
 		{name: "a file of the front", method: http.MethodGet, target: "/robots.txt", wantStatus: http.StatusOK, wantBody: frontRobots},
 		{name: "the index of the front's router", method: http.MethodGet, target: "/other/12", wantStatus: http.StatusOK, wantBody: frontIndex},

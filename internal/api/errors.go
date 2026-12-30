@@ -14,6 +14,7 @@ import (
 	"github.com/amauryval/amer/internal/realtime"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/tiles"
 	"github.com/amauryval/amer/internal/versions"
 )
 
@@ -40,6 +41,7 @@ const (
 	codeDiskFull         = "disk_full"
 	codeNotWritable      = "not_writable"
 	codeServed           = "served"
+	codeUnknownSRID      = "unknown_srid"
 )
 
 var (
@@ -118,6 +120,20 @@ func conflictOfState(err error) (Problem, bool) {
 	}
 }
 
+// unprocessable is the answer to what is understood and cannot be done, if err is one.
+func unprocessable(err error) (Problem, bool) {
+	var refusal *store.Refusal
+	var projection *tiles.UnknownProjectionError
+	switch {
+	case errors.As(err, &refusal):
+		return Problem{Code: refusal.Code, Params: refusal.Params}, true
+	case errors.As(err, &projection):
+		return Problem{Code: codeUnknownSRID, Params: map[string]any{"srid": projection.SRID}}, true
+	default:
+		return Problem{}, false
+	}
+}
+
 func answerOf(err error) (int, Problem) {
 	var notAllowed *versions.NotAllowedError
 	if errors.As(err, &notAllowed) {
@@ -126,14 +142,14 @@ func answerOf(err error) (int, Problem) {
 	if problem, ok := conflictOfState(err); ok {
 		return http.StatusConflict, problem
 	}
-	var refusal *store.Refusal
+	if problem, ok := unprocessable(err); ok {
+		return http.StatusUnprocessableEntity, problem
+	}
 	var conflict *store.ConflictError
 	var invalid *store.InvalidError
 	var referenced *store.ReferencedError
 	var tooLarge *http.MaxBytesError
 	switch {
-	case errors.As(err, &refusal):
-		return http.StatusUnprocessableEntity, Problem{Code: refusal.Code, Params: refusal.Params}
 	case errors.As(err, &conflict):
 		return http.StatusConflict, Problem{Code: codeConflict, Params: map[string]any{"current": conflict.Current}}
 	case errors.As(err, &invalid):
@@ -147,7 +163,8 @@ func answerOf(err error) (int, Problem) {
 		return http.StatusInsufficientStorage, Problem{Code: codeDiskFull}
 	case errors.Is(err, errTooManyRequests):
 		return http.StatusTooManyRequests, Problem{Code: codeTooManyRequests}
-	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped):
+	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped),
+		errors.Is(err, tiles.ErrUnavailable):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}

@@ -35,6 +35,9 @@ type Config struct {
 	// Migrations tells and gathers the migrations of the project.
 	Migrations Migrations
 	Versions   Versions
+	// TileSources and Tiles make the vector tiles of the geometries.
+	TileSources TileSources
+	Tiles       TileMaker
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -70,7 +73,6 @@ type server struct {
 	hub       Hub
 	origins   *http.CrossOriginProtection
 	admin     fs.FS
-	policy    string
 	logger    *slog.Logger
 
 	maxFileBytes func() int64
@@ -79,6 +81,8 @@ type server struct {
 	diagram      Diagram
 	migrations   Migrations
 	versions     Versions
+	tileSources  TileSources
+	tiles        TileMaker
 	limits       *limits.Guard
 	front        *front
 	base         string            // the prefix of the addresses of Amer
@@ -99,6 +103,8 @@ func New(config Config) http.Handler {
 		diagram:      config.Diagram,
 		migrations:   config.Migrations,
 		versions:     config.Versions,
+		tileSources:  config.TileSources,
+		tiles:        config.Tiles,
 		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,
@@ -114,7 +120,6 @@ func New(config Config) http.Handler {
 		hub:          config.Hub,
 		origins:      http.NewCrossOriginProtection(),
 		admin:        config.Admin,
-		policy:       adminPolicy(config.SignIn),
 		logger:       config.Logger,
 		base:         config.BasePath,
 		taken:        TakenNames(config.Functions, config.Pages),

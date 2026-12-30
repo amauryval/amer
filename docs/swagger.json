@@ -2475,6 +2475,95 @@
                 "x-access": "rules"
             }
         },
+        "/geometry/measure": {
+            "post": {
+                "description": "Measures a GeoJSON geometry of the projection given, saved or not, on the ellipsoid of WGS 84: the\nlength of its lines and the perimeter of its polygons, holes included, in metres, their area without the\nholes in square metres, and the longitude and latitude of a lone point. Each is null when the geometry has\nnothing of the kind, all of them when it cannot be converted. Altitudes are ignored. Nothing is stored.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "What a geometry measures on the ground",
+                "parameters": [
+                    {
+                        "description": "The geometry and its projection",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.GeometryToMeasure"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/schema.Measures"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
         "/jobs": {
             "get": {
                 "produces": [
@@ -3690,6 +3779,224 @@
                 "x-access": "admin"
             }
         },
+        "/table/{table}/tiles/{field}": {
+            "get": {
+                "description": "The box holding the geometries, in degrees of WGS 84 whatever the projection of the field, within what a\nWeb Mercator map shows, and the number of records having one. It takes the filters and the search of the\nlist of the table.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Where the records of a geometry field are",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "table",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "geometry field",
+                        "name": "field",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "words looked for",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "texts they are looked for in",
+                        "name": "search_in",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.Extent"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/table/{table}/tiles/{field}/{z}/{x}/{y}": {
+            "get": {
+                "description": "One tile of the Web Mercator grid, as MVT: a layer named after the field, its objects having the id of\ntheir record, and count when several smaller than a pixel are merged. It takes the filters and the search\nof the list of the table.",
+                "produces": [
+                    "application/vnd.mapbox-vector-tile"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "A vector tile of a geometry field",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "table",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "geometry field",
+                        "name": "field",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "zoom, 0 to 22",
+                        "name": "z",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "column",
+                        "name": "x",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "row, from the north",
+                        "name": "y",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "words looked for",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "texts they are looked for in",
+                        "name": "search_in",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "204": {
+                        "description": "nothing in the tile"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
         "/version": {
             "get": {
                 "produces": [
@@ -3854,6 +4161,22 @@
                 }
             }
         },
+        "api.Extent": {
+            "type": "object",
+            "properties": {
+                "bounds": {
+                    "description": "west, south, east, north in degrees of WGS 84, null without any",
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
+                },
+                "count": {
+                    "description": "the records having a geometry",
+                    "type": "integer"
+                }
+            }
+        },
         "api.FileChange": {
             "type": "object",
             "properties": {
@@ -3938,6 +4261,18 @@
             "properties": {
                 "from": {
                     "type": "string"
+                }
+            }
+        },
+        "api.GeometryToMeasure": {
+            "type": "object",
+            "properties": {
+                "geometry": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "srid": {
+                    "type": "integer"
                 }
             }
         },
@@ -4127,6 +4462,9 @@
                 },
                 "archive_every": {
                     "type": "integer"
+                },
+                "map_style": {
+                    "type": "string"
                 },
                 "max_file_mb": {
                     "type": "integer"
@@ -4355,6 +4693,12 @@
                 "required": {
                     "type": "boolean"
                 },
+                "shape": {
+                    "$ref": "#/definitions/schema.Shape"
+                },
+                "srid": {
+                    "type": "number"
+                },
                 "table": {
                     "type": "string"
                 },
@@ -4384,6 +4728,30 @@
                 },
                 "unique": {
                     "type": "boolean"
+                }
+            }
+        },
+        "schema.Measures": {
+            "type": "object",
+            "properties": {
+                "area": {
+                    "description": "of the polygons without their holes, in square metres",
+                    "type": "number"
+                },
+                "length": {
+                    "description": "of the lines, in metres",
+                    "type": "number"
+                },
+                "perimeter": {
+                    "description": "of all the rings of the polygons, in metres",
+                    "type": "number"
+                },
+                "position": {
+                    "description": "longitude and latitude of a lone point, in degrees of WGS 84",
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
                 }
             }
         },
@@ -4426,6 +4794,21 @@
                 "RightWrite"
             ]
         },
+        "schema.Shape": {
+            "type": "string",
+            "enum": [
+                "point",
+                "linestring",
+                "polygon",
+                "geometrycollection"
+            ],
+            "x-enum-varnames": [
+                "PointShape",
+                "LineStringShape",
+                "PolygonShape",
+                "CollectionShape"
+            ]
+        },
         "schema.Type": {
             "type": "string",
             "enum": [
@@ -4439,7 +4822,8 @@
                 "relation",
                 "relations",
                 "file",
-                "files"
+                "files",
+                "geometry"
             ],
             "x-enum-varnames": [
                 "Text",
@@ -4452,7 +4836,8 @@
                 "Relation",
                 "Relations",
                 "File",
-                "Files"
+                "Files",
+                "Geometry"
             ]
         },
         "schema.VersionField": {
@@ -4505,6 +4890,10 @@
                 "archive_every": {
                     "description": "the days from one archive to the next",
                     "type": "integer"
+                },
+                "map_style": {
+                    "description": "the https address of the background of the maps, \"\" for none",
+                    "type": "string"
                 },
                 "max_file_mb": {
                     "description": "the largest file sent, in MiB",
