@@ -24,7 +24,14 @@ where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 - A file DuckDB cannot read stays an ordinary file, and the administration says why. A file never makes DuckDB open another file nor an address.
 - **"Convertir en table"**, right after the reading: `engine-files.md` §8.8.
 
-**DuckDB is open to the functions a project writes in Go**: a function gives it the records it chose, a data file, or both, and a question in SQL, and gets rows. DuckDB answers and forgets; a write stays in SQLite. The API offers no ready-made function over geometries, `near` included, until an application asks for one.
+**DuckDB is open to what a project writes in Go**, its functions and its jobs: the code gives it named sources, the records it chose by a question to SQLite, a data file by its identifier, or several of both, and a question in SQL over these names, with its values apart. It gets rows.
+
+- DuckDB answers and forgets: nothing of it is kept, a write stays in SQLite. It opens the files named and nothing else, no other file nor address, whatever the question says, but for the grids of a projection (LIM-3, `findings.md`).
+- The records are read as the project's own code reads them, without the rights of a caller: the function decides what it answers, and to whom.
+- An integer keeps every digit, a date and a time their text, a geometry its GeoJSON. Asked for, the functions over geometries of the spatial extension are there (`engine-geometry.md` §14.6), else a question needs no extension.
+- It is bounded: a memory of its own, apart from the tiles and the readings of files, two questions at a time, the others waiting; the context of the caller ends it. It never holds a write.
+- A question that is wrong, a file that cannot be read or DuckDB missing is an error of Go, told apart, and never stops the instance.
+- The API offers no ready-made function over geometries, `near` included, until an application asks for one. The help of the functions says what this is for, `README.md` gives a worked example.
 
 | Need                                                                             | Answer                                 |
 | -------------------------------------------------------------------------------- | -------------------------------------- |

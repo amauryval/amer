@@ -215,14 +215,14 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 ## Step 7 — data files and geographic services
 
-Five parts, each with its back and its front, tried by the user and merged before the next one starts.
+Five parts, each with its back and its front. Part 3, the tree of the APIs and what the trial of part 2 asks for are built side by side with it; parts 4 and 5 each start once what precedes is merged.
 
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
 | 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | done |
 | 2. « Convertir en table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | in progress |
-| 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
-| 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
+| 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | in progress |
+| 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=`; a whole data file on the map | to do, on a branch of its own, with an audit of its security |
 | 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
 
 Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
@@ -255,8 +255,6 @@ since, so that each feature is proven in a real application before MyPortfolio n
 
 ## Later
 
-- **The APIs seen as a tree**, asked by the user, right after part 2 of step 7: beside the list of the page of the APIs (`admin.md` §A10), each API, its versions and the tables they serve, with who may read each, the last use, what asks for attention
-  (a deprecated version still used, an API never used, a table served that nobody may read) and the tables served nowhere. It only reads.
 - **MyPortfolio's backend replaced by Amer.** Amer must become able to (`portfolio.md`). When and how is
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
@@ -437,6 +435,7 @@ hard to undo have a record.
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
 | « Convertir en table » tells the rows refused, why and with examples, before copying; the user then leaves them out or gives up | asked by the user | — |
 | A table is also made from the page of the tables, by « Importer un fichier », within part 2; the file sent serves the import alone and is removed after a day | asked by the user: a record was needed first | — |
+| The APIs are also seen as a tree, read only, built with step 7 (`admin.md` §A10) | asked by the user: to see at a glance where one stands | — |
 | It copies 1 000 000 rows at most, by batches, the other writes going between two | asked by the user; measured: 50 seconds and 300 MB for 8 fields, the other writes waiting 50 ms, 200 at worst | a real file larger |
 | The demonstration has no test of its data, only of what protects an instance: it loads on an empty one alone, and a failure leaves nothing | asked by the user: it is throwaway data | — |
 | The tiles have a limit of requests by address of their own, wider than that of the API (1 200 a minute to start from, to be measured), and a caller takes one place of making at a time when others wait | asked by the user: the tiles of a public table are public | — |

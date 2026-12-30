@@ -15,7 +15,7 @@ here. It configures what an instance stores and serves, then shows and edits its
 6. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it. One exception: the origin of the background of the maps (§A5).
 7. **What matters is named, what repeats is an icon.** The main action of a page, those of a window and those of an empty state carry
-   their name beside their icon. The actions repeated on a row or in a bar are icons, whose name shows on hover and is read by a
+   their name beside their icon, but for saving, whose icon is enough. The actions repeated on a row or in a bar are icons, whose name shows on hover and is read by a
    screen reader. Two different actions of one screen never look the same.
 8. **One light on a screen**: the beacon's yellow marks the main action, the one that creates, saves or confirms, and what is
    selected, nothing else. Red is what loses something, its confirmation included, a restore too. **The icons of the rest have a hue by family**, so that they are told
@@ -104,6 +104,9 @@ When the server no longer answers, the last values stay, marked as old.
     elsewhere, nothing happens.
   - The card of a component's table has no handle, and may be referenced.
 - **The lists of tables** say under each name the tables it references.
+- **A table is renamed, duplicated and deleted from everywhere it is shown**: a menu of actions, on its line in the list of the tables and in its head on
+  each of its tabs, names the three. Renaming opens a small dialog holding the name; the change is then reviewed and confirmed like one of the form. A table of a component offers only its copy; one a
+  copy is filling, or that a function names, says why it is refused.
 - **Renaming a table** is done in its form, as for a field, and the page then shows it under its new name. When it is
   served, the screen first gives its former address in the API and the new one, says that what reads the former stops
   working, and asks to confirm.
@@ -265,6 +268,10 @@ The APIs of `engine-versions.md`, an entry of the navigation after the functions
 
 - **The list** gives the main API first, then the named ones, each with its address to copy, its current version, the number of tables it serves and of its former versions, and its last use. An API chosen shows its
   former versions on its page. What follows is said of one API and holds for each.
+- **The same, as a tree**: a switch beside the list, kept in the address of the page, shows everything at once and changes nothing. From the instance come the APIs, the main one first, from each its versions, the current one first, then the
+  tables each serves, under the names given, with what is allowed on them and who may read them, by their shape (§A0.1). An API or a version shows its last use, and folds. What asks for attention is said where it is, with an icon and words, and
+  counted at the top, each count leading to the first concerned: a deprecated version used in the last 30 days, a version or a named API never used, but for the current version of the main one, which is mostly called without its number, a table that can be read there and that nobody may read. The tables served nowhere are gathered in a last branch.
+  Each entry leads to its page. On a phone the tree is indented lines, never wider than the screen.
 - **Its addresses**: each API, and each of its versions, gives every address it answers to, table by table, those it allows alone: the method, what it does in a few words, the address under the names it serves. Each is
   copied whole, with the domain, and so are all those of a table together. The batch, the real time and the description come after the tables, apart. They hold the number of the version, the current one's too, so that what copies them is not moved by the next.
   A table that can be read and serves files, or relations to tables that can be read there, has one more: its list with `include` and all of these, by the names served, said to give the files, their address in it, and the records linked.
@@ -308,7 +315,7 @@ How the administration is used, read beside what it explains.
 - **A file that cannot be read** says why, and is still downloaded. One too long to answer proposes a filter, or a Parquet.
 - **« Convertir en table »** (`engine-files.md` §8.8), on the page of a data file, for the administrator. It opens a page of its own:
   - the name of the table and one line by column: taken or not, the name of its field, its type by its icon, required, unique, and for a geometry its shape, the most frequent proposed, with its projection when the file tells none. The names are proposed from those of the file, in the letters a field takes, never twice the same.
-  - **what the copy would do**, asked again at each change, the screen saying that the file is being read meanwhile: how many rows would be copied and how many refused, then each reason in words, its number of rows and its examples. With rows refused, one chooses to leave them out, or goes back to the file.
+  - **what the copy would do**, asked again at each change, the screen saying that the file is being read meanwhile: how many rows would be copied and how many refused, then each reason in words, its number of rows and its examples. With rows refused, one chooses to leave them out, or goes back to the file. This and the button that creates the table stand at the top, above the columns.
   - **the copy** shows its progress, a bar with the rows done out of all of them, and is canceled there; the page may be left, the jobs showing it too. Once done, it says how many records were made and how many rows were left out, and leads to the table, saying that nobody reads it yet.
 - **« Importer un fichier »**, on the page of the tables, beside the button that creates one, and on its empty state: a CSV or a Parquet chosen or dropped there is sent with its progress, then the page « Convertir en table » opens on it, no record being needed. The way back leads to the tables. A file of another kind is refused before it is sent. The dialog says that the file serves the import alone: no record holds it, so it is removed after a day (`engine-files.md` §8).
 - **The documentation** has a chapter « Fichiers de données »: where the data are (the file on the disk, read by DuckDB, never copied into SQLite), what differs from a table (read only, replaced as a whole, no rules by row, nothing in real time), and which of the two to choose, step by step.
