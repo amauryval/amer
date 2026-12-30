@@ -217,7 +217,7 @@ Five parts, each with its back and its front, tried by the user and merged befor
 
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
-| 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | in progress |
+| 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | written, audited, to be tried by the user |
 | 2. « En faire une table »: the rows of a data file copied into a new table (`modules.md` §M2)              | to do |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
@@ -409,7 +409,8 @@ hard to undo have a record.
 | Step 7 goes in five parts, each merged before the next: data files, a table made of one, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
 | Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
-| No Parquet copy of a large CSV is kept | measured: about a second for a page, a filter or a sort over 1 GB | a CSV really too slow |
+| No Parquet copy of a large CSV is kept | measured over 1 GB: seven seconds the first time, then about a second for a page or a filter, a few for a sort | a CSV really too slow |
+| A CSV that is not in UTF-8 has a UTF-8 version in the cache, which may be deleted at any time | what Excel writes in French holds `€` and `’`, and the extension of DuckDB that reads it weighs 336 MB | — |
 | A function in Go gives DuckDB records, data files, or both; no ready-made `near` in the API | asked by the user; a function published is a promise | an application on the ready binary that needs the nearest |
 | The tiles open to who reads the table, without a setting, and carry the fields asked among those one may read | asked by the user | — |
 | A geometry is read in the projection asked by `srid=`, converted on the fly and never stored; a write stays in that of the field | asked by the user | — |

@@ -96,7 +96,7 @@ the reuse and the removal after a day are the same for both (§8.1, §8.2).
 ### §8.7 Data files — step 7
 
 A Parquet, a GeoParquet or a CSV that Amer keeps is also read as a table: its columns and its rows, by DuckDB, where the file is. Nothing of it enters SQLite, and no
-copy is made. It is opened by who may open the file (§8.2), and is absent to anyone else.
+copy is made but for a CSV that is not in UTF-8 (below). It is opened by who may open the file (§8.2), and is absent to anyone else.
 
 | Request                       | Answers                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -104,18 +104,19 @@ copy is made. It is opened by who may open the file (§8.2), and is absent to an
 | `GET /api/files/{id}/rows`    | `{"items": [{…}, …], "next": "…"}`, each row an object of its columns, `next` null on the last page |
 
 - **The types** are those of a field: `text`, `integer`, `decimal`, `boolean`, `date`, `instant`, `json`, `geometry`. A list or a structure is `json`; what has no
-  equivalent is `text`. An integer too large to be exact in JSON is given as a decimal is, as the records do.
+  equivalent is `text`. An integer too large to be exact in JSON is given as the nearest number; filters and sorts stay exact.
 - **The rows** take `limit`, `cursor`, `sort` and `filter`, with the words, the operators and the limits of a list (`engine.md` §6.2). What is equal, and everything
   without a sort, goes in the order of the file. A cursor is of one content: once the file is replaced, it is refused.
 - **A Parquet says its types.** Those of a CSV are found: a column whose values have a zero ahead stays a text, and a day written `01/02/2026` is the first of February.
-  Its separator and its header are found too. A CSV that is not in UTF-8 is read as Windows-1252.
+  Its separator and its header are found too. A CSV that is not in UTF-8 is Windows-1252, as Excel writes it in French: it is
+  written once in UTF-8 in `cache/` (§8.5), read there, and made again when it is gone.
 - **The type of a column of a CSV is corrected** by `PATCH /api/files/{id}` with `columns`, `{"code": "text"}`, by who may change the file (§8.2): its sender while nothing holds it, the administrator after.
   It is kept with the file and holds for every reader; null gives back the type found; another content forgets them all. The file itself never changes. The types proposed are
-  `text`, `integer`, `decimal`, `boolean`, `date` and `instant`; a number may be written with a decimal comma.
+  `text`, `integer`, `decimal`, `boolean`, `date` and `instant`; a number may be written with a decimal comma. The columns of a Parquet are `read_only`.
 - **A value that does not fit the type corrected is given empty.** Before it is kept, `GET /api/files/{id}/columns?types[code]=integer` answers as if it were, each column so asked with `refused`, the
   number of its values that would be lost.
 - **A geometry of a GeoParquet** is given in GeoJSON, in the projection of the file, which `columns` gives as `srid`, null when it has no EPSG code. It takes `bbox` and `null` as filters.
 - **A file that cannot be read** so answers 422, `unreadable_data`, `params.reason` saying which: `format` for a file of another kind, `content` for one that is broken. It stays a file like any other. A link is `format`.
 - **DuckDB opens the file asked and nothing else**: neither another file of the instance, nor the database, nor an address, whatever the file contains. A name of a column is never part of a question as it is written.
-- **It is bounded**: a reading has its memory, apart from that of the tiles, two at a time, and 20 seconds, beyond which it answers 422, `too_long`. One nobody waits for any more is given up.
-- A file of 1 GB is the size aimed at: measured on eleven million rows, a page, a filter or a sort takes about a second in CSV, and a tenth to a third of it in Parquet.
+- **It is bounded**: a reading has its memory, apart from that of the tiles, two at a time, and 20 seconds once begun, beyond which it answers 422, `too_long`. One nobody waits for any more is given up.
+- A file of 1 GB is the size aimed at: in CSV, its first reading takes several seconds, to find the types and count the rows, then a page or a filter about a second at most and a sort a few; in Parquet, a fraction of a second.
