@@ -65,6 +65,22 @@ func ParseListing(fields []*schema.Field, params url.Values) (Listing, []schema.
 	return listing, nil
 }
 
+// ParseTileListing reads what the tiles of such columns are asked, the filters of their list and the
+// columns their objects carry, or returns all that is wrong with the request.
+func ParseTileListing(fields []*schema.Field, params url.Values) ([]Condition, []*schema.Field, []schema.Problem) {
+	var p schema.Problems
+	a := split(params, &p, true, ParamFields)
+	v := &View{byName: map[string]*schema.Field{}}
+	for _, field := range fields {
+		v.add(field)
+	}
+	conditions, properties := v.conditions(a.filters, &p), v.properties(a.single[ParamFields], "", &p)
+	if len(p) > 0 {
+		return nil, nil, sorted(p)
+	}
+	return conditions, properties, nil
+}
+
 func (v *View) conditions(asked map[string][]string, p *schema.Problems) []Condition {
 	var all []Condition
 	eachFilter(asked, p, func(name string, texts []string) {

@@ -15,12 +15,12 @@ type asking struct {
 	cancel  context.CancelFunc
 }
 
-func setupAsking(t *testing.T, tn *turns, caller string) *asking {
+func setupAsking(t *testing.T, take func(context.Context, string) (func(), error), caller string) *asking {
 	t.Helper()
 	ctx, cancel := context.WithCancel(setupTimed(t))
 	a := &asking{granted: make(chan func(), 1), failed: make(chan error, 1), cancel: cancel}
 	go func() {
-		release, err := tn.take(ctx, caller)
+		release, err := take(ctx, caller)
 		if err != nil {
 			a.failed <- err
 			return
@@ -91,9 +91,9 @@ func Test_Turns_Take(t *testing.T) {
 		require.NoError(t, err)
 		_, err = tn.take(setupTimed(t), "a")
 		require.NoError(t, err)
-		setupAsking(t, tn, "a")
+		setupAsking(t, tn.take, "a")
 		awaitQueued(t, tn, "a", 1)
-		other := setupAsking(t, tn, "b")
+		other := setupAsking(t, tn.take, "b")
 		awaitQueued(t, tn, "b", 1)
 		held()
 		other.await(t)
@@ -104,11 +104,11 @@ func Test_Turns_Take(t *testing.T) {
 		tn := newTurns(1)
 		held, err := tn.take(setupTimed(t), "a")
 		require.NoError(t, err)
-		first := setupAsking(t, tn, "a")
+		first := setupAsking(t, tn.take, "a")
 		awaitQueued(t, tn, "a", 1)
-		other := setupAsking(t, tn, "b")
+		other := setupAsking(t, tn.take, "b")
 		awaitQueued(t, tn, "b", 1)
-		again := setupAsking(t, tn, "a")
+		again := setupAsking(t, tn.take, "a")
 		awaitQueued(t, tn, "a", 2)
 		held()
 		first.await(t)()
@@ -123,7 +123,7 @@ func Test_Turns_GiveUp(t *testing.T) {
 		tn := newTurns(1)
 		held, err := tn.take(setupTimed(t), "a")
 		require.NoError(t, err)
-		gone := setupAsking(t, tn, "b")
+		gone := setupAsking(t, tn.take, "b")
 		awaitQueued(t, tn, "b", 1)
 		gone.cancel()
 		require.ErrorIs(t, gone.refusal(t), context.Canceled)

@@ -138,6 +138,58 @@ func Test_ParseListing_order(t *testing.T) {
 	assert.Equal(t, first.Conditions, second.Conditions)
 }
 
+func setupTileFields() []*schema.Field {
+	return append(setupListingFields(), &schema.Field{Name: "id", Type: schema.Integer},
+		&schema.Field{Name: "doc", Type: schema.JSON})
+}
+
+func Test_ParseTileListing(t *testing.T) {
+	cases := []struct {
+		name           string
+		query          string
+		wantConditions []Condition
+		wantProperties []*schema.Field
+		wantProblems   []schema.Problem
+	}{
+		{name: "no parameter"},
+		{name: "an equality", query: "filter[title]=a",
+			wantConditions: []Condition{listingCondition("title", OpEquals, "a")}},
+		{name: "a comparison", query: "filter[n][lt]=3",
+			wantConditions: []Condition{listingCondition("n", OpLess, int64(3))}},
+		{name: "several values sorted", query: "filter[title][in]=b&filter[title][in]=a",
+			wantConditions: []Condition{listingCondition("title", OpAmong, "a", "b")}},
+		{name: "the columns asked in order", query: "fields=title,n",
+			wantProperties: []*schema.Field{listingField("title"), listingField("n")}},
+		{name: "a column asked twice is kept once", query: "fields=n,title,n",
+			wantProperties: []*schema.Field{listingField("n"), listingField("title")}},
+		{name: "the id of a file is an ordinary column", query: "fields=id",
+			wantProperties: []*schema.Field{{Name: "id", Type: schema.Integer}}},
+		{name: "an unknown column", query: "fields=nope",
+			wantProblems: []schema.Problem{{Path: "fields", Code: schema.CodeUnknown}}},
+		{name: "a json column", query: "fields=doc",
+			wantProblems: []schema.Problem{{Path: "fields", Code: schema.CodeUnknown}}},
+		{name: "a geometry column", query: "fields=g",
+			wantProblems: []schema.Problem{{Path: "fields", Code: schema.CodeUnknown}}},
+		{name: "a sort", query: "sort=n",
+			wantProblems: []schema.Problem{{Path: "sort", Code: schema.CodeUnknown}}},
+		{name: "a limit", query: "limit=3",
+			wantProblems: []schema.Problem{{Path: "limit", Code: schema.CodeUnknown}}},
+		{name: "a cursor", query: "cursor=abc",
+			wantProblems: []schema.Problem{{Path: "cursor", Code: schema.CodeUnknown}}},
+		{name: "an unknown filter", query: "filter[nope]=1",
+			wantProblems: []schema.Problem{{Path: "filter[nope]", Code: schema.CodeUnknown}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			conditions, properties, problems := ParseTileListing(setupTileFields(), setupParams(c.query))
+
+			assert.Equal(t, c.wantProblems, problems)
+			assert.Equal(t, c.wantConditions, conditions)
+			assert.Equal(t, c.wantProperties, properties)
+		})
+	}
+}
+
 func Test_PageCursor(t *testing.T) {
 	list := []string{"a", "b"}
 	first, err := PageCursor(list, 50)

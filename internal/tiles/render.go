@@ -50,6 +50,21 @@ func clipped(shape string) string {
 	return fmt.Sprintf(clip, shape, extent, buffer)
 }
 
+// form is how the objects of a layer are held before being drawn.
+type form struct {
+	// key names the property giving which record an object is of, held as keyType.
+	key, keyType string
+	// geometryType holds a geometry, and shape reads it from the column geom.
+	geometryType, shape string
+}
+
+var (
+	// ofRecords are objects read from SQLite: the id of a record, and its GeoJSON as stored.
+	ofRecords = form{key: "id", keyType: "VARCHAR", geometryType: "VARCHAR", shape: fmt.Sprintf(flatShape, "geom")}
+	// ofRows are objects DuckDB reads: the rank of a row, and its geometry.
+	ofRows = form{key: RankProperty, keyType: "BIGINT", geometryType: "GEOMETRY", shape: "ST_Force2D(geom)"}
+)
+
 // rendered makes the tile of the objects. Those smaller than a pixel are given as a point, merged by
 // cell of the plane; what cannot be projected is left out. The properties of the objects, named p0 and
 // on, follow them: a merged one has none.
@@ -70,17 +85,15 @@ drawn AS (
 parts AS (SELECT id, n%[6]s, %[1]s AS g FROM drawn),
 shown AS (SELECT id, n%[6]s, %[2]s AS geom FROM parts),
 flat AS (SELECT id, n%[6]s, %[3]s AS _geom FROM shown WHERE geom IS NOT NULL)
-SELECT count(*), ST_AsMVT({'_geom': _geom, 'id': id, '` + MergedProperty + `': CASE WHEN n > 1 THEN n END%[8]s}, $layer, %[4]d, '_geom')
+SELECT count(*), ST_AsMVT({'_geom': _geom, '%[9]s': id, '` + MergedProperty + `': CASE WHEN n > 1 THEN n END%[8]s},
+	$layer, %[4]d, '_geom')
 FROM flat WHERE NOT ST_IsEmpty(_geom)`
 
-// renderQuery makes a tile whose objects carry no property.
-var renderQuery = queryOf("", "", "")
-
-// queryOf writes the query of a tile with the columns of its properties: as read, as merged, and as
-// named in the tile.
-func queryOf(columns, merged, named string) string {
+// queryOf writes the query of a tile of objects of that form, with the columns of its properties: as
+// read, as merged, and as named in the tile.
+func queryOf(of form, columns, merged, named string) string {
 	return fmt.Sprintf(rendered, fmt.Sprintf(dumped, "g"), thinned, fmt.Sprintf(dumped, "geom"), extent,
-		fmt.Sprintf(flatShape, "geom"), columns, merged, named)
+		of.shape, columns, merged, named, of.key)
 }
 
 // render reads the objects of the layer under a tile and makes it, nil when nothing shows.
@@ -90,23 +103,43 @@ func render(ctx context.Context, conn *sql.Conn, layer Layer, tile Tile) (_ []by
 	if err != nil {
 		return nil, projectionError("project the tile", layer.SRID, err)
 	}
-	if _, err := conn.ExecContext(ctx, "CREATE OR REPLACE TEMP TABLE objects "+
-		"(id VARCHAR, n BIGINT, geom VARCHAR, x DOUBLE, y DOUBLE"+declared(layer.Properties)+")"); err != nil {
+	of := ofRecords
+	if layer.Direct != nil {
+		of = ofRows
+	}
+	if _, err := conn.ExecContext(ctx, "CREATE OR REPLACE TEMP TABLE objects (id "+of.keyType+", n BIGINT, geom "+
+		of.geometryType+", x DOUBLE, y DOUBLE"+declared(layer)+")"); err != nil {
 		return nil, fmt.Errorf("make room for the objects: %w", err)
 	}
 	defer func() {
 		_, dropped := conn.ExecContext(context.WithoutCancel(ctx), "DROP TABLE objects")
 		err = errors.Join(err, dropped)
 	}()
-	inexact := make([]bool, len(layer.Properties))
-	if err := gather(ctx, conn, noting(layer.Source, layer.Properties, inexact), window); err != nil {
+	if err := fill(ctx, conn, layer, window); err != nil {
 		return nil, err
 	}
-	content, err := encode(ctx, conn, propertiesQuery(layer.Properties, inexact), layer.Name, crs, tile)
+	inexact, err := inexactOf(ctx, conn, layer.Properties)
+	if err != nil {
+		return nil, err
+	}
+	content, err := encode(ctx, conn, propertiesQuery(of, layer.Properties, inexact), layer.Name, crs, tile)
 	if err != nil || len(content) <= maxBytes || len(layer.Properties) == 0 {
 		return content, err
 	}
-	return encode(ctx, conn, renderQuery, layer.Name, crs, tile)
+	return encode(ctx, conn, queryOf(of, "", "", ""), layer.Name, crs, tile)
+}
+
+// fill puts the objects of the window in their table: read by DuckDB itself, or else taken from the
+// source.
+func fill(ctx context.Context, conn *sql.Conn, layer Layer, window schema.Window) error {
+	if layer.Direct == nil {
+		return gather(ctx, conn, layer.Source, window)
+	}
+	query, args := layer.Direct.Select(window)
+	if _, err := conn.ExecContext(ctx, "INSERT INTO objects "+query, args...); err != nil {
+		return fmt.Errorf("read the objects: %w", err)
+	}
+	return nil
 }
 
 // crsOf names the projection of an EPSG code.

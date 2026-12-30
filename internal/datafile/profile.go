@@ -22,6 +22,8 @@ type column struct {
 	// typed reads its value as one of the type found.
 	typed string
 	srid  json.RawMessage // of a geometry, null without an EPSG code; absent for another type
+	// box are the columns of the file holding the edges of a geometry, nil without them.
+	box *box
 }
 
 // profile is what a content is, found once.

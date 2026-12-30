@@ -422,6 +422,13 @@ les enregistrements inclus compris. Le stockage lit les enregistrements et note 
 à DuckDB, en une question par projection d'origine, les altitudes restant telles quelles (`internal/api/project.go`).
 Deux réponses sont converties à la fois, à part des tuiles, les places allant à tour de rôle.
 
+Les tuiles d'une colonne géométrie d'un fichier de données (`internal/api/filetiles.go`) sont faites par le même rendu,
+sans qu'aucune ligne passe par Go : `internal/datafile/tiled.go` écrit la question qui choisit les lignes de la fenêtre
+et fusionne les plus petites qu'un pixel, à partir des rectangles du fichier quand un GeoParquet les donne
+(`internal/datafile/covering.go`), et `internal/tiles` la fait répondre sur une connexion que le lecteur prête, avec ses
+bornes. Elles se font une à la fois, à tour de rôle entre les appelants, l'autre lecture restant aux listes, et sont
+gardées avec les autres sans jamais périmer, un contenu ne changeant pas.
+
 `internal/tiles` les passe à DuckDB, en mémoire et sans fichier à lui, qui les convertit dans la projection de la carte,
 termine la fusion et fait la tuile (`internal/tiles/render.go`). DuckDB est ouvert à la première tuile ; son extension
 spatiale est alors téléchargée dans `duckdb/extensions` du répertoire de travail si elle n'y est pas, puis DuckDB n'a

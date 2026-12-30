@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/amauryval/amer/internal/rules"
@@ -87,6 +88,11 @@ func (s *server) readTile(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	s.writeTile(w, r, content)
+}
+
+// writeTile answers a tile, which the browser keeps for itself alone.
+func (s *server) writeTile(w http.ResponseWriter, r *http.Request, content []byte) {
 	header := w.Header()
 	header.Set("Cache-Control", keptOwn)
 	if content == nil {
@@ -170,10 +176,13 @@ func (s *server) atOneSchema(r *http.Request, params url.Values, who rules.Who, 
 	}
 }
 
-// refuseTaken refuses a field asked under the name a tile gives to the number merged.
-func refuseTaken(properties []schema.TileProperty) error {
-	for _, property := range properties {
-		if property.Name == tiles.MergedProperty {
+// refuseTaken refuses a property asked under a name an object of a tile already has, whatever its
+// capitals, which the tile does not tell apart.
+func refuseTaken(properties []schema.TileProperty, taken ...string) error {
+	for i, property := range properties {
+		named := func(name string) bool { return strings.EqualFold(name, property.Name) }
+		if named(tiles.MergedProperty) || slices.ContainsFunc(taken, named) ||
+			slices.ContainsFunc(properties[:i], func(other schema.TileProperty) bool { return named(other.Name) }) {
 			return &store.InvalidError{Problems: []schema.Problem{{Path: rules.ParamFields, Code: schema.CodeUnknown}}}
 		}
 	}

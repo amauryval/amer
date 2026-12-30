@@ -23,11 +23,7 @@ func (r *Reader) Rows(ctx context.Context, src Source, params url.Values) (_ Pag
 	if err != nil {
 		return Page{}, err
 	}
-	types := p.typesInForce(src, nil)
-	fields := make([]*schema.Field, len(p.columns))
-	for i, one := range p.columns {
-		fields[i] = &schema.Field{Name: one.name, Type: types[i]}
-	}
+	fields := p.fields(p.typesInForce(src, nil))
 	listing, problems := rules.ParseListing(fields, params)
 	if problems != nil {
 		return Page{}, &store.InvalidError{Problems: problems}
@@ -45,17 +41,8 @@ func (r *Reader) Rows(ctx context.Context, src Source, params url.Values) (_ Pag
 	if err != nil {
 		return Page{}, err
 	}
-	q := p.question(path, fields, listing, offset)
-	page := Page{Items: []map[string]any{}}
-	err = r.read(ctx, r.engineOf(p), func(ctx context.Context, conn *sql.Conn) error {
-		return scan(ctx, conn, len(fields), func(row []any) {
-			item := make(map[string]any, len(fields))
-			for i, field := range fields {
-				item[field.Name] = served(row[i], field.Type)
-			}
-			page.Items = append(page.Items, item)
-		}, q.query, q.args...)
-	})
+	items, err := r.items(ctx, p, fields, p.question(path, fields, listing, offset))
+	page := Page{Items: items}
 	if err != nil || len(page.Items) <= listing.Limit {
 		return page, err
 	}
@@ -63,6 +50,55 @@ func (r *Reader) Rows(ctx context.Context, src Source, params url.Values) (_ Pag
 	next, err := rules.PageCursor(list, offset+int64(listing.Limit))
 	page.Next = &next
 	return page, err
+}
+
+// Row reads the row of that rank, from 1, as a page gives it: ErrNotFound when there is none.
+func (r *Reader) Row(ctx context.Context, src Source, rank int64) (_ map[string]any, err error) {
+	defer r.vanished(src, &err)
+	p, err := r.profileOf(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	if rank < 1 || rank > p.rows {
+		return nil, store.ErrNotFound
+	}
+	path, err := r.readable(ctx, src, p)
+	if err != nil {
+		return nil, err
+	}
+	fields := p.fields(p.typesInForce(src, nil))
+	items, err := r.items(ctx, p, fields, p.question(path, fields, rules.Listing{}, rank-1))
+	if err != nil {
+		return nil, err
+	}
+	if len(items) == 0 {
+		return nil, store.ErrNotFound
+	}
+	return items[0], nil
+}
+
+// fields are the columns as those of a table, of the types in force.
+func (p *profile) fields(types []schema.Type) []*schema.Field {
+	fields := make([]*schema.Field, len(p.columns))
+	for i, one := range p.columns {
+		fields[i] = &schema.Field{Name: one.name, Type: types[i]}
+	}
+	return fields
+}
+
+// items asks a question of rows and gives each as an object of its columns.
+func (r *Reader) items(ctx context.Context, p *profile, fields []*schema.Field, q question) ([]map[string]any, error) {
+	items := []map[string]any{}
+	err := r.read(ctx, r.engineOf(p), func(ctx context.Context, conn *sql.Conn) error {
+		return scan(ctx, conn, len(fields), func(row []any) {
+			item := make(map[string]any, len(fields))
+			for i, field := range fields {
+				item[field.Name] = served(row[i], field.Type)
+			}
+			items = append(items, item)
+		}, q.query, q.args...)
+	})
+	return items, err
 }
 
 // listOf tells a list apart: its content, its filters, its sort and the types in force.

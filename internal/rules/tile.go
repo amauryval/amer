@@ -33,7 +33,7 @@ func (v *View) Tile(name string, params url.Values) (*TileQuery, []schema.Proble
 	a := split(params, &p, true, ParamFields, ParamSearch, ParamSearchIn)
 	filters := v.filters(a.filters, &p)
 	filters = append(filters, v.search(a.single[ParamSearch], a.single[ParamSearchIn], &p)...)
-	properties := v.properties(a.single[ParamFields], &p)
+	properties := v.properties(a.single[ParamFields], schema.ColumnID, &p)
 	if len(p) > 0 {
 		return nil, sorted(p), true
 	}
@@ -49,8 +49,8 @@ func (v *View) Tile(name string, params url.Values) (*TileQuery, []schema.Proble
 	return q, nil, true
 }
 
-// properties reads the fields asked for the objects, the id they always have left aside.
-func (v *View) properties(texts []string, p *schema.Problems) []*schema.Field {
+// properties reads the fields asked for the objects, own, which they always have, left aside.
+func (v *View) properties(texts []string, own string, p *schema.Problems) []*schema.Field {
 	if len(texts) == 0 || texts[0] == "" {
 		return nil
 	}
@@ -60,7 +60,7 @@ func (v *View) properties(texts []string, p *schema.Problems) []*schema.Field {
 		switch {
 		case field == nil || !carried(field.Type):
 			p.Unknown(ParamFields)
-		case name != schema.ColumnID && !slices.Contains(properties, field):
+		case name != own && !slices.Contains(properties, field):
 			properties = append(properties, field)
 		}
 	}

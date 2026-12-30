@@ -33,6 +33,10 @@ func (s *server) dataFileRoutes() []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/files/{id}/columns", Access: AccessRules, handle: s.fileColumns},
 		{Method: http.MethodGet, Pattern: "/api/files/{id}/rows", Access: AccessRules, handle: s.fileRows},
+		{Method: http.MethodGet, Pattern: "/api/files/{id}/rows/{row}", Access: AccessRules, handle: s.fileRow},
+		{Method: http.MethodGet, Pattern: fileExtentPattern, Access: AccessRules,
+			handle: s.tileLimited(s.readFileTileSet)},
+		{Method: http.MethodGet, Pattern: fileTilePattern, Access: AccessRules, handle: s.tileLimited(s.readFileTile)},
 	}
 }
 

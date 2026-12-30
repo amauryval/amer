@@ -73,6 +73,8 @@ func limitedConfig(signIn SignIn) Config {
 		Hub:         &fakeHub{},
 		TileSources: &fakeTileSources{tiled: store.Tiled{SRID: 3857, Extent: setupExtent(0, nil)}},
 		Tiles:       &fakeTileMaker{content: []byte(tileContent)},
+		FileMaps:    setupFileMaps(nil),
+		FileTurns:   fakeFileTurns{},
 	}
 }
 
@@ -252,6 +254,7 @@ func Test_server_limit_tiles(t *testing.T) {
 		targets []string
 	}{
 		{name: "tiles and descriptions", targets: []string{tileTarget, extentTarget}},
+		{name: "tiles of files and of tables", targets: []string{tileTarget, fileTileTarget, fileSetTarget}},
 		{name: "under a version", targets: versionTiles},
 		{name: "under a named API", targets: namedTiles},
 		{name: "all counted together", targets: slices.Concat([]string{tileTarget, extentTarget}, versionTiles, namedTiles)},
@@ -278,8 +281,9 @@ func Test_server_limit_tiles_admin(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	handler := setupLimited(t, &now, limitRate, tiledLimitedConfig(&fakeSignIn{caller: callerAdmin}))
 
-	for range tileLimit + 1 {
-		rec := serve(handler, requestFrom(t, http.MethodGet, tileTarget, limitAddress))
+	targets := []string{tileTarget, fileTileTarget}
+	for i := range tileLimit + 1 {
+		rec := serve(handler, requestFrom(t, http.MethodGet, targets[i%len(targets)], limitAddress))
 		require.Equal(t, http.StatusOK, rec.Code)
 	}
 }

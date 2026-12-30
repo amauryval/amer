@@ -16,7 +16,9 @@ import (
 
 const (
 	slowTile = 100 * time.Millisecond
-	staleFor = 5 * time.Second
+	// directAtOnce leaves the owner of the layers read directly a reading of its two.
+	directAtOnce = 1
+	staleFor     = 5 * time.Second
 )
 
 // ErrUnavailable says no tile can be made: the extension is missing, or the instance stops.
@@ -42,6 +44,15 @@ type Layer struct {
 	Key         string
 	Caller      string
 	Source      Source
+	// Direct replaces Source for objects DuckDB reads itself.
+	Direct *Direct
+}
+
+// Direct are objects DuckDB reads where they are, on a connection their owner lends and bounds.
+type Direct struct {
+	Lend func(ctx context.Context, ask func(context.Context, *sql.Conn) error) error
+	// Select is the question giving the objects of a window: id, n, geom, x, y and the properties.
+	Select func(window schema.Window) (string, []any)
 }
 
 // flightKey is one making: the tile, of the table as it is.
@@ -63,6 +74,9 @@ type flight struct {
 type Maker struct {
 	engine *engine
 	slots  *turns
+	// files are the turns of the layers read directly, at most as many as their owner reads at once, so
+	// that whatever else it is asked waits for one tile at most.
+	files *turns
 	// projects are the turns of the answers to convert, and units the decimals of the projections read.
 	projects *turns
 	units    sync.Map
@@ -83,7 +97,7 @@ type Maker struct {
 // first tile.
 func New(dir string, logger *slog.Logger) *Maker {
 	base, stop := context.WithCancel(context.Background())
-	return &Maker{engine: newEngine(dir, logger), slots: newTurns(slots()),
+	return &Maker{engine: newEngine(dir, logger), slots: newTurns(slots()), files: newTurns(directAtOnce),
 		projects: newTurns(projecting), base: base, stop: stop,
 		slow: slowTile, staleFor: staleFor, cache: newCache(cacheBytes), flights: map[flightKey]*flight{}}
 }
@@ -132,6 +146,12 @@ func (m *Maker) borrow(ctx context.Context) (_ *sql.DB, release func(), _ error)
 		return nil, nil, err
 	}
 	return db, m.running.Done, nil
+}
+
+// Turn waits for the turn of a reading beside the tiles of the layers read directly, which have the
+// same owner, held until release is called.
+func (m *Maker) Turn(ctx context.Context, caller string) (release func(), _ error) {
+	return m.files.take(ctx, caller)
 }
 
 // Make returns a tile of a layer, nil when it shows nothing.
@@ -233,22 +253,35 @@ func (m *Maker) logFailure(asked flightKey, err error) {
 }
 
 // build makes a tile once a slot is free, and tells when its making started.
-func (m *Maker) build(ctx context.Context, layer Layer, tile Tile) (_ []byte, started time.Time, err error) {
-	release, err := m.slots.take(ctx, layer.Caller)
+func (m *Maker) build(ctx context.Context, layer Layer, tile Tile) (content []byte, started time.Time, err error) {
+	slots, lend := m.slots, m.lend
+	if layer.Direct != nil {
+		slots, lend = m.files, layer.Direct.Lend
+	}
+	release, err := slots.take(ctx, layer.Caller)
 	if err != nil {
 		return nil, time.Now(), err
 	}
 	defer release()
+	started = time.Now()
+	err = lend(ctx, func(ctx context.Context, conn *sql.Conn) (err error) {
+		started = time.Now()
+		content, err = render(ctx, conn, layer, tile)
+		return err
+	})
+	return content, started, err
+}
+
+// lend gives a connection of the DuckDB of the maker.
+func (m *Maker) lend(ctx context.Context, ask func(context.Context, *sql.Conn) error) (err error) {
 	db, err := m.engine.open(ctx, m.base)
 	if err != nil {
-		return nil, time.Now(), err
+		return err
 	}
-	started = time.Now()
 	conn, err := db.Conn(ctx)
 	if err != nil {
-		return nil, started, fmt.Errorf("take a connection of DuckDB: %w", err)
+		return fmt.Errorf("take a connection of DuckDB: %w", err)
 	}
 	defer func() { err = errors.Join(err, conn.Close()) }()
-	content, err := render(ctx, conn, layer, tile)
-	return content, started, err
+	return ask(ctx, conn)
 }

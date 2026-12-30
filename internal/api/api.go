@@ -44,6 +44,10 @@ type Config struct {
 	Tiles       TileMaker
 	// Projector converts the geometries of the reads asking another projection.
 	Projector Projector
+	// FileMaps reads the rows of a data file one by one and as tiles.
+	FileMaps FileMaps
+	// FileTurns orders the readings the tiles of the data files take.
+	FileTurns FileTurns
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -92,6 +96,8 @@ type server struct {
 	tableCopies  TableCopies
 	tiles        TileMaker
 	projector    Projector
+	fileMaps     FileMaps
+	fileTurns    FileTurns
 	limits       *limits.Guard
 	front        *front
 	tilePaths    *http.ServeMux    // tells the addresses of the tiles, counted apart
@@ -119,6 +125,8 @@ func New(config Config) http.Handler {
 		tableCopies:  config.TableCopies,
 		tiles:        config.Tiles,
 		projector:    config.Projector,
+		fileMaps:     config.FileMaps,
+		fileTurns:    config.FileTurns,
 		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,

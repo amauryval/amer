@@ -51,7 +51,7 @@ func (r *Reader) profileParquet(ctx context.Context, path string) (*profile, err
 			return nil, err
 		}
 	}
-	projections := projectionsOf(geo)
+	projections, boxes := projectionsOf(geo), boxesOf(geo)
 	for i, name := range names {
 		found, typed := parquetColumn(duck.Identifier(name), kinds[i])
 		one := column{name: name, kind: kinds[i], found: found, typed: typed}
@@ -59,6 +59,9 @@ func (r *Reader) profileParquet(ctx context.Context, path string) (*profile, err
 			one.srid = json.RawMessage("null")
 			if srid, known := projections[name]; known {
 				one.srid = json.RawMessage(strconv.Itoa(srid))
+			}
+			if one.box, err = r.boxHeld(ctx, path, boxes[name]); err != nil {
+				return nil, err
 			}
 		}
 		p.columns = append(p.columns, one)

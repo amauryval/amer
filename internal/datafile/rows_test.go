@@ -12,6 +12,7 @@ import (
 
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/store"
 )
 
 type sourceMaker func(*testing.T, *files.Dir) Source
@@ -308,6 +309,78 @@ func Test_Reader_Rows_Refused(t *testing.T) {
 			require.Len(t, problems, 1)
 			assert.Equal(t, c.path, problems[0].Path)
 			assert.Equal(t, c.code, problems[0].Code)
+		})
+	}
+}
+
+func Test_Reader_Row(t *testing.T) {
+	cases := []struct {
+		name   string
+		source sourceMaker
+	}{
+		{name: "csv", source: csvSource("n\n1\n2\n3\n")},
+		{name: "parquet", source: parquetSource("SELECT * FROM range(1, 4) AS t(n)")},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			contents := setupContents(t)
+			r := setupReader(t, contents)
+			src := c.source(t, contents)
+			page := setupPage(t, r, src, nil)
+			require.Len(t, page.Items, 3)
+			for i, item := range page.Items {
+				row, err := r.Row(t.Context(), src, int64(i+1))
+				require.NoError(t, err)
+				assert.Equal(t, item, row)
+			}
+		})
+	}
+}
+
+func Test_Reader_Row_Refused(t *testing.T) {
+	cases := []struct {
+		name string
+		rank int64
+	}{
+		{name: "zero", rank: 0},
+		{name: "negative", rank: -1},
+		{name: "past the end", rank: 4},
+	}
+	contents := setupContents(t)
+	r := setupReader(t, contents)
+	src := setupCSV(t, contents, "n\n1\n2\n3\n")
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := r.Row(t.Context(), src, c.rank)
+			assert.ErrorIs(t, err, store.ErrNotFound)
+		})
+	}
+}
+
+func Test_Reader_Row_Object(t *testing.T) {
+	cases := []struct {
+		name   string
+		query  string
+		params url.Values
+	}{
+		{name: "the rows of the objects", query: scatter},
+		{name: "the rows of the objects filtered", query: scatter, params: url.Values{"filter[id][gte]": {"2"}}},
+		{name: "own file_row_number column", query: "SELECT *, id * 10 AS FILE_ROW_NUMBER FROM (" + scatter + ")"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			contents := setupContents(t)
+			r := setupReader(t, contents)
+			src := setupGeoParquet(t, contents, c.query)
+			page := setupPage(t, r, src, nil)
+			objects := setupObjects(t, setupTiled(t, r, src, "geom", c.params), schema.Window{})
+			require.NotEmpty(t, objects)
+			for _, object := range objects {
+				rank := object[0].(int64)
+				row, err := r.Row(t.Context(), src, rank)
+				require.NoError(t, err)
+				assert.Equal(t, page.Items[rank-1], row)
+			}
 		})
 	}
 }

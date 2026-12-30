@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 
@@ -74,31 +75,45 @@ func (s *server) tileSet(r *http.Request) (TileSet, error) {
 	}
 	var set TileSet
 	err = s.atOneSchema(r, params, who, func(tiled store.Tiled) error {
-		set = TileSet{TileJSON: tileJSONVersion, Tiles: []string{s.tileAddress(r, params)}, MaxZoom: maxTileZoom,
-			VectorLayers: []VectorLayer{{ID: tiled.Field, Fields: fieldTypes(tiled.Properties)}}}
-		set.Count, set.Bounds, err = s.where(r, tiled)
+		set = s.describedTiles(r, params, tableTiles(r), tiled.Field, tiled.Properties)
+		set.Count, set.Bounds, err = s.where(r, tiled.SRID, tiled.Extent)
 		return err
 	})
 	return set, err
 }
 
+// describedTiles is what the description of the tiles at path says before their records are read.
+func (s *server) describedTiles(r *http.Request, params url.Values, path, layer string,
+	properties []schema.TileProperty,
+) TileSet {
+	return TileSet{TileJSON: tileJSONVersion, Tiles: []string{s.tileAddress(r, params, path)}, MaxZoom: maxTileZoom,
+		VectorLayers: []VectorLayer{{ID: layer, Fields: fieldTypes(properties)}}}
+}
+
 // where counts the records having a geometry and gives the box holding them in WGS 84, nil when
 // there is none.
-func (s *server) where(r *http.Request, tiled store.Tiled) (int64, *[4]float64, error) {
-	count, box, err := tiled.Extent(r.Context())
+func (s *server) where(r *http.Request, srid int,
+	extent func(context.Context) (int64, *schema.Box, error),
+) (int64, *[4]float64, error) {
+	count, box, err := extent(r.Context())
 	if err != nil || box == nil {
 		return count, nil, err
 	}
-	shown, err := s.tiles.Bounds(r.Context(), tiled.SRID, *box)
+	shown, err := s.tiles.Bounds(r.Context(), srid, *box)
 	if err != nil || shown == nil {
 		return count, nil, err
 	}
 	return count, &[4]float64{shown.XMin, shown.YMin, shown.XMax, shown.YMax}, nil
 }
 
-// tileAddress is the whole address of the tiles of a description, under the API and the version
-// asked, the x, y and z left to be filled.
-func (s *server) tileAddress(r *http.Request, params url.Values) string {
+// tableTiles is the path of the tiles of the field asked, under /api and the version.
+func tableTiles(r *http.Request) string {
+	return "/table/" + url.PathEscape(r.PathValue("table")) + "/tiles/" + url.PathEscape(r.PathValue("field"))
+}
+
+// tileAddress is the whole address of the tiles at path, under the API and the version asked, the x,
+// y and z left to be filled.
+func (s *server) tileAddress(r *http.Request, params url.Values, path string) string {
 	address := originOf(s.origin, r) + s.base
 	if api := apiOf(r); api != "" {
 		address += "/" + url.PathEscape(api)
@@ -107,8 +122,7 @@ func (s *server) tileAddress(r *http.Request, params url.Values) string {
 	if version := r.PathValue(pathVersion); version != "" {
 		address += "/" + url.PathEscape(version)
 	}
-	address += "/table/" + url.PathEscape(r.PathValue("table")) + "/tiles/" +
-		url.PathEscape(r.PathValue("field")) + "/{z}/{x}/{y}"
+	address += path + "/{z}/{x}/{y}"
 	if query := params.Encode(); query != "" {
 		address += "?" + query
 	}

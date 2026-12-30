@@ -82,10 +82,10 @@ func setupSpatialDB(t *testing.T) *sql.DB {
 	return db
 }
 
-func setupCopy(t *testing.T, contents *files.Dir, db *sql.DB, name, query string) Source {
+func setupCopy(t *testing.T, contents *files.Dir, db *sql.DB, name, query, options string) Source {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), name)
-	_, err := db.Exec("COPY (" + query + ") TO " + duck.Literal(path) + " (FORMAT parquet)")
+	_, err := db.Exec("COPY (" + query + ") TO " + duck.Literal(path) + " (FORMAT parquet" + options + ")")
 	require.NoError(t, err)
 	content, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -94,13 +94,30 @@ func setupCopy(t *testing.T, contents *files.Dir, db *sql.DB, name, query string
 
 func setupParquet(t *testing.T, contents *files.Dir, query string) Source {
 	t.Helper()
-	return setupCopy(t, contents, setupDB(t), "data.parquet", query)
+	return setupCopy(t, contents, setupDB(t), "data.parquet", query, "")
 }
 
 func setupGeoParquet(t *testing.T, contents *files.Dir, query string) Source {
 	t.Helper()
-	return setupCopy(t, contents, setupSpatialDB(t), "places.parquet", query)
+	return setupCopy(t, contents, setupSpatialDB(t), "places.parquet", query, "")
 }
+
+func setupGeoParquetMeta(t *testing.T, contents *files.Dir, query, geo string) Source {
+	t.Helper()
+	options := ", KV_METADATA {geo: " + duck.Literal(geo) + "}"
+	return setupCopy(t, contents, setupSpatialDB(t), "places.parquet", query, options)
+}
+
+func setupCovered(t *testing.T, contents *files.Dir, query string) Source {
+	t.Helper()
+	covered := "SELECT *, struct_pack(xmin := ST_XMin(geom), ymin := ST_YMin(geom), xmax := ST_XMax(geom), " +
+		"ymax := ST_YMax(geom)) AS bbox FROM (" + query + ")"
+	return setupGeoParquetMeta(t, contents, covered, bboxGeo)
+}
+
+const bboxGeo = `{"version":"1.1.0","primary_column":"geom","columns":{"geom":{"encoding":"WKB",` +
+	`"geometry_types":[],"covering":{"bbox":{"xmin":["bbox","xmin"],"ymin":["bbox","ymin"],` +
+	`"xmax":["bbox","xmax"],"ymax":["bbox","ymax"]}}}}}`
 
 func setupTable(t *testing.T, r *Reader, src Source, tried map[string]schema.Type) Table {
 	t.Helper()

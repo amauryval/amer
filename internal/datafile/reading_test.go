@@ -31,6 +31,14 @@ var readingCases = []readingCase{
 		_, err := r.Rows(ctx, src, nil)
 		return err
 	}},
+	{name: "tiles", call: func(ctx context.Context, r *Reader, src Source) error {
+		_, err := r.Tiled(ctx, src, "n", nil)
+		return err
+	}},
+	{name: "row", call: func(ctx context.Context, r *Reader, src Source) error {
+		_, err := r.Row(ctx, src, 1)
+		return err
+	}},
 }
 
 func utf16LE(text string) []byte {

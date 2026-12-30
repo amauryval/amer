@@ -59,6 +59,9 @@ func tilePaths() *http.ServeMux {
 			mux.HandleFunc(http.MethodGet+" "+base+pattern, http.NotFound)
 		}
 	}
+	for _, pattern := range []string{fileExtentPattern, fileTilePattern} {
+		mux.HandleFunc(http.MethodGet+" "+pattern, http.NotFound)
+	}
 	return mux
 }
 
@@ -68,8 +71,11 @@ func (s *server) isTiles(r *http.Request) bool {
 		return false
 	}
 	name, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/"), "/")
-	if name == "table" {
+	switch name {
+	case "table":
 		return true
+	case "files":
+		return apiOf(r) == ""
 	}
 	current, _ := s.schema.Current()
 	version, _ := current.Named(apiOf(r), name)

@@ -70,6 +70,12 @@ func (r *Reader) failureOf(ctx context.Context, late bool, engine *duck.Engine, 
 	}
 }
 
+// isBinding reports a question naming what the file does not have.
+func isBinding(err error) bool {
+	var failed *duckdb.Error
+	return errors.As(err, &failed) && failed.Type == duckdb.ErrorTypeBinder
+}
+
 func (r *Reader) givenUp(err error) error {
 	if r.base.Err() != nil || errors.Is(err, duck.ErrClosed) {
 		return ErrUnavailable
