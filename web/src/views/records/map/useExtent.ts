@@ -2,35 +2,38 @@ import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { readFailure, toFailure, type Failure } from '@/api/http'
 import { problemsOf, type Problem } from '@/api/problems'
 import type { Filter } from '@/api/records'
-import { getExtent, type Extent } from '@/api/tiles'
+import { extentAt, type Extent } from '@/api/tiles'
 
-export interface MapAsked {
-    table: string
-    field: string
+export interface ExtentAsked {
+    // The address of the tiles of one geometry.
+    url: string
     filters: Filter[]
 }
 
-// Where the records asked for are; the last answer stays while the next is read.
-export function useExtent(asked: () => MapAsked) {
+// Where the objects asked for are; the last answer stays while the next is read. Nothing is asked
+// for null.
+export function useExtent(asked: () => ExtentAsked | null) {
     const extent = shallowRef<Extent | null>(null)
     const failure = shallowRef<Failure | null>(null)
     const problems = shallowRef<Problem[]>([])
     const loading = ref(false)
 
     let underWay: AbortController | null = null
-    // The field the extent shown is of: that of another is not kept while this one is read.
+    // The geometry the extent shown is of: that of another is not kept while this one is read.
     let shown = ''
 
     const read = async () => {
+        const wanted = asked()
+        if (!wanted) return
         underWay?.abort()
         const controller = new AbortController()
         underWay = controller
         loading.value = true
-        const { table, field, filters } = asked()
-        if (shown !== `${table}.${field}`) extent.value = null
-        shown = `${table}.${field}`
+        const { url, filters } = wanted
+        if (shown !== url) extent.value = null
+        shown = url
         try {
-            const answer = await getExtent(table, field, filters, controller.signal)
+            const answer = await extentAt(url, filters, controller.signal)
             if (underWay !== controller) return
             extent.value = answer
             failure.value = null

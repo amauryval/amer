@@ -1,22 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue'
-import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
-import type { Extent } from '@/api/tiles'
-import { tileTemplate } from '@/api/tiles'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { tileTemplate, type Extent } from '@/api/tiles'
 import type { Filter } from '@/api/records'
 import type { Place } from '../mapAddress'
 import { recentChanges } from '../recentChanges'
 import type { Background } from './background'
-import BaseMap from './BaseMap.vue'
-import {
-    drawLayers,
-    geometryLayerIds,
-    loadTiles,
-    MAX_ZOOM,
-    type MapContent
-} from './geometryLayers'
-import { mapColors, onThemeChange } from './mapColors'
-import { hitsOf, pickOf, type Picked } from './picking'
+import type { MapContent } from './geometryLayers'
+import type { Picked } from './picking'
+import TileMap from './TileMap.vue'
 
 // The geometries of one field of a table on the map; made anew for another.
 const props = defineProps<{
@@ -30,7 +21,7 @@ const props = defineProps<{
     revision: number
     selected: string[]
 }>()
-const emit = defineEmits<{
+defineEmits<{
     place: [place: Place]
     pick: [picked: Picked | null]
     silent: [silent: boolean]
@@ -38,17 +29,12 @@ const emit = defineEmits<{
     unsupported: []
 }>()
 
-// A finger is less precise than a mouse.
-const TOLERANCE = window.matchMedia?.('(pointer: coarse)').matches ? 16 : 6
-const FIT = { padding: 40, maxZoom: 15, animate: false }
-
-let map: MapLibreMap | undefined
-let styled = false
-let late: ReturnType<typeof setTimeout> | undefined
-// A place of the address, or of the records once shown: only then is it kept.
-let placed = props.place !== null
-
 const recent = recentChanges(props.table)
+
+// Once no tile is late any more, they are all asked again.
+const waited = ref(0)
+const late = recent.wait > 0 ? setTimeout(() => waited.value++, recent.wait) : undefined
+onBeforeUnmount(() => clearTimeout(late))
 
 const content = computed((): MapContent => {
     const among: Filter[] = recent.ids.map((value) => ({ field: 'id', operator: 'in', value }))
@@ -62,73 +48,19 @@ const content = computed((): MapContent => {
         selected: props.selected
     }
 })
-
-const draw = () => {
-    if (map && styled) drawLayers(map, content.value, mapColors())
-}
-
-const load = () => {
-    if (map && styled) loadTiles(map, content.value)
-}
-
-const styleReady = () => {
-    styled = true
-    load()
-    draw()
-}
-
-const fit = () => {
-    if (!map || placed || !props.bounds) return
-    placed = true
-    map.fitBounds(props.bounds, FIT)
-}
-
-const click = (instance: MapLibreMap, { point, lngLat }: MapMouseEvent) => {
-    if (!styled) return
-    const features = instance.queryRenderedFeatures(
-        [
-            [point.x - TOLERANCE, point.y - TOLERANCE],
-            [point.x + TOLERANCE, point.y + TOLERANCE]
-        ],
-        { layers: geometryLayerIds(instance) }
-    )
-    const hits = hitsOf(features, [lngLat.lng, lngLat.lat])
-    const picked = pickOf(hits, instance.getZoom(), MAX_ZOOM)
-    if (picked?.kind === 'zoom') instance.easeTo({ center: picked.at, zoom: picked.zoom })
-    else emit('pick', picked)
-}
-
-const mapReady = (instance: MapLibreMap) => {
-    map = instance
-    instance.on('click', (event) => click(instance, event))
-    instance.on('moveend', (event) => {
-        if (!placed && !('originalEvent' in event && event.originalEvent)) return
-        placed = true
-        const { lat, lng } = instance.getCenter().wrap()
-        emit('place', { zoom: instance.getZoom(), latitude: lat, longitude: lng })
-    })
-    instance.on('error', (event) => {
-        const source = 'sourceId' in event ? event.sourceId : undefined
-        if (typeof source === 'string' && source.startsWith('amer-')) emit('failed')
-    })
-    if (recent.wait > 0) late = setTimeout(load, recent.wait)
-    fit()
-}
-
-watch(() => [content.value.records, props.revision], load)
-watch(() => props.selected.join(), draw)
-watch(() => props.bounds, fit)
-onBeforeUnmount(onThemeChange(draw))
-onBeforeUnmount(() => clearTimeout(late))
 </script>
 
 <template>
-    <BaseMap
+    <TileMap
+        :content="content"
         :background="background"
         :place="place"
-        @map-ready="mapReady"
-        @style-ready="styleReady"
-        @silent="emit('silent', $event)"
-        @unsupported="emit('unsupported')"
+        :bounds="bounds"
+        :revision="revision + waited"
+        @place="$emit('place', $event)"
+        @pick="$emit('pick', $event)"
+        @silent="$emit('silent', $event)"
+        @failed="$emit('failed')"
+        @unsupported="$emit('unsupported')"
     />
 </template>

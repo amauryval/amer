@@ -30,15 +30,17 @@ export const data = {
         unavailable: 'La lecture de ce fichier n’est pas disponible pour le moment.'
     },
     map: {
-        page: 'La carte montre les lignes de la page {number} de la liste, et elles seules.',
-        none: 'Aucune ligne de cette page n’a de géométrie à placer sur la carte.',
+        count: 'Aucune ligne avec une géométrie | {count} ligne avec une géométrie | {count} lignes avec une géométrie',
+        none: 'Aucune ligne n’a de géométrie.',
         noSrid: 'Ces géométries n’ont pas de code EPSG\u00a0: la carte ne sait pas où les placer.',
-        unknownSrid:
-            'L’administration ne dessine pas la projection EPSG:{srid}\u00a0: pas de carte.',
+        unknownSrid: 'La projection EPSG:{srid} n’est pas connue\u00a0: pas de carte.',
+        unavailable:
+            'La carte ne peut pas être dressée pour le moment\u00a0; la liste des lignes fonctionne.',
         unsupported:
             'Ce navigateur ne peut pas dessiner la carte (WebGL\u00a02 absent). La liste des lignes fonctionne.',
         clicked: 'Lignes cliquées',
-        row: 'Ligne {rank} de la page',
+        row: 'Ligne {rank} du fichier',
+        here: 'Ligne au même endroit',
         previous: 'Ligne cliquée précédente',
         next: 'Ligne cliquée suivante'
     }

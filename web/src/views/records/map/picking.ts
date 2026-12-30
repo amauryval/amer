@@ -1,6 +1,15 @@
 // What a click on the map points at, from the objects of the tiles under it.
 export type Position = [number, number]
 
+// The property of an object of the tiles that names what it stands for, and how it is written.
+export interface Naming {
+    property: string
+    type: 'string' | 'number'
+}
+
+export const BY_ID: Naming = { property: 'id', type: 'string' }
+export const BY_ROW: Naming = { property: 'row', type: 'number' }
+
 export interface Hit {
     id: string
     // Records merged into the object, 1 when it is alone.
@@ -26,18 +35,14 @@ const positionOf = ({ type, coordinates }: Feature['geometry'], clicked: Positio
     return typeof x === 'number' && typeof y === 'number' ? [x, y] : clicked
 }
 
-export const hitsOf = (features: Feature[], clicked: Position): Hit[] =>
-    features.flatMap(({ properties: { id, count }, geometry }) =>
-        typeof id === 'string'
-            ? [
-                  {
-                      id,
-                      count: typeof count === 'number' ? count : 1,
-                      at: positionOf(geometry, clicked)
-                  }
-              ]
-            : []
-    )
+export const hitsOf = (features: Feature[], clicked: Position, naming = BY_ID): Hit[] =>
+    features.flatMap(({ properties, geometry }) => {
+        const name = properties[naming.property]
+        const { count } = properties
+        if (typeof name !== naming.type) return []
+        const at = positionOf(geometry, clicked)
+        return [{ id: String(name), count: typeof count === 'number' ? count : 1, at }]
+    })
 
 // A merged object is zoomed in on until the greatest zoom, where its records are at one place.
 export const pickOf = (hits: Hit[], zoom: number, maxZoom: number): Picked | null => {

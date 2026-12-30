@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHelpChapter } from '@/help/useHelpPanel'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Plus, RotateCw } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
@@ -8,8 +8,8 @@ import AlertMessage from '@/components/AlertMessage.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
-import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import TableHead from '@/components/TableHead.vue'
+import { tableTilesUrl } from '@/api/tiles'
 import { countText, errorText, t } from '@/i18n/text'
 import {
     geometryFields,
@@ -27,11 +27,12 @@ import RecordFilters from '../RecordFilters.vue'
 import { newRecordRoute } from '../recordRoutes'
 import ViewSwitch from '../ViewSwitch.vue'
 import MapFieldSelect from './MapFieldSelect.vue'
-import MapNotices from './MapNotices.vue'
+import MapFrame from './MapFrame.vue'
 import RecordMap from './RecordMap.vue'
 import RecordPanel from './RecordPanel.vue'
 import { useBackground } from './useBackground'
 import { useExtent } from './useExtent'
+import { useMapReport } from './useMapReport'
 import { usePicked } from './usePicked'
 
 const props = defineProps<{ schema: Schema; table: string }>()
@@ -48,26 +49,14 @@ const filters = computed(() => askedBy(route.query, definition.value).filters ??
 const place = computed(() => placeOf(route.query))
 
 const asked = () => ({ table: props.table, field: field.value, filters: filters.value })
-const { extent, failure, problems, loading, read } = useExtent(asked)
+const { extent, failure, problems, loading, read } = useExtent(() => ({
+    url: tableTilesUrl(props.table, field.value),
+    filters: filters.value
+}))
 const picked = usePicked(() => ({ ...asked(), schema: props.schema }))
 const background = useBackground()
 
-const revision = ref(0)
-const tilesFailed = ref(false)
-const silent = ref(false)
-const unsupported = ref(false)
-
-// What was said of other tiles.
-watch(
-    () => JSON.stringify(asked()),
-    () => (tilesFailed.value = false)
-)
-
-const refresh = () => {
-    tilesFailed.value = false
-    revision.value++
-    void read()
-}
+const { revision, tilesFailed, silent, unsupported, refresh } = useMapReport(asked, read)
 
 const message = computed(() => {
     if (!failure.value) return tilesFailed.value ? t('map.tilesFailed') : ''
@@ -136,18 +125,23 @@ useHelpChapter('maps')
                 :title="t('map.unsupportedTitle')"
                 :message="t('map.unsupported')"
             />
-            <div
+            <MapFrame
                 v-else
-                class="panel flex min-h-80 flex-1 flex-col overflow-hidden rounded-box md:flex-row"
+                :background="background"
+                :extent="extent"
+                :filtered="filters.length > 0"
+                :loading="loading"
+                :silent="silent"
+                :none="t('map.none')"
+                @clear="clearFilters"
             >
-                <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+                <template #map="{ background: shown }">
                     <RecordMap
-                        v-if="background"
                         :key="`${table}.${field}`"
                         :table="table"
                         :field="field"
                         :filters="filters"
-                        :background="background"
+                        :background="shown"
                         :place="place"
                         :bounds="extent?.bounds ?? null"
                         :revision="revision"
@@ -158,23 +152,17 @@ useHelpChapter('maps')
                         @failed="tilesFailed = true"
                         @unsupported="unsupported = true"
                     />
-                    <LoadingSpinner v-else :message="t('common.loading')" />
-                    <MapNotices
-                        :extent="extent"
-                        :filtered="filters.length > 0"
-                        :loading="loading"
-                        :silent="silent"
-                        @clear="clearFilters"
+                </template>
+                <template #panel>
+                    <RecordPanel
+                        v-if="picked.open.value"
+                        :schema="schema"
+                        :table="table"
+                        :field="field"
+                        :picked="picked"
                     />
-                </div>
-                <RecordPanel
-                    v-if="picked.open.value"
-                    :schema="schema"
-                    :table="table"
-                    :field="field"
-                    :picked="picked"
-                />
-            </div>
+                </template>
+            </MapFrame>
         </div>
     </div>
 </template>

@@ -5,7 +5,14 @@ import IconButton from '@/components/IconButton.vue'
 import { t } from '@/i18n/text'
 
 // What is said over the map: nothing to show, or a background that does not answer.
-defineProps<{ extent: Extent | null; filtered: boolean; loading: boolean; silent: boolean }>()
+defineProps<{
+    extent: Extent | null
+    filtered: boolean
+    loading: boolean
+    silent: boolean
+    // What is said when nothing has a geometry.
+    none: string
+}>()
 defineEmits<{ clear: [] }>()
 </script>
 
@@ -22,7 +29,7 @@ defineEmits<{ clear: [] }>()
             class="pointer-events-auto panel flex flex-wrap items-center gap-2 self-start rounded-field bg-base-100 px-3 py-2 text-sm"
             role="status"
         >
-            <span>{{ t(filtered ? 'map.noneFiltered' : 'map.none') }}</span>
+            <span>{{ filtered ? t('map.noneFiltered') : none }}</span>
             <IconButton
                 v-if="filtered"
                 tone="plain"

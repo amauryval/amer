@@ -1,4 +1,4 @@
-// The layers of the geometries, over the tiles of the records and over those of the records just
+// The layers of the geometries, over the tiles of what is shown and over those of the records just
 // changed, which are read alone so that they are never late.
 import type {
     CircleLayerSpecification,
@@ -11,6 +11,7 @@ import type {
     VectorTileSource
 } from 'maplibre-gl'
 import type { MapColors } from './mapColors'
+import { BY_ID, type Naming } from './picking'
 
 export const RECORDS = 'amer-records'
 export const CHANGED = 'amer-changed'
@@ -25,6 +26,8 @@ export interface MapContent {
     // Drawn by something else: left out of every tile.
     hidden: string[]
     selected: string[]
+    // By id unless said otherwise.
+    naming?: Naming
 }
 
 type Layer =
@@ -40,7 +43,10 @@ const POINT = ofType('Point')
 const MERGED: ExpressionSpecification = ['has', 'count']
 const ALONE: ExpressionSpecification = ['!', MERGED]
 
-const oneOf = (ids: string[]): ExpressionSpecification => ['in', ['get', 'id'], ['literal', ids]]
+const oneOf = (ids: string[], { property, type } = BY_ID): ExpressionSpecification => {
+    const name: ExpressionSpecification = ['get', property]
+    return ['in', type === 'number' ? ['to-string', name] : name, ['literal', ids]]
+}
 
 // A merged object stands for several records: it stays, though one of them changed.
 const filtered = (
@@ -52,18 +58,17 @@ const filtered = (
     return left.length > 0 ? ['all', base, ['any', MERGED, ['!', oneOf(left)]]] : base
 }
 
-// What of the content says how the layers look; a source of GeoJSON has no field.
-type Drawn = Pick<MapContent, 'changedIds' | 'hidden' | 'selected'> & { field?: string }
+// What of the content says how the layers look.
+type Drawn = Pick<MapContent, 'field' | 'changedIds' | 'hidden' | 'selected' | 'naming'>
 
-export const layersOf = (source: string, content: Drawn, colors: MapColors): Layer[] => {
-    const { field } = content
-    const common = { source, ...(field !== undefined && { 'source-layer': field }) }
+const layersOf = (source: string, content: Drawn, colors: MapColors): Layer[] => {
+    const common = { source, 'source-layer': content.field }
     const layer = (name: string) => ({ ...common, id: `${source}-${name}` })
     const only = (base: ExpressionSpecification) => filtered(base, source, content)
     const chosen = (base: ExpressionSpecification): FilterSpecification => [
         'all',
         base,
-        oneOf(content.selected)
+        oneOf(content.selected, content.naming)
     ]
     const line = (name: string, color: string, width: number, filter: FilterSpecification) =>
         ({

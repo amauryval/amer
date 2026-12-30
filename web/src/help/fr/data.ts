@@ -87,8 +87,8 @@ export default {
             title: 'Géométries',
             blocks: [
                 'Un GeoParquet porte des géométries. La page s’affiche alors en **Liste** ou en **Carte**.',
-                'La carte montre les lignes de la page de la liste, et elles seules. Un clic sur un objet montre les valeurs de sa ligne.',
-                'Sans code EPSG, ou dans une projection que l’administration ne dessine pas, il n’y a pas de carte.'
+                'La carte montre tout le fichier, sous les filtres de la liste. De loin, les objets proches sont réunis\u00a0: un clic zoome dessus. Un clic sur un objet montre les valeurs de sa ligne.',
+                'Sans code EPSG, ou dans une projection inconnue, il n’y a pas de carte.'
             ]
         },
         {

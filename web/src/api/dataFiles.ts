@@ -1,7 +1,7 @@
 // A CSV or a Parquet the engine keeps, read as a table (spec/engine-files.md §8.7).
 import { fileUrlOf, type AmerFile } from './files'
 import { getJson } from './http'
-import { listQuery, type ListParams, type RecordData } from './records'
+import { listQuery, readQuery, type ListParams, type RecordData } from './records'
 import type { FieldType } from './schema'
 
 export const CSV_TYPE = 'text/csv'
@@ -53,3 +53,10 @@ export const getColumns = (
 
 export const listRows = (id: string, params: ListParams, signal?: AbortSignal): Promise<RowPage> =>
     getJson(`${fileUrlOf(id)}/rows?${listQuery(params)}`, signal)
+
+// A row by its rank in the file, from 1.
+export const getRow = (id: string, rank: number, signal?: AbortSignal): Promise<RecordData> =>
+    getJson(`${fileUrlOf(id)}/rows/${rank}?${readQuery()}`, signal)
+
+export const fileTilesUrl = (id: string, column: string) =>
+    `${fileUrlOf(id)}/tiles/${encodeURIComponent(column)}`

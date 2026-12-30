@@ -123,7 +123,7 @@ const picker = computed(() => gridRef.value?.picker)
             <ViewSwitch :table="definition" />
         </RecordFilters>
         <AlertMessage
-            v-if="failure"
+            v-if="failure && view === 'list'"
             type="error"
             :message="dataFailureText(failure.code, failure.params)"
         >
@@ -135,7 +135,19 @@ const picker = computed(() => gridRef.value?.picker)
                 @click="retry"
             />
         </AlertMessage>
-        <template v-if="page">
+        <!-- The map shows the whole file: it waits for no page. -->
+        <DataMap
+            v-if="view === 'map' && shownGeometry"
+            :id="id"
+            :key="shownGeometry.name"
+            :field="shownGeometry"
+            :fields="fields"
+            :columns="columns"
+            :filters="asked.filters ?? []"
+            :revision="revision"
+            @clear="clearFilters"
+        />
+        <template v-else-if="page">
             <EmptyState
                 v-if="rows.length === 0 && page.filtered"
                 :title="t('filters.emptyTitle')"
@@ -155,17 +167,7 @@ const picker = computed(() => gridRef.value?.picker)
                 :message="t('data.emptyMessage')"
             />
             <template v-else>
-                <DataMap
-                    v-if="view === 'map' && shownGeometry"
-                    :key="shownGeometry.name"
-                    :field="shownGeometry"
-                    :columns="columns"
-                    :items="page.items"
-                    :rows="rows"
-                    :number="page.index + 1"
-                />
                 <DataGrid
-                    v-else
                     ref="gridRef"
                     :file-id="id"
                     :columns="columns"

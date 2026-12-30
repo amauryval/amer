@@ -6,9 +6,14 @@ import type { Schema } from '@/api/schema'
 import { pointingNames } from '../recordText'
 import type { Picked } from './picking'
 import { boxOf } from './sameBox'
-import type { MapAsked } from './useExtent'
 
 export const LISTED = 20
+
+export interface MapAsked {
+    table: string
+    field: string
+    filters: Filter[]
+}
 
 export interface Listed {
     items: RecordData[]
