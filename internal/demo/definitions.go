@@ -15,6 +15,8 @@ const (
 	readers   = "lecteurs"
 	loans     = "emprunts"
 	datasets  = "jeux_de_donnees"
+	proposals = "suggestions"
+	stocktake = "inventaires"
 	roleName  = "bibliothecaire"
 
 	statusReturned = "rendu"
@@ -41,6 +43,8 @@ func definitions() []table {
 		{readers, readersDefinition()},
 		{loans, loansDefinition()},
 		{datasets, datasetsDefinition()},
+		{proposals, proposalsDefinition()},
+		{stocktake, stocktakeDefinition()},
 	}
 }
 
@@ -135,6 +139,26 @@ func datasetsDefinition() schema.Definition {
 	}
 	definition.Public = open(definition, nil)
 	return definition
+}
+
+// proposalsDefinition is served and nobody may read it.
+func proposalsDefinition() schema.Definition {
+	return schema.Definition{
+		API: true,
+		Fields: []schema.FieldDefinition{
+			required("titre", schema.Text), field("auteur", schema.Text), field("motif", schema.Text),
+		},
+	}
+}
+
+// stocktakeDefinition is served nowhere.
+func stocktakeDefinition() schema.Definition {
+	return schema.Definition{
+		Fields: []schema.FieldDefinition{
+			requiredRelation("bibliotheque", libraries, schema.Cascade), required("fait_le", schema.Date),
+			field("remarque", schema.Text),
+		},
+	}
 }
 
 func booksDefinition() schema.Definition {

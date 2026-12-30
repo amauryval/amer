@@ -21,6 +21,8 @@ var ErrNotEmpty = errors.New("the instance already has tables")
 type Store interface {
 	Describe(ctx context.Context) (store.Description, error)
 	Change(ctx context.Context, change store.SchemaChange) (int, error)
+	CreateVersion(ctx context.Context, change store.SchemaChange) (string, int, error)
+	UsedVersion(api, name string)
 	Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error)
 	CreateFile(ctx context.Context, by rules.Who, file store.NewFile) (store.Record, error)
 	DeleteFile(ctx context.Context, by rules.Who, id string, base int64) error
@@ -44,6 +46,8 @@ type loading struct {
 	version int
 	tables  []string
 	files   []string
+	// apis and versions are the named APIs and the frozen versions of the main one.
+	apis, versions []string
 }
 
 func administrator() rules.Who {
@@ -90,7 +94,7 @@ func (l *loading) run(ctx context.Context, now time.Time) error {
 	if _, err := l.Store.WriteDiagram(ctx, places(tables)); err != nil {
 		return fmt.Errorf("arrange the diagram: %w", err)
 	}
-	return nil
+	return l.publishAPIs(ctx)
 }
 
 // createTables creates them one by one: a change made by another in between is a conflict.
@@ -108,11 +112,17 @@ func (l *loading) createTables(ctx context.Context, tables []table) error {
 	return nil
 }
 
-// undo drops the tables created, those referencing before those referenced, then their files.
+// undo lets go of the APIs, then drops the tables created, those referencing before those
+// referenced, then their files.
 func (l *loading) undo(ctx context.Context) error {
 	var failures []error
+	for _, change := range l.published() {
+		if err := l.change(ctx, change); err != nil {
+			failures = append(failures, fmt.Errorf("delete a version of an API: %w", err))
+		}
+	}
 	for _, name := range slices.Backward(l.tables) {
-		if err := l.drop(ctx, name); err != nil {
+		if err := l.change(ctx, schema.Change{Table: name, Drop: true}); err != nil {
 			failures = append(failures, fmt.Errorf("drop the table %q: %w", name, err))
 		}
 	}
@@ -124,13 +134,24 @@ func (l *loading) undo(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
-func (l *loading) drop(ctx context.Context, name string) error {
+// published are the changes deleting what was published: a table served cannot be dropped.
+func (l *loading) published() []schema.Change {
+	var changes []schema.Change
+	for _, api := range l.apis {
+		changes = append(changes, schema.Change{API: &schema.VersionChange{API: api, Drop: true}})
+	}
+	for _, name := range l.versions {
+		changes = append(changes, schema.Change{API: &schema.VersionChange{Name: name, Drop: true}})
+	}
+	return changes
+}
+
+// change makes a change from the schema in place.
+func (l *loading) change(ctx context.Context, change schema.Change) error {
 	described, err := l.Store.Describe(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = l.Store.Change(ctx, store.SchemaChange{
-		Change: schema.Change{Table: name, Drop: true}, Version: described.Version,
-	})
+	_, err = l.Store.Change(ctx, store.SchemaChange{Change: change, Version: described.Version})
 	return err
 }

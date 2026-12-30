@@ -37,6 +37,8 @@ func records(now time.Time, covers []string, documents [][]string, dataFiles []s
 	l.addReaders()
 	l.addLoans()
 	l.addDatasets(dataFiles)
+	l.addProposals()
+	l.addStocktakes()
 	return l.writes
 }
 
@@ -94,6 +96,22 @@ func (l *library) addLibraries() {
 func (l *library) addDatasets(ids []string) {
 	for i, dataset := range datasetFiles() {
 		l.add(datasets, store.Record{"nom": dataset.name, "description": dataset.description, "fichier": ids[i]})
+	}
+}
+
+func (l *library) addProposals() {
+	for i, author := range authorNames()[:3] {
+		l.add(proposals, store.Record{
+			"titre": bookTitle(bookCount - 1 - i), "auteur": author, "motif": "Demandé à l'accueil.",
+		})
+	}
+}
+
+func (l *library) addStocktakes() {
+	for i, id := range l.libraries[:3] {
+		l.add(stocktake, store.Record{
+			"bibliotheque": id, "fait_le": l.daysAgo(30 + i*45), "remarque": "Rayonnages vérifiés.",
+		})
 	}
 }
 
