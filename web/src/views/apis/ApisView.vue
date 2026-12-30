@@ -11,6 +11,8 @@ import SchemaFrame from '@/components/SchemaFrame.vue'
 import { t } from '@/i18n/text'
 import ApiDetail from './ApiDetail.vue'
 import ApiList from './ApiList.vue'
+import ApiTreeView from './ApiTreeView.vue'
+import ApiViewSwitch from './ApiViewSwitch.vue'
 import NewApi from './NewApi.vue'
 import RenameDialog from './RenameDialog.vue'
 import RetireDialog from './RetireDialog.vue'
@@ -20,6 +22,7 @@ import { useContentDraft } from './useContentDraft'
 import { useFreeze } from './useFreeze'
 import { useRename } from './useRename'
 import { useRetirement } from './useRetirement'
+import { viewOf } from './viewAddress'
 import VersionDetail from './VersionDetail.vue'
 
 const route = useRoute()
@@ -70,7 +73,9 @@ watch(data, (now, before) => {
 // The current version has the page of its API, however it was reached.
 watch(
     () => version.value !== '' && version.value === api()?.current,
-    (current) => current && router.replace({ name: 'api', params: { api: selected.value } }),
+    (current) =>
+        current &&
+        router.replace({ name: 'api', params: { api: selected.value }, query: route.query }),
     { immediate: true }
 )
 
@@ -157,9 +162,14 @@ const close = async () => {
         :has-selection="creating || selected !== ''"
         :search-placeholder="t('apis.search')"
         :empty-detail-message="t('apis.selectOne')"
+        :wide="viewOf(route.query) === 'tree'"
         @close="close"
         @retry="readAgain"
     >
+        <template #create><ApiViewSwitch /></template>
+        <template #wide="{ data: found }">
+            <ApiTreeView :schema="found.schema" :apis="found.list.apis" />
+        </template>
         <template #list="{ data: found }">
             <ApiList
                 :apis="found.list.apis"

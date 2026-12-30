@@ -7,10 +7,8 @@ import BaseModal from '@/components/BaseModal.vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
 import { countText, t } from '@/i18n/text'
-import { lastUseText } from './apiTexts'
+import { lastUseText, usedRecently } from './apiTexts'
 
-// A version read since then still has applications.
-const RECENT_MS = 30 * 24 * 3600 * 1000
 const CHOICES = [
     { how: 'deprecate', label: 'apis.deprecate', hint: 'apis.deprecateHint' },
     { how: 'delete', label: 'apis.delete', hint: 'apis.deleteHint' }
@@ -55,9 +53,7 @@ const concerned = computed(() => {
 })
 
 const recent = computed(() =>
-    concerned.value.filter(
-        ({ last_used_at }) => !!last_used_at && Date.now() - Date.parse(last_used_at) < RECENT_MS
-    )
+    concerned.value.filter(({ last_used_at }) => usedRecently(last_used_at))
 )
 
 const action = computed(() => {

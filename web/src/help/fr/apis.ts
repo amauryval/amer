@@ -13,6 +13,14 @@ export default {
             ]
         },
         {
+            id: 'tree',
+            title: 'Tout voir d’un coup',
+            blocks: [
+                'Le bouton à côté de la liste passe à la vue en arbre\u00a0: les API, leurs versions, les tables que chacune sert, ce qu’elle permet et qui peut les lire. Rien ne s’y modifie, et chaque ligne mène à sa page.',
+                'En haut, chaque compte mène au premier point à regarder\u00a0: une version dépréciée encore utilisée, une version ou une API jamais utilisée, une table que personne ne peut lire.'
+            ]
+        },
+        {
             id: 'allowed',
             title: 'Limiter les opérations',
             blocks: [

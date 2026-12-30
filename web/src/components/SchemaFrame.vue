@@ -14,6 +14,8 @@ defineProps<{
     hasSelection: boolean
     searchPlaceholder: string
     emptyDetailMessage: string
+    // The page shows the `wide` slot over its whole width, in place of the list and its detail.
+    wide?: boolean
 }>()
 const emit = defineEmits<{ close: []; retry: [] }>()
 
@@ -21,6 +23,7 @@ defineSlots<{
     create?: () => unknown
     list?: (props: { data: T }) => unknown
     detail?: (props: { data: T }) => unknown
+    wide?: (props: { data: T }) => unknown
 }>()
 
 const query = defineModel<string>('query', { required: true })
@@ -38,7 +41,11 @@ const query = defineModel<string>('query', { required: true })
                     @click="emit('retry')"
                 />
             </AlertMessage>
+            <div v-if="wide" class="flex min-h-0 flex-1 flex-col">
+                <slot name="wide" :data="data" />
+            </div>
             <ListDetailLayout
+                v-else
                 v-model:query="query"
                 class="flex-1"
                 :has-selection="hasSelection"

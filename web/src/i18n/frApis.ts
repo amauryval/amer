@@ -1,5 +1,8 @@
 // What the catalog says of the APIs and their versions.
+import { apiTree } from './frApiTree'
+
 export const apis = {
+    tree: apiTree,
     title: 'API',
     mainName: 'API principale',
     create: 'Nouvelle API',
