@@ -9,6 +9,7 @@ import {
     makeTable,
     openPage,
     press,
+    pressInMenu,
     screenText,
     serveSchema,
     type
@@ -97,7 +98,8 @@ describe('the renaming of a table', () => {
     it('does not change which table is deleted', async () => {
         const { server } = await open()
         await type('Nom de la table', 'tags')
-        await press('Supprimer')
+        await pressInMenu('items', 'Supprimer')
+        await press('Confirmer')
 
         expect(server.changes()[0]?.url).toMatch(/^\/api\/schema\/tables\/items\?/)
         expect(screenText()).toContain('items')

@@ -8,6 +8,7 @@ import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import ImportTable from './ImportTable.vue'
+import TableActions from './TableActions.vue'
 import TableDetail from './TableDetail.vue'
 import { useTableChange } from './useTableChange'
 import { useTableDraft, type Target } from './useTableDraft'
@@ -73,11 +74,23 @@ watch(
     () => route.query.create,
     async (asked) => {
         if (asked !== '1') return
+        const { copy } = route.query
         await router.replace({ name: 'tables' })
-        await create()
+        await create(typeof copy === 'string' ? { isNew: true, copy } : undefined)
     },
     { immediate: true }
 )
+
+// The table whose draft is not saved, '' for none.
+const unsaved = computed(() => (state.dirty.value ? (state.draft.value?.was ?? '') : ''))
+
+// A change made from a menu: the table opened follows it, another one stays.
+const follow = async (from: string, to: string | null) => {
+    if (from === selected.value) return show(to)
+    if (state.dirty.value) return
+    if (to !== null && creating.value?.copy === from) creating.value = { isNew: true, copy: to }
+    reopen()
+}
 
 const select = async (name: string) => {
     if (name !== selected.value) await router.push({ name: 'table', params: { table: name } })
@@ -106,6 +119,7 @@ const select = async (name: string) => {
                 :selected="selected"
                 :drafting="creating !== null"
                 :empty-message="t('tables.emptyMessage')"
+                actions
                 @select="select"
             >
                 <template #empty-actions><ImportTable named /></template>
@@ -118,9 +132,15 @@ const select = async (name: string) => {
                 :change="change"
                 :selected="selected"
                 @undo="reopen"
-                @duplicate="create({ isNew: true, copy: selected })"
                 @read-again="readAgain"
             />
         </template>
     </SchemaFrame>
+    <TableActions
+        :schema="schema"
+        :read="read"
+        :unsaved="unsaved"
+        @renamed="follow"
+        @dropped="follow($event, null)"
+    />
 </template>

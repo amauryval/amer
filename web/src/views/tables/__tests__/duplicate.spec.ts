@@ -5,11 +5,12 @@ import { jsonResponse } from '@/test/fixtures'
 import {
     byLabel,
     dialog,
-    isShown,
     makeSchema,
     makeTable,
+    menuItems,
     openPage,
     press,
+    pressInMenu,
     serveSchema,
     type
 } from '@/test/server'
@@ -96,9 +97,9 @@ describe('the duplication of a table', () => {
 
     it('fills a new table, and creates nothing until it is saved', async () => {
         const server = await open('/tables/items')
-        await press('Dupliquer la table')
+        await pressInMenu('items', 'Dupliquer')
         expect(name()).toBe('items_copie')
-        expect(isShown('Dupliquer la table')).toBe(false)
+        expect(menuItems()).toEqual([])
         expect(server.changes()).toEqual([])
         await press('Enregistrer')
 
@@ -107,7 +108,7 @@ describe('the duplication of a table', () => {
 
     it('names no former field when one is renamed in the copy', async () => {
         const server = await open('/tables/tags')
-        await press('Dupliquer la table')
+        await pressInMenu('tags', 'Dupliquer')
         await type('Nom du champ', 'label')
         await press('Enregistrer')
 
@@ -117,7 +118,7 @@ describe('the duplication of a table', () => {
 
     it('gives the copy back when what is typed is undone', async () => {
         await open('/tables/items')
-        await press('Dupliquer la table')
+        await pressInMenu('items', 'Dupliquer')
         await type('Nom de la table', 'other')
         await press('Annuler les modifications')
 
@@ -127,7 +128,7 @@ describe('the duplication of a table', () => {
     it('asks first when the table was changed and not saved', async () => {
         await open('/tables/tags')
         await press('Ajouter un champ')
-        await press('Dupliquer la table')
+        await pressInMenu('tags', 'Dupliquer')
 
         expect(dialog()).not.toBeNull()
     })

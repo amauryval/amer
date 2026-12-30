@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
+import TableActions from '@/views/tables/TableActions.vue'
 import MapFailed from './map/MapFailed.vue'
 import { viewOf } from './mapAddress'
 import RecordDetail from './RecordDetail.vue'
@@ -87,6 +88,18 @@ const refresh = () => {
 
 const undo = () => form.show(form.table.value, form.record.value)
 
+// The menu of the head renamed or dropped the table opened: the form left is not asked about.
+const renamed = async (_from: string, to: string) => {
+    form.close()
+    const { name, params, query } = route
+    await router.replace({ name: name ?? 'records-table', params: { ...params, table: to }, query })
+}
+
+const dropped = async () => {
+    form.close()
+    await router.replace({ name: 'records' })
+}
+
 const close = () =>
     router.push(isForm.value ? listRoute(table.value, route.query) : { name: 'records' })
 
@@ -137,4 +150,11 @@ const select = (name: string) =>
             <RecordList v-else :schema="data" :table="table" :pages="pages" @refresh="refresh" />
         </template>
     </SchemaFrame>
+    <TableActions
+        :schema="schema"
+        :read="read"
+        :unsaved="form.dirty.value ? form.table.value : ''"
+        @renamed="renamed"
+        @dropped="dropped"
+    />
 </template>

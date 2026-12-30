@@ -7,6 +7,7 @@ import CreateTableLink from '@/components/CreateTableLink.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
+import TableActions from '@/views/tables/TableActions.vue'
 import TableChannel from './TableChannel.vue'
 import { useTableChannelChange } from './useChannelChanges'
 import { useTableChannel } from './useChannelDrafts'
@@ -39,6 +40,17 @@ const readAgain = async () => {
 const show = async (name: string) => state.open(name)
 
 const change = useTableChannelChange({ state, read, reopen, show })
+
+// The menu of the head renamed or dropped the table opened: its draft is left.
+const renamed = async (_from: string, to: string) => {
+    state.open(to)
+    await router.replace({ name: 'channel-table', params: { table: to } })
+}
+
+const dropped = async () => {
+    state.open('')
+    await router.replace({ name: 'channel-tables' })
+}
 
 const close = () => router.push({ name: 'channel-tables' })
 
@@ -78,4 +90,11 @@ const select = (name: string) => router.push({ name: 'channel-table', params: { 
             />
         </template>
     </SchemaFrame>
+    <TableActions
+        :schema="schema"
+        :read="read"
+        :unsaved="state.dirty.value ? (state.draft.value?.name ?? '') : ''"
+        @renamed="renamed"
+        @dropped="dropped"
+    />
 </template>

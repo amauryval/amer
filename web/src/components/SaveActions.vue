@@ -23,8 +23,6 @@ const { savable } = useSaveAction(
 <template>
     <IconButton
         tone="main"
-        named
-        :class="{ 'max-sm:hidden': !dirty && !fresh }"
         :icon="Save"
         :label="t('action.save')"
         :disabled="!savable"
@@ -42,7 +40,6 @@ const { savable } = useSaveAction(
     <IconButton
         tone="remove"
         v-if="removable"
-        :class="{ 'max-sm:hidden': dirty }"
         :icon="Trash2"
         :label="t('action.remove')"
         :disabled="saving"

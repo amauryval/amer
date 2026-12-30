@@ -27,7 +27,7 @@ export default {
                     ]
                 },
                 '**Importer un fichier**, sur la page **Tables**, crée une table à partir d’un CSV ou d’un Parquet\u00a0: voir le chapitre « Fichiers de données ».',
-                '**Dupliquer la table** ouvre une nouvelle table avec les mêmes champs, sans les enregistrements.',
+                '**Dupliquer**, dans le menu à trois points d’une table, ouvre une nouvelle table avec les mêmes champs, sans les enregistrements.',
                 {
                     note: 'Quand un changement fait perdre des valeurs, leur nombre s’affiche avant l’enregistrement et une confirmation est demandée.'
                 }
@@ -106,6 +106,8 @@ export default {
             id: 'delete',
             title: 'Renommer et supprimer',
             blocks: [
+                'Le menu à trois points propose **Renommer**, **Dupliquer** et **Supprimer**. Il est sur la ligne de chaque table de la page **Tables**, et en tête de la table sur ses onglets **Données**, **Structure** et **Diffusion**. Le nom se change aussi dans l’onglet **Structure**.',
+                'Une table d’un composant se duplique seulement. Une table nommée par une fonction, ou qu’une copie est en train de remplir, n’est ni renommée ni supprimée\u00a0: la fenêtre dit pourquoi.',
                 'Renommer une table change son adresse dans l’API. L’ancienne et la nouvelle sont montrées avant la confirmation. Les applications qui lisent l’ancienne adresse cessent de fonctionner, sauf si elles utilisent une version figée de l’API.',
                 'Supprimer une table supprime ses enregistrements. Si elle en contient, son nom est demandé pour confirmer.',
                 {

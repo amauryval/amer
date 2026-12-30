@@ -10,10 +10,11 @@ import { useScrolled } from './composables/useScrolled'
 import { accessOfTable } from './access'
 import BackButton from './BackButton.vue'
 import SeaMark from './SeaMark.vue'
+import TableActionsMenu from './TableActionsMenu.vue'
 
-// The head of a table's three tabs. With actions, its first line stays in sight while the
+// The head of a table's three tabs, the menu of the table in it. With actions of the tab, its first line stays in sight while the
 // pane scrolls; `bare` is for a host that is no `.pane`.
-const props = defineProps<{ name: string; schema: Schema; bare?: boolean }>()
+const props = defineProps<{ name: string; schema: Schema; bare?: boolean; busy?: boolean }>()
 
 const route = useRoute()
 const scrolled = useScrolled('line')
@@ -62,10 +63,7 @@ const tabs = computed(() => {
                         :class="actionHue(Network)"
                         aria-hidden="true"
                     />
-                    <span
-                        class="max-md:hidden max-lg:group-has-[[aria-keyshortcuts]:enabled]/head:hidden"
-                        >{{ t('diagram.title') }}</span
-                    >
+                    <span class="max-md:hidden">{{ t('diagram.title') }}</span>
                 </RouterLink>
             </div>
             <div
@@ -80,8 +78,17 @@ const tabs = computed(() => {
                 </template>
                 <slot name="badges" />
             </div>
-            <div v-if="$slots.actions" class="col-start-3 row-start-1 ml-2 flex items-center gap-1">
+            <div
+                v-if="$slots.actions || table"
+                class="col-start-3 row-start-1 ml-2 flex items-center gap-1"
+            >
                 <slot name="actions" />
+                <TableActionsMenu
+                    v-if="table"
+                    :table="name"
+                    :component="table.component"
+                    :disabled="busy"
+                />
             </div>
         </div>
         <nav

@@ -10,6 +10,7 @@ import IconLink from './IconLink.vue'
 import ListRow from './ListRow.vue'
 import { referencedTables } from './references'
 import SeaMark from './SeaMark.vue'
+import TableActionsMenu from './TableActionsMenu.vue'
 
 const props = defineProps<{
     schema: Schema
@@ -18,6 +19,8 @@ const props = defineProps<{
     emptyMessage: string
     // A table is being created: its form holds the main action.
     drafting?: boolean
+    // Each line has the menu of its table.
+    actions?: boolean
 }>()
 defineEmits<{ select: [name: string] }>()
 // What else the page proposes while there is no table.
@@ -80,6 +83,9 @@ const rows = computed(() => {
         </template>
         <template #badges>
             <SeaMark :access="row.access" />
+        </template>
+        <template v-if="actions" #actions>
+            <TableActionsMenu :table="row.name" :component="row.table.component" />
         </template>
         <span
             class="flex w-full min-w-0 items-center gap-x-3 text-xs whitespace-nowrap text-base-content/80"

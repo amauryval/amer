@@ -126,6 +126,23 @@ export const openSchema = async (path: string, schema: Schema, answer: Answer = 
 
 export const NBSP = '\u00a0'
 
+export const menuLabelOf = (table: string) => `Actions sur la table «${NBSP}${table}${NBSP}»`
+
+export const openMenu = (table: string) => press(menuLabelOf(table))
+
+export const menuItems = () =>
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+
+export const pressInMenu = async (table: string, item: string) => {
+    await openMenu(table)
+    const entry = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (element) => element.textContent?.trim() === item
+    )
+    if (!entry) throw new Error(`no menu item ${item}`)
+    entry.click()
+    await flushPromises()
+}
+
 export const readsOf = (asked: Asked[], url: string) =>
     asked.filter((request) => request.method === 'GET' && request.url === url).length
 

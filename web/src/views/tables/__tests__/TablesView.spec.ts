@@ -11,9 +11,12 @@ import {
     isShown,
     makeSchema,
     makeTable,
+    menuItems,
+    openMenu,
     openPage,
     plan,
     press,
+    pressInMenu,
     screenText,
     serveSchema,
     type,
@@ -266,7 +269,7 @@ describe('TablesView', () => {
     it('drops a table, then shows the list', async () => {
         const { changes, served } = serveSchema(items(), accept)
         const { router } = await open('/tables/items')
-        await press('Supprimer')
+        await pressInMenu('items', 'Supprimer')
         expect(dialog()?.textContent).toContain('est vide.')
         expect(changes()).toHaveLength(1)
         served.schema = makeSchema({}, { version: 4 })
@@ -302,7 +305,8 @@ describe('TablesView', () => {
 
         expect(screenText()).toContain('lui seul la modifie')
         expect(['Enregistrer', 'Supprimer', 'Nom du champ'].some(isShown)).toBe(false)
-        expect(isShown('Dupliquer la table')).toBe(true)
+        await openMenu('mail_logs')
+        expect(menuItems()).toEqual(['Dupliquer'])
     })
 
     it('keeps the Structure tab when another table is chosen in the list', async () => {

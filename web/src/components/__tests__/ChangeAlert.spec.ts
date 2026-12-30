@@ -57,7 +57,7 @@ describe('ChangeAlert', () => {
         })
 
         expect(wrapper.text()).toContain(
-            'La table « items » est utilisée par le programme ou référencée par un composant\u00a0: elle ne peut être ni supprimée ni renommée.'
+            'La table « items » est nommée par une fonction du programme, référencée par un composant ou remplie par une copie en cours\u00a0: ce changement est refusé.'
         )
         expect(wrapper.findAll('a')).toHaveLength(0)
     })

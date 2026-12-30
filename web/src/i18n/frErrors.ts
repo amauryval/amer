@@ -30,7 +30,7 @@ export const error = {
     unsupported:
         'Le champ « {field} » ne peut pas changer ainsi : créez-en un nouveau, puis supprimez celui-ci.',
     unknown_srid: 'Le code EPSG {srid} n’est pas connu du serveur.',
-    in_use: 'La table « {table} » est utilisée par le programme ou référencée par un composant\u00a0: elle ne peut être ni supprimée ni renommée.',
+    in_use: 'La table « {table} » est nommée par une fonction du programme, référencée par un composant ou remplie par une copie en cours\u00a0: ce changement est refusé.',
     served: 'La table « {table} » est servie par des versions de l’API\u00a0: elle ne peut pas être supprimée.',
     servedField:
         'Le champ « {field} » de la table « {table} » est servi par des versions de l’API\u00a0: il ne peut être ni supprimé, ni changer de type ou de table référencée.',

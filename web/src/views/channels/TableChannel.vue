@@ -63,7 +63,7 @@ const sentences = computed(() => {
 
 <template>
     <div v-if="draft">
-        <TableHead :name="draft.name" :schema="schema">
+        <TableHead :name="draft.name" :schema="schema" :busy="busy">
             <template #badges>
                 <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
                     t('schema.dirty')

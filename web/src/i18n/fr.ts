@@ -13,6 +13,7 @@ import { choices, links } from './frLinks'
 import { migrations } from './frMigrations'
 import { settings } from './frSettings'
 import { tableCopy } from './frTableCopy'
+import { tables } from './frTables'
 import { apis } from './frApis'
 import { access, app, nav, notFound, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
@@ -213,60 +214,7 @@ export const fr = {
             'Activé, une page ouverte est prévenue dès que la table change, pour la relire. Chacun n’est prévenu que des changements qu’il a le droit de voir.',
         noEffect: 'Sans effet tant que l’API est désactivée.'
     },
-    tables: {
-        title: 'Tables',
-        tabs: 'Vues de la table {name}',
-        tabData: 'Données',
-        tabStructure: 'Structure',
-        tabChannel: 'Diffusion',
-        search: 'Chercher une table',
-        add: 'Créer une table',
-        duplicate: 'Dupliquer la table',
-        selectOne: 'Choisissez une table dans la liste.',
-        newTitle: 'Nouvelle table',
-        component: 'Composant {name}',
-        records: 'Aucun enregistrement | 1 enregistrement | {count} enregistrements',
-        noMatch: 'Aucune table ne porte ce nom.',
-        onMap: 'Table avec géométrie\u00a0: {names}',
-        withoutGeometry: 'Table sans géométrie',
-        references: '→ {names}',
-        referencesLabel: 'Référence\u00a0: {names}',
-        emptyTitle: 'Aucune table',
-        emptyMessage: 'Créez la première pour commencer.',
-        missingTitle: 'Table introuvable',
-        missingMessage: 'Aucune table ne porte ce nom.',
-        componentOwned: 'Cette table appartient au composant « {name} » : lui seul la modifie.',
-        saved: 'Table enregistrée.',
-        dropped: 'Table supprimée.',
-        name: 'Nom de la table',
-        columnName: 'Nom',
-        seeInDiagram: 'Voir dans le schéma',
-        typeChange:
-            'Les valeurs qui ne se convertissent pas seront vidées\u00a0; leur nombre s’affiche avant d’enregistrer.',
-        needsDefault:
-            'Un nouveau champ obligatoire a besoin d’une valeur par défaut, pour les enregistrements déjà là.',
-        fileNotRequired:
-            'Un nouveau champ fichier d’une table existante ne peut pas être obligatoire tout de suite.',
-        geometryNotRequired:
-            'Un nouveau champ géométrie d’une table existante ne peut pas être obligatoire tout de suite.',
-        geometryFromJson: 'Géométrie (depuis du JSON seulement)',
-        geometryConversions:
-            'Une géométrie ne se convertit qu’en donnée structurée (JSON), et inversement.',
-        typeFromKey: 'La clé devient un champ simple\u00a0: chaque valeur garde son id, en texte.',
-        fields: 'Champs',
-        noFields: 'Aucun champ.',
-        primaryKey: 'Clé primaire',
-        addField: 'Ajouter un champ',
-        removeField: 'Supprimer le champ',
-        details: 'Réglages du champ',
-        indexes: 'Index',
-        noIndexes: 'Aucun index.',
-        addIndex: 'Ajouter un index',
-        removeIndex: 'Supprimer l’index',
-        indexColumns: 'Champs de l’index',
-        indexOrder: 'Ordre : {names}',
-        uniqueIndex: 'Valeurs uniques'
-    },
+    tables,
     diagram,
     links,
     choices,
