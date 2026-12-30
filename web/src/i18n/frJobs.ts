@@ -36,5 +36,9 @@ export const jobs = {
     stepUnpack: 'Décompression',
     stepCheck: 'Vérification',
     stepReplace: 'Remplacement des données',
+    tableJob: 'Copie d’un fichier en table',
+    stepReading: 'Lecture du fichier',
+    stepCopying: 'Copie des lignes',
+    stepCopied: 'Lignes copiées',
     toArchives: 'Ouvrir les archives'
 }

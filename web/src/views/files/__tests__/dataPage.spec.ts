@@ -5,7 +5,17 @@ import { formatSize } from '@/i18n/formats'
 import { jsonResponse } from '@/test/fixtures'
 import { addressOf } from '@/test/records'
 import { COLUMNS_URL, file, ROWS, ROWS_URL, row, setupDataFiles, table } from '@/test/dataFiles'
-import { byLabel, NBSP, pick, press, screenText, selectOf, type, type Asked } from '@/test/server'
+import {
+    byLabel,
+    isShown,
+    NBSP,
+    pick,
+    press,
+    screenText,
+    selectOf,
+    type,
+    type Asked
+} from '@/test/server'
 
 const PATH = '/files/a/data'
 const FROM = `${PATH}?from=/records/items`
@@ -241,6 +251,27 @@ describe('the data file page', () => {
                 sort: '-title'
             })
             expect(urls().at(-1)).toBe(`${ROWS_URL}&sort=-title`)
+        })
+    })
+
+    describe('the copy into a table', () => {
+        it('offers it once the file is read, and opens its page keeping the from', async () => {
+            const { router } = await open(FROM)
+
+            expect(isShown('Convertir en table')).toBe(true)
+            await press('Convertir en table')
+
+            await vi.waitFor(() =>
+                expect(addressOf(router)).toBe('/files/a/table?from=/records/items')
+            )
+        })
+
+        it('does not offer it when the file could not be read', async () => {
+            await open(PATH, (asked) =>
+                asked.url === COLUMNS_URL ? jsonResponse({ code: 'not_found' }, 404) : undefined
+            )
+
+            expect(isShown('Convertir en table')).toBe(false)
         })
     })
 

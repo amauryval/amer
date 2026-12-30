@@ -183,6 +183,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('./views/files/DataView.vue'),
         meta: { titleKey: 'data.title', section: 'tables', help: 'data' }
     },
+    {
+        path: '/files/:id/table',
+        name: 'file-table',
+        component: () => import('./views/table-copy/TableCopyView.vue'),
+        meta: { titleKey: 'tableCopy.title', section: 'tables', help: 'data' }
+    },
     // The third tab of the tables.
     {
         path: '/channels/tables',

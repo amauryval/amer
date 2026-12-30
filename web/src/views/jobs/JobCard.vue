@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Archive, Play } from '@lucide/vue'
 import { RESTORE_JOB } from '@/api/archives'
 import type { Job } from '@/api/jobs'
+import { TABLE_JOB } from '@/api/tableCopy'
 import AlertMessage from '@/components/AlertMessage.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
@@ -11,7 +12,7 @@ import { errorText, t } from '@/i18n/text'
 import JobProgress from './JobProgress.vue'
 import JobRuns from './JobRuns.vue'
 import JobStop from './JobStop.vue'
-import { isArchiveWork, jobTitle, scheduleText } from './jobTexts'
+import { isAmerJob, isArchiveWork, jobTitle, scheduleText } from './jobTexts'
 import RunBadge from './RunBadge.vue'
 import { useJobControl } from './useJobControl'
 
@@ -36,14 +37,14 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
                     <div class="flex flex-wrap items-center gap-2">
                         <h2
                             class="text-base font-semibold wrap-anywhere"
-                            :class="{ ident: !isArchiveWork(job.name) }"
+                            :class="{ ident: !isAmerJob(job.name) }"
                         >
                             {{ jobTitle(job.name) }}
                         </h2>
                         <RunBadge v-if="latest" :state="latest.state" />
                     </div>
                     <p class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-base-content/65">
-                        <span v-if="job.name !== RESTORE_JOB">{{
+                        <span v-if="job.name !== RESTORE_JOB && job.name !== TABLE_JOB">{{
                             scheduleText(job.schedule)
                         }}</span>
                         <span v-if="job.next_at" class="whitespace-nowrap text-base-content">{{
@@ -59,7 +60,7 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
                     :to="{ name: 'archives' }"
                 />
                 <IconButton
-                    v-if="!job.running && !isArchiveWork(job.name)"
+                    v-if="!job.running && !isAmerJob(job.name)"
                     tone="plain"
                     :icon="Play"
                     :label="t('jobs.start', { name: job.name })"

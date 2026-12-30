@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RESTORE_JOB } from '@/api/archives'
+import { TABLE_JOB } from '@/api/tableCopy'
 import EmptyState from '@/components/EmptyState.vue'
 import PolledPage from '@/components/PolledPage.vue'
 import { t } from '@/i18n/text'
@@ -9,9 +10,12 @@ import { useJobs } from './useJobs'
 
 const { jobs, errorCode, readAt, read, readAfresh } = useJobs()
 
-// A restore is shown only once one was asked.
+// A restore or a copy is shown only once one was asked.
+const ASKED_ONLY = [RESTORE_JOB, TABLE_JOB]
 const shown = computed(() =>
-    jobs.value?.filter((job) => job.name !== RESTORE_JOB || job.running || job.runs.length > 0)
+    jobs.value?.filter(
+        (job) => !ASKED_ONLY.includes(job.name) || job.running || job.runs.length > 0
+    )
 )
 </script>
 

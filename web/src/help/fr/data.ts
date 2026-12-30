@@ -10,7 +10,7 @@ export default {
             blocks: [
                 'Un fichier CSV, Parquet ou GeoParquet se lit comme un tableau.',
                 'Le fichier reste sur le disque de l’instance. DuckDB, un moteur qui lit ces formats sur place, le relit à chaque demande et ne garde rien.',
-                'Rien n’est copié dans SQLite, la base où sont les tables.'
+                'Le lire ne copie rien dans SQLite, la base où sont les tables. Seule la commande **Convertir en table** le fait.'
             ]
         },
         {
@@ -39,6 +39,29 @@ export default {
                     ]
                 },
                 'Un fichier convient à de grandes données de référence. Des données qui changent vont dans une table.'
+            ]
+        },
+        {
+            id: 'copy',
+            title: 'Convertir un fichier en table',
+            blocks: [
+                'L’administrateur peut copier les lignes d’un fichier dans les enregistrements d’une nouvelle table. Le fichier ne change pas, et la table ne garde aucun lien avec lui.',
+                {
+                    steps: [
+                        'Sur la page **Voir les données**, choisissez **Convertir en table**. Ou, sur la page **Tables**, choisissez **Importer un fichier** et donnez un CSV ou un Parquet.',
+                        'Nommez la table. Pour chaque colonne, choisissez si elle est copiée, le nom de son champ, son type (celui de la colonne, ou Texte) et s’il est obligatoire ou unique.',
+                        'Pour une géométrie, choisissez sa forme\u00a0: Point, LineString, Polygon ou GeometryCollection, au sens de GeoJSON. Indiquez aussi son code EPSG quand le fichier n’en donne pas.',
+                        'Lisez ce que ferait la copie\u00a0: les lignes copiées, les lignes refusées, la raison de chaque refus et des exemples.',
+                        'Choisissez **Créer la table**.'
+                    ]
+                },
+                'Un fichier envoyé par **Importer un fichier** ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est donc supprimé au bout d’un jour.',
+                'Une ligne est refusée pour ce qui ferait refuser un enregistrement\u00a0: une valeur obligatoire vide, une géométrie d’une autre forme, une valeur déjà prise dans un champ unique. Vous la laissez de côté, ou vous corrigez le fichier.',
+                'La table reçoit la clé primaire `id` de toute table. Les clés étrangères, les bornes et les valeurs par défaut se règlent ensuite, sur la page de la table.',
+                'La copie montre son avancement et s’arrête à la demande. Vous pouvez quitter la page\u00a0: la page **Tâches** la suit aussi. Une copie arrêtée ou échouée retire sa table.',
+                {
+                    note: 'La table naît fermée\u00a0: son API est désactivée, et seul l’administrateur la lit. Un fichier de plus d’un million de lignes n’est pas copié.'
+                }
             ]
         },
         {

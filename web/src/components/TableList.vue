@@ -20,6 +20,8 @@ const props = defineProps<{
     drafting?: boolean
 }>()
 defineEmits<{ select: [name: string] }>()
+// What else the page proposes while there is no table.
+defineSlots<{ 'empty-actions'?: () => unknown }>()
 
 const names = computed(() => Object.keys(props.schema.tables).sort())
 
@@ -55,6 +57,7 @@ const rows = computed(() => {
             :label="t('tables.add')"
             :to="{ name: 'tables', query: { create: '1' } }"
         />
+        <slot name="empty-actions" />
     </EmptyState>
     <p v-else-if="rows.length === 0" class="text-sm">{{ t('tables.noMatch') }}</p>
     <ListRow

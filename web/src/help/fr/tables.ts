@@ -26,6 +26,7 @@ export default {
                         'Enregistrez.'
                     ]
                 },
+                '**Importer un fichier**, sur la page **Tables**, crée une table à partir d’un CSV ou d’un Parquet\u00a0: voir le chapitre « Fichiers de données ».',
                 '**Dupliquer la table** ouvre une nouvelle table avec les mêmes champs, sans les enregistrements.',
                 {
                     note: 'Quand un changement fait perdre des valeurs, leur nombre s’affiche avant l’enregistrement et une confirmation est demandée.'

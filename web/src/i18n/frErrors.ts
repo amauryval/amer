@@ -8,6 +8,8 @@ export const error = {
     unknown: 'Une erreur est survenue.',
     unreadable_data: 'Ce fichier ne se lit pas comme un tableau.',
     too_long: 'La lecture a pris trop de temps.',
+    refused_rows:
+        'Des lignes seraient refusées ({rows}). Laissez-les de côté, ou corrigez le fichier.',
     withCode: '{message} (code\u00a0: {code})',
     invalid: 'La demande a été refusée.',
     unauthenticated: 'Votre session est terminée.',

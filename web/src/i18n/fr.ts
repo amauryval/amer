@@ -12,6 +12,7 @@ import { jobs } from './frJobs'
 import { choices, links } from './frLinks'
 import { migrations } from './frMigrations'
 import { settings } from './frSettings'
+import { tableCopy } from './frTableCopy'
 import { apis } from './frApis'
 import { access, app, nav, notFound, search, shell } from './frShell'
 import { realtime, storage, version } from './frState'
@@ -338,5 +339,6 @@ export const fr = {
         justNow: 'à l’instant'
     },
     notFound,
-    data
+    data,
+    tableCopy
 }

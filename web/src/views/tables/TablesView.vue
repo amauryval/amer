@@ -7,6 +7,7 @@ import CreateTableLink from '@/components/CreateTableLink.vue'
 import SchemaFrame from '@/components/SchemaFrame.vue'
 import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
+import ImportTable from './ImportTable.vue'
 import TableDetail from './TableDetail.vue'
 import { useTableChange } from './useTableChange'
 import { useTableDraft, type Target } from './useTableDraft'
@@ -96,6 +97,7 @@ const select = async (name: string) => {
     >
         <template #create>
             <CreateTableLink />
+            <ImportTable />
         </template>
         <template #list="{ data }">
             <TableList
@@ -105,7 +107,9 @@ const select = async (name: string) => {
                 :drafting="creating !== null"
                 :empty-message="t('tables.emptyMessage')"
                 @select="select"
-            />
+            >
+                <template #empty-actions><ImportTable named /></template>
+            </TableList>
         </template>
         <template #detail="{ data }">
             <TableDetail

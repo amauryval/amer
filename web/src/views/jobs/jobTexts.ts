@@ -1,34 +1,42 @@
 import { ARCHIVE_JOB, RESTORE_JOB } from '@/api/archives'
 import type { Run, RunState, Schedule } from '@/api/jobs'
+import { TABLE_JOB } from '@/api/tableCopy'
 import type { MessageKey } from '@/i18n/keys'
 import { formatElapsed, formatNumber } from '@/i18n/formats'
 import { countText, t } from '@/i18n/text'
 
-// The jobs of Amer itself: named in words, started from their page, counting bytes.
-const ARCHIVE_WORKS: Partial<Record<string, MessageKey>> = {
+// The jobs of Amer itself are named in words, and not started from their card.
+const AMER_JOBS: Partial<Record<string, MessageKey>> = {
     [ARCHIVE_JOB]: 'jobs.archiveJob',
-    [RESTORE_JOB]: 'jobs.restoreJob'
+    [RESTORE_JOB]: 'jobs.restoreJob',
+    [TABLE_JOB]: 'jobs.tableJob'
 }
 
-export const isArchiveWork = (name: string): boolean => name in ARCHIVE_WORKS
+export const isAmerJob = (name: string): boolean => Object.hasOwn(AMER_JOBS, name)
+
+// Those of the archives, told on their page, count bytes.
+export const isArchiveWork = (name: string): boolean => name === ARCHIVE_JOB || name === RESTORE_JOB
 
 export const jobTitle = (name: string): string => {
-    const key = ARCHIVE_WORKS[name]
+    const key = AMER_JOBS[name]
     return key ? t(key) : name
 }
 
 // The steps of Amer's jobs are codes, those of a project its own words.
-const ARCHIVE_STEPS: Partial<Record<string, MessageKey>> = {
+const AMER_STEPS: Partial<Record<string, MessageKey>> = {
     archive: 'jobs.stepArchive',
     send: 'jobs.stepSend',
     fetch: 'jobs.stepFetch',
     unpack: 'jobs.stepUnpack',
     check: 'jobs.stepCheck',
-    replace: 'jobs.stepReplace'
+    replace: 'jobs.stepReplace',
+    reading: 'jobs.stepReading',
+    copying: 'jobs.stepCopying',
+    copied: 'jobs.stepCopied'
 }
 
 export const stepText = (name: string, step: string): string => {
-    const key = isArchiveWork(name) ? ARCHIVE_STEPS[step] : undefined
+    const key = isAmerJob(name) ? AMER_STEPS[step] : undefined
     return key ? t(key) : step
 }
 

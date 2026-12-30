@@ -35,6 +35,12 @@ export interface RowPage {
 export const isDataFile = ({ type, digest }: Pick<AmerFile, 'type' | 'digest'>): boolean =>
     digest !== null && (type === CSV_TYPE || type === PARQUET_TYPE)
 
+// What a file to send may be named: its type is only told by the server.
+export const DATA_EXTENSIONS = ['.csv', '.parquet', '.geoparquet']
+
+export const hasDataName = (name: string): boolean =>
+    DATA_EXTENSIONS.some((extension) => name.toLowerCase().endsWith(extension))
+
 export const getColumns = (
     id: string,
     tried: Record<string, CorrectedType> = {},

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft } from '@lucide/vue'
+import { ChevronLeft, Table2 } from '@lucide/vue'
 import type { AmerFile } from '@/api/files'
 import DownloadLink from '@/components/DownloadLink.vue'
 import HelpLink from '@/components/HelpLink.vue'
@@ -39,10 +39,22 @@ const title = computed(() => props.file?.name ?? t('data.title'))
                 :file="file"
             />
         </div>
-        <p class="flex flex-wrap gap-x-3 text-xs text-base-content/65">
-            <span v-if="file && file.size !== null">{{ formatSize(file.size) }}</span>
-            <span v-if="rows !== null">{{ countText('data.rows', rows) }}</span>
-            <span>{{ t('data.readOnly') }}</span>
-        </p>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p class="flex flex-wrap gap-x-3 text-xs text-base-content/65">
+                <span v-if="file && file.size !== null">{{ formatSize(file.size) }}</span>
+                <span v-if="rows !== null">{{ countText('data.rows', rows) }}</span>
+                <span>{{ t('data.readOnly') }}</span>
+            </p>
+            <!-- Only a file that was read can be made a table of. -->
+            <IconLink
+                v-if="file && rows !== null"
+                tone="main"
+                named
+                class="ml-auto"
+                :icon="Table2"
+                :label="t('tableCopy.title')"
+                :to="{ name: 'file-table', params: { id: file.id }, query: route.query }"
+            />
+        </div>
     </header>
 </template>
