@@ -213,14 +213,15 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 ## Step 7 — data files and geographic services
 
-Four parts, each with its back and its front, tried by the user and merged before the next one starts.
+Five parts, each with its back and its front, tried by the user and merged before the next one starts.
 
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
 | 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | in progress |
-| 2. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
-| 3. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
-| 4. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
+| 2. « En faire une table »: the rows of a data file copied into a new table (`modules.md` §M2)              | to do |
+| 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
+| 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
+| 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
 
 Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
 
@@ -228,9 +229,10 @@ Questions left to the opening of their part:
 
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
-| Part 3: what stops a visitor who asks costly tiles without end? | the tiles of a public table are public          | the limit of requests by address, and the few tiles made at once |
-| Part 4: how does QGIS sign in?                             | Amer has a session of a browser and no token: without one, QGIS reads the public tables alone | to be asked with the ways QGIS knows in front of us |
-| Part 4: is writing from QGIS feasible?                     | the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | after the read part, on a real trial |
+| Part 2: what becomes of a row refused, and how large a file may be copied at once? | the table is written by the single writer, while others wait | the rows refused shown before, then left out or the whole given up; copied by batches |
+| Part 4: what stops a visitor who asks costly tiles without end? | the tiles of a public table are public          | the limit of requests by address, and the few tiles made at once |
+| Part 5: how does QGIS sign in?                             | Amer has a session of a browser and no token: without one, QGIS reads the public tables alone | to be asked with the ways QGIS knows in front of us |
+| Part 5: is writing from QGIS feasible?                     | the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | after the read part, on a real trial |
 
 **Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map and in QGIS, with the same rights.
 
@@ -240,7 +242,6 @@ Questions left to the opening of their part:
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
   fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
-- **"En faire une table"**, once step 7 is done: the rows of a data file become the records of a table (`modules.md` §M2). To settle: what does it do of the rows refused, and of a record already there?
 - **The history of the records**, once step 6 is done: who changed what and when, a table seen as
   it was, a record or a whole import put back. The changes of the tables stay out (ADR-0023). To settle: switched on by
   table? kept how long? what erases a value for good? what does it cost the writes, measured?
@@ -404,8 +405,8 @@ hard to undo have a record.
 | WKT is a way in and out, never what is kept: pasted and copied in the admin, read from the API by `geometry=wkt`; a write to the API takes GeoJSON alone | asked by the user; one format kept | a program that writes WKT |
 | A geometry field may hold a collection too, a fourth `shape`, drawn on the map with the tools of the three others; the names and the forms are those of GeoJSON (RFC 7946) and of the OGC | asked by the user: the conventions are followed | — |
 | An altitude is taken, kept and served, as GeoJSON lets it; neither the reading by rectangle nor the map uses it | asked by the user | — |
-| A Parquet or a CSV held by a file field is read by DuckDB where it is, as a table in read only, first thing of step 7; making a table of it comes later | asked by the user: nothing is copied, the rights are those of the file | — |
-| Step 7 goes in four parts, each merged before the next: data files, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
+| A Parquet or a CSV held by a file field is read by DuckDB where it is, as a table in read only, first thing of step 7; making a table of it comes right after | asked by the user: nothing is copied, the rights are those of the file | — |
+| Step 7 goes in five parts, each merged before the next: data files, a table made of one, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
 | Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
 | No Parquet copy of a large CSV is kept | measured: about a second for a page, a filter or a sort over 1 GB | a CSV really too slow |

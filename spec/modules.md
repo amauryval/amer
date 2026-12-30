@@ -22,7 +22,7 @@ where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 - Its rows are given page by page, with filters and a sort, to who may open the file, and to nobody else. They are read only: the file is changed by sending another.
 - The administration shows its columns with their types, its rows in a table, and on a map when it holds geometries.
 - A file DuckDB cannot read stays an ordinary file, and the administration says why. A file never makes DuckDB open another file nor an address.
-- **"En faire une table"**, later: the rows become the records of a new table, its types proposed and corrected before, the rows refused shown.
+- **"En faire une table"**, right after the reading: the rows become the records of a new table, its types proposed and corrected before, the rows refused shown. The table keeps no tie with the file.
 
 **DuckDB is open to the functions a project writes in Go**: a function gives it the records it chose, a data file, or both, and a question in SQL, and gets rows. DuckDB answers and forgets; a write stays in SQLite. The API offers no ready-made function over geometries, `near` included, until an application asks for one.
 
