@@ -2,6 +2,7 @@ package demo
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,7 +23,7 @@ import (
 
 var (
 	errDiagram = errors.New("the diagram refused")
-	wantCounts = map[string]int{genres: 12, authors: 40, books: 150, readers: 60, loans: 300}
+	wantCounts = map[string]int{genres: 12, authors: 40, libraries: 8, books: 150, readers: 60, loans: 300}
 	demoDays   = []struct {
 		name string
 		now  time.Time
@@ -117,6 +118,24 @@ func setupTitles(t *testing.T, s *store.Store) []string {
 	return titles
 }
 
+func setupGeometry(t *testing.T, value any) map[string]any {
+	t.Helper()
+	raw, ok := value.(json.RawMessage)
+	require.True(t, ok, "%v is no geometry", value)
+	var geometry map[string]any
+	require.NoError(t, json.Unmarshal(raw, &geometry))
+	return geometry
+}
+
+func startOf(coordinates any) any {
+	if list, ok := coordinates.([]any); ok {
+		if _, nested := list[0].([]any); nested {
+			return startOf(list[0])
+		}
+	}
+	return coordinates
+}
+
 // referenced lists the ids a relation value points to.
 func referenced(value any) []string {
 	switch v := value.(type) {
@@ -149,7 +168,7 @@ func Test_Load(t *testing.T) {
 	names, err := Load(t.Context(), Target{Store: s, Contents: fakeContents{}}, demoDays[0].now)
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{genres, authors, books, readers, loans}, names)
+	assert.Equal(t, []string{genres, authors, libraries, books, readers, loans}, names)
 	counts := map[string]int{}
 	for name, table := range setupDescribe(t, s).Tables {
 		counts[name] = table.Records
@@ -189,6 +208,49 @@ func Test_Load_relations(t *testing.T) {
 			assert.NotZero(t, checked, "%s.%s", def.name, f.Name)
 		}
 	}
+}
+
+func Test_Load_libraries(t *testing.T) {
+	items := setupTables(t, setupLoaded(t, demoDays[0].now))[libraries]
+	holes, parts, absent, planned := 0, 0, 0, 0
+	for _, item := range items {
+		location := setupGeometry(t, item["emplacement"])
+		assert.Equal(t, "Point", location["type"], item["nom"])
+		area := setupGeometry(t, item["secteur"])
+		assert.Contains(t, []any{"Polygon", "MultiPolygon"}, area["type"], item["nom"])
+		count := len(area["coordinates"].([]any))
+		if area["type"] == "Polygon" && count == 2 {
+			holes++
+		}
+		if area["type"] == "MultiPolygon" && count == 2 {
+			parts++
+		}
+		if item["tournee"] == nil {
+			absent++
+		} else {
+			line := setupGeometry(t, item["tournee"])
+			assert.Contains(t, []any{"LineString", "MultiLineString"}, line["type"], item["nom"])
+			assert.Equal(t, location["coordinates"], startOf(line["coordinates"]), item["nom"])
+		}
+		if item["plan"] != nil {
+			assert.Equal(t, "GeometryCollection", setupGeometry(t, item["plan"])["type"], item["nom"])
+			planned++
+		}
+	}
+	assert.Equal(t, 1, holes, "polygons of two rings")
+	assert.Equal(t, 1, parts, "multipolygons of two parts")
+	assert.Equal(t, 2, absent, "libraries without tournee")
+	assert.Equal(t, 2, planned, "libraries with plan")
+}
+
+func Test_Load_bookLibraries(t *testing.T) {
+	unnamed := 0
+	for _, item := range setupTables(t, setupLoaded(t, demoDays[0].now))[books] {
+		if item["bibliotheque"] == nil {
+			unnamed++
+		}
+	}
+	assert.Equal(t, 15, unnamed)
 }
 
 func Test_Load_loans(t *testing.T) {
@@ -240,6 +302,16 @@ func Test_Load_visitor(t *testing.T) {
 				assert.NotContains(t, item, "note_interne")
 			}
 		})
+	}
+}
+
+func Test_Load_libraries_visitor(t *testing.T) {
+	items := setupList(t, setupLoaded(t, demoDays[0].now), libraries, rules.Who{})
+
+	require.Len(t, items, wantCounts[libraries])
+	for _, item := range items {
+		assert.IsType(t, json.RawMessage{}, item["emplacement"], item["nom"])
+		assert.IsType(t, json.RawMessage{}, item["secteur"], item["nom"])
 	}
 }
 

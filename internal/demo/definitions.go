@@ -7,12 +7,13 @@ import (
 )
 
 const (
-	authors  = "auteurs"
-	genres   = "genres"
-	books    = "livres"
-	readers  = "lecteurs"
-	loans    = "emprunts"
-	roleName = "bibliothecaire"
+	authors   = "auteurs"
+	genres    = "genres"
+	libraries = "bibliotheques"
+	books     = "livres"
+	readers   = "lecteurs"
+	loans     = "emprunts"
+	roleName  = "bibliothecaire"
 
 	statusReturned = "rendu"
 	statusOpen     = "en cours"
@@ -33,6 +34,7 @@ func definitions() []table {
 	return []table{
 		{genres, genresDefinition()},
 		{authors, authorsDefinition()},
+		{libraries, librariesDefinition()},
 		{books, booksDefinition()},
 		{readers, readersDefinition()},
 		{loans, loansDefinition()},
@@ -62,6 +64,13 @@ func relation(name, target string, onDelete schema.OnDelete) schema.FieldDefinit
 func requiredRelation(name, target string, onDelete schema.OnDelete) schema.FieldDefinition {
 	f := relation(name, target, onDelete)
 	f.Required = true
+	return f
+}
+
+// geometry is a field holding that shape in longitude and latitude.
+func geometry(name string, shape schema.Shape) schema.FieldDefinition {
+	f := field(name, schema.Geometry)
+	f.Shape, f.SRID = shape, new(4326.0)
 	return f
 }
 
@@ -97,6 +106,22 @@ func authorsDefinition() schema.Definition {
 	return definition
 }
 
+func librariesDefinition() schema.Definition {
+	name := required("nom", schema.Text)
+	name.Unique = true
+	location := geometry("emplacement", schema.PointShape)
+	location.Required = true
+	definition := schema.Definition{
+		API: true,
+		Fields: []schema.FieldDefinition{
+			name, location, geometry("secteur", schema.PolygonShape), geometry("tournee", schema.LineStringShape),
+			geometry("plan", schema.CollectionShape),
+		},
+	}
+	definition.Public = open(definition, nil)
+	return definition
+}
+
 func booksDefinition() schema.Definition {
 	isbn := field("isbn", schema.Text)
 	isbn.Unique, isbn.Pattern = true, "97[89][0-9]{10}"
@@ -113,6 +138,7 @@ func booksDefinition() schema.Definition {
 		Fields: []schema.FieldDefinition{
 			required("titre", schema.Text), requiredRelation("auteur", authors, schema.Refuse),
 			{Name: "genres", Type: schema.Relations, Table: genres},
+			relation("bibliotheque", libraries, schema.Empty),
 			isbn, pages, price, field("parution", schema.Date), choice("etat", conditions()), cover, documents,
 			field("resume", schema.Text), field("visible", schema.Boolean), field("note_interne", schema.Text),
 		},

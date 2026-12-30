@@ -1,6 +1,7 @@
 package demo
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -22,7 +23,7 @@ type library struct {
 	now    time.Time
 	writes []store.Write
 
-	genres, authors, books, readers []string
+	genres, authors, libraries, books, readers []string
 }
 
 // records are those of every table, each after those it references; covers are by genre, documents
@@ -31,6 +32,7 @@ func records(now time.Time, covers []string, documents [][]string) []store.Write
 	l := &library{now: now}
 	l.addGenres()
 	l.addAuthors()
+	l.addLibraries()
 	l.addBooks(covers, documents)
 	l.addReaders()
 	l.addLoans()
@@ -73,6 +75,21 @@ func (l *library) addAuthors() {
 	}
 }
 
+func (l *library) addLibraries() {
+	for _, place := range libraryPlaces() {
+		values := store.Record{
+			"nom": place.name, "emplacement": json.RawMessage(place.location), "secteur": json.RawMessage(place.area),
+		}
+		if place.round != "" {
+			values["tournee"] = json.RawMessage(place.round)
+		}
+		if place.plan != "" {
+			values["plan"] = json.RawMessage(place.plan)
+		}
+		l.libraries = append(l.libraries, l.add(libraries, values))
+	}
+}
+
 func bookTitle(rank int) string {
 	heads, tails := titleHeads(), titleTails()
 	return heads[rank%len(heads)] + " " + tails[rank/len(heads)]
@@ -97,6 +114,9 @@ func (l *library) addBooks(covers []string, documents [][]string) {
 			"parution": day(1995+(i*13)%28, 1+i%12, 1+i%28),
 			"etat":     states[(i/4)%len(states)], "couverture": covers[main],
 			"resume": texts[i%len(texts)], "visible": i%10 != 7, "note_interne": note,
+		}
+		if i%10 != 9 {
+			values["bibliotheque"] = l.libraries[(i*3)%len(l.libraries)]
 		}
 		if len(documents[i]) > 0 {
 			values["documents"] = documents[i]
