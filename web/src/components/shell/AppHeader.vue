@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Menu, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
+import { CircleQuestionMark, Menu, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import IconButton from '@/components/IconButton.vue'
+import { HELP_BUTTON_ID, HELP_PANEL_ID, pageChapter, useHelpPanel } from '@/help/useHelpPanel'
 import { t } from '@/i18n/text'
 import { openedName } from '@/router'
 import AccountMenu from './AccountMenu.vue'
@@ -18,6 +19,15 @@ const emit = defineEmits<{ togglePanel: []; openMenu: [event: Event] }>()
 
 const route = useRoute()
 const opened = computed(() => openedName(route.params))
+
+const help = useHelpPanel()
+// The ref of the composable, read at the top level for the template.
+const helpOpen = help.isOpen
+
+const toggleHelp = (event: MouseEvent) => {
+    if (helpOpen.value) void help.close()
+    else help.open(pageChapter(route), null, event.currentTarget)
+}
 </script>
 
 <template>
@@ -55,6 +65,16 @@ const opened = computed(() => openedName(route.params))
                 </template>
             </div>
             <SearchPalette />
+            <IconButton
+                :id="HELP_BUTTON_ID"
+                tone="plain"
+                :icon="CircleQuestionMark"
+                :label="t('help.open')"
+                class="shrink-0"
+                :aria-controls="HELP_PANEL_ID"
+                :aria-expanded="helpOpen"
+                @click="toggleHelp"
+            />
             <AccountMenu :user-name="userName" :is-simulated="isSimulated" />
         </div>
         <div class="chart-edge" aria-hidden="true" />

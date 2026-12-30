@@ -7,6 +7,7 @@ import ChangeAlert from '@/components/ChangeAlert.vue'
 import DetailSection from '@/components/DetailSection.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormSwitch from '@/components/form/FormSwitch.vue'
+import HelpLink from '@/components/HelpLink.vue'
 import ReviewDialog from '@/components/ReviewDialog.vue'
 import SaveActions from '@/components/SaveActions.vue'
 import TableHead from '@/components/TableHead.vue'
@@ -106,6 +107,12 @@ const sentences = computed(() => {
                             :disabled="busy"
                         >
                             <DetailSection :title="t('channels.public')">
+                                <template #help>
+                                    <HelpLink
+                                        topic="rules/overview"
+                                        :label="t('channels.public')"
+                                    />
+                                </template>
                                 <FormSwitch
                                     v-model="draft.publicRead"
                                     :label="t('channels.publicRead')"

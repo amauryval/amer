@@ -16,6 +16,11 @@ defineProps<{ name: string; named?: boolean }>()
         :title="t('migrations.download')"
         :aria-label="t('migrations.download')"
     >
-        <ButtonFace :icon="Download" :label="t('migrations.download')" :named="named" />
+        <ButtonFace
+            tone="plain"
+            :icon="Download"
+            :label="t('migrations.download')"
+            :named="named"
+        />
     </a>
 </template>

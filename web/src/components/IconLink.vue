@@ -15,6 +15,6 @@ defineProps<{
 
 <template>
     <RouterLink :class="buttonClasses(tone, named)" :to="to" :title="label" :aria-label="label">
-        <ButtonFace :icon="icon" :label="label" :named="named" />
+        <ButtonFace :icon="icon" :label="label" :tone="tone" :named="named" />
     </RouterLink>
 </template>

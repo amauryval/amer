@@ -1,4 +1,5 @@
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useMediaQuery } from './useMediaQuery'
 
 const WIDE_SCREEN = '(min-width: 40rem)'
 
@@ -21,20 +22,17 @@ export function useDrawer() {
     }
 
     const closeOnEscape = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') void close()
+        if (event.key !== 'Escape' || !isOpen.value) return
+        event.preventDefault()
+        void close()
     }
 
-    const wideScreen = window.matchMedia?.(WIDE_SCREEN)
-    const closeOnWideScreen = () => {
-        if (wideScreen?.matches) void close()
-    }
+    watch(useMediaQuery(WIDE_SCREEN), (isWide) => {
+        if (isWide) void close()
+    })
 
     document.addEventListener('keydown', closeOnEscape)
-    wideScreen?.addEventListener('change', closeOnWideScreen)
-    onBeforeUnmount(() => {
-        document.removeEventListener('keydown', closeOnEscape)
-        wideScreen?.removeEventListener('change', closeOnWideScreen)
-    })
+    onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
 
     return { isOpen, open, close }
 }

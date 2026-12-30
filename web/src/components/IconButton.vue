@@ -8,6 +8,6 @@ defineProps<{ icon: Component; label: string; tone: ButtonTone; named?: boolean 
 
 <template>
     <button type="button" :class="buttonClasses(tone, named)" :title="label" :aria-label="label">
-        <ButtonFace :icon="icon" :label="label" :named="named" />
+        <ButtonFace :icon="icon" :label="label" :tone="tone" :named="named" />
     </button>
 </template>

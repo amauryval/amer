@@ -13,7 +13,8 @@ const { state, retry } = useSession()
 </script>
 
 <template>
-    <div class="app-canvas relative flex h-dvh overflow-hidden">
+    <!-- clip: the shell itself never scrolls, whatever is brought into view inside. -->
+    <div class="app-canvas relative flex h-dvh overflow-clip">
         <AdminShell
             v-if="state.kind === 'administrator'"
             :user-name="displayName(state.session)"

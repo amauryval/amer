@@ -20,6 +20,11 @@ const fieldTypeText = (type: unknown): string => {
     return i18n.global.te(key) ? i18n.global.t(key) : String(type)
 }
 
+const shapeText = (shape: unknown): string => {
+    const key = `geometry.shape.${String(shape)}`
+    return i18n.global.te(key) ? i18n.global.t(key) : String(shape)
+}
+
 const valueText = (value: unknown): string =>
     typeof value === 'object' ? JSON.stringify(value) : String(value)
 
@@ -78,20 +83,31 @@ const problemMessage = ({ path, code, params }: Problem): string => {
     if (code === 'read_only' && path.startsWith('roles.')) return t('problem.adminRole')
     if (code === 'required' && LINK_TARGET.test(path)) return t('problem.target')
     if (code === 'pattern' && params.pattern === NAME_PATTERN) return t('problem.name')
+    // The expression the server refuses with says nothing to who types an address.
+    if (code === 'pattern' && path === 'map_style') return t('problem.mapStyle')
     if (code === 'accept') return refusedKindText(params)
+    if (code === 'type' && params.type === 'geometry') return t('problem.geometry')
+    // A collection has no multiple form.
+    if (code === 'shape' && params.shape === 'geometrycollection')
+        return t('problem.shapeCollection')
     const key = `problem.${code}`
     if (!i18n.global.te(key)) return t('error.unknown')
     const named = textParams(params)
     if (params.type !== undefined) named.type = fieldTypeText(params.type)
+    if (params.shape !== undefined) named.shape = shapeText(params.shape)
     return i18n.global.t(key, named)
 }
 
 // What a problem says, then the number of records in place breaking the constraint.
 export const problemTexts = (problem: Problem): string[] => {
     const { records } = problem.params
-    const ofDefinition = problem.code === 'accept' && problem.path.startsWith('fields.')
-    if (ofDefinition && typeof records === 'number') {
-        return [countText('problem.acceptRecords', records)]
+    // On a definition, these say it all with the number of records.
+    if (problem.path.startsWith('fields.') && typeof records === 'number') {
+        if (problem.code === 'accept') return [countText('problem.acceptRecords', records)]
+        if (problem.code === 'shape') {
+            const named = { count: formatNumber(records), shape: shapeText(problem.params.shape) }
+            return [t('problem.shapeRecords', named, records)]
+        }
     }
     const message = problemMessage(problem)
     if (typeof records !== 'number') return [message]

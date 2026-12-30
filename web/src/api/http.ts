@@ -6,7 +6,9 @@ export class ApiError extends Error {
     constructor(
         readonly status: number,
         readonly code: string,
-        readonly params: Record<string, unknown> = {}
+        readonly params: Record<string, unknown> = {},
+        // The rank of the write of a batch that failed.
+        readonly write?: number
     ) {
         super(`HTTP ${status} ${code}`)
     }
@@ -55,7 +57,8 @@ const errorOf = (status: number, text: string): ApiError => {
     const body = parsedBody(text)
     if (isObject(body) && typeof body.code === 'string') {
         const params = isObject(body.params) ? body.params : {}
-        return new ApiError(status, body.code, params)
+        const write = typeof body.write === 'number' ? body.write : undefined
+        return new ApiError(status, body.code, params, write)
     }
     return new ApiError(status, status >= 500 ? 'unreachable' : 'internal')
 }
@@ -92,10 +95,12 @@ export const getJson = <T>(url: string, signal?: AbortSignal): Promise<T> =>
 export const sendJson = <T = void>(
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
-    body?: unknown
+    body?: unknown,
+    signal?: AbortSignal
 ): Promise<T> =>
     request(url, {
         method,
+        signal,
         ...(body !== undefined && {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)

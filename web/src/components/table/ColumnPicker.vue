@@ -3,6 +3,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { Columns3, RotateCcw } from '@lucide/vue'
 import ButtonFace from '@/components/ButtonFace.vue'
 import { buttonClasses } from '@/components/buttonTone'
+import { fold } from '@/components/fold'
 import IconButton from '@/components/IconButton.vue'
 import { useDismiss } from '@/components/shell/useDismiss'
 import { t } from '@/i18n/text'
@@ -16,11 +17,6 @@ const trigger = useTemplateRef<HTMLElement>('trigger')
 const { isOpen, toggle, closeOnFocusOut } = useDismiss(root, trigger)
 
 const query = ref('')
-const fold = (text: string) =>
-    text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLowerCase()
 const found = computed(() => {
     const wanted = fold(query.value.trim())
     return props.columns.filter(({ label }) => fold(label).includes(wanted))
@@ -38,7 +34,7 @@ const found = computed(() => {
             :aria-expanded="isOpen"
             @click="toggle"
         >
-            <ButtonFace :icon="Columns3" :label="t('dataTable.columns')" />
+            <ButtonFace tone="plain" :icon="Columns3" :label="t('dataTable.columns')" />
         </button>
         <!-- Focusable, so that a click on a name keeps the focus in the panel. -->
         <div

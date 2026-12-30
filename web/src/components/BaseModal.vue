@@ -13,7 +13,9 @@ const panel = useTemplateRef<HTMLElement>('panel')
 useDialogFocus(panel, () => props.isOpen)
 
 const closeOnEscape = (event: KeyboardEvent) => {
-    if (props.isOpen && event.key === 'Escape') emit('close')
+    if (!props.isOpen || event.key !== 'Escape') return
+    event.preventDefault()
+    emit('close')
 }
 
 onMounted(() => document.addEventListener('keydown', closeOnEscape))

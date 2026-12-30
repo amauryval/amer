@@ -98,18 +98,39 @@
 
 @theme inline {
     --color-mark: var(--mark);
+    --color-hue-orange: var(--hue-orange);
+    --color-hue-green: var(--hue-green);
+    --color-hue-teal: var(--hue-teal);
+    --color-hue-sky: var(--hue-sky);
+    --color-hue-violet: var(--hue-violet);
+    --color-hue-pink: var(--hue-pink);
 }
 
-/* `mark` is what yellow cannot be on paper: outlines, selected text and borders, focus rings. */
+/* The hues tell the icons apart, apart from the yellow and the red; the ink set also serves the
+   panels that are dark in both themes. `mark` is what yellow cannot be on paper: outlines, selected text and borders, focus rings. */
 :root,
 [data-theme='paper'] {
     --mark: oklch(44% 0.12 250);
     --rule: oklch(24% 0.045 255 / 0.14);
     --edge: oklch(62% 0.025 240);
+
+    --hue-orange: oklch(55% 0.135 55);
+    --hue-green: oklch(52% 0.143 150);
+    --hue-teal: oklch(53% 0.091 190);
+    --hue-sky: oklch(53% 0.121 240);
+    --hue-violet: oklch(53% 0.23 300);
+    --hue-pink: oklch(55% 0.229 350);
 }
 
 [data-theme='ink'] {
     --mark: oklch(86% 0.165 92);
     --rule: oklch(94% 0.012 230 / 0.14);
     --edge: oklch(56% 0.035 250);
+
+    --hue-orange: oklch(78% 0.148 55);
+    --hue-green: oklch(80% 0.19 150);
+    --hue-teal: oklch(81% 0.139 190);
+    --hue-sky: oklch(78% 0.124 240);
+    --hue-violet: oklch(76% 0.145 300);
+    --hue-pink: oklch(76% 0.171 350);
 }

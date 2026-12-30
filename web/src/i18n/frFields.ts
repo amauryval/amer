@@ -8,6 +8,7 @@ export const fieldType = {
     date: 'Date',
     instant: 'Date et heure',
     json: 'Donnée structurée (JSON)',
+    geometry: 'Géométrie',
     relation: 'Clé étrangère (N\u00a0→\u00a01)',
     relations: 'Clés étrangères (N\u00a0→\u00a0N)',
     file: 'Fichier',
@@ -34,5 +35,7 @@ export const fieldProp = {
     values: 'Valeurs autorisées',
     table: 'Table référencée',
     onDelete: 'À la suppression (ON DELETE)',
-    accept: 'Ce champ accepte'
+    accept: 'Ce champ accepte',
+    shape: 'Forme',
+    srid: 'Projection'
 }

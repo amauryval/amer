@@ -1,6 +1,7 @@
 import {
     Activity,
     Archive,
+    BookOpen,
     Clock,
     FileCode,
     Layers,
@@ -17,6 +18,8 @@ import {
     type RouterHistory
 } from 'vue-router'
 import { addressOf } from './api/address'
+import { HUE } from './components/iconHues'
+import type { ChapterId } from './help/topic'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
 import ApisView from './views/apis/ApisView.vue'
@@ -25,6 +28,7 @@ import ArchivesView from './views/archives/ArchivesView.vue'
 import ExposureView from './views/channels/ExposureView.vue'
 import FunctionsView from './views/channels/FunctionsView.vue'
 import DiagramView from './views/diagram/DiagramView.vue'
+import HelpView from './views/help/HelpView.vue'
 import JobsView from './views/jobs/JobsView.vue'
 import MigrationsView from './views/migrations/MigrationsView.vue'
 import NotFoundView from './views/not-found/NotFoundView.vue'
@@ -38,6 +42,8 @@ declare module 'vue-router' {
         titleKey?: MessageKey
         // The navigation entry of a page reached by several routes.
         section?: string
+        // The chapter of the documentation about the page.
+        help?: ChapterId
     }
 }
 
@@ -46,14 +52,34 @@ export const NAV_GROUPS = [
     {
         id: 'state',
         labelKey: null,
-        entries: [{ name: 'state', section: 'state', labelKey: 'state.title', icon: Activity }]
+        entries: [
+            {
+                name: 'state',
+                section: 'state',
+                labelKey: 'state.title',
+                icon: Activity,
+                hue: HUE.green
+            }
+        ]
     },
     {
         id: 'data',
         labelKey: 'nav.data',
         entries: [
-            { name: 'records', section: 'tables', labelKey: 'tables.title', icon: Table2 },
-            { name: 'diagram', section: 'diagram', labelKey: 'diagram.title', icon: Network }
+            {
+                name: 'records',
+                section: 'tables',
+                labelKey: 'tables.title',
+                icon: Table2,
+                hue: HUE.sky
+            },
+            {
+                name: 'diagram',
+                section: 'diagram',
+                labelKey: 'diagram.title',
+                icon: Network,
+                hue: HUE.violet
+            }
         ]
     },
     {
@@ -64,18 +90,39 @@ export const NAV_GROUPS = [
                 name: 'channels',
                 section: 'functions',
                 labelKey: 'channels.title',
-                icon: SquareFunction
+                icon: SquareFunction,
+                hue: HUE.orange
             },
-            { name: 'apis', section: 'apis', labelKey: 'apis.title', icon: Layers },
-            { name: 'jobs', section: 'jobs', labelKey: 'jobs.title', icon: Clock },
-            { name: 'archives', section: 'archives', labelKey: 'archives.title', icon: Archive },
+            { name: 'apis', section: 'apis', labelKey: 'apis.title', icon: Layers, hue: HUE.teal },
+            { name: 'jobs', section: 'jobs', labelKey: 'jobs.title', icon: Clock, hue: HUE.pink },
+            {
+                name: 'archives',
+                section: 'archives',
+                labelKey: 'archives.title',
+                icon: Archive,
+                hue: HUE.green
+            },
             {
                 name: 'migrations',
                 section: 'migrations',
                 labelKey: 'migrations.title',
-                icon: FileCode
+                icon: FileCode,
+                hue: HUE.violet
             },
-            { name: 'settings', section: 'settings', labelKey: 'settings.title', icon: Settings }
+            {
+                name: 'settings',
+                section: 'settings',
+                labelKey: 'settings.title',
+                icon: Settings,
+                hue: HUE.orange
+            }
+        ]
+    },
+    {
+        id: 'help',
+        labelKey: null,
+        entries: [
+            { name: 'help', section: 'help', labelKey: 'help.title', icon: BookOpen, hue: HUE.sky }
         ]
     }
 ] as const
@@ -95,11 +142,16 @@ export const openedName = ({ table, name, api, version }: RouteParams): string =
 const Nothing = { render: () => null }
 
 const routes: RouteRecordRaw[] = [
-    { path: '/', name: 'state', component: StateView, meta: { titleKey: 'state.title' } },
+    {
+        path: '/',
+        name: 'state',
+        component: StateView,
+        meta: { titleKey: 'state.title', help: 'start' }
+    },
     {
         path: '/tables',
         component: TablesView,
-        meta: { titleKey: 'tables.title', section: 'tables' },
+        meta: { titleKey: 'tables.title', section: 'tables', help: 'tables' },
         children: [
             { path: '', name: 'tables', component: Nothing },
             { path: ':table', name: 'table', component: Nothing }
@@ -110,12 +162,12 @@ const routes: RouteRecordRaw[] = [
         path: '/diagram',
         name: 'diagram',
         component: DiagramView,
-        meta: { titleKey: 'diagram.title', section: 'diagram' }
+        meta: { titleKey: 'diagram.title', section: 'diagram', help: 'diagram' }
     },
     {
         path: '/records',
         component: RecordsView,
-        meta: { titleKey: 'tables.title', section: 'tables' },
+        meta: { titleKey: 'tables.title', section: 'tables', help: 'records' },
         children: [
             { path: '', name: 'records', component: Nothing },
             { path: ':table', name: 'records-table', component: Nothing },
@@ -128,7 +180,7 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/channels/tables',
         component: ExposureView,
-        meta: { titleKey: 'tables.title', section: 'tables' },
+        meta: { titleKey: 'tables.title', section: 'tables', help: 'rules' },
         children: [
             { path: '', name: 'channel-tables', component: Nothing },
             { path: ':table', name: 'channel-table', component: Nothing }
@@ -137,7 +189,7 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/channels',
         component: FunctionsView,
-        meta: { titleKey: 'channels.title', section: 'functions' },
+        meta: { titleKey: 'channels.title', section: 'functions', help: 'functions' },
         children: [
             { path: '', name: 'channels', component: Nothing },
             { path: 'functions/:name', name: 'channel-function', component: Nothing }
@@ -146,37 +198,48 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/apis',
         component: ApisView,
-        meta: { titleKey: 'apis.title', section: 'apis' },
+        meta: { titleKey: 'apis.title', section: 'apis', help: 'apis' },
         children: [
             { path: '', name: 'apis', component: Nothing },
             { path: ':api', name: 'api', component: Nothing },
             { path: ':api/:version', name: 'api-version', component: Nothing }
         ]
     },
-    { path: '/jobs', name: 'jobs', component: JobsView, meta: { titleKey: 'jobs.title' } },
+    {
+        path: '/jobs',
+        name: 'jobs',
+        component: JobsView,
+        meta: { titleKey: 'jobs.title', help: 'jobs' }
+    },
     {
         path: '/archives',
         name: 'archives',
         component: ArchivesView,
-        meta: { titleKey: 'archives.title' }
+        meta: { titleKey: 'archives.title', help: 'archives' }
     },
     {
         path: '/migrations',
         name: 'migrations',
         component: MigrationsView,
-        meta: { titleKey: 'migrations.title' }
+        meta: { titleKey: 'migrations.title', help: 'migrations' }
     },
     {
         path: '/settings',
         name: 'settings',
         component: SettingsView,
-        meta: { titleKey: 'settings.title' }
+        meta: { titleKey: 'settings.title', help: 'settings' }
+    },
+    {
+        path: '/help/:chapter?',
+        name: 'help',
+        component: HelpView,
+        meta: { titleKey: 'help.title', section: 'help', help: 'start' }
     },
     {
         path: '/:path(.*)*',
         name: 'not-found',
         component: NotFoundView,
-        meta: { titleKey: 'notFound.title' }
+        meta: { titleKey: 'notFound.title', help: 'start' }
     }
 ]
 

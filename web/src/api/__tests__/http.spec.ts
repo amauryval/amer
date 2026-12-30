@@ -41,6 +41,24 @@ describe('getJson', () => {
         await expect(getJson('/api/x')).rejects.toEqual(new ApiError(404, 'internal'))
     })
 
+    it('gives the write of a batch that failed', async () => {
+        serve(jsonResponse({ code: 'conflict', write: 1 }, 409))
+
+        await expect(getJson('/api/x')).rejects.toMatchObject({ code: 'conflict', write: 1 })
+    })
+
+    it.each([
+        ['no write', { code: 'conflict' }],
+        ['a write that is not a number', { code: 'conflict', write: '1' }]
+    ])('gives no write to a failure with %s', async (_name, body) => {
+        serve(jsonResponse(body, 409))
+
+        const failure = await getJson('/api/x').catch((error: unknown) => error)
+
+        expect(failure).toBeInstanceOf(ApiError)
+        expect((failure as ApiError).write).toBeUndefined()
+    })
+
     it('gives unreachable when the request does not complete', async () => {
         vi.stubGlobal(
             'fetch',

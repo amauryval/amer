@@ -4,6 +4,7 @@ import { Plus } from '@lucide/vue'
 import type { Archive } from '@/api/archives'
 import AlertMessage from '@/components/AlertMessage.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import HelpLink from '@/components/HelpLink.vue'
 import IconButton from '@/components/IconButton.vue'
 import PolledPage from '@/components/PolledPage.vue'
 import { t } from '@/i18n/text'
@@ -83,7 +84,10 @@ const confirmRestore = async (name: string) => {
                 />
             </EmptyState>
             <section v-else aria-labelledby="ledger-title" class="space-y-2">
-                <h2 id="ledger-title" class="eyebrow">{{ t('archives.list') }}</h2>
+                <div class="flex items-center gap-1">
+                    <h2 id="ledger-title" class="eyebrow">{{ t('archives.list') }}</h2>
+                    <HelpLink topic="archives/restore" :label="t('archives.list')" />
+                </div>
                 <div class="panel divide-y divide-(--rule) rounded-box">
                     <ArchiveCard
                         v-for="archive in value.list.archives"

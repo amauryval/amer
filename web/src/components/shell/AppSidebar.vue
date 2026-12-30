@@ -85,6 +85,7 @@ watch(
                     :key="entry.name"
                     :label="t(entry.labelKey)"
                     :icon="entry.icon"
+                    :hue="entry.hue"
                     :to="{ name: entry.name }"
                     :active="(route.meta.section ?? route.name) === entry.section"
                     :reduced="isReduced"

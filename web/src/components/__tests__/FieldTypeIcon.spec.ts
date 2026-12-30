@@ -1,9 +1,18 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import type { FieldType } from '@/api/schema'
+import type { FieldType, Shape } from '@/api/schema'
 import FieldTypeIcon from '@/components/FieldTypeIcon.vue'
 
+const SHAPES: [Shape, string][] = [
+    ['point', 'Géométrie\u00a0: Point'],
+    ['linestring', 'Géométrie\u00a0: Ligne'],
+    ['polygon', 'Géométrie\u00a0: Polygone'],
+    ['geometrycollection', 'Géométrie\u00a0: Collection']
+]
+
 describe('FieldTypeIcon', () => {
+    const shaped = (shape: Shape) => mount(FieldTypeIcon, { props: { type: 'geometry', shape } })
+
     it.each<[FieldType, string]>([
         ['text', 'Texte'],
         ['integer', 'Nombre entier'],
@@ -12,6 +21,7 @@ describe('FieldTypeIcon', () => {
         ['date', 'Date'],
         ['instant', 'Date et heure'],
         ['json', 'Donnée structurée (JSON)'],
+        ['geometry', 'Géométrie'],
         ['relation', 'Clé étrangère (N → 1)'],
         ['relations', 'Clés étrangères (N → N)'],
         ['file', 'Fichier'],
@@ -29,5 +39,19 @@ describe('FieldTypeIcon', () => {
         const wrapper = mount(FieldTypeIcon, { props: { type: 'text', choices: true } })
 
         expect(wrapper.attributes('aria-label')).toBe('Liste de choix')
+    })
+
+    it.each(SHAPES)('draws the icon of a %s geometry, named %s', (shape, name) => {
+        const wrapper = shaped(shape)
+
+        expect(wrapper.find('svg').exists()).toBe(true)
+        expect(wrapper.attributes('aria-label')).toBe(name)
+        expect(wrapper.attributes('title')).toBe(name)
+    })
+
+    it('draws a different icon for each shape', () => {
+        const drawn = new Set(SHAPES.map(([shape]) => shaped(shape).find('svg').html()))
+
+        expect(drawn.size).toBe(SHAPES.length)
     })
 })

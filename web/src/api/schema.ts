@@ -9,6 +9,7 @@ export const FIELD_TYPES = [
     'date',
     'instant',
     'json',
+    'geometry',
     'relation',
     'relations',
     'file',
@@ -22,6 +23,19 @@ export type FieldType = (typeof FIELD_TYPES)[number] | ''
 export const isList = (type: FieldType): boolean => type === 'relations' || type === 'files'
 
 export const holdsFiles = (type: FieldType): boolean => type === 'file' || type === 'files'
+
+// What a geometry holds, under the names of GeoJSON.
+export const SHAPES = ['point', 'linestring', 'polygon', 'geometrycollection'] as const
+
+export type Shape = (typeof SHAPES)[number]
+
+// The GeoJSON types each shape takes: the simple one, then the multiple one when there is one.
+export const GEOJSON_TYPES: Record<Shape, readonly string[]> = {
+    point: ['Point', 'MultiPoint'],
+    linestring: ['LineString', 'MultiLineString'],
+    polygon: ['Polygon', 'MultiPolygon'],
+    geometrycollection: ['GeometryCollection']
+}
 
 export const ON_DELETE_CHOICES = ['refuse', 'cascade', 'empty'] as const
 
@@ -42,6 +56,9 @@ export interface FieldDefinition {
     on_delete?: OnDelete
     // The kinds of files a file field takes; any content and no link without it.
     accept?: string[]
+    shape?: Shape
+    // The EPSG code of the coordinates of a geometry.
+    srid?: number
 }
 
 export interface IndexDefinition {

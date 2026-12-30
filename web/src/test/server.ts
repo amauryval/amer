@@ -145,7 +145,7 @@ export const refusedBy = (problems: object[]) => (asked: Asked) =>
 
 export const chooseRow = async (name: string) => {
     const row = [...document.querySelectorAll('button')].find((button) =>
-        button.textContent?.trimStart().startsWith(name)
+        [...button.querySelectorAll('span')].some((span) => span.textContent === name)
     )
     if (!row) throw new Error(`no row ${name}`)
     row.click()

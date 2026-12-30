@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus } from '@lucide/vue'
+import { Map as MapIcon, Plus, Table2 } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import { countText, t } from '@/i18n/text'
 import { accessOfTable } from './access'
 import EmptyState from './EmptyState.vue'
+import { HUE } from './iconHues'
 import IconLink from './IconLink.vue'
 import ListRow from './ListRow.vue'
 import { referencedTables } from './references'
@@ -30,7 +31,16 @@ const rows = computed(() => {
             const table = props.schema.tables[name]
             if (!table) return []
             const references = referencedTables(table).join(', ')
-            return [{ name, table, access: accessOfTable(table), references }]
+            const geometries = table.fields
+                .filter(({ type }) => type === 'geometry')
+                .map((field) => field.name)
+                .join(', ')
+            const kind = geometries
+                ? t('tables.onMap', { names: geometries })
+                : t('tables.withoutGeometry')
+            return [
+                { name, table, access: accessOfTable(table), references, onMap: !!geometries, kind }
+            ]
         })
 })
 </script>
@@ -55,11 +65,21 @@ const rows = computed(() => {
         :selected="row.name === selected"
         @select="$emit('select', row.name)"
     >
+        <template #lead>
+            <span
+                class="inline-flex shrink-0"
+                :class="row.onMap ? HUE.teal : HUE.sky"
+                :title="row.kind"
+            >
+                <component :is="row.onMap ? MapIcon : Table2" class="h-4 w-4" aria-hidden="true" />
+                <span class="sr-only">{{ row.kind }}</span>
+            </span>
+        </template>
         <template #badges>
             <SeaMark :access="row.access" />
         </template>
         <span
-            class="flex w-full min-w-0 items-center gap-x-3 text-xs whitespace-nowrap text-base-content/65"
+            class="flex w-full min-w-0 items-center gap-x-3 text-xs whitespace-nowrap text-base-content/80"
         >
             <span class="shrink-0">{{ countText('tables.records', row.table.records) }}</span>
             <span

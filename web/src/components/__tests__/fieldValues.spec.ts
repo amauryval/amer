@@ -14,7 +14,9 @@ const typed: [FieldType, string, unknown][] = [
     ['boolean', 'false', false],
     ['date', '2026-01-31', '2026-01-31'],
     ['json', '{"a":[1]}', { a: [1] }],
-    ['json', 'null', null]
+    ['json', 'null', null],
+    ['geometry', '', null],
+    ['geometry', '{"type":"Point","coordinates":[2,48]}', { type: 'Point', coordinates: [2, 48] }]
 ]
 
 const refused: [FieldType, string][] = [
@@ -23,7 +25,8 @@ const refused: [FieldType, string][] = [
     ['decimal', '1,5'],
     ['decimal', '1e999'],
     ['boolean', 'yes'],
-    ['json', '{a}']
+    ['json', '{a}'],
+    ['geometry', '{type}']
 ]
 
 describe('parseValue', () => {
@@ -50,6 +53,11 @@ describe('toText', () => {
         ['decimal', 1.5, '1.5'],
         ['json', { a: 1 }, '{"a":1}'],
         ['json', 'a', '"a"'],
+        [
+            'geometry',
+            { type: 'Point', coordinates: [2, 48] },
+            '{"type":"Point","coordinates":[2,48]}'
+        ],
         ['integer', parseExactJson('9007199254740993'), '9007199254740993']
     ])('writes a %s', (type, value, text) => {
         expect(toText(type, value)).toBe(text)

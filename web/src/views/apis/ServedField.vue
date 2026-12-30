@@ -18,7 +18,7 @@ const field = defineModel<ServedFieldDraft>({ required: true })
             :name="t('apis.serveField', { name: field.field })"
             @update:model-value="field = { ...field, served: $event }"
         />
-        <FieldTypeIcon :type="field.type" />
+        <FieldTypeIcon :type="field.type" :shape="field.shape" />
         <template v-if="field.served">
             <FormInput
                 class="ident min-w-0 flex-1 basis-40 p-0"

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { Network } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import { countText, t } from '@/i18n/text'
+import { actionHue } from '@/components/iconHues'
 import { buttonClasses } from './buttonTone'
 import { useScrolled } from './composables/useScrolled'
 import { accessOfTable } from './access'
@@ -56,7 +57,11 @@ const tabs = computed(() => {
                     :title="t('tables.seeInDiagram')"
                     :aria-label="t('tables.seeInDiagram')"
                 >
-                    <Network class="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Network
+                        class="h-4.5 w-4.5 shrink-0"
+                        :class="actionHue(Network)"
+                        aria-hidden="true"
+                    />
                     <span
                         class="max-md:hidden max-lg:group-has-[[aria-keyshortcuts]:enabled]/head:hidden"
                         >{{ t('diagram.title') }}</span

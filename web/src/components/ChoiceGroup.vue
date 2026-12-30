@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import type { Component } from 'vue'
+import { actionHue } from './iconHues'
 
 defineProps<{
     label: string
@@ -33,7 +34,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
             :disabled="choice.disabled"
             @click="emit('update:modelValue', choice.value)"
         >
-            <component :is="choice.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <component
+                :is="choice.icon"
+                class="h-4.5 w-4.5 shrink-0"
+                :class="!choice.disabled && actionHue(choice.icon)"
+                aria-hidden="true"
+            />
             <span v-if="choice.named" class="truncate">{{ choice.label }}</span>
         </button>
     </div>

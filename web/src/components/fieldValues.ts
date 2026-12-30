@@ -19,9 +19,12 @@ const INVALID: Parsed = { ok: false }
 const INTEGER = /^-?\d+$/
 const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/
 
+// Typed and shown as JSON.
+const isStructured = (type: FieldType): boolean => type === 'json' || type === 'geometry'
+
 export const toText = (type: FieldType, value: unknown): string => {
     if (value === undefined || value === null) return ''
-    return type === 'json' || typeof value === 'object' ? JSON.stringify(value) : String(value)
+    return isStructured(type) || typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 
 const parseNumber = (text: string, form: RegExp): Parsed => {
@@ -42,7 +45,7 @@ export const parseValue = (type: FieldType, text: string): Parsed => {
     if (text === '') return { ok: true, value: null }
     if (type === 'integer') return parseNumber(text, INTEGER)
     if (type === 'decimal') return parseNumber(text, DECIMAL)
-    if (type === 'json') return parseJson(text)
+    if (isStructured(type)) return parseJson(text)
     if (type === 'boolean') {
         return text === 'true' || text === 'false' ? { ok: true, value: text === 'true' } : INVALID
     }

@@ -6,7 +6,8 @@ const TONE_CLASSES: Record<ButtonTone, string> = {
     main: 'btn-primary shadow-none not-disabled:hover:brightness-95 active:translate-none',
     danger: 'btn-error',
     remove: 'btn-ghost not-disabled:hover:bg-error/10 not-disabled:[&>svg]:text-error',
-    plain: 'btn-ghost not-disabled:text-base-content/75 not-disabled:hover:bg-base-content/8'
+    // The hue of the icon gives way to the button's colour when unavailable or pressed.
+    plain: 'btn-ghost not-disabled:text-base-content/75 not-disabled:hover:bg-base-content/8 disabled:[&>svg]:text-inherit aria-pressed:[&>svg]:text-inherit'
 }
 
 // A named button shows its label, and never gets wider than what holds it.

@@ -22,6 +22,7 @@ export function useDismiss(root: Ref<HTMLElement | null>, trigger: Ref<HTMLEleme
 
     const closeOnEscape = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return
+        event.preventDefault()
         trigger.value?.focus()
         isOpen.value = false
     }
@@ -36,8 +37,22 @@ export function useDismiss(root: Ref<HTMLElement | null>, trigger: Ref<HTMLEleme
         document.removeEventListener('keydown', closeOnEscape)
     }
 
+    // Not every browser focuses a clicked button, and Escape is heard from the focus.
+    const toggleFromClick = () => {
+        trigger.value?.focus()
+        toggle()
+    }
+
+    // For a panel inside another one: Escape, heard here first, closes it alone.
+    const closeAlone = (event: KeyboardEvent) => {
+        if (!isOpen.value) return
+        event.stopPropagation()
+        trigger.value?.focus()
+        isOpen.value = false
+    }
+
     watch(isOpen, (open) => (open ? listen() : release()))
     onBeforeUnmount(release)
 
-    return { isOpen, toggle, closeOnFocusOut }
+    return { isOpen, toggle, toggleFromClick, closeAlone, closeOnFocusOut }
 }

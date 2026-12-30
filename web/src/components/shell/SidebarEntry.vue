@@ -5,6 +5,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 defineProps<{
     label: string
     icon: Component
+    hue: string
     to: RouteLocationRaw
     active: boolean
     reduced: boolean
@@ -25,8 +26,8 @@ defineProps<{
     >
         <component
             :is="icon"
-            class="h-4 w-4 shrink-0"
-            :class="{ 'text-beacon': active }"
+            class="h-4.5 w-4.5 shrink-0"
+            :class="active ? 'text-beacon' : hue"
             aria-hidden="true"
         />
         <span class="truncate text-sm font-medium" :class="{ 'sm:sr-only': reduced }">{{

@@ -15,6 +15,7 @@ import { buttonClasses } from '@/components/buttonTone'
 import IconButton from '@/components/IconButton.vue'
 import { formatDate, formatSize } from '@/i18n/formats'
 import { t } from '@/i18n/text'
+import { actionHue } from '@/components/iconHues'
 
 const props = defineProps<{ archive: Archive; busy: boolean }>()
 defineEmits<{ pin: []; unpin: []; restore: []; remove: [] }>()
@@ -81,7 +82,7 @@ const time = computed(() => formatDate(props.archive.made_at))
                 :title="t('archives.download', { time })"
                 :aria-label="t('archives.download', { time })"
             >
-                <Download class="h-4 w-4" aria-hidden="true" />
+                <Download class="h-4.5 w-4.5" :class="actionHue(Download)" aria-hidden="true" />
             </a>
             <IconButton
                 tone="remove"

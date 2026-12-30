@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
 import { Save, Trash2, Undo2 } from '@lucide/vue'
 import { t } from '@/i18n/text'
+import { useSaveAction } from './composables/useSaveAction'
 import IconButton from './IconButton.vue'
 
 const props = defineProps<{
@@ -14,17 +14,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ save: []; remove: []; undo: [] }>()
 
-const savable = computed(() => !props.saving && !props.blocked && (props.dirty || props.fresh))
-
-const saveOnShortcut = (event: KeyboardEvent) => {
-    if (event.key.toLowerCase() !== 's' || !(event.ctrlKey || event.metaKey)) return
-    if (document.querySelector('[role="dialog"]')) return
-    event.preventDefault()
-    if (savable.value) emit('save')
-}
-
-onMounted(() => window.addEventListener('keydown', saveOnShortcut))
-onUnmounted(() => window.removeEventListener('keydown', saveOnShortcut))
+const { savable } = useSaveAction(
+    () => props,
+    () => emit('save')
+)
 </script>
 
 <template>

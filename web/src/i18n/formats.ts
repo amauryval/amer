@@ -5,7 +5,10 @@ const NUMBER_FORMATS = {
     integer: { maximumFractionDigits: 0 },
     decimal: { maximumFractionDigits: 2 },
     tenths: { maximumFractionDigits: 1 },
-    percent: { style: 'percent', maximumFractionDigits: 0 }
+    percent: { style: 'percent', maximumFractionDigits: 0 },
+    // Never 0 for what is small but not nothing.
+    measure: { maximumSignificantDigits: 3 },
+    degrees: { minimumFractionDigits: 6, maximumFractionDigits: 6 }
 } satisfies Record<string, Intl.NumberFormatOptions>
 
 const DATE_FORMATS = {
@@ -23,6 +26,18 @@ export const formatNumber = (
     value: number,
     format: keyof typeof NUMBER_FORMATS = 'integer'
 ): string => new Intl.NumberFormat(LOCALE, NUMBER_FORMATS[format]).format(value)
+
+const DIGITS = /^(-?)(\d+)(?:\.(\d+))?$/
+
+// The digits as they are, never rounded, with the separators of the catalog's numbers.
+export const exactText = (text: string): string => {
+    const [, sign, whole, decimals] = DIGITS.exec(text) ?? []
+    if (whole === undefined) return text
+    const group = formatNumber(1000).charAt(1)
+    const comma = formatNumber(0.5, 'decimal').charAt(1)
+    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, group)
+    return `${sign}${grouped}${decimals === undefined ? '' : `${comma}${decimals}`}`
+}
 
 // '—' for an absent or invalid date.
 export const formatDate = (
@@ -84,3 +99,20 @@ export const formatElapsed = (milliseconds: number): string => {
         .map(([key, value]) => t(key, { value: formatNumber(value) }))
         .join(' ')
 }
+
+const measured = (value: number) => ({ value: formatNumber(value, 'measure') })
+
+// Metres, in the unit that reads best.
+export const formatDistance = (metres: number): string =>
+    metres < 1000
+        ? t('map.measures.metres', measured(metres))
+        : t('map.measures.kilometres', measured(metres / 1000))
+
+// Square metres, in the unit that reads best.
+export const formatArea = (squareMetres: number): string => {
+    if (squareMetres < 10_000) return t('map.measures.squareMetres', measured(squareMetres))
+    if (squareMetres < 1_000_000) return t('map.measures.hectares', measured(squareMetres / 10_000))
+    return t('map.measures.squareKilometres', measured(squareMetres / 1_000_000))
+}
+
+export const formatDegrees = (degrees: number): string => formatNumber(degrees, 'degrees')

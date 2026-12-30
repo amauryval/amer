@@ -10,6 +10,7 @@ import IconButton from '@/components/IconButton.vue'
 import SeaMark from '@/components/SeaMark.vue'
 import { targetOf } from '@/components/references'
 import { t } from '@/i18n/text'
+import { FIELD_HUES } from '@/components/iconHues'
 import { CARD_WIDTH, HEADER_HEIGHT, ROW_HEIGHT, type Card } from './layout'
 
 // `hint` names what tells how to move the card, absent when it does not move.
@@ -48,6 +49,7 @@ const rows = computed(() =>
             name: field.name,
             kind: field.type,
             choices: isChoiceList(field),
+            shape: field.shape,
             type: kindName(field.type, isChoiceList(field)),
             reference: to
                 ? t('links.reference', { from: props.card.name, field: field.name, to })
@@ -123,7 +125,11 @@ const rows = computed(() =>
                 :title="t('tables.primaryKey')"
                 :style="{ height: `${ROW_HEIGHT}px` }"
             >
-                <KeyRound class="h-3.5 w-3.5 shrink-0 text-mark" aria-hidden="true" />
+                <KeyRound
+                    class="h-3.5 w-3.5 shrink-0"
+                    :class="FIELD_HUES.relation"
+                    aria-hidden="true"
+                />
                 <span class="ident font-semibold">{{ COLUMN }}</span>
             </li>
             <li
@@ -133,7 +139,7 @@ const rows = computed(() =>
                 :title="row.reference || row.name"
                 :style="{ height: `${ROW_HEIGHT}px` }"
             >
-                <FieldTypeIcon :type="row.kind" :choices="row.choices" />
+                <FieldTypeIcon :type="row.kind" :choices="row.choices" :shape="row.shape" />
                 <span class="ident min-w-0 flex-1 truncate" :aria-hidden="row.reference !== ''">{{
                     row.name
                 }}</span>

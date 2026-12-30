@@ -23,6 +23,20 @@ export const settings = {
         'Une adresse qui en fait trop doit attendre. Par défaut\u00a0: limite de 300 par minute.',
     rateLimit: 'Demandes par minute et par adresse',
     rateLimitHint: 'De 60 à 100\u00a0000. Par défaut\u00a0: 300.',
+    maps: 'Cartes',
+    background: 'Fond de carte',
+    backgroundHint:
+        'Son fournisseur voit l’adresse de l’appareil et le lieu regardé. Pris en compte au prochain chargement de la page. Par défaut\u00a0: OpenFreeMap.',
+    backgrounds: {
+        openFreeMap: 'OpenFreeMap',
+        ignPlan: 'Plan IGN',
+        ignPhotos: 'Photos IGN',
+        none: 'Aucun',
+        other: 'Autre adresse'
+    },
+    backgroundAddress: 'Adresse du fond de carte',
+    backgroundAddressHint:
+        'En https\u00a0: un style MapLibre, ou des tuiles d’images avec les repères z, x et y entre accolades.',
     files: 'Fichiers',
     archives: 'Archives',
     requests: 'Demandes',

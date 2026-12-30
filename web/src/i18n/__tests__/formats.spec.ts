@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatAgo, formatDate, formatDuration, formatElapsed, formatSize } from '@/i18n/formats'
+import {
+    exactText,
+    formatAgo,
+    formatDate,
+    formatDuration,
+    formatElapsed,
+    formatSize
+} from '@/i18n/formats'
 import { setupParisClock } from '@/test/fixtures'
 
 describe('formatSize', () => {
@@ -77,5 +84,23 @@ describe('formatDate', () => {
         vi.stubEnv('TZ', 'America/Los_Angeles')
 
         expect(formatDate('2026-12-27', 'dayUtc')).toBe('27/12/2026')
+    })
+})
+
+describe('exactText', () => {
+    it('writes a decimal with a decimal comma', () => {
+        expect(exactText('12.5')).toBe('12,5')
+    })
+
+    it('keeps every digit of a large whole number', () => {
+        expect(exactText('90071992547409931').replace(/\D/g, '')).toBe('90071992547409931')
+    })
+
+    it('keeps the sign and the decimals as they are', () => {
+        expect(exactText('-1234.50')).toMatch(/^-1\s?234,50$/)
+    })
+
+    it('leaves a text that is not a number as it is', () => {
+        expect(exactText('abc')).toBe('abc')
     })
 })

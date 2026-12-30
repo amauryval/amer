@@ -25,6 +25,7 @@ export const error = {
     referenced: 'La table « {table} » y fait encore référence (champ « {field} »).',
     unsupported:
         'Le champ « {field} » ne peut pas changer ainsi : créez-en un nouveau, puis supprimez celui-ci.',
+    unknown_srid: 'Le code EPSG {srid} n’est pas connu du serveur.',
     in_use: 'La table « {table} » est utilisée par le programme ou référencée par un composant\u00a0: elle ne peut être ni supprimée ni renommée.',
     served: 'La table « {table} » est servie par des versions de l’API\u00a0: elle ne peut pas être supprimée.',
     servedField:
@@ -46,6 +47,17 @@ export const problem = {
     noLinks: 'Ce champ ne prend pas les liens.',
     acceptRecords:
         'Aucun enregistrement concerné. | 1 enregistrement contient un fichier que ce champ ne prendrait plus. | {count} enregistrements contiennent un fichier que ce champ ne prendrait plus.',
+    shape: 'Attendu\u00a0: une géométrie de forme « {shape} », simple ou multiple.',
+    shapeCollection: 'Attendu\u00a0: une collection de géométries (GeometryCollection).',
+    mapStyle:
+        'Une adresse https complète, avec un nom d’hôte simple, sans espace ni identifiant de connexion.',
+    shapeRecords:
+        'Aucun enregistrement concerné. | 1 enregistrement contient une autre forme que « {shape} ». | {count} enregistrements contiennent une autre forme que « {shape} ».',
+    geometry:
+        'La valeur doit être une géométrie GeoJSON\u00a0: deux ou trois nombres par position, des anneaux fermés, pas de collection dans une collection.',
+    wkt_syntax: 'Ce WKT ne se lit pas.',
+    wkt_measure: 'Les mesures (M) d’un WKT ne sont pas prises.',
+    wkt_srid: 'Ce WKT est en EPSG:{given}, le champ en EPSG:{srid}.',
     duplicate: 'En double.',
     noChoice: 'Une liste a au moins un choix.',
     choices: 'Corrigez les choix signalés.',

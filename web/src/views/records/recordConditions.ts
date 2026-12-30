@@ -44,6 +44,7 @@ const OPERATORS: Record<FieldType, Operator[]> = {
     date: ['gte', 'lt', 'eq', 'empty', 'filled'],
     instant: ['gte', 'lt', 'empty', 'filled'],
     json: ['empty', 'filled'],
+    geometry: ['empty', 'filled'],
     relation: ['eq', 'ne', 'empty', 'filled'],
     relations: ['has'],
     file: ['empty', 'filled'],

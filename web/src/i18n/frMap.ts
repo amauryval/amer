@@ -1,0 +1,92 @@
+// What the catalog says of the map of the records.
+export const map = {
+    view: 'Affichage des enregistrements',
+    list: 'Liste',
+    map: 'Carte',
+    field: 'Champ de géométrie montré',
+    fieldOption: '{name} ({shape})',
+    canvas: 'Carte des géométries, déplacée avec les flèches et les touches plus et moins',
+    zoomIn: 'Zoomer',
+    zoomOut: 'Dézoomer',
+    attribution: 'Sources du fond de carte',
+    count: 'Aucun enregistrement avec une géométrie | {count} enregistrement avec une géométrie | {count} enregistrements avec une géométrie',
+    none: 'Aucun enregistrement n’a de géométrie.',
+    noneFiltered: 'Aucune géométrie sous ces filtres.',
+    unplaced: 'Aucune de ces géométries ne peut être placée sur la carte.',
+    unavailable:
+        'La carte ne peut pas être dressée pour le moment\u00a0; la liste des enregistrements fonctionne.',
+    tilesFailed: 'Une partie de la carte n’a pas pu être dressée.',
+    silent: 'Le fond de carte ne répond pas\u00a0: fond uni. Après un changement dans les réglages, rechargez la page.',
+    notLoaded: 'La carte n’a pas pu être chargée. Rechargez la page.',
+    unsupportedTitle: 'Carte impossible',
+    unsupported:
+        'Ce navigateur ne peut pas dessiner la carte (WebGL\u00a02 absent). La liste des enregistrements fonctionne.',
+    clicked: 'Enregistrements cliqués',
+    here: 'Aucun enregistrement ici | {count} enregistrement ici | {count} enregistrements ici',
+    unlisted:
+        'Et {count} autre au même endroit. | Et {count} autre au même endroit. | Et {count} autres au même endroit.',
+    openForm: 'Ouvrir la fiche',
+    close: 'Fermer',
+    measures: {
+        title: 'Informations sur la géométrie',
+        longitude: 'Longitude',
+        latitude: 'Latitude',
+        length: 'Longueur',
+        area: 'Surface',
+        perimeter: 'Périmètre',
+        vertices: 'Sommets',
+        parts: 'Parties',
+        holes: 'Trous',
+        points: 'Points',
+        lines: 'Lignes',
+        polygons: 'Polygones',
+        none: 'Cette géométrie ne peut pas être mesurée.',
+        metres: '{value}\u00a0m',
+        kilometres: '{value}\u00a0km',
+        squareMetres: '{value}\u00a0m²',
+        hectares: '{value}\u00a0ha',
+        squareKilometres: '{value}\u00a0km²'
+    },
+    edit: {
+        open: 'Dessiner sur la carte',
+        close: 'Fermer la carte',
+        enlarge: 'Agrandir la carte',
+        reduce: 'Réduire la carte',
+        projection: 'La carte ne dessine pas en EPSG:{srid}\u00a0: seul le GeoJSON est proposé.',
+        tools: 'Outils de dessin',
+        point: 'Dessiner un point',
+        line: 'Dessiner une ligne',
+        polygon: 'Dessiner un polygone',
+        hole: 'Dessiner un trou',
+        finish: 'Terminer',
+        cancel: 'Annuler le tracé',
+        removeVertex: 'Retirer le sommet choisi',
+        removePart: 'Retirer la partie du sommet choisi',
+        undo: 'Annuler',
+        redo: 'Rétablir',
+        clear: 'Effacer',
+        snap: 'Accrocher aux sommets et aux arêtes',
+        topology: 'Édition topologique',
+        fit: 'Cadrer la géométrie',
+        emptyHint: 'Choisissez un outil, puis placez les points sur la carte.',
+        editHint:
+            'Glissez un sommet pour le déplacer, ou le milieu d’une arête pour en ajouter un. Touchez un sommet pour le choisir.',
+        drawHint: 'Placez les points un à un, puis «\u00a0Terminer\u00a0».',
+        sketching: 'Terminez ou annulez le tracé pour enregistrer.',
+        holeOutside: 'Un trou se dessine à l’intérieur d’un polygone.',
+        invalid:
+            'La carte ne peut pas montrer ce texte\u00a0: il n’est pas une géométrie de ce champ.',
+        many: 'Plus de 2\u202f000 enregistrements en vue\u00a0: zoomez pour accrocher le dessin.',
+        shared: 'Aucun sommet partagé avec les enregistrements alentour\u00a0: accrochez un sommet à l’un des leurs pour les lier. | {count} sommet partagé avec les enregistrements alentour\u00a0: il change chez tous. | {count} sommets partagés avec les enregistrements alentour\u00a0: ils changent chez tous.',
+        reading: 'Lecture des enregistrements alentour, un instant.',
+        aroundFailed:
+            'Les enregistrements alentour n’ont pas pu être lus\u00a0: déplacez la carte pour réessayer.',
+        others: 'Aucun autre enregistrement | {count} autre enregistrement sera modifié | {count} autres enregistrements seront modifiés',
+        tooMany:
+            '{count} autres enregistrements seraient modifiés, plus que les 99 possibles en une fois\u00a0: rien n’a été enregistré.',
+        aroundChanged:
+            'Un enregistrement alentour a changé entre-temps\u00a0: rien n’a été enregistré. Annulez les modifications, puis recommencez sur la carte.',
+        aroundRefused:
+            'Un enregistrement alentour est refusé, rien n’a été enregistré\u00a0: {problems}'
+    }
+}

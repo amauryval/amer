@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ArchiveX, Copy } from '@lucide/vue'
 import { apiAddress, MAIN_API, nextVersion, wholeUrl, type Api } from '@/api/apis'
 import { useCopy } from '@/components/composables/useCopy'
+import HelpLink from '@/components/HelpLink.vue'
 import IconButton from '@/components/IconButton.vue'
 import ListRow from '@/components/ListRow.vue'
 import { countText, t } from '@/i18n/text'
@@ -25,7 +26,10 @@ const none = computed(() => {
     <p v-if="rows.length === 0" class="text-sm break-words">{{ none }}</p>
     <section v-else class="flex min-w-0 flex-col gap-2 border-t border-(--rule) pt-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold">{{ t('apis.frozen') }}</h3>
+            <div class="flex items-center gap-1">
+                <h3 class="text-base font-semibold">{{ t('apis.frozen') }}</h3>
+                <HelpLink topic="apis/versions" :label="t('apis.frozen')" />
+            </div>
             <IconButton
                 v-if="rows.length > 1"
                 tone="plain"

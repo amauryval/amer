@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { Migration } from '@/api/migrations'
 import AlertMessage from '@/components/AlertMessage.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import HelpLink from '@/components/HelpLink.vue'
 import PolledPage from '@/components/PolledPage.vue'
 import { countText, t } from '@/i18n/text'
 import MigrationRow from './MigrationRow.vue'
@@ -50,7 +51,15 @@ const gatherCount = (migration: Migration): number =>
                     :aria-labelledby="`migrations-${group.id}`"
                     class="space-y-2"
                 >
-                    <h2 :id="`migrations-${group.id}`" class="eyebrow">{{ group.title }}</h2>
+                    <div class="flex items-center gap-1">
+                        <h2 :id="`migrations-${group.id}`" class="eyebrow">{{ group.title }}</h2>
+                        <!-- Once, beside the first title. -->
+                        <HelpLink
+                            v-if="group.id === groups[0]?.id"
+                            topic="migrations/overview"
+                            :label="group.title"
+                        />
+                    </div>
                     <AlertMessage
                         v-if="group.id === 'waiting'"
                         type="warning"

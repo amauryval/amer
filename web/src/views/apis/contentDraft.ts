@@ -1,5 +1,5 @@
 // What a version serves, as it is edited: every field of its tables, served or not.
-import type { FieldType, Schema } from '@/api/schema'
+import type { FieldType, Schema, Shape } from '@/api/schema'
 import {
     OPERATIONS,
     type Api,
@@ -13,6 +13,7 @@ export interface ServedFieldDraft {
     // The real name.
     field: string
     type: FieldType
+    shape?: Shape
     // Required and without a default: a create needs it.
     needed: boolean
     served: boolean
@@ -69,11 +70,12 @@ export const tableDraft = (
     // A column of another kind is no part of the API.
     fields: (schema.tables[table]?.fields ?? [])
         .filter(({ type }) => type !== '')
-        .map(({ name: field, type, required, default: fallback }) => {
+        .map(({ name: field, type, shape, required, default: fallback }) => {
             const given = served?.fields.find((one) => one.field === field)
             return {
                 field,
                 type,
+                shape,
                 needed: !!required && fallback === undefined,
                 served: !served || !!given,
                 name: given?.name ?? field

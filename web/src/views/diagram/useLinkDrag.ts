@@ -52,14 +52,16 @@ export function useLinkDrag(area: () => HTMLElement | null, zoom: () => number, 
     }
 
     const escape = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') stop()
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        stop()
     }
 
     function stop() {
         window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', up)
         window.removeEventListener('pointercancel', abort)
-        window.removeEventListener('keydown', escape)
+        window.removeEventListener('keydown', escape, true)
         source.value = null
         pointer.value = null
         over.value = null
@@ -73,7 +75,7 @@ export function useLinkDrag(area: () => HTMLElement | null, zoom: () => number, 
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', up)
         window.addEventListener('pointercancel', abort)
-        window.addEventListener('keydown', escape)
+        window.addEventListener('keydown', escape, true)
     }
 
     onBeforeUnmount(stop)

@@ -112,14 +112,16 @@ export function useCardMove({ area, zoom, card, places }: Context) {
     }
 
     const escape = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') giveUp()
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        giveUp()
     }
 
     function stop() {
         window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', up)
         window.removeEventListener('pointercancel', abort)
-        window.removeEventListener('keydown', escape)
+        window.removeEventListener('keydown', escape, true)
         window.removeEventListener('scroll', follow, true)
         drag = null
         moving.value = null
@@ -153,7 +155,7 @@ export function useCardMove({ area, zoom, card, places }: Context) {
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', up)
         window.addEventListener('pointercancel', abort)
-        window.addEventListener('keydown', escape)
+        window.addEventListener('keydown', escape, true)
         window.addEventListener('scroll', follow, true)
     }
 

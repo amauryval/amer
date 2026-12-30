@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { Schema } from '@/api/schema'
 import { accessOfTable, type Access } from '@/components/access'
+import { fold } from '@/components/fold'
 import { t } from '@/i18n/text'
 import { NAV_ENTRIES } from '@/router'
 
@@ -12,6 +13,7 @@ export interface SearchResult {
     // A table says who may read it, a page has its icon.
     access?: Access
     icon?: Component
+    hue?: string
 }
 
 export interface SearchGroup {
@@ -19,12 +21,6 @@ export interface SearchGroup {
     title: string
     results: SearchResult[]
 }
-
-const plain = (text: string) =>
-    text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLowerCase()
 
 const byName = <T>(record: Record<string, T>): [string, T][] =>
     Object.entries(record).sort(([a], [b]) => a.localeCompare(b))
@@ -46,12 +42,13 @@ const pageResults = (): SearchResult[] =>
     NAV_ENTRIES.map((entry) => ({
         label: t(entry.labelKey),
         to: { name: entry.name },
-        icon: entry.icon
+        icon: entry.icon,
+        hue: entry.hue
     }))
 
 // The groups holding a match, in the order shown.
 export const searchGroups = (schema: Schema | null, query: string): SearchGroup[] => {
-    const wanted = plain(query.trim())
+    const wanted = fold(query.trim())
     const groups: SearchGroup[] = [
         { id: 'tables', title: t('search.tables'), results: tableResults(schema) },
         { id: 'functions', title: t('search.functions'), results: functionResults(schema) },
@@ -60,7 +57,7 @@ export const searchGroups = (schema: Schema | null, query: string): SearchGroup[
     return groups
         .map((group) => ({
             ...group,
-            results: group.results.filter(({ label }) => plain(label).includes(wanted))
+            results: group.results.filter(({ label }) => fold(label).includes(wanted))
         }))
         .filter(({ results }) => results.length > 0)
 }

@@ -1,7 +1,7 @@
 // The columns and the rows of the grid, from a page of records.
 import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import { idOf, type Included, type RecordData } from '@/api/records'
-import type { FieldDefinition, FieldType, Schema, TableDefinition } from '@/api/schema'
+import type { FieldDefinition, FieldType, Schema, Shape, TableDefinition } from '@/api/schema'
 import { isChoiceList } from '@/components/fieldKinds'
 import type { DataColumn, Sorted } from '@/components/table/types'
 import { t } from '@/i18n/text'
@@ -12,6 +12,7 @@ import { labelField, labelOf } from './recordText'
 export interface RecordColumn extends DataColumn {
     type: FieldType
     choices?: boolean
+    shape?: Shape
     // The title is a name the machine reads.
     ident: boolean
 }
@@ -33,6 +34,7 @@ const SIZES: Record<FieldType, number> = {
     date: 130,
     instant: 170,
     json: 220,
+    geometry: 180,
     relation: 170,
     relations: 240,
     file: 180,
@@ -48,6 +50,7 @@ const columnOf = (field: FieldDefinition): RecordColumn => ({
     size: SIZES[field.type],
     type: field.type,
     choices: isChoiceList(field),
+    shape: field.shape,
     ident: field !== CREATED_AT,
     numeric: isNumeric(field),
     sortable: isSortable(field)

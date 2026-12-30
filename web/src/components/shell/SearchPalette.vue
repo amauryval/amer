@@ -4,6 +4,7 @@ import { Search, SquareFunction, Table2 } from '@lucide/vue'
 import { useDialogFocus } from '@/components/composables/useDialogFocus'
 import SeaMark from '@/components/SeaMark.vue'
 import { t } from '@/i18n/text'
+import { HUE } from '@/components/iconHues'
 import { useSearchPalette } from './useSearchPalette'
 
 const { isOpen, query, active, groups, open, close, move, choose } = useSearchPalette()
@@ -107,7 +108,10 @@ const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent)
                                         result.icon ??
                                         (group.id === 'tables' ? Table2 : SquareFunction)
                                     "
-                                    class="h-4 w-4 shrink-0 text-base-content/60"
+                                    class="h-4.5 w-4.5 shrink-0"
+                                    :class="
+                                        result.hue ?? (group.id === 'tables' ? HUE.sky : HUE.orange)
+                                    "
                                     aria-hidden="true"
                                 />
                                 <span

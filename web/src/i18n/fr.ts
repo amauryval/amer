@@ -2,6 +2,9 @@ import { diagram } from './frDiagram'
 import { archives } from './frArchives'
 import { error, problem } from './frErrors'
 import { fieldProp, fieldType } from './frFields'
+import { geometry } from './frGeometry'
+import { help } from './frHelp'
+import { map } from './frMap'
 import { accept, fileKind, files } from './frFiles'
 import { filters } from './frFilters'
 import { jobs } from './frJobs'
@@ -222,6 +225,8 @@ export const fr = {
         component: 'Composant {name}',
         records: 'Aucun enregistrement | 1 enregistrement | {count} enregistrements',
         noMatch: 'Aucune table ne porte ce nom.',
+        onMap: 'Table avec géométrie\u00a0: {names}',
+        withoutGeometry: 'Table sans géométrie',
         references: '→ {names}',
         referencesLabel: 'Référence\u00a0: {names}',
         emptyTitle: 'Aucune table',
@@ -240,6 +245,11 @@ export const fr = {
             'Un nouveau champ obligatoire a besoin d’une valeur par défaut, pour les enregistrements déjà là.',
         fileNotRequired:
             'Un nouveau champ fichier d’une table existante ne peut pas être obligatoire tout de suite.',
+        geometryNotRequired:
+            'Un nouveau champ géométrie d’une table existante ne peut pas être obligatoire tout de suite.',
+        geometryFromJson: 'Géométrie (depuis du JSON seulement)',
+        geometryConversions:
+            'Une géométrie ne se convertit qu’en donnée structurée (JSON), et inversement.',
         typeFromKey: 'La clé devient un champ simple\u00a0: chaque valeur garde son id, en texte.',
         fields: 'Champs',
         noFields: 'Aucun champ.',
@@ -263,6 +273,9 @@ export const fr = {
     fileKind,
     files,
     filters,
+    geometry,
+    map,
+    help,
     review: {
         saveTitle: 'Vérifier les changements',
         dropTitle: 'Supprimer la table',

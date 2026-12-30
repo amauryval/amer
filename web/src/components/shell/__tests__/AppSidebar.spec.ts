@@ -43,7 +43,7 @@ describe('AppSidebar', () => {
         expect(reduced.get('#sidebar').get('a span').classes()).toContain('sm:sr-only')
     })
 
-    it('lists État alone, then the groups Données and Instance, each entry to its page', async () => {
+    it('lists État alone, then the groups Données and Instance, then Documentation, each entry to its page', async () => {
         const wrapper = await mountSidebar(false)
         const navigation = wrapper.get('nav').element
 
@@ -57,7 +57,8 @@ describe('AppSidebar', () => {
             {
                 heading: 'Instance',
                 entries: ['Fonctions', 'API', 'Tâches', 'Archives', 'Migrations', 'Réglages']
-            }
+            },
+            { heading: null, entries: ['Documentation'] }
         ])
         expect(
             [...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href'))
@@ -70,7 +71,8 @@ describe('AppSidebar', () => {
             '/jobs',
             '/archives',
             '/migrations',
-            '/settings'
+            '/settings',
+            '/help'
         ])
     })
 
