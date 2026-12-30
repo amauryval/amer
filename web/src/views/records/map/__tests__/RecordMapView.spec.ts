@@ -199,7 +199,7 @@ describe('the map of the records', () => {
 
             await type('Champ de géométrie montré', 'area')
 
-            expect(urls().at(-1)).toBe(`${TILES}area`)
+            expect(urls().at(-1)).toBe(`${TILES}area?as=admin`)
             expect(stub.mounts.at(-1)).toBeNull()
             expect(screenText()).toContain('1 enregistrement avec une géométrie')
             expect(stub.current?.bounds).toEqual(AREA)

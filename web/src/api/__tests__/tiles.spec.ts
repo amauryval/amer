@@ -15,11 +15,11 @@ afterEach(() => {
 })
 
 describe('tileTemplate', () => {
-    it('gives the absolute address of the tiles, its braces unencoded and no query without filters', async () => {
+    it('gives the absolute address of the tiles, its braces unencoded and the read query alone without filters', async () => {
         const { tileTemplate } = await at('/_/tables')
 
         expect(tileTemplate('items', 'g', [])).toBe(
-            `${window.location.origin}/api/table/items/tiles/g/{z}/{x}/{y}`
+            `${window.location.origin}/api/table/items/tiles/g/{z}/{x}/{y}?as=admin`
         )
     })
 
@@ -27,15 +27,15 @@ describe('tileTemplate', () => {
         const { tileTemplate } = await at('/amer/_/tables')
 
         expect(tileTemplate('items', 'g', [])).toBe(
-            `${window.location.origin}/amer/api/table/items/tiles/g/{z}/{x}/{y}`
+            `${window.location.origin}/amer/api/table/items/tiles/g/{z}/{x}/{y}?as=admin`
         )
     })
 
-    it('gives the filters as the query, and nothing else', async () => {
+    it('gives the filters after the read query', async () => {
         const { tileTemplate } = await at('/_/tables')
 
         expect(tileTemplate('items', 'g', [...FILTERS, { field: 'size', value: '3' }])).toBe(
-            `${window.location.origin}/api/table/items/tiles/g/{z}/{x}/{y}?filter%5Bname%5D=a&filter%5Bsize%5D=3`
+            `${window.location.origin}/api/table/items/tiles/g/{z}/{x}/{y}?as=admin&filter%5Bname%5D=a&filter%5Bsize%5D=3`
         )
     })
 })
@@ -50,9 +50,19 @@ describe('getExtent', () => {
         const extent = await getExtent('items', 'g', FILTERS)
 
         expect(stub).toHaveBeenCalledWith(
-            '/api/table/items/tiles/g?filter%5Bname%5D=a',
+            '/api/table/items/tiles/g?as=admin&filter%5Bname%5D=a',
             expect.anything()
         )
         expect(extent).toEqual(body)
+    })
+
+    it('gives no bounds when the TileJSON has none', async () => {
+        const { getExtent } = await at('/_/tables')
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => Promise.resolve(jsonResponse({ count: 0 })))
+        )
+
+        expect(await getExtent('items', 'g', FILTERS)).toEqual({ bounds: null, count: 0 })
     })
 })

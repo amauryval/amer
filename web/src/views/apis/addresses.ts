@@ -13,7 +13,15 @@ export interface Addressed {
     name: string
     allows: readonly Operation[]
     include?: Included
+    // The names the version gives the geometry fields, their tiles being read as the list is.
+    geometries: string[]
 }
+
+const geometriesOf = (schema: Schema, { table, fields }: VersionTable): string[] =>
+    (schema.tables[table]?.fields ?? []).flatMap((field) => {
+        const name = fields.find((one) => one.field === field.name)?.name
+        return name && field.type === 'geometry' ? [name] : []
+    })
 
 // `readable` holds the real names of the tables the same version can read.
 const includedOf = (
@@ -46,7 +54,8 @@ export const addressed = (schema: Schema, tables: VersionTable[]): Addressed[] =
     return served.map((one) => ({
         name: one.name,
         allows: one.allows,
-        include: readable.has(one.table) ? includedOf(schema, one, readable) : undefined
+        include: readable.has(one.table) ? includedOf(schema, one, readable) : undefined,
+        geometries: geometriesOf(schema, one)
     }))
 }
 
@@ -62,12 +71,15 @@ const CALLS = [
 
 export interface Line {
     method: (typeof METHODS)[Operation]
-    action: (typeof CALLS)[number]['action'] | Included['action']
+    action: (typeof CALLS)[number]['action'] | Included['action'] | 'apis.doTiles'
     address: string
 }
 
 // `root` is the address of the version, the prefix included.
-export const tableLines = (root: string, { name, allows, include }: Addressed): Line[] => {
+export const tableLines = (
+    root: string,
+    { name, allows, include, geometries }: Addressed
+): Line[] => {
     const table = `${root}/table/${encodeURIComponent(name)}`
     const lines: Line[] = CALLS.filter(({ operation }) => allows.includes(operation)).map(
         ({ operation, action, record }) => ({
@@ -81,6 +93,12 @@ export const tableLines = (root: string, { name, allows, include }: Addressed): 
         const names = include.names.map(encodeURIComponent).join(',')
         const address = `${table}?include=${names}`
         lines.splice(1, 0, { method: METHODS.read, action: include.action, address })
+    }
+    if (allows.includes('read')) {
+        for (const field of geometries) {
+            const address = `${table}/tiles/${encodeURIComponent(field)}`
+            lines.push({ method: METHODS.read, action: 'apis.doTiles', address })
+        }
     }
     return lines
 }

@@ -43,6 +43,7 @@ export const apis = {
     doListFiles: 'Lire avec les fichiers',
     doListLinked: 'Lire avec les fiches liées',
     doRead: 'Lire un enregistrement',
+    doTiles: 'Tuiles (TileJSON)',
     operation: { read: 'Lire', create: 'Créer', update: 'Modifier', delete: 'Supprimer' },
     allowed: 'Ce que permet la table {name}',
     opensNothing: 'Ces cases n’ouvrent rien\u00a0: les droits de la table décident toujours.',

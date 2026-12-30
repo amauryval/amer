@@ -14,6 +14,16 @@ export default {
             ]
         },
         {
+            id: 'tiles',
+            title: 'Utiliser les cartes ailleurs',
+            blocks: [
+                'Un champ géométrie se lit aussi en tuiles vectorielles. Les lit qui a le droit de lire la table et le champ : les règles sont celles de la liste, et un enregistrement absent de la liste l’est aussi des tuiles.',
+                'La page **API** donne pour chaque champ géométrie une adresse **Tuiles (TileJSON)**, à donner telle quelle à une carte web ou à QGIS. Les filtres et la recherche de la liste peuvent être ajoutés à cette adresse.',
+                'Les objets ne portent que leur identifiant. Ajoutez `fields=` suivi de noms de champs, séparés par des virgules, pour qu’ils en portent d’autres : textes, nombres, booléens, dates et relations simples. Des objets réunis en un point ne portent que leur nombre.',
+                'Une carte reçoit toujours les tuiles en projection Web Mercator, quelle que soit la projection du champ.'
+            ]
+        },
+        {
             id: 'draw',
             title: 'Dessiner une géométrie',
             blocks: [

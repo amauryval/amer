@@ -13,7 +13,8 @@ export default [
             'Documentation explains every page, in a panel beside it or on a page of its own.',
             'A CSV or Parquet file can be read as a table, in the administration or through the API.',
             'A new table can be made from a CSV or Parquet file.',
-            'The APIs, their versions and the tables they serve can also be seen as a tree.'
+            'The APIs, their versions and the tables they serve can also be seen as a tree.',
+            'The maps of a table can be read as vector tiles by anyone allowed to read the table.'
         ],
         changed: [
             'A table is renamed, duplicated and deleted from a menu, in the list of tables and in the header of the table.',

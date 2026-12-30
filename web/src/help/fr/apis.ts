@@ -9,7 +9,7 @@ export default {
             title: 'Les adresses de vos données',
             blocks: [
                 'Cette page donne les adresses que vos applications utilisent. L’API principale sert toutes les tables dont l’API est activée.',
-                'Chaque adresse se copie en entier. **Description (openapi.json)** est un fichier que les outils de développement savent lire.'
+                'Chaque adresse se copie en entier. **Description (openapi.json)** est un fichier que les outils de développement savent lire. **Tuiles (TileJSON)** montre un champ géométrie sur une carte web ou dans QGIS.'
             ]
         },
         {

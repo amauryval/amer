@@ -62,7 +62,7 @@ const recordUrl = (table: string, id: string) => `${tableUrl(table)}/${encodeURI
 const asAdmin = (url: string) => `${url}?as=admin`
 
 // The administration reads as such, so that it learns that its session ended.
-const readQuery = (include: string[] = []) => {
+export const readQuery = (include: string[] = []) => {
     const query = new URLSearchParams({ as: 'admin' })
     if (include.length > 0) query.set('include', include.join(','))
     return query
