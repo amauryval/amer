@@ -17,14 +17,14 @@ Not a module: a geometry is a type of field of the core (`engine-geometry.md` §
 SQLite keeps everything, geometries included, takes every write, and stays the only database of the core and of the synchronisation. DuckDB is no module: it is part of the core from step 6,
 where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 
-**A data file is read where it is**: a Parquet, GeoParquet, CSV or JSON file held by a field `file` or `files` (`engine-files.md` §8) is read by DuckDB as a table, without being copied into SQLite.
+**A data file is read where it is**, by DuckDB, without being copied into SQLite: Parquet, GeoParquet and CSV (`engine-files.md` §8.7).
 
 - Its rows are given page by page, with filters and a sort, to who may open the file, and to nobody else. They are read only: the file is changed by sending another.
 - The administration shows its columns with their types, its rows in a table, and on a map when it holds geometries.
 - A file DuckDB cannot read stays an ordinary file, and the administration says why. A file never makes DuckDB open another file nor an address.
 - **"En faire une table"**, later: the rows become the records of a new table, its types proposed and corrected before, the rows refused shown.
 
-**Functions over geometries**, chosen with the user when the step opens: `near`, within an area, distances and surfaces, over the tables and the data files.
+**DuckDB is open to the functions a project writes in Go**: a function gives it the records it chose, a data file, or both, and a question in SQL, and gets rows. DuckDB answers and forgets; a write stays in SQLite. The API offers no ready-made function over geometries, `near` included, until an application asks for one.
 
 | Need                                                                             | Answer                                 |
 | -------------------------------------------------------------------------------- | -------------------------------------- |
@@ -40,7 +40,7 @@ beside its API, and serve its public fields, its filter and its roles.
 | ----- | -------------------------------------------- | ---------------------------------------- |
 | 1     | the tiles of step 6 (`engine-geometry.md` §14.6) opened to the readers of the table, and TileJSON | web maps, the editor, QGIS               |
 | 2     | OGC API Features, read                       | QGIS and other GIS clients               |
-| 3     | OGC API Features, write                      | editing from QGIS, if it is really wanted |
+| 3     | OGC API Features, write                      | editing from QGIS: wanted by the user if it can be done, judged once the read part is in place |
 | —     | WMS, WMTS raster                             | not planned: a rendering engine's job    |
 
 - **OGC API Features is the current WFS** (published at first as WFS 3.0), always served by this module; WFS 2.0 is not. Its approved parts

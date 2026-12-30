@@ -298,3 +298,12 @@ How the administration is used, read beside what it explains.
 - **The tone** is professional and plain: short sentences, facts, no praise, no slogan, no joke. A technical word is explained the first time, and database words stay those of databases.
 - **Kept true**: a change of a screen changes its chapter in the same change; a page without a chapter, or a button naming a paragraph that does not exist, fails the tests.
 - Left out: a guided tour, videos, another language, and the documentation of the applications an instance serves, whose API has its own (§A10).
+
+## §A12 Data files — step 7
+
+- **A file that can be read as a table** (`engine-files.md` §8.7) has one button more wherever a record shows it: « Voir les données ». It opens the file on a page of its own, which has an address, with the way back to the record.
+- **The page** gives the name of the file, its size, its number of rows, and its rows in the same table as the records: columns chosen and widened, sorted on, filtered, page by page. Nothing in it is changed, and the page says so.
+- **Each column shows its type** by its icon. For a CSV, whoever may correct it changes it there; the number of values that would be given empty is said before it is saved, and a type corrected is told from one found, with a way back to it.
+- **On a map** when the file holds geometries, by the same switch as a table. The rows shown are those of the page of the list, and the screen says so; a whole file on the map comes with the tiles of the third part.
+- **A file that cannot be read** says why, and is still downloaded. One too long to answer proposes a filter, or a Parquet.
+- **The documentation** has a chapter « Fichiers de données »: where the data are (the file on the disk, read by DuckDB, never copied into SQLite), what differs from a table (read only, replaced as a whole, no rules by row, nothing in real time), and which of the two to choose, step by step.

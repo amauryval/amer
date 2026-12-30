@@ -30,7 +30,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 4 quater | a prefix, several APIs        | B                      | built, the user's trial left |
 | 5    | a first application in use        | B                      | done                     |
 | 6    | geometries, map                   | C                      | done, accepted by the user; its exit on a real table left |
-| 7    | data files, geographic services   | C                      | later, after step 6      |
+| 7    | data files, geographic services   | C                      | in progress              |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -193,7 +193,7 @@ found to lack; nothing else is added to it meanwhile.
 
 Amer stays a generic backend: the map helps to see and change data, it is not an application. Its questions are answered in the journal below.
 
-**Where it stands**, on the branch `feat/step-6-geometries`, not merged:
+**Where it stands**, merged:
 
 | Part                                                                        | State |
 | --------------------------------------------------------------------------- | ----- |
@@ -213,24 +213,24 @@ Amer stays a generic backend: the map helps to see and change data, it is not an
 
 ## Step 7 — data files and geographic services
 
-In this order: the data files of the file fields, Parquet and CSV first, read where they are by DuckDB (`modules.md` §M2); DuckDB open to the functions a project writes in Go,
-asked by the user; the tiles opened to other applications and OGC API Features for QGIS (§M3).
+Four parts, each with its back and its front, tried by the user and merged before the next one starts.
 
-To challenge: darow and GeoAPI exist, absorbing them makes Amer heavier, keeping them apart makes
-several servers to maintain; the write part of OGC API
-Features is still a draft at the end of 2026.
+| Part                                                                                                     | State |
+| -------------------------------------------------------------------------------------------------------- | ----- |
+| 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | in progress |
+| 2. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
+| 3. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
+| 4. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
+
+Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
+
+Questions left to the opening of their part:
 
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
-| Do darow or GeoAPI become a module of Amer?                | one code and the same rights, or a lighter binary   | to be asked with both in front of us; darow is left alone until then |
-| Which formats of data files first?                         | each has its traps: a CSV does not say its types    | Parquet, GeoParquet and CSV; JSON after                     |
-| Is a data file read by the API too, or in the admin alone? | an application may show it without a table          | both, with the rights of the file                           |
-| What does a project's function in Go give DuckDB, and how? | a name of the public package is a promise; DuckDB never opens the file of SQLite (ADR-0039) | the records it chose, or a data file, and a question in SQL; DuckDB answers and forgets, a write stays in SQLite |
-| What bounds a question asked by a function?                | a heavy one would hold up the tiles of the map      | a time and a memory of its own, apart from the tiles        |
-| Does the API also offer ready-made functions over geometries? | each one is a promise of the API; the ready binary holds no function in Go | not before an application asks for one, `near` first: the rectangle serves a map, and a project writes its own |
-| In which projection does the API give a geometry?          | a web map wants WGS 84 whatever the field; ADR-0037 has the API convert nothing | the one asked by `srid=` at the reading, for every reader of the API, the rectangle asked in it too; converted by DuckDB, never stored; a write stays in that of the field |
-| Which software will read these services?                   | no client, no service to write                      | QGIS, read-only first                                       |
-| Will you really change data from QGIS?                     | writing brings conflicts and rights                 | no, as long as Amer's editor is enough                      |
+| Part 3: what stops a visitor who asks costly tiles without end? | the tiles of a public table are public          | the limit of requests by address, and the few tiles made at once |
+| Part 4: how does QGIS sign in?                             | Amer has a session of a browser and no token: without one, QGIS reads the public tables alone | to be asked with the ways QGIS knows in front of us |
+| Part 4: is writing from QGIS feasible?                     | the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | after the read part, on a real trial |
 
 **Exit:** a Parquet file dropped in a field is read, filtered and shown on a map; the same table opens in a web map and in QGIS, with the same rights.
 
@@ -405,3 +405,12 @@ hard to undo have a record.
 | A geometry field may hold a collection too, a fourth `shape`, drawn on the map with the tools of the three others; the names and the forms are those of GeoJSON (RFC 7946) and of the OGC | asked by the user: the conventions are followed | — |
 | An altitude is taken, kept and served, as GeoJSON lets it; neither the reading by rectangle nor the map uses it | asked by the user | — |
 | A Parquet or a CSV held by a file field is read by DuckDB where it is, as a table in read only, first thing of step 7; making a table of it comes later | asked by the user: nothing is copied, the rights are those of the file | — |
+| Step 7 goes in four parts, each merged before the next: data files, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
+| Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
+| The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
+| No Parquet copy of a large CSV is kept | measured: about a second for a page, a filter or a sort over 1 GB | a CSV really too slow |
+| A function in Go gives DuckDB records, data files, or both; no ready-made `near` in the API | asked by the user; a function published is a promise | an application on the ready binary that needs the nearest |
+| The tiles open to who reads the table, without a setting, and carry the fields asked among those one may read | asked by the user | — |
+| A geometry is read in the projection asked by `srid=`, converted on the fly and never stored; a write stays in that of the field | asked by the user | — |
+| OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |
+| darow and GeoAPI stay apart: Amer is a tool of its own | asked by the user | — |
