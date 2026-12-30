@@ -4,6 +4,7 @@ import { errorText, t } from '@/i18n/text'
 import AlertMessage from './AlertMessage.vue'
 import IconButton from './IconButton.vue'
 import ListDetailLayout from './ListDetailLayout.vue'
+import LoadFailure from './LoadFailure.vue'
 import LoadingSpinner from './LoadingSpinner.vue'
 
 // A page made of a list and what is chosen in it, once its data is read.
@@ -50,15 +51,7 @@ const query = defineModel<string>('query', { required: true })
                 <template #detail><slot name="detail" :data="data" /></template>
             </ListDetailLayout>
         </template>
-        <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-            <IconButton
-                tone="plain"
-                named
-                :icon="RotateCw"
-                :label="t('common.retry')"
-                @click="emit('retry')"
-            />
-        </AlertMessage>
+        <LoadFailure v-else-if="errorCode" :code="errorCode" @retry="emit('retry')" />
         <LoadingSpinner v-else :message="t('common.loading')" />
     </div>
 </template>

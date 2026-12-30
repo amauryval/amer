@@ -20,7 +20,7 @@ const { state, retry } = useSession()
             :user-name="displayName(state.session)"
             :is-simulated="isSimulated(state.session)"
         />
-        <AccessScreen v-else>
+        <AccessScreen v-else :down="state.kind === 'unavailable' && state.code === 'unreachable'">
             <LoadingSpinner v-if="state.kind === 'loading'" :message="t('common.loading')" />
             <SignInView v-else-if="state.kind === 'signedOut'" />
             <NotAdministratorView

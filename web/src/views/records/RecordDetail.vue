@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { List, Map as MapIcon, RotateCw } from '@lucide/vue'
+import { List, Map as MapIcon } from '@lucide/vue'
 import { useRoute } from 'vue-router'
 import { idOf } from '@/api/records'
 import type { Schema } from '@/api/schema'
@@ -9,12 +9,12 @@ import ChangeAlert from '@/components/ChangeAlert.vue'
 import { useFreshProblems } from '@/components/composables/useFreshProblems'
 import DetailHeader from '@/components/DetailHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
+import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import TableHead from '@/components/TableHead.vue'
 import { formatDate } from '@/i18n/formats'
-import { countText, errorText, problemTexts, t } from '@/i18n/text'
+import { countText, problemTexts, t } from '@/i18n/text'
 import ConflictDialog from './ConflictDialog.vue'
 import { viewOf } from './mapAddress'
 import { listRoute } from './recordRoutes'
@@ -159,14 +159,6 @@ const { waiting } = useDrawing({
         :title="t('records.missingTitle')"
         :message="t('records.missingMessage')"
     />
-    <AlertMessage v-else-if="loadError" class="mt-4" type="error" :message="errorText(loadError)">
-        <IconButton
-            tone="plain"
-            named
-            :icon="RotateCw"
-            :label="t('common.retry')"
-            @click="emit('retry')"
-        />
-    </AlertMessage>
+    <LoadFailure v-else-if="loadError" class="mt-4" :code="loadError" @retry="emit('retry')" />
     <LoadingSpinner v-else :message="t('common.loading')" />
 </template>

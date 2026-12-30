@@ -2,6 +2,9 @@
 import BeaconMark from '@/components/BeaconMark.vue'
 import { t } from '@/i18n/text'
 import DepthContours from './DepthContours.vue'
+
+// The light is red when the server does not answer.
+defineProps<{ down?: boolean }>()
 </script>
 
 <template>
@@ -12,7 +15,7 @@ import DepthContours from './DepthContours.vue'
             <div
                 class="relative flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center"
             >
-                <div class="relative mb-2">
+                <div class="relative mb-2" :class="{ '[--color-beacon:var(--color-error)]': down }">
                     <div
                         class="beacon-sweep pointer-events-none absolute top-[17.5%] left-1/2 -mt-72 -ml-72 h-144 w-144"
                         aria-hidden="true"

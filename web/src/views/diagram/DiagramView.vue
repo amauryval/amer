@@ -7,6 +7,7 @@ import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
 import EmptyState from '@/components/EmptyState.vue'
 import IconButton from '@/components/IconButton.vue'
+import LoadFailure from '@/components/LoadFailure.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { errorText, t } from '@/i18n/text'
 import LinkDialog from './LinkDialog.vue'
@@ -118,15 +119,7 @@ const tables = computed(() => Object.keys(schema.value?.tables ?? {}).sort())
                     @create="panel.create"
                 />
             </template>
-            <AlertMessage v-else-if="errorCode" type="error" :message="errorText(errorCode)">
-                <IconButton
-                    tone="plain"
-                    named
-                    :icon="RotateCw"
-                    :label="t('common.retry')"
-                    @click="refresh"
-                />
-            </AlertMessage>
+            <LoadFailure v-else-if="errorCode" :code="errorCode" @retry="refresh" />
             <LoadingSpinner v-else :message="t('common.loading')" />
         </div>
         <TablePanel

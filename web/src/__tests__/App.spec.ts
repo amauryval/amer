@@ -4,6 +4,7 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import App from '@/App.vue'
 import { ApiError, getJson } from '@/api/http'
 import type { Session } from '@/api/session'
+import BeaconMark from '@/components/BeaconMark.vue'
 import { createAppRouter } from '@/router'
 import { aList, anArchive } from '@/test/archives'
 import {
@@ -19,6 +20,7 @@ import { makeSchema, serveSchema } from '@/test/server'
 
 const WIDE = '(min-width: 40rem)'
 const PANEL_KEY = 'amer.panel'
+const RED = '[--color-beacon:var(--color-error)]'
 const SIGNED_OUT: Session = { logged_in: false, authorized: false }
 const NOT_ADMINISTRATOR: Session = {
     logged_in: true,
@@ -91,6 +93,8 @@ describe('App', () => {
     const alert = (wrapper: VueWrapper) => wrapper.get('[role="alert"]')
     const retryButton = (wrapper: VueWrapper) =>
         wrapper.get('[role="alert"] [aria-label="Réessayer"]')
+    const lightIsRed = (wrapper: VueWrapper) =>
+        wrapper.getComponent(BeaconMark).element.parentElement?.classList.contains(RED) ?? false
 
     const failingCall = async (status: number, code: string) => {
         vi.stubGlobal(
@@ -278,7 +282,7 @@ describe('App', () => {
             expect(mock).toHaveBeenCalledTimes(1)
         })
 
-        it('shows the unavailable message in a polite live region, with a retry button, on a 503', async () => {
+        it('shows the unavailable message in a polite live region, with a retry button and no red light, on a 503', async () => {
             const reads = controlledFetch()
             const wrapper = await mountApp()
 
@@ -290,9 +294,10 @@ describe('App', () => {
             )
             expect(alert(wrapper).element.closest('[aria-live="polite"]')).not.toBeNull()
             expect(retryButton(wrapper).exists()).toBe(true)
+            expect(lightIsRed(wrapper)).toBe(false)
         })
 
-        it('shows the server does not answer when the session request fails', async () => {
+        it('shows the server does not answer, with the light red, when the session request fails', async () => {
             const reads = controlledFetch()
             const wrapper = await mountApp()
 
@@ -301,6 +306,7 @@ describe('App', () => {
 
             expect(alert(wrapper).get('p').text()).toBe('Le serveur ne répond pas.')
             expect(retryButton(wrapper).exists()).toBe(true)
+            expect(lightIsRed(wrapper)).toBe(true)
         })
 
         it('asks again on retry, showing the loading message meanwhile', async () => {
