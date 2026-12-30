@@ -188,7 +188,7 @@ nor import. MapLibre does the whole map, and the editor written over it is the o
 opens.
 
 - **The records of a table with a geometry** are shown as a list or on a map, by a button; the address keeps the choice, and the filters are the same. With several geometry fields,
-  one is chosen. The map opens on the records and shows them all, at every zoom, by the tiles (`engine-geometry.md` §14.6), with the number of records that have a geometry under the filters asked. Several merged into one,
+  one is chosen. In a list, a geometry is the start of its WKT, whatever its shape. The map opens on the records and shows them all, at every zoom, by the tiles (`engine-geometry.md` §14.6), with the number of records that have a geometry under the filters asked. Several merged into one,
   seen from afar, say how many they are, and a click zooms in on them. A record created, changed or deleted is seen so at once on coming back to the map. A record clicked shows its first fields and opens its form, from which one comes back to the same place of the map.
 - **In the form of a record**, a geometry is drawn and changed on a map: vertices added, moved and removed, parts and holes, undo and redo, following the
   `shape` of the field. A collection takes the tools of the three shapes, and what is drawn joins it as one more geometry. The other records around are shown, and the drawing snaps to their vertices and edges, read exactly by rectangle (§14.3), never from a tile: when more than 2 000 are in view, it says to zoom in to snap. The value is also shown as GeoJSON, which may be typed or

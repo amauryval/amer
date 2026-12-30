@@ -31,10 +31,6 @@ export const geometry = {
     copyWkt: 'Copier en WKT',
     utmHint: 'Zones UTM\u00a0: 32601 à 32660 au nord, 32701 à 32760 au sud.',
     notConverted: 'Les coordonnées ne sont pas converties\u00a0: seule leur déclaration change.',
-    vertices: '{shape}, {count} sommet | {shape}, {count} sommets',
-    at: '{shape} ({x}\u00a0; {y})',
-    atAltitude: '{shape} ({x}\u00a0; {y}\u00a0; {z})',
-    collection: 'Collection vide | Collection, {count} géométrie | Collection, {count} géométries',
     expected:
         'GeoJSON attendu\u00a0: {single}, ou «\u00a0{multiple}\u00a0» pour plusieurs. Coordonnées en EPSG:{srid}, x avant y, puis une altitude facultative. Le WKT est pris aussi.',
     expectedAlone:

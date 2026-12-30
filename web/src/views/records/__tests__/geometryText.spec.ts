@@ -4,76 +4,43 @@ import { geometryHint, geometryText } from '../geometryText'
 
 describe('geometryText', () => {
     it.each([
-        ['a point', '{"type":"Point","coordinates":[2.35,48.85]}', 'Point (2,35\u00a0; 48,85)'],
-        [
-            'a multiple form of one point',
-            '{"type":"MultiPoint","coordinates":[[2.35,48.85]]}',
-            'Point (2,35\u00a0; 48,85)'
-        ],
-        [
-            'a multiple form of three points',
-            '{"type":"MultiPoint","coordinates":[[0,0],[1,1],[2,2]]}',
-            'Point, 3 sommets'
-        ],
-        [
-            'a line of two positions',
-            '{"type":"LineString","coordinates":[[0,0],[1,1]]}',
-            'Ligne, 2 sommets'
-        ],
-        [
-            'a polygon, its closing position aside',
-            '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}',
-            'Polygone, 4 sommets'
-        ],
-        [
-            'the rings of a polygon, added up',
-            '{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[2,1],[2,2],[1,1]]]}',
-            'Polygone, 7 sommets'
-        ],
-        [
-            'the parts of a multiple line, added up',
-            '{"type":"MultiLineString","coordinates":[[[0,0],[1,1]],[[2,2],[3,3]]]}',
-            'Ligne, 4 sommets'
-        ],
+        ['a point', '{"type":"Point","coordinates":[2.35,48.85]}', 'POINT (2.35 48.85)'],
         [
             'a point with an altitude',
             '{"type":"Point","coordinates":[2.35,48.85,35]}',
-            'Point (2,35\u00a0; 48,85\u00a0; 35)'
+            'POINT Z (2.35 48.85 35)'
+        ],
+        ['a line', '{"type":"LineString","coordinates":[[0,0],[1,1]]}', 'LINESTRING (0 0, 1 1)'],
+        [
+            'a polygon',
+            '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}',
+            'POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))'
         ],
         [
-            'a multiple form of one point with an altitude',
-            '{"type":"MultiPoint","coordinates":[[2.35,48.85,35]]}',
-            'Point (2,35\u00a0; 48,85\u00a0; 35)'
+            'an empty collection',
+            '{"type":"GeometryCollection","geometries":[]}',
+            'GEOMETRYCOLLECTION EMPTY'
         ],
         [
-            'a line of two positions with altitudes',
-            '{"type":"LineString","coordinates":[[0,0,1],[1,1,2]]}',
-            'Ligne, 2 sommets'
-        ],
-        [
-            'a polygon with altitudes, its closing position aside',
-            '{"type":"Polygon","coordinates":[[[0,0,1],[1,0,1],[1,1,1],[0,1,1],[0,0,1]]]}',
-            'Polygone, 4 sommets'
-        ],
-        ['an empty collection', '{"type":"GeometryCollection","geometries":[]}', 'Collection vide'],
-        [
-            'a collection of one geometry',
-            '{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,1]}]}',
-            'Collection, 1 géométrie'
-        ],
-        [
-            'a collection of three geometries, not their vertices',
+            'a collection',
             '{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[0,0]},{"type":"LineString","coordinates":[[0,0],[1,1],[2,2]]},{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}]}',
-            'Collection, 3 géométries'
+            'GEOMETRYCOLLECTION (POINT (0 0), LINESTRING (0 0, 1 1, 2 2), POLYGON ((0 0, 1 0, 1 1, 0 0)))'
         ]
     ])('gives %s', (_name, text, expected) => {
         expect(geometryText(text)).toBe(expected)
     })
 
     it('keeps every digit of a coordinate beyond the safe integers', () => {
-        const text = geometryText('{"type":"Point","coordinates":[9007199254740993,1]}')
+        expect(geometryText('{"type":"Point","coordinates":[9007199254740993,1]}')).toBe(
+            'POINT (9007199254740993 1)'
+        )
+    })
 
-        expect(text.replace(/\D/g, '')).toBe('90071992547409931')
+    it('cuts a text longer than 200 characters to 200 and an ellipsis', () => {
+        const coordinates = Array.from({ length: 100 }, () => [1, 1])
+        const text = JSON.stringify({ type: 'LineString', coordinates })
+
+        expect(geometryText(text)).toBe(`LINESTRING (${'1 1, '.repeat(37)}1 1…`)
     })
 
     it.each([

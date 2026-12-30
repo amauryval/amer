@@ -11,7 +11,7 @@ describe('cellOf', () => {
 
         expect(cellOf(schema, field, record, {})).toEqual({
             kind: 'text',
-            text: 'Point (2,35\u00a0; 48,85)'
+            text: 'POINT (2.35 48.85)'
         })
     })
 })
