@@ -122,3 +122,22 @@ copy is made but for a CSV that is not in UTF-8 (below). It is opened by who may
 - A file of 1 GB is the size aimed at: in CSV, its first reading takes several seconds, to find the types and count the rows, then a page or a filter about a second at most and a sort a few; in Parquet, a fraction of a second.
 - **The demonstration** (`engine.md` §10) holds four of them in `jeux_de_donnees`, all made at its loading, without a download: a CSV read as it should be at once, one as Excel writes it in French with a
   column to correct, a Parquet of 100 000 rows and a GeoParquet of points and areas.
+
+### §8.8 A table made of a data file — step 7
+
+The administrator, and nobody else, copies the rows of a data file (§8.7) into the records of a new table. The file is left as it is, and the table keeps no tie with it.
+
+| Request                            | Answers                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `POST /api/files/{id}/table/check` | what the copy would do, nothing being written: `{"rows", "refused", "reasons": [{"path", "code", "params", "rows", "examples": [{"row", "value"}, …]}, …], "shapes"}` |
+| `POST /api/files/{id}/table`       | 202, the table created and its copy started: `{"version", "table"}`                           |
+
+- Both take `{"version", "name", "fields": [{"column", "name", "type", "required", "unique", "shape", "srid"}, …]}`, `version` being that of the schema. A column left out is not copied; at least one is. The rest of a field, its bounds or its default, is given afterwards, as on any table.
+- **The type is that of the column**, those corrected included (§8.7), or `text`. A geometry takes a `shape`, and the projection of the file: `srid` is asked only when the file tells none, and is refused when it tells another.
+- **The rows go in the order of the file**, and so do their identifiers. An integer keeps every digit; one SQLite cannot hold is refused, by `type`.
+- **A row is refused for what would refuse a record**: a required value that is empty, a geometry of another shape, a value given twice in a unique field, of which the first alone is kept. `refused` counts the rows, once each; `reasons` the rows by field and code, with three examples at most, `row` being its rank in the file, from 1. `shapes` gives, by geometry column, how many values are of each shape.
+- **The copy says what it does of them**: with rows refused, `POST` answers 422, `refused_rows`, `params.rows`, unless `leave_out` is true. They are then left out and counted.
+- **1 000 000 rows at most** in the file, refused beyond by `max` at `rows`: measured, some fifty seconds and 300 MB of database for eight fields.
+- **The table is closed when it is born**: its API is off and nobody reads it but the administrator, who opens it as any other. Its creation is a change of the schema like the others, written in the migrations when they are.
+- **The copy is a job of Amer** (`engine.md` §9), `_table`, one at a time: `running` when another is under way. It tells its progress and is canceled there. It writes by batches of 1 000 rows, each one request of the writer, so that the other writes go between two.
+- **All or nothing**: a copy that fails, is canceled or lacks room on the disk (`disk_full`, §10) removes its table. One cut by a stop of the instance has its table removed at the next start, before anything is served. Until it ends, the structure of the table cannot change (`in_use`).

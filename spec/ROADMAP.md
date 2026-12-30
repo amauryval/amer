@@ -218,7 +218,7 @@ Five parts, each with its back and its front, tried by the user and merged befor
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
 | 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | done |
-| 2. « En faire une table »: the rows of a data file copied into a new table (`modules.md` §M2)              | to do |
+| 2. « En faire une table »: the rows of a data file copied into a new table (`engine-files.md` §8.8)              | in progress |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
 | 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do |
@@ -237,6 +237,8 @@ Questions left to the opening of their part:
 
 ## Later
 
+- **The APIs seen as a tree**, asked by the user, right after part 2 of step 7: beside the list of the page of the APIs (`admin.md` §A10), each API, its versions and the tables they serve, with who may read each, the last use, what asks for attention
+  (a deprecated version still used, an API never used, a table served that nobody may read) and the tables served nowhere. It only reads.
 - **MyPortfolio's backend replaced by Amer.** Amer must become able to (`portfolio.md`). When and how is
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
@@ -409,7 +411,7 @@ hard to undo have a record.
 | Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
 | « En faire une table » tells the rows refused, why and with examples, before copying; the user then leaves them out or gives up | asked by the user | — |
-| It copies 1 000 000 rows at most, by batches, the other writes going between two | asked by the user; the time and the size are measured before the number is fixed | a real file larger |
+| It copies 1 000 000 rows at most, by batches, the other writes going between two | asked by the user; measured: 50 seconds and 300 MB for 8 fields, the other writes waiting 50 ms, 200 at worst | a real file larger |
 | The demonstration has no test of its data, only of what protects an instance: it loads on an empty one alone, and a failure leaves nothing | asked by the user: it is throwaway data | — |
 | No Parquet copy of a large CSV is kept | measured over 1 GB: seven seconds the first time, then about a second for a page or a filter, a few for a sort | a CSV really too slow |
 | A CSV that is not in UTF-8 has a UTF-8 version in the cache, which may be deleted at any time | what Excel writes in French holds `€` and `’`, and the extension of DuckDB that reads it weighs 336 MB | — |
