@@ -13,6 +13,7 @@ type View struct {
 	fields []*schema.Field // the columns of a row, in order
 	byName map[string]*schema.Field
 	where  []clause
+	wkt    bool // whether its records give their geometries as WKT
 }
 
 var systemColumns = []string{schema.ColumnID, schema.ColumnCreatedAt, schema.ColumnUpdatedAt, schema.ColumnVersion}

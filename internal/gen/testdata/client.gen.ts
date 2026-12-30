@@ -239,6 +239,8 @@ export type Textual<V> = V | (Comparisons<V> & { contains?: string })
 
 export type Holds = { has?: string | string[] }
 
+export type Located = Emptiness & { bbox?: [number, number, number, number] }
+
 export interface View {
     tables: object
     filters: object
@@ -347,7 +349,9 @@ function filterParams(filter: Conditions): [string, string][] {
         for (const [operator, value] of Object.entries(asked)) {
             if (value === undefined) continue
             const name = operator === 'eq' ? `filter[${field}]` : `filter[${field}][${operator}]`
-            for (const one of ([] as Scalar[]).concat(value)) params.push([name, String(one)])
+            // A rectangle is one value, its numbers separated by commas.
+            const values = operator === 'bbox' ? [String(value)] : ([] as Scalar[]).concat(value)
+            for (const one of values) params.push([name, String(one)])
         }
     }
     return params

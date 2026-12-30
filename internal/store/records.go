@@ -64,8 +64,8 @@ func (r records) page(ctx context.Context, params url.Values) (Page, error) {
 	if next != "" {
 		page.Next = &next
 	}
-	page.Items = served(r.view, rows)
-	page.Included, err = r.included(ctx, query.Include, page.Items)
+	page.Items = served(r.view.WritingWKT(query.WKT), rows)
+	page.Included, err = r.included(ctx, query, page.Items)
 	return page, err
 }
 
@@ -84,9 +84,9 @@ func (s *Store) Find(ctx context.Context, table, id string, who rules.Who, param
 		if len(rows) == 0 {
 			return ErrNotFound
 		}
-		found := served(r.view, rows[:1])
+		found := served(r.view.WritingWKT(query.WKT), rows[:1])
 		item.Item = found[0]
-		item.Included, err = r.included(ctx, query.Include, found)
+		item.Included, err = r.included(ctx, query, found)
 		return err
 	})
 	return item, err
@@ -129,15 +129,15 @@ func (r records) rows(ctx context.Context, view *rules.View, statement rules.Sta
 }
 
 // included reads, one query per table, the records pointed at that the caller may read.
-func (r records) included(ctx context.Context, fields []*schema.Field, items []Record) (Included, error) {
-	if len(fields) == 0 {
+func (r records) included(ctx context.Context, query *rules.Query, items []Record) (Included, error) {
+	if len(query.Include) == 0 {
 		return nil, nil
 	}
 	pointing := make([]map[string]any, len(items))
 	for i, item := range items {
 		pointing[i] = item
 	}
-	pointed := rules.Pointed(fields, pointing)
+	pointed := rules.Pointed(query.Include, pointing)
 	included := Included{}
 	for _, table := range slices.Sorted(maps.Keys(pointed)) {
 		view, ok := rules.Target(r.schema, table, r.who)
@@ -152,7 +152,7 @@ func (r records) included(ctx context.Context, fields []*schema.Field, items []R
 			continue
 		}
 		included[table] = make(map[string]Record, len(rows))
-		for _, record := range served(view, rows) {
+		for _, record := range served(view.WritingWKT(query.WKT), rows) {
 			included[table][fmt.Sprint(record[columnID])] = record
 		}
 	}

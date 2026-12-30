@@ -25,7 +25,7 @@ func (s *Store) renamable(current *catalog, name string) error {
 	return nil
 }
 
-// renameTable renames a table with its lists, its rules and its indexes; SQLite rewrites the
+// renameTable renames a table with its lists, its boxes, its rules and its indexes; SQLite rewrites the
 // foreign keys referencing it.
 func (s *Store) renameTable(ctx context.Context, rename schema.TableRename) error {
 	names, err := readStrings(ctx, s.writer, "SELECT name FROM sqlite_schema")
@@ -49,6 +49,9 @@ func (s *Store) renameTable(ctx context.Context, rename schema.TableRename) erro
 		return err
 	}
 	if err := syncLists(ctx, s.writer, current.schema, nil); err != nil {
+		return err
+	}
+	if err := syncBoxes(ctx, s.writer, current.schema); err != nil {
 		return err
 	}
 	return renameIndexes(ctx, s.writer, rename)

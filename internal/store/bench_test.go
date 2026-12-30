@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer/internal/rules"
+	"github.com/amauryval/amer/internal/schema"
 )
 
 func Benchmark_Store_Write(b *testing.B) {
@@ -137,6 +139,92 @@ func Benchmark_Store_Search(b *testing.B) {
 			b.Fatal(err)
 		}
 	}
+}
+
+func Benchmark_Store_Box(b *testing.B) {
+	const records, group = 1000000, 10000
+	s := setupBoxStore(b, setupGeometry("area", "point", 4326))
+	for start := 0; start < records; start += group {
+		setupWrite(b, s, func(tx *Tx) error {
+			for i := start; i < start+group; i++ {
+				point := fmt.Sprintf(`{"type":"Point","coordinates":[%d,%d]}`, i%1000, i/1000)
+				if _, err := tx.Create("items", Record{"area": json.RawMessage(point)}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
+	who := rules.Who{Administrator: true}
+	for _, c := range []struct{ name, box string }{
+		{name: "rectangle of 2000", box: "100,100,149,139"},
+		{name: "rectangle of all", box: "0,0,999,999"},
+	} {
+		params := url.Values{"filter[area][bbox]": {c.box}, "limit": {"2000"}}
+		view, _ := rules.Read(s.catalog.Load().schema, "items", who)
+		query, problems := view.List(params)
+		require.Empty(b, problems)
+		explained, err := s.Query(context.Background(), "EXPLAIN QUERY PLAN "+query.SQL, query.Args...)
+		require.NoError(b, err)
+		for explained.Next() {
+			var id, parent, unused int
+			var detail string
+			require.NoError(b, explained.Scan(&id, &parent, &unused, &detail))
+			b.Log(c.name, ": ", detail)
+		}
+		require.NoError(b, explained.Close())
+		b.Run(c.name, func(b *testing.B) {
+			for b.Loop() {
+				page, err := s.List(context.Background(), "items", who, params)
+				if err != nil || len(page.Items) != 2000 {
+					b.Fatal(len(page.Items), err)
+				}
+			}
+		})
+	}
+	b.Run("building", func(b *testing.B) {
+		ctx := context.Background()
+		for b.Loop() {
+			b.StopTimer()
+			current := s.catalog.Load().schema
+			require.NoError(b, execAll(ctx, s.writer, "BEGIN IMMEDIATE"))
+			_, err := dropBoxTriggers(ctx, s.writer, "")
+			require.NoError(b, err)
+			require.NoError(b, execAll(ctx, s.writer, "DROP TABLE "+quote(schema.BoxTable("items", "area"))))
+			b.StartTimer()
+			require.NoError(b, syncBoxes(ctx, s.writer, current))
+			require.NoError(b, s.guard.commit(ctx, s.writer))
+		}
+	})
+}
+
+func Benchmark_Store_BoxWrite(b *testing.B) {
+	for _, c := range []struct {
+		name, field string
+		values      Record
+	}{
+		{name: "without geometry", field: `{"name":"title","type":"text"}`, values: Record{"title": "short"}},
+		{name: "with geometry", field: setupGeometry("area", "point", 4326),
+			values: Record{"area": json.RawMessage(`{"type":"Point","coordinates":[2.35,48.85]}`)}},
+	} {
+		b.Run(c.name, func(b *testing.B) {
+			s := setupBoxStore(b, c.field)
+			for b.Loop() {
+				setupWrite(b, s, func(tx *Tx) error {
+					_, err := tx.Create("items", c.values)
+					return err
+				})
+			}
+		})
+	}
+}
+
+func setupBoxStore(b *testing.B, field string) *Store {
+	options := setupChangeOptions(b)
+	options.Dir = setupBenchDir(b)
+	s := setupStore(b, options)
+	setupApply(b, s, "items", field)
+	return s
 }
 
 func setupBenchDir(b *testing.B) string {

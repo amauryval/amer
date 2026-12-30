@@ -74,7 +74,11 @@ func listedIndex(index Index) bool {
 
 func describeField(field *Field) FieldDefinition {
 	described := FieldDefinition{Name: field.Name, Type: field.Type, Required: field.Required, Unique: field.Unique,
-		Pattern: field.Pattern, Min: field.Min, Max: field.Max, Accept: slices.Clone(field.Accept)}
+		Pattern: field.Pattern, Min: field.Min, Max: field.Max, Accept: slices.Clone(field.Accept), Shape: field.Shape}
+	if field.SRID != 0 {
+		srid := float64(field.SRID)
+		described.SRID = &srid
+	}
 	if !field.Type.HoldsFiles() {
 		described.Table, described.OnDelete = field.Target, field.OnDelete
 	}

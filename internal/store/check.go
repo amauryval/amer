@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/amauryval/amer/internal/schema"
 )
 
 type snapshot struct {
@@ -23,8 +25,9 @@ func takeSnapshot(ctx context.Context, db querier) (snapshot, error) {
 		return snapshot{}, err
 	}
 	system, err := readStrings(ctx, db, `SELECT type || ' ' || name || ' ' || coalesce(sql, '')
-		FROM sqlite_schema WHERE substr(tbl_name, 1, 1) = '_' OR substr(name, 1, 1) = '_'
-		ORDER BY type, name`)
+		FROM sqlite_schema WHERE (substr(tbl_name, 1, 1) = '_' OR substr(name, 1, 1) = '_')
+		AND NOT (type = 'trigger' AND substr(name, 1, 5) = ?)
+		ORDER BY type, name`, schema.BoxPrefix)
 	if err != nil {
 		return snapshot{}, fmt.Errorf("read the system tables: %w", err)
 	}

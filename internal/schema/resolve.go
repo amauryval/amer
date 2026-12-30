@@ -30,7 +30,7 @@ func Resolve(rules *Rules, columns map[string][]Column) (*Schema, error) {
 		if err != nil {
 			return nil, fmt.Errorf("table %q, %w", name, err)
 		}
-		if err := claimLinks(links, table); err != nil {
+		if err := claimTables(links, table); err != nil {
 			return nil, err
 		}
 		s.Tables[name] = table
@@ -38,17 +38,23 @@ func Resolve(rules *Rules, columns map[string][]Column) (*Schema, error) {
 	return s, nil
 }
 
-// claimLinks refuses two lists whose link tables would have one name.
-func claimLinks(links map[string]bool, table *Table) error {
+// claimTables refuses two fields whose tables of the engine, of links or of boxes, would have one name.
+func claimTables(claimed map[string]bool, table *Table) error {
 	for _, field := range table.Fields {
-		if !field.Type.IsList() {
+		var name, kind string
+		switch {
+		case field.Type.IsList():
+			name, kind = LinkTable(table.Name, field.Name), "list"
+		case field.Type == Geometry:
+			name, kind = BoxTable(table.Name, field.Name), "geometry"
+		default:
 			continue
 		}
-		link := strings.ToLower(LinkTable(table.Name, field.Name))
-		if links[link] {
-			return fmt.Errorf("table %q, field %q: another list takes the name %s", table.Name, field.Name, link)
+		name = strings.ToLower(name)
+		if claimed[name] {
+			return fmt.Errorf("table %q, field %q: another %s takes the name %s", table.Name, field.Name, kind, name)
 		}
-		links[link] = true
+		claimed[name] = true
 	}
 	return nil
 }

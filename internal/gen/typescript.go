@@ -66,6 +66,7 @@ func typeScript(s *schema.Schema, added Added, ref string) []byte {
 	visitor := rules.Who{}
 	user := widestUser(s, added.Channels)
 	out := bytes.NewBufferString(header)
+	writeGeometries(out, s, visitor, user)
 	writeRecords(out, "", s, visitor)
 	writeRecords(out, "User", s, user)
 	files := []byte(noFileClient)
@@ -209,6 +210,8 @@ func filterMembers(table visible) []string {
 			typed = "Equatable<" + valueType(field) + ">"
 		case field.Can(schema.TakesHas):
 			typed = "Holds"
+		case field.Can(schema.TakesBox):
+			typed = "Located"
 		default:
 			typed = "Emptiness"
 		}
@@ -254,6 +257,8 @@ func valueType(field *schema.Field) string {
 		return strings.Join(union, " | ")
 	}
 	switch field.Type {
+	case schema.Geometry:
+		return strings.Join(geometryNames(field.Shape), " | ")
 	case schema.Integer, schema.Decimal:
 		return "number"
 	case schema.Boolean:

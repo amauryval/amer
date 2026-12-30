@@ -77,14 +77,15 @@ func decodeRoles(data json.RawMessage) (map[string]Right, error) {
 
 func decodeField(data json.RawMessage) (fieldBlock, error) {
 	var field fieldBlock
-	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete", "accept", "was")
+	keys, err := object(data, "type", "pattern", "min", "max", "values", "table", "on_delete", "accept",
+		"shape", "srid", "was")
 	if err != nil {
 		return field, err
 	}
 	targets := map[string]any{
 		"type": &field.typ, "pattern": &field.pattern, "min": &field.min, "max": &field.max,
 		"values": &field.values, "table": &field.target, "on_delete": &field.onDelete, "accept": &field.accept,
-		"was": &field.was,
+		"shape": &field.shape, "srid": &field.srid, "was": &field.was,
 	}
 	for key, target := range targets {
 		if err := value(keys, key, target); err != nil {

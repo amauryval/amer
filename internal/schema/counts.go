@@ -68,6 +68,9 @@ func (p *plan) checks() []Check {
 			checks = append(checks, Check{Path: path, Code: CodeRequired,
 				Query: "SELECT count(*) FROM " + table + " WHERE (" + value + ") IS NULL"})
 		}
+		if pair.old.Type == Geometry && pair.field.Type == Geometry && pair.old.Shape != pair.wanted.Shape {
+			checks = append(checks, shapeCheck(pair.field, path, table, value))
+		}
 		if probe := probe(pair, changed); probe != nil {
 			checks = append(checks, Check{Path: path, Probe: probe,
 				Query: "SELECT v FROM (SELECT " + value + " AS v FROM " + table + ") WHERE v IS NOT NULL"})

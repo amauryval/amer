@@ -24,6 +24,9 @@ func (d *document) table(s *schema.Schema, name string) {
 		refs.record = d.define("record", name, recordSchema(fields))
 		refs.read = refs.record
 	}
+	if table.Allowing(schema.OpRead) && holdsGeometry(fields) {
+		refs.read = d.define("read", name, readSchema(fields))
+	}
 	if create {
 		refs.create = d.define("create", name, createSchema(fields))
 	}
@@ -31,17 +34,19 @@ func (d *document) table(s *schema.Schema, name string) {
 		refs.update = d.define("update", name, updateSchema(fields))
 	}
 	if visitor, open := rules.Read(s, name, rules.Who{}); open && table.Allowing(schema.OpRead) {
-		seen := d.define("visitor", name, recordSchema(visitor.Fields()))
-		refs.read = object{"anyOf": []object{refs.record, seen}}
+		full := refs.read
+		seen := d.define("visitor", name, readSchema(visitor.Fields()))
+		refs.read = object{"anyOf": []object{full, seen}}
 	}
 	path := d.base + "/table/" + url.PathEscape(name)
 	writers := writeAccess(table)
+	located := answersGeometry(s, fields)
 	d.path(table, path, map[string]operationOf{
-		"get":  {schema.OpRead, func() operation { return listOperation(name, fields, refs) }},
+		"get":  {schema.OpRead, func() operation { return listOperation(name, fields, located, refs) }},
 		"post": {schema.OpCreate, func() operation { return createOperation(name, writers, refs) }},
 	})
 	d.path(table, path+"/{id}", map[string]operationOf{
-		"get":    {schema.OpRead, func() operation { return findOperation(name, fields, refs) }},
+		"get":    {schema.OpRead, func() operation { return findOperation(name, fields, located, refs) }},
 		"patch":  {schema.OpUpdate, func() operation { return updateOperation(name, writers, refs) }},
 		"delete": {schema.OpDelete, func() operation { return deleteOperation(name, writers) }},
 	})
@@ -80,16 +85,16 @@ func writeAccess(table *schema.Table) string {
 	return accessAdmin
 }
 
-func listOperation(table string, fields []*schema.Field, refs tableRefs) operation {
+func listOperation(table string, fields []*schema.Field, located bool, refs tableRefs) operation {
 	return operation{
-		id: component("list", table), access: accessRules, parameters: listParameters(fields),
+		id: component("list", table), access: accessRules, parameters: listParameters(fields, located),
 		success:  jsonResponse("200", "One page", pageSchema(refs.read)),
 		failures: []int{400, 401, 403, 404, 405, 500, 503},
 	}
 }
 
-func findOperation(table string, fields []*schema.Field, refs tableRefs) operation {
-	parameters := append([]object{pathParameter(schema.ColumnID)}, readParameters(fields)...)
+func findOperation(table string, fields []*schema.Field, located bool, refs tableRefs) operation {
+	parameters := append([]object{pathParameter(schema.ColumnID)}, readParameters(fields, located)...)
 	return operation{
 		id: component("get", table), access: accessRules, parameters: parameters,
 		success:  jsonResponse("200", "The record", itemSchema(refs.read, true)),

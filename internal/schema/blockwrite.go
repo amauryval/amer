@@ -114,6 +114,12 @@ func blockEntry(field FieldDefinition) map[string]any {
 	if field.Accept != nil {
 		entry["accept"] = field.Accept
 	}
+	if field.Shape != "" {
+		entry["shape"] = field.Shape
+	}
+	if field.SRID != nil {
+		entry["srid"] = *field.SRID
+	}
 	return entry
 }
 

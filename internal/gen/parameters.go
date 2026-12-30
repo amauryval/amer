@@ -23,7 +23,7 @@ func listParameter(name string, items object, explode bool) object {
 }
 
 // readParameters are those of the read of one record.
-func readParameters(fields []*schema.Field) []object {
+func readParameters(fields []*schema.Field, located bool) []object {
 	var relations []string
 	for _, field := range fields {
 		if field.Target != "" {
@@ -36,15 +36,23 @@ func readParameters(fields []*schema.Field) []object {
 		items := object{"type": "string", "enum": relations}
 		parameters = append(parameters, listParameter(rules.ParamInclude, items, false))
 	}
+	if located {
+		parameters = append(parameters, queryParameter(rules.ParamGeometry, object{"type": "string",
+			"enum": []string{rules.GeometryAsGeoJSON, rules.GeometryAsWKT}, "default": rules.GeometryAsGeoJSON}))
+	}
 	return parameters
 }
 
-func listParameters(fields []*schema.Field) []object {
+func listParameters(fields []*schema.Field, located bool) []object {
+	most := rules.MaxLimit
+	if holdsGeometry(fields) {
+		most = rules.MaxBoxLimit
+	}
 	parameters := append([]object{
 		queryParameter(rules.ParamLimit, object{"type": "integer", "minimum": 1,
-			"maximum": rules.MaxLimit, "default": rules.DefaultLimit}),
+			"maximum": most, "default": rules.DefaultLimit}),
 		queryParameter(rules.ParamCursor, object{"type": "string"}),
-	}, readParameters(fields)...)
+	}, readParameters(fields, located)...)
 	var sorts []string
 	for _, field := range fields {
 		if rules.Sortable(field) && !strings.ContainsAny(field.Name, ",") {
@@ -55,6 +63,10 @@ func listParameters(fields []*schema.Field) []object {
 	parameters = append(parameters, searchParameters(fields)...)
 	for _, field := range fields {
 		for _, filter := range rules.Filters(field) {
+			if filter.Box {
+				parameters = append(parameters, boxParameter(filter.Param))
+				continue
+			}
 			if filter.Several {
 				parameters = append(parameters, listParameter(filter.Param, filterSchema(filter.Value), true))
 				continue
@@ -63,6 +75,13 @@ func listParameters(fields []*schema.Field) []object {
 		}
 	}
 	return parameters
+}
+
+// boxParameter is a rectangle, its four numbers separated by commas.
+func boxParameter(name string) object {
+	parameter := listParameter(name, object{"type": "number"}, false)
+	parameter["schema"] = object{"type": typeArray, "items": object{"type": "number"}, "minItems": 4, "maxItems": 4}
+	return parameter
 }
 
 // searchParameters are those of a list of a table holding a text.

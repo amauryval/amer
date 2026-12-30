@@ -40,6 +40,9 @@ func nullable(field *schema.Field) bool {
 
 // valueSchema says of a value of a field all OpenAPI can.
 func valueSchema(field *schema.Field) object {
+	if field.Type == schema.Geometry {
+		return geometrySchema(field)
+	}
 	described := typeSchema(field)
 	if pattern := field.Regexp(); pattern != "" {
 		described["pattern"] = pattern
@@ -90,10 +93,15 @@ func objectSchema(properties ordered, required []string, body bool) object {
 }
 
 func recordSchema(fields []*schema.Field) object {
+	return propertiesSchema(fields, valueSchema)
+}
+
+// propertiesSchema is a record whose values are described by describe.
+func propertiesSchema(fields []*schema.Field, describe func(*schema.Field) object) object {
 	var properties ordered
 	var required []string
 	for _, field := range fields {
-		described := valueSchema(field)
+		described := describe(field)
 		if system(field) {
 			described["readOnly"] = true
 		}

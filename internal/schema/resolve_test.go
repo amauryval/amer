@@ -98,6 +98,38 @@ func Test_Resolve_Refused(t *testing.T) {
 	}
 }
 
+func Test_claimTables(t *testing.T) {
+	geometry := func(name string) *Field { return &Field{Name: name, Type: Geometry} }
+	cases := []struct {
+		name    string
+		tables  []*Table
+		wantErr string
+	}{
+		{name: "two geometries of distinct names", tables: []*Table{{Name: "items", Fields: []*Field{geometry("g"), geometry("h")}}}},
+		{name: "two geometries whose names differ by case", tables: []*Table{{Name: "items", Fields: []*Field{geometry("g"), geometry("G")}}},
+			wantErr: `table "items", field "G": another geometry takes the name _box_items.g.`},
+		{name: "a geometry of a table whose name is another's by case", tables: []*Table{
+			{Name: "Items", Fields: []*Field{geometry("g")}}, {Name: "items", Fields: []*Field{geometry("g")}}},
+			wantErr: `table "items", field "g": another geometry takes the name _box_items.g.`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			claimed := map[string]bool{}
+			var err error
+			for _, table := range c.tables {
+				if err = claimTables(claimed, table); err != nil {
+					break
+				}
+			}
+			if c.wantErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.EqualError(t, err, c.wantErr)
+		})
+	}
+}
+
 func Test_Resolve_Public(t *testing.T) {
 	cases := []struct {
 		name       string

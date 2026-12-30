@@ -52,7 +52,7 @@ func (w *wantedTable) supported(p *pair) error {
 		given.Unique != old.Unique || !sameJSON(given.Default, old.Default))
 	list := given.Type != old.Type && !p.listed() && !p.listing() &&
 		(old.Type.IsList() || given.Type.IsList())
-	if unserved || list || old.Type.HoldsFiles() != given.Type.HoldsFiles() {
+	if unserved || list || p.unconvertible() || old.Type.HoldsFiles() != given.Type.HoldsFiles() {
 		return &UnsupportedError{Table: w.name, Field: old.Name}
 	}
 	return nil
@@ -73,12 +73,18 @@ func (w *wantedTable) rules(c *checker, in Instance, path string, field *Field, 
 	if given.Type.IsList() && (given.Required || given.Unique || given.Default != nil) {
 		c.add(path, CodeUnknown, nil)
 	}
+	if given.Type == Geometry && given.Unique {
+		c.add(path+".unique", CodeUnknown, nil)
+	}
+	if given.Type == Geometry && given.Default != nil {
+		c.add(path+".default", CodeUnknown, nil)
+	}
 }
 
 // fallback checks the default, and what a required field added to a table needs.
 func (w *wantedTable) fallback(c *checker, path string, p *pair, field *Field, value any) {
 	kept := p.old != nil && p.old.Type == field.Type && sameJSON(value, p.old.Default)
-	if _, readable := literal(field.Type, value); value != nil && !field.Type.IsList() && (readable || !kept) {
+	if _, readable := literal(field.Type, value); value != nil && !field.Type.IsList() && field.Type != Geometry && (readable || !kept) {
 		if _, problem := field.Check(value); problem != nil {
 			c.add(path+".default", problem.Code, problem.Params)
 		} else if field.Type.IsReference() && !kept {
@@ -88,7 +94,7 @@ func (w *wantedTable) fallback(c *checker, path string, p *pair, field *Field, v
 	if w.existing == nil || p.old != nil || !field.Required {
 		return
 	}
-	if field.Type.IsReference() {
+	if field.Type.IsReference() || field.Type == Geometry {
 		c.add(path+".required", CodeRequired, nil)
 	} else if value == nil {
 		c.add(path+".default", CodeRequired, nil)
@@ -97,7 +103,10 @@ func (w *wantedTable) fallback(c *checker, path string, p *pair, field *Field, v
 
 func said(given FieldDefinition) fieldBlock {
 	said := fieldBlock{typ: given.Type, min: given.Min, max: given.Max, values: given.Values,
-		accept: given.Accept}
+		accept: given.Accept, srid: given.SRID}
+	if given.Shape != "" {
+		said.shape = &given.Shape
+	}
 	if given.Pattern != "" {
 		said.pattern = &given.Pattern
 	}

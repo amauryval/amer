@@ -16,6 +16,12 @@ func (p *pair) retyped() bool {
 	return p.old != nil && (p.old.Type != p.wanted.Type || p.old.Table != p.wanted.Table)
 }
 
+// unconvertible reports a change to or from a geometry that no value goes through.
+func (p *pair) unconvertible() bool {
+	from, to := p.old.Type, p.wanted.Type
+	return from != to && (from == Geometry && to != JSON || to == Geometry && from != JSON)
+}
+
 // listed reports a list made a relation, the only way in or out of a list.
 func (p *pair) listed() bool {
 	return p.old != nil && p.old.Type.IsList() && p.wanted.Type.IsReference()

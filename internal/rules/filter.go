@@ -30,7 +30,8 @@ var filterParam = regexp.MustCompile(`^filter\[([^\[\]]*)\](?:\[([^\[\]]*)\])?$`
 type operator struct {
 	name   string
 	needs  schema.Ability
-	typed  *schema.Field // what types its values, nil for the field itself
+	typed  *schema.Field                       // what types its values, nil for the field itself
+	parse  func(string) (any, *schema.Problem) // reads a value no type of field does, nil otherwise
 	clause func(table string, field *schema.Field, values []any) []clause
 }
 
@@ -50,14 +51,16 @@ var operators = []operator{
 	{name: "null", needs: schema.TakesNull, typed: &schema.Field{Type: schema.Boolean}, clause: emptiness},
 	{name: "contains", needs: schema.TakesPart, typed: &schema.Field{Type: schema.Text}, clause: containing},
 	{name: "has", needs: schema.TakesHas, typed: &schema.Field{Type: schema.Text}, clause: holding},
+	{name: opBox, needs: schema.TakesBox, parse: parseRectangle, clause: touching},
 }
 
-// Filter is one filter a field accepts: its parameter, what types its values, and whether it names
-// one among several.
+// Filter is one filter a field accepts: its parameter, what types its values, whether it names one
+// among several, and whether it takes a rectangle instead.
 type Filter struct {
 	Param   string
 	Value   *schema.Field
 	Several bool
+	Box     bool
 }
 
 // Filters lists the filters of a field; a name holding a bracket cannot be asked.
@@ -74,7 +77,8 @@ func Filters(field *schema.Field) []Filter {
 		if op.name != opEquals {
 			param += "[" + op.name + "]"
 		}
-		filters = append(filters, Filter{Param: param, Value: cmp.Or(op.typed, field), Several: op.name == opAmong})
+		filters = append(filters, Filter{Param: param, Value: cmp.Or(op.typed, field), Several: op.name == opAmong,
+			Box: op.name == opBox})
 	}
 	return filters
 }
@@ -159,10 +163,17 @@ func (v *View) filter(param string, texts []string, p *schema.Problems) []clause
 		return nil
 	}
 	op := operators[at]
-	typed := cmp.Or(op.typed, field)
+	if op.name == opBox && len(texts) > 1 {
+		p.Add(param, schema.CodeDuplicate, nil)
+		return nil
+	}
+	parse := op.parse
+	if parse == nil {
+		parse = cmp.Or(op.typed, field).Parse
+	}
 	values := make([]any, 0, len(texts))
 	for _, text := range texts {
-		value, problem := typed.Parse(text)
+		value, problem := parse(text)
 		if problem != nil {
 			p.Add(param, problem.Code, problem.Params)
 			return nil

@@ -8,20 +8,10 @@ import (
 // constrain copies to a field what its block says beyond its type, once checked.
 func constrain(field *Field, said fieldBlock) error {
 	takes := kinds[field.Type].takes
-	switch {
-	case said.pattern != nil && takes&takesPattern == 0:
-		return refusal("pattern", CodeUnknown, nil, "the type %s takes no pattern", field.Type)
-	case (said.min != nil || said.max != nil) && takes&takesBounds == 0:
-		return refusal("min", CodeUnknown, nil, "the type %s takes no bounds", field.Type)
-	case said.values != nil && takes&takesValues == 0:
-		return refusal("values", CodeUnknown, nil, "the type %s takes no values", field.Type)
-	case said.target != nil && takes&takesTarget == 0:
-		return refusal("table", CodeUnknown, nil, "the type %s takes no table", field.Type)
-	case said.onDelete != nil && takes&takesTarget == 0:
-		return refusal("on_delete", CodeUnknown, nil, "the type %s takes no on_delete", field.Type)
-	case said.accept != nil && takes&takesAccept == 0:
-		return refusal("accept", CodeUnknown, nil, "the type %s takes no accept", field.Type)
-	case said.min != nil && said.max != nil && *said.min > *said.max:
+	if err := untaken(field.Type, said); err != nil {
+		return err
+	}
+	if said.min != nil && said.max != nil && *said.min > *said.max {
 		return refusal("max", CodeMin, map[string]any{"min": *said.min}, "min is greater than max")
 	}
 	field.Min, field.Max = said.min, said.max
@@ -40,7 +30,35 @@ func constrain(field *Field, said fieldBlock) error {
 			return err
 		}
 	}
+	if takes&takesShape != 0 {
+		if err := locate(field, said); err != nil {
+			return err
+		}
+	}
 	return allow(field, said.values)
+}
+
+// untaken refuses the first property said that the type does not take.
+func untaken(kind Type, said fieldBlock) error {
+	for _, property := range []struct {
+		name  string
+		said  bool
+		taken option
+	}{
+		{"pattern", said.pattern != nil, takesPattern},
+		{"min", said.min != nil || said.max != nil, takesBounds},
+		{"values", said.values != nil, takesValues},
+		{"table", said.target != nil, takesTarget},
+		{"on_delete", said.onDelete != nil, takesTarget},
+		{"accept", said.accept != nil, takesAccept},
+		{"shape", said.shape != nil, takesShape},
+		{"srid", said.srid != nil, takesShape},
+	} {
+		if property.said && kinds[kind].takes&property.taken == 0 {
+			return refusal(property.name, CodeUnknown, nil, "the type %s takes no %s", kind, property.name)
+		}
+	}
+	return nil
 }
 
 func compile(field *Field, pattern string) error {

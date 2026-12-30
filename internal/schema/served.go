@@ -92,13 +92,14 @@ func followedFields(versions []Version, from, to string, existing Existing, put 
 	return names, nil
 }
 
-// sameKind reports a field keeping its type and the table it points at, renamed from to to.
+// sameKind reports a field keeping its type, its geometry and the table it points at, renamed from to to.
 func sameKind(old, given FieldDefinition, from, to string) bool {
 	target := given.Table
 	if target == to {
 		target = from
 	}
-	return old.Type == given.Type && old.Table == target
+	return old.Type == given.Type && old.Table == target &&
+		old.Shape == given.Shape && sameJSON(old.SRID, given.SRID)
 }
 
 // movedVersions returns, whole, the versions a rename of the table or of its fields changes.
@@ -186,13 +187,13 @@ func retyped(was, is *Field, rename *TableRename) bool {
 	if rename != nil && target == rename.From {
 		target = rename.To
 	}
-	return was.Type != is.Type || target != is.Target
+	return was.Type != is.Type || target != is.Target || !sameGeometry(was, is)
 }
 
-// sameShape reports two tables whose fields have the same names, types and targets.
+// sameShape reports two tables whose fields have the same names, types, geometries and targets.
 func sameShape(a, b *Table) bool {
 	return len(a.Fields) == len(b.Fields) && !slices.ContainsFunc(a.Fields, func(field *Field) bool {
 		other := b.Field(field.Name)
-		return other == nil || other.Type != field.Type || other.Target != field.Target
+		return other == nil || other.Type != field.Type || other.Target != field.Target || !sameGeometry(other, field)
 	})
 }

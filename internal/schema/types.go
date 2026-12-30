@@ -18,6 +18,7 @@ const (
 	Relations Type = "relations"
 	File      Type = "file"
 	Files     Type = "files"
+	Geometry  Type = "geometry"
 )
 
 // The declarations of a column a field may be kept in.
@@ -36,6 +37,7 @@ const (
 	takesValues
 	takesTarget
 	takesAccept
+	takesShape
 )
 
 // Ability is what the values of a type may be asked in a read.
@@ -48,6 +50,7 @@ const (
 	TakesOrder                        // lower or greater than another
 	TakesHas                          // whether a list holds a record
 	TakesPart                         // whether a text holds a part of one
+	TakesBox                          // whether the bounding box of a geometry touches a rectangle
 
 	takesComparisons = TakesNull | TakesEquality | TakesOrder
 )
@@ -91,6 +94,8 @@ var kinds = map[Type]kind{
 		convert: convertList, store: same, serve: serveList, parse: parseText},
 	File: {column: declaredText, takes: takesAccept, abilities: TakesNull | TakesEquality,
 		convert: convertText, store: same, serve: same, parse: parseText},
+	Geometry: {column: declaredText, takes: takesShape, abilities: TakesNull | TakesBox,
+		convert: convertGeometry, store: storeJSON, serve: serveJSON},
 	Files: {takes: takesAccept, abilities: TakesHas, list: true,
 		convert: convertList, store: same, serve: serveList, parse: parseText},
 }

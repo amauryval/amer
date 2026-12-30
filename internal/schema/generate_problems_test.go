@@ -10,7 +10,7 @@ import (
 
 var (
 	namePattern = map[string]any{"pattern": `^[a-z][a-z0-9_]*$`}
-	allTypes    = []Type{Boolean, Date, Decimal, File, Files, Instant, Integer, JSON, Relation, Relations, Text}
+	allTypes    = []Type{Boolean, Date, Decimal, File, Files, Geometry, Instant, Integer, JSON, Relation, Relations, Text}
 	titleFields = `{"fields":[{"name":"title","type":"text"}]`
 )
 

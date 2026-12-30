@@ -9,6 +9,9 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
+// scriptPoint is the savepoint a script is run again from.
+const scriptPoint = "_amer_script"
+
 // step is one set of statements and rules put in place: a component file, or a change.
 type step struct {
 	component  string // "" for a change of the administrator
@@ -113,7 +116,10 @@ func (s *Store) applyStep(ctx context.Context, next step) error {
 			return err
 		}
 	}
-	return indexFileColumns(ctx, s.writer, current)
+	if err := indexFileColumns(ctx, s.writer, current); err != nil {
+		return err
+	}
+	return syncBoxes(ctx, s.writer, current)
 }
 
 // keepRules writes the rules the step leaves and returns the schema they make of the tables.
@@ -133,12 +139,31 @@ func (s *Store) keepRules(ctx context.Context, next step, gone []string) (*schem
 	return current.schema, nil
 }
 
+// runScript runs the script of a step. A column dropped under the triggers of its box index takes
+// them with it, the script then being run again.
 func (s *Store) runScript(ctx context.Context, script string) error {
-	_, err := s.writer.ExecContext(ctx, script)
-	if s.guard.rolledBack {
-		return errors.Join(errors.New("a migration must not end its transaction"), err)
+	for {
+		if err := execAll(ctx, s.writer, "SAVEPOINT "+scriptPoint); err != nil {
+			return err
+		}
+		_, err := s.writer.ExecContext(ctx, script)
+		if s.guard.rolledBack {
+			return errors.Join(errors.New("a migration must not end its transaction"), err)
+		}
+		if err == nil {
+			return execAll(ctx, s.writer, "RELEASE "+scriptPoint)
+		}
+		box := boxInTheWay(err)
+		if box == "" {
+			return err
+		}
+		if failed := execAll(ctx, s.writer, "ROLLBACK TO "+scriptPoint, "RELEASE "+scriptPoint); failed != nil {
+			return errors.Join(err, failed)
+		}
+		if dropped, failed := dropBoxTriggers(ctx, s.writer, box); failed != nil || dropped == 0 {
+			return errors.Join(err, failed)
+		}
 	}
-	return err
 }
 
 func (s *Store) seal(ctx context.Context, version int) error {

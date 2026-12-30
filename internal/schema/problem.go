@@ -16,6 +16,7 @@ const (
 	CodeAccept        = "accept"
 	CodeReserved      = "reserved"
 	CodeTaken         = "taken"
+	CodeShape         = "shape"
 )
 
 // Problem is what is wrong with one field of a write.

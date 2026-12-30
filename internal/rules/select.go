@@ -18,6 +18,7 @@ type Statement struct {
 type Query struct {
 	Statement
 	Include     []*schema.Field // the relations whose records are asked too, nil when none
+	WKT         bool            // whether the geometries are written as WKT
 	view        *View
 	keys        []key
 	fingerprint string
@@ -27,14 +28,19 @@ type Query struct {
 // List turns a request into the read of one page, or returns all that is wrong with it.
 func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 	var p schema.Problems
-	a := split(params, &p, true, ParamAs, ParamCursor, ParamInclude, ParamLimit,
+	a := split(params, &p, true, ParamAs, ParamCursor, ParamGeometry, ParamInclude, ParamLimit,
 		ParamSearch, ParamSearchIn, ParamSort)
 	found := len(p)
 	filters, keys := v.filters(a.filters, &p), v.order(a.single[ParamSort], &p)
 	filters = append(filters, v.search(a.single[ParamSearch], a.single[ParamSearchIn], &p)...)
 	sameList := len(p) == found
 	q := &Query{view: v, keys: keys, fingerprint: v.fingerprint(filters, keys),
-		limit: limit(a.single[ParamLimit], &p), Include: v.included(a.single[ParamInclude], &p)}
+		Include: v.included(a.single[ParamInclude], &p), WKT: asWKT(a.single[ParamGeometry], &p)}
+	most := int64(MaxLimit)
+	if v.boxed(a.filters) {
+		most = MaxBoxLimit
+	}
+	q.limit = limit(a.single[ParamLimit], most, &p)
 	conditions := slices.Concat(v.where, filters)
 	if texts := a.single[ParamCursor]; len(texts) > 0 {
 		c, ok := decodeCursor(texts[0])
@@ -55,8 +61,9 @@ func (v *View) List(params url.Values) (*Query, []schema.Problem) {
 // One turns a request into the read of one record, or returns all that is wrong with it.
 func (v *View) One(id string, params url.Values) (*Query, []schema.Problem) {
 	var p schema.Problems
-	a := split(params, &p, false, ParamAs, ParamInclude)
-	q := &Query{view: v, Include: v.included(a.single[ParamInclude], &p)}
+	a := split(params, &p, false, ParamAs, ParamGeometry, ParamInclude)
+	q := &Query{view: v, Include: v.included(a.single[ParamInclude], &p),
+		WKT: asWKT(a.single[ParamGeometry], &p)}
 	if len(p) > 0 {
 		return nil, sorted(p)
 	}
@@ -115,6 +122,10 @@ func (v *View) Width() int {
 func (v *View) Record(row []any) map[string]any {
 	record := make(map[string]any, len(v.fields))
 	for i, field := range v.fields {
+		if v.wkt && field.Type == schema.Geometry {
+			record[field.Name] = schema.WKT(row[i])
+			continue
+		}
 		record[field.Name] = field.Serve(row[i])
 	}
 	return record

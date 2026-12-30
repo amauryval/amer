@@ -28,6 +28,8 @@ type Field struct {
 	Target     string
 	OnDelete   OnDelete
 	Accept     []string // the types of files a file field takes, nil for any
+	Shape      Shape    // what a geometry field holds, "" for any other
+	SRID       int      // the EPSG code of the coordinates of a geometry, never interpreted
 	pattern    *regexp.Regexp
 }
 
@@ -108,6 +110,9 @@ func (f *Field) constraint(value, stored any) *Problem {
 			return f.problem(CodeDuplicate, nil)
 		}
 		return nil
+	}
+	if f.Shape != "" && !f.Shape.takes(stored) {
+		return f.problem(CodeShape, map[string]any{"shape": string(f.Shape)})
 	}
 	if f.pattern != nil && !f.pattern.MatchString(value.(string)) {
 		return f.problem(CodePattern, map[string]any{"pattern": f.Pattern})

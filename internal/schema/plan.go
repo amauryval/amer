@@ -86,7 +86,7 @@ func (p *plan) carried(column Column) columnPlan {
 		c.fallback = column.Default
 	}
 	if pair.retyped() {
-		c.source = converted(pair.old.Type, pair.field.Type, old, pair.field.Target)
+		c.source = converted(pair.old.Type, pair.field, old)
 	}
 	return c
 }
@@ -98,7 +98,7 @@ func (p *plan) fromList(pair *pair) columnPlan {
 		Quote(LinkTable(p.w.name, pair.old.Name)), Quote(p.w.name))
 	c.source = first
 	if pair.old.Table != pair.wanted.Table {
-		c.source = converted(Relation, Relation, first, pair.field.Target)
+		c.source = converted(Relation, pair.field, first)
 	}
 	return c
 }

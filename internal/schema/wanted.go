@@ -73,7 +73,7 @@ func (w *wantedTable) claimLinks(c *checker, in Instance) {
 	links := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(in.Tables)) {
 		if name != w.name {
-			_ = claimLinks(links, in.Tables[name].Table)
+			_ = claimTables(links, in.Tables[name].Table)
 		}
 	}
 	for _, field := range w.table.Fields {
@@ -95,7 +95,7 @@ func (w *wantedTable) indexes(c *checker, given []IndexDefinition) {
 		}
 		for _, name := range index.Fields {
 			field := w.table.Field(name)
-			if !slices.Contains(SystemColumns, name) && (field == nil || field.Type.IsList()) {
+			if !slices.Contains(SystemColumns, name) && (field == nil || field.Type.IsList() || field.Type == Geometry) {
 				c.add(path, CodeUnknown, nil)
 			}
 		}

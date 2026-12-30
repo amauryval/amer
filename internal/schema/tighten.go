@@ -26,6 +26,9 @@ func Tightened(before, after Existing) []Check {
 			continue
 		}
 		changed := former.Type != wanted.Type || former.Table != wanted.Table
+		if field.Type == Geometry && (changed || former.Shape != wanted.Shape) {
+			checks = append(checks, shapeCheck(field, "fields."+wanted.Name, Quote(after.Table.Name), Quote(wanted.Name)))
+		}
 		if probed := probe(&pair{wanted: wanted, old: &former, field: field}, changed); probed != nil {
 			checks = append(checks, Check{Path: "fields." + wanted.Name, Probe: probed,
 				Query: "SELECT " + Quote(wanted.Name) + " FROM " + Quote(after.Table.Name) +
@@ -54,5 +57,6 @@ func onlyRenamed(old, current []FieldDefinition, wanted FieldDefinition) bool {
 // takenBy is what says which values a field takes.
 func takenBy(field FieldDefinition) FieldDefinition {
 	return FieldDefinition{Type: field.Type, Table: field.Table, Pattern: field.Pattern, Min: field.Min,
-		Max: field.Max, Values: field.Values, Accept: field.Accept}
+		Max: field.Max, Values: field.Values, Accept: field.Accept,
+		Shape: field.Shape, SRID: field.SRID}
 }

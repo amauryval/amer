@@ -85,6 +85,8 @@ func (f fieldBlock) encoded() map[string]any {
 	setSaid(keys, "max", f.max)
 	setSaid(keys, "table", f.target)
 	setSaid(keys, "on_delete", f.onDelete)
+	setSaid(keys, "shape", f.shape)
+	setSaid(keys, "srid", f.srid)
 	if f.accept != nil {
 		keys["accept"] = f.accept
 	}

@@ -33,6 +33,7 @@ const (
 const (
 	DefaultLimit   = 50
 	MaxLimit       = 200
+	MaxBoxLimit    = 2000 // of a list filtered by rectangle
 	MaxBatchWrites = 100
 )
 
@@ -79,7 +80,7 @@ func (v *View) filters(asked map[string][]string, p *schema.Problems) []clause {
 	return clauses
 }
 
-func limit(texts []string, p *schema.Problems) int {
+func limit(texts []string, most int64, p *schema.Problems) int {
 	if len(texts) == 0 {
 		return DefaultLimit
 	}
@@ -90,8 +91,8 @@ func limit(texts []string, p *schema.Problems) int {
 		p.Add(ParamLimit, schema.CodeType, map[string]any{"type": string(schema.Integer)})
 	case n < 1:
 		p.Add(ParamLimit, schema.CodeMin, map[string]any{"min": 1})
-	case n > MaxLimit:
-		p.Add(ParamLimit, schema.CodeMax, map[string]any{"max": MaxLimit})
+	case n > most:
+		p.Add(ParamLimit, schema.CodeMax, map[string]any{"max": int(most)})
 	}
 	return int(n)
 }

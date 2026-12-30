@@ -36,19 +36,23 @@ var toText = map[Type]string{
 	Boolean: "CASE %[1]s WHEN 1 THEN 'true' WHEN 0 THEN 'false' END",
 }
 
-// converted writes a value of one type as the other, NULL when that would lose it. A relation is
-// kept only when it points at a record of target.
-func converted(from, to Type, value, target string) string {
+// converted writes a value of one type as the field wanted takes it, NULL when that would lose it. A
+// relation is kept only when it points at a record of its target.
+func converted(from Type, wanted *Field, value string) string {
+	to := wanted.Type
 	if to == Relation {
 		if from != Relation {
-			value = converted(from, Text, value, "")
+			value = converted(from, &Field{Type: Text}, value)
 		}
-		return fmt.Sprintf("(SELECT id FROM %s WHERE id = %s)", Quote(target), value)
+		return fmt.Sprintf("(SELECT id FROM %s WHERE id = %s)", Quote(wanted.Target), value)
+	}
+	if to == Geometry {
+		return geometrySQL(value, wanted.Shape)
 	}
 	if from == Relation {
 		from = Text
 	}
-	if from == to {
+	if from == to || from == Geometry {
 		return value
 	}
 	if to == JSON {
