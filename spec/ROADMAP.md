@@ -217,7 +217,7 @@ Five parts, each with its back and its front, tried by the user and merged befor
 
 | Part                                                                                                     | State |
 | -------------------------------------------------------------------------------------------------------- | ----- |
-| 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | written, audited, to be tried by the user |
+| 1. The data files: Parquet, GeoParquet and CSV read as tables, in the API and the admin (`engine-files.md` §8.7) | done |
 | 2. « En faire une table »: the rows of a data file copied into a new table (`modules.md` §M2)              | to do |
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | to do |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` | to do |
@@ -229,7 +229,6 @@ Questions left to the opening of their part:
 
 | Question                                                   | At stake                                            | Proposal                                                    |
 | ---------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
-| Part 2: what becomes of a row refused, and how large a file may be copied at once? | the table is written by the single writer, while others wait | the rows refused shown before, then left out or the whole given up; copied by batches |
 | Part 4: what stops a visitor who asks costly tiles without end? | the tiles of a public table are public          | the limit of requests by address, and the few tiles made at once |
 | Part 5: how does QGIS sign in?                             | Amer has a session of a browser and no token: without one, QGIS reads the public tables alone | to be asked with the ways QGIS knows in front of us |
 | Part 5: is writing from QGIS feasible?                     | the part of the standard is a draft at the end of 2026, though QGIS already uses it; a change made there may not say which version it read | after the read part, on a real trial |
@@ -409,6 +408,9 @@ hard to undo have a record.
 | Step 7 goes in five parts, each merged before the next: data files, a table made of one, DuckDB for the functions in Go, tiles and projection, OGC API Features | asked by the user, after the size step 6 took | — |
 | Data files: Parquet, GeoParquet and CSV, up to about 1 GB, read by the API and the admin by who may open the file | asked by the user | JSON, when a file asks for it |
 | The types of a CSV are found, then corrected by who may change the file; a value that does not fit is given empty, and counted before | asked by the user | — |
+| « En faire une table » tells the rows refused, why and with examples, before copying; the user then leaves them out or gives up | asked by the user | — |
+| It copies 1 000 000 rows at most, by batches, the other writes going between two | asked by the user; the time and the size are measured before the number is fixed | a real file larger |
+| The demonstration has no test of its data, only of what protects an instance: it loads on an empty one alone, and a failure leaves nothing | asked by the user: it is throwaway data | — |
 | No Parquet copy of a large CSV is kept | measured over 1 GB: seven seconds the first time, then about a second for a page or a filter, a few for a sort | a CSV really too slow |
 | A CSV that is not in UTF-8 has a UTF-8 version in the cache, which may be deleted at any time | what Excel writes in French holds `€` and `’`, and the extension of DuckDB that reads it weighs 336 MB | — |
 | A function in Go gives DuckDB records, data files, or both; no ready-made `near` in the API | asked by the user; a function published is a promise | an application on the ready binary that needs the nearest |
