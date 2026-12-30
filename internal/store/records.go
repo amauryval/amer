@@ -20,20 +20,24 @@ type Page struct {
 	Items    []Record `json:"items"`
 	Next     *string  `json:"next"`
 	Included Included `json:"included,omitzero"`
+	// Projection is what is left to convert, nil when no other projection is asked.
+	Projection *schema.Projection `json:"-"`
 }
 
 // Item is one record.
 type Item struct {
-	Item     Record   `json:"item"`
-	Included Included `json:"included,omitzero"`
+	Item       Record             `json:"item"`
+	Included   Included           `json:"included,omitzero"`
+	Projection *schema.Projection `json:"-"`
 }
 
 // records is one read of the records of a table, in the transaction of its schema.
 type records struct {
-	db     querier
-	schema *schema.Schema
-	view   *rules.View
-	who    rules.Who
+	db      querier
+	schema  *schema.Schema
+	version int // that of the schema
+	view    *rules.View
+	who     rules.Who
 }
 
 // List reads one page of a table, as who asks may read it.
@@ -64,7 +68,8 @@ func (r records) page(ctx context.Context, params url.Values) (Page, error) {
 	if next != "" {
 		page.Next = &next
 	}
-	page.Items = served(r.view.WritingWKT(query.WKT), rows)
+	page.Projection = query.Projection
+	page.Items = served(r.writing(r.view, query), rows)
 	page.Included, err = r.included(ctx, query, page.Items)
 	return page, err
 }
@@ -84,7 +89,8 @@ func (s *Store) Find(ctx context.Context, table, id string, who rules.Who, param
 		if len(rows) == 0 {
 			return ErrNotFound
 		}
-		found := served(r.view.WritingWKT(query.WKT), rows[:1])
+		item.Projection = query.Projection
+		found := served(r.writing(r.view, query), rows[:1])
 		item.Item = found[0]
 		item.Included, err = r.included(ctx, query, found)
 		return err
@@ -103,7 +109,7 @@ func (s *Store) readRecords(ctx context.Context, table string, who rules.Who,
 		if !ok {
 			return ErrNotFound
 		}
-		return fn(ctx, records{db: tx, schema: current.schema, view: view, who: who})
+		return fn(ctx, records{db: tx, schema: current.schema, version: current.version, view: view, who: who})
 	})
 }
 
@@ -152,11 +158,16 @@ func (r records) included(ctx context.Context, query *rules.Query, items []Recor
 			continue
 		}
 		included[table] = make(map[string]Record, len(rows))
-		for _, record := range served(view.WritingWKT(query.WKT), rows) {
+		for _, record := range served(r.writing(view, query), rows) {
 			included[table][fmt.Sprint(record[columnID])] = record
 		}
 	}
 	return included, nil
+}
+
+// writing is the view writing the geometries as the query asks.
+func (r records) writing(view *rules.View, query *rules.Query) *rules.View {
+	return view.WritingWKT(query.WKT).Projecting(query.Projection)
 }
 
 func served(view *rules.View, rows [][]any) []Record {

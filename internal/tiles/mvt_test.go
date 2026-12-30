@@ -3,6 +3,7 @@ package tiles
 import (
 	"encoding/binary"
 	"fmt"
+	"math"
 )
 
 type field struct {
@@ -82,8 +83,12 @@ func decodeValue(data []byte) any {
 			return string(f.bytes)
 		case 4, 5:
 			return int64(f.varint)
+		case 3:
+			return math.Float64frombits(binary.LittleEndian.Uint64(f.bytes))
 		case 6:
 			return int64(f.varint>>1) ^ -int64(f.varint&1)
+		case 7:
+			return f.varint != 0
 		}
 	}
 	return nil

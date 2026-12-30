@@ -20,8 +20,8 @@ const pathVersion = "v"
 func (s *server) versioned() http.HandlerFunc {
 	mux := http.NewServeMux()
 	base := "/api/{" + pathVersion + "}"
-	s.register(mux, append(s.recordRoutesUnder(base), Route{Method: http.MethodGet,
-		Pattern: base + "/openapi.json", Access: AccessAdmin, handle: s.versionOpenAPI}))
+	s.register(mux, slices.Concat(s.recordRoutesUnder(base), s.tileRoutesUnder(base), []Route{
+		{Method: http.MethodGet, Pattern: base + "/openapi.json", Access: AccessAdmin, handle: s.versionOpenAPI}}))
 	mux.HandleFunc("/", s.notFound)
 	return func(w http.ResponseWriter, r *http.Request) {
 		name, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/"), "/")
@@ -72,7 +72,8 @@ func (s *server) versionAccess(api, version string) versions.Access {
 	if api != "" && version == "" {
 		s.answersVersion(api, "")
 	}
-	return versions.Access{API: api, Version: version, Source: s.schema, Records: s.records, Writes: s.writes}
+	return versions.Access{API: api, Version: version, Source: s.schema, Records: s.records, Writes: s.writes,
+		Tiles: s.tileSources}
 }
 
 // versionOpenAPI describes a version of an API, its path being no fixed one for swag.

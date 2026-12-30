@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -49,12 +50,13 @@ func (s *server) byAPI(own http.Handler) http.Handler {
 	})
 }
 
-// namedMux routes what a named API serves: the records, the batch, its description and real time.
+// namedMux routes what a named API serves: the records, the batch, the tiles, its description and
+// real time.
 func (s *server) namedMux() *http.ServeMux {
 	mux := http.NewServeMux()
-	s.register(mux, append(s.recordRoutes(),
-		Route{Method: http.MethodGet, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.versionOpenAPI},
-		Route{Method: http.MethodGet, Pattern: "/ws", Access: AccessRules, handle: s.follow}))
+	s.register(mux, slices.Concat(s.recordRoutes(), s.tileRoutesUnder("/api"), []Route{
+		{Method: http.MethodGet, Pattern: "/api/openapi.json", Access: AccessAdmin, handle: s.versionOpenAPI},
+		{Method: http.MethodGet, Pattern: "/ws", Access: AccessRules, handle: s.follow}}))
 	mux.HandleFunc("/api/", s.versioned())
 	for _, pattern := range []string{"/api", "/ws/", "/"} {
 		mux.HandleFunc(pattern, s.notFound)

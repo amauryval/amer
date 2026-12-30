@@ -84,7 +84,7 @@ func callPage(r *http.Request, head PageFunc) (page Page, err error) {
 
 func (s *server) withHead(r *http.Request, index []byte, page Page) []byte {
 	if strings.HasPrefix(page.Image, "/") && !strings.HasPrefix(page.Image, "//") {
-		page.Image = s.front.originOf(r) + page.Image
+		page.Image = originOf(s.front.origin, r) + page.Image
 	}
 	written, ok := writeHead(index, page)
 	if !ok {
@@ -96,9 +96,9 @@ func (s *server) withHead(r *http.Request, index []byte, page Page) []byte {
 }
 
 // originOf is the public address of the instance, or else that of the request.
-func (f *front) originOf(r *http.Request) string {
-	if f.origin != "" {
-		return f.origin
+func originOf(public string, r *http.Request) string {
+	if public != "" {
+		return public
 	}
 	if r.TLS != nil {
 		return "https://" + r.Host

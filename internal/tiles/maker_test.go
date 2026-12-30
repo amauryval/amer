@@ -237,6 +237,82 @@ func Test_Maker_Make_Concurrent(t *testing.T) {
 	assert.Equal(t, int64(1), f.calls.Load())
 }
 
+const awaitFor = 10 * time.Second
+
+func setupTimed(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), awaitFor)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+func awaitEntered(t *testing.T, f *fakeSource) {
+	t.Helper()
+	select {
+	case <-f.entered:
+	case <-time.After(awaitFor):
+		t.Fatal("the making never started")
+	}
+}
+
+func awaitErrs(t *testing.T, errs <-chan error, n int) {
+	t.Helper()
+	for range n {
+		select {
+		case err := <-errs:
+			require.NoError(t, err)
+		case <-time.After(awaitFor):
+			t.Fatal("a making never ended")
+		}
+	}
+}
+
+func setupBatchWith(properties []schema.TileProperty) []schema.TileObject {
+	object := setupPoint("a", 0, 0)
+	for range properties {
+		object.Values = append(object.Values, "x")
+	}
+	return []schema.TileObject{object}
+}
+
+func Test_Maker_Make_Apart(t *testing.T) {
+	cases := []struct {
+		name       string
+		key        string
+		properties []schema.TileProperty
+		wantCalls  int64
+	}{
+		{name: "two callers of the same key share the making", properties: propertiesText, wantCalls: 1},
+		{name: "the same key with other properties makes its own", wantCalls: 2},
+		{name: "another key makes its own", key: "other", properties: propertiesText, wantCalls: 2},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := setupMaker(t)
+			first := setupFake(setupBatchWith(propertiesText))
+			first.release = make(chan struct{})
+			firstLayer := setupLayer(3857, first.source)
+			firstLayer.Properties = propertiesText
+			second := setupFake(setupBatchWith(c.properties))
+			secondLayer := setupLayer(3857, second.source)
+			secondLayer.Key, secondLayer.Properties = c.key, c.properties
+			errs := make(chan error, 2)
+			go func() {
+				_, err := m.Make(context.Background(), firstLayer, Tile{})
+				errs <- err
+			}()
+			awaitEntered(t, first)
+			go func() {
+				_, err := m.Make(context.Background(), secondLayer, Tile{})
+				errs <- err
+			}()
+			close(first.release)
+			awaitErrs(t, errs, 2)
+			assert.Equal(t, c.wantCalls, first.calls.Load()+second.calls.Load())
+		})
+	}
+}
+
 func Test_Maker_Make_Cancel(t *testing.T) {
 	t.Run("alone, the making is cancelled", func(t *testing.T) {
 		m := setupMaker(t)

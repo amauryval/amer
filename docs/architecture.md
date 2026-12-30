@@ -4,8 +4,9 @@ Un seul programme, un seul port, une seule base. Une requête passe d'abord les 
 route de l'API, un fichier de l'administration ou le front du projet.
 
 Ce qui peut coûter (l'API, les fonctions à leur adresse, les pages dont le projet dit la tête, l'ouverture de `/ws`) est compté par adresse de visiteur
-avant que la connexion soit interrogée (`internal/api/limit.go`, `internal/limits`) ; les fichiers, les contenus et les
-tuiles ne le sont pas. L'adresse est celle de la connexion, ou celle que dit un proxy déclaré.
+avant que la connexion soit interrogée (`internal/api/limit.go`, `internal/limits`) ; les fichiers et les contenus ne
+le sont pas. Les tuiles et leur description ont leur limite à part, comptée une fois l'administrateur reconnu, dont les
+demandes ne comptent pas. L'adresse est celle de la connexion, ou celle que dit un proxy déclaré.
 
 Chaque route de l'API est publique, réservée à l'administrateur ou ouverte selon ce que dit le schéma.
 Une route publique ou réservée est gardée avant son traitement (`internal/api/access.go`), et n'interroge pas
@@ -402,14 +403,24 @@ travail (`internal/disk`).
 
 # Tuiles
 
-`GET /api/table/{table}/tiles/{field}/{z}/{x}/{y}` donne à l'administrateur une tuile MVT d'un champ géométrie, avec
-les filtres et la recherche de la liste (ADR-0039). Le stockage vérifie la demande puis lit les objets dans une seule
-transaction, par l'index des rectangles (`internal/store/tiles.go`, `internal/rules/tile.go`) : ceux plus petits qu'un
-pixel sont fusionnés par case dans SQLite, à partir des seuls rectangles.
+`GET /api/table/{table}/tiles/{field}/{z}/{x}/{y}` donne à qui lit la table et le champ une tuile MVT d'un champ
+géométrie, avec les filtres et la recherche de la liste et les champs demandés par `fields` (ADR-0039), aussi sous une
+version et une API nommée, par leurs noms (`internal/versions`). Le stockage vérifie la demande puis lit les objets
+dans une seule transaction, par l'index des rectangles (`internal/store/tiles.go`, `internal/rules/tile.go`) : ceux
+plus petits qu'un pixel sont fusionnés par case dans SQLite, à partir des seuls rectangles. La lecture est liée au
+schéma sous lequel elle a été vérifiée, et reprise s'il a changé (`internal/api/tiles.go`). Le navigateur garde la
+tuile pour lui seul et redemande si elle a changé, par son `ETag`.
 
-`GET /api/table/{table}/tiles/{field}` dit, sous les mêmes filtres, où sont les enregistrements et combien ont une
-géométrie. SQLite lit le rectangle qui les tient tous, dans l'index seul sans filtre, et DuckDB le convertit en degrés
-WGS 84, bornés à ce que la carte montre (`internal/tiles/bounds.go`).
+`GET /api/table/{table}/tiles/{field}` la décrit en TileJSON, sous les mêmes filtres (`internal/api/tilejson.go`) :
+l'adresse entière des tuiles, les champs, le nombre d'enregistrements ayant une géométrie et le rectangle qui les tient
+tous. SQLite lit celui-ci, dans l'index seul sans filtre, et DuckDB le convertit en degrés WGS 84, bornés à ce que la
+carte montre (`internal/tiles/bounds.go`).
+
+`srid=`, sur la liste et la lecture d'un enregistrement, donne les géométries d'une réponse dans une autre projection,
+les enregistrements inclus compris. Le stockage lit les enregistrements et note les géométries à convertir
+(`internal/schema/projection.go`) ; la transaction finie, `internal/tiles/project.go` passe leurs seules positions x et y
+à DuckDB, en une question par projection d'origine, les altitudes restant telles quelles (`internal/api/project.go`).
+Deux réponses sont converties à la fois, à part des tuiles, les places allant à tour de rôle.
 
 `internal/tiles` les passe à DuckDB, en mémoire et sans fichier à lui, qui les convertit dans la projection de la carte,
 termine la fusion et fait la tuile (`internal/tiles/render.go`). DuckDB est ouvert à la première tuile ; son extension
@@ -417,8 +428,9 @@ spatiale est alors téléchargée dans `duckdb/extensions` du répertoire de tra
 plus accès à rien d'autre, avec une mémoire et des fils bornés (`internal/tiles/duck.go`). Sans extension, les tuiles
 répondent `unavailable`.
 
-Peu de tuiles sont faites à la fois, une seule fois pour qui la demande en même temps, et une tuile que personne
-n'attend est abandonnée. Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
+Peu de tuiles sont faites à la fois, une seule fois pour qui la demande en même temps avec les mêmes droits, filtres
+et champs, et une tuile que personne n'attend est abandonnée. Tant que d'autres attendent, les places vont à qui en
+tient le moins, l'utilisateur ou l'adresse du visiteur (`internal/tiles/turns.go`). Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
 (`internal/tiles/cache.go`) ; le stockage dit au paquet les tables écrites et changées, comme au temps réel, et une
 tuile périmée par une écriture est encore donnée cinq secondes au plus, le temps de la refaire.
 

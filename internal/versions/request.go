@@ -26,6 +26,8 @@ func (n Names) params(t table, asked url.Values) url.Values {
 				}
 				return t.realField(field)
 			})
+		case rules.ParamFields:
+			real[name] = listed(values, t.realField)
 		case rules.ParamInclude:
 			real[name] = listed(values, func(part string) string { return n.included(t, part) })
 		default:

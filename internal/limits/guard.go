@@ -7,8 +7,12 @@ import (
 	"time"
 )
 
-// socketsPerKey is the connections of /ws one address may hold at once.
-const socketsPerKey = 100
+const (
+	// socketsPerKey is the connections of /ws one address may hold at once.
+	socketsPerKey = 100
+	// tileRate is the tiles and their descriptions one address may ask a minute.
+	tileRate = 1200
+)
 
 // Config is what a guard is built from.
 type Config struct {
@@ -24,6 +28,7 @@ type Guard struct {
 	proxies  Proxies
 	logger   *slog.Logger
 	requests *limiter
+	tiles    *limiter
 	warned   sync.Once
 
 	mu      sync.Mutex
@@ -42,7 +47,8 @@ func NewGuard(config Config) *Guard {
 		config.Logger = slog.Default()
 	}
 	return &Guard{proxies: config.Proxies, logger: config.Logger,
-		requests: newLimiter(config.Rate, config.Now), sockets: map[string]int{}}
+		requests: newLimiter(config.Rate, config.Now),
+		tiles:    newLimiter(func() int { return tileRate }, config.Now), sockets: map[string]int{}}
 }
 
 // Visitor is the key the request counts under: the address of who sends it, behind the proxies.
@@ -63,6 +69,11 @@ func (g *Guard) Visitor(r *http.Request) string {
 // Request counts one request of the key, or tells how long until the next is taken.
 func (g *Guard) Request(key string) (wait time.Duration, ok bool) {
 	return g.requests.take(key)
+}
+
+// Tile counts one request of the tiles of the key, apart from the others.
+func (g *Guard) Tile(key string) (wait time.Duration, ok bool) {
+	return g.tiles.take(key)
 }
 
 // Socket holds one of the connections of the key until release is called.

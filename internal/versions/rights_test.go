@@ -15,7 +15,7 @@ import (
 var allowedAt = []struct{ api, version string }{{"", ""}, {"", "v1"}, {"shop", ""}}
 
 func setupAt(s *store.Store, api, version string) Access {
-	return Access{API: api, Version: version, Source: s, Records: s, Writes: s}
+	return Access{API: api, Version: version, Source: s, Records: s, Writes: s, Tiles: s}
 }
 
 func runAt(t *testing.T, run func(t *testing.T, s *store.Store, access Access, fx allowFixture)) {

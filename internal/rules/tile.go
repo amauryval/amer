@@ -8,12 +8,17 @@ import (
 	"github.com/amauryval/amer/internal/schema"
 )
 
+// maxTileText is the most characters of a text an object of a tile carries.
+const maxTileText = "200"
+
 // TileQuery reads what a tile holds of a geometry field, the filters and the search of a list applied.
 type TileQuery struct {
 	table, field string
 	where        clause // empty without a condition
 	SRID         int
-	// Key is the same for two queries reading the same records.
+	// Properties are the fields the objects carry, in the order asked.
+	Properties []*schema.Field
+	// Key is the same for two queries reading the same records and properties.
 	Key string
 }
 
@@ -25,21 +30,55 @@ func (v *View) Tile(name string, params url.Values) (*TileQuery, []schema.Proble
 		return nil, nil, false
 	}
 	var p schema.Problems
-	a := split(params, &p, true, ParamSearch, ParamSearchIn)
+	a := split(params, &p, true, ParamFields, ParamSearch, ParamSearchIn)
 	filters := v.filters(a.filters, &p)
 	filters = append(filters, v.search(a.single[ParamSearch], a.single[ParamSearchIn], &p)...)
+	properties := v.properties(a.single[ParamFields], &p)
 	if len(p) > 0 {
 		return nil, sorted(p), true
 	}
-	q := &TileQuery{table: v.table, field: field.Name, SRID: field.SRID, Key: v.fingerprint(filters, nil)}
+	q := &TileQuery{table: v.table, field: field.Name, SRID: field.SRID, Properties: properties}
+	key := []string{v.fingerprint(filters, nil), field.Name}
+	for _, property := range properties {
+		key = append(key, property.Name)
+	}
+	q.Key = digestOf(key)
 	if conditions := slices.Concat(v.where, filters); len(conditions) > 0 {
 		q.where = every(conditions)
 	}
 	return q, nil, true
 }
 
-// Statement reads the objects of the window, its rows being id, count, geometry or NULL, x and y.
-// The objects smaller than a pixel are merged by cell, from their boxes alone.
+// properties reads the fields asked for the objects, the id they always have left aside.
+func (v *View) properties(texts []string, p *schema.Problems) []*schema.Field {
+	if len(texts) == 0 || texts[0] == "" {
+		return nil
+	}
+	var properties []*schema.Field
+	for name := range strings.SplitSeq(texts[0], ",") {
+		field := v.byName[name]
+		switch {
+		case field == nil || !carried(field.Type):
+			p.Unknown(ParamFields)
+		case name != schema.ColumnID && !slices.Contains(properties, field):
+			properties = append(properties, field)
+		}
+	}
+	return properties
+}
+
+// carried reports whether an object of a tile can carry a value of the type.
+func carried(t schema.Type) bool {
+	switch t {
+	case schema.Text, schema.Integer, schema.Decimal, schema.Boolean, schema.Date, schema.Instant, schema.Relation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Statement reads the objects of the window, its rows being id, count, geometry or NULL, x, y and
+// the properties. The objects smaller than a pixel are merged by cell, from their boxes alone.
 func (q *TileQuery) Statement(window schema.Window) Statement {
 	inside, args := q.inside(window)
 	if window.PixelX <= 0 || window.PixelY <= 0 {
@@ -51,10 +90,25 @@ func (q *TileQuery) Statement(window schema.Window) Statement {
 		q.boxes() + where(append(inside, "b.xmax - b.xmin < ? AND b.ymax - b.ymin < ?")) +
 		" GROUP BY floor(b.xmin / ?), floor(b.ymin / ?)"
 	merged := "SELECT t." + schema.Quote(schema.ColumnID) + ", c.n, CASE WHEN c.n = 1 THEN t." + schema.Quote(q.field) +
-		" END, c.x, c.y FROM (" + cells + ") AS c JOIN " + schema.Quote(q.table) + " AS t ON t." +
-		schema.Quote(schema.ColumnRowID) + " = c.one"
+		" END, c.x, c.y" + q.values("CASE WHEN c.n = 1 THEN ", " END") + " FROM (" + cells + ") AS c JOIN " +
+		schema.Quote(q.table) + " AS t ON t." + schema.Quote(schema.ColumnRowID) + " = c.one"
 	return Statement{SQL: merged + " UNION ALL " + large.SQL, Args: slices.Concat(q.where.args, args, size,
 		[]any{schema.MergedPixels * window.PixelX, schema.MergedPixels * window.PixelY}, large.Args)}
+}
+
+// values are the columns of the properties of a row of t, each between before and after. A text is
+// cut, and an empty one is NULL.
+func (q *TileQuery) values(before, after string) string {
+	var columns strings.Builder
+	for _, field := range q.Properties {
+		// The unary plus keeps the driver from converting by declared type.
+		value := "+t." + schema.Quote(field.Name)
+		if field.Type != schema.Integer && field.Type != schema.Decimal && field.Type != schema.Boolean {
+			value = "nullif(substr(t." + schema.Quote(field.Name) + ", 1, " + maxTileText + "), '')"
+		}
+		columns.WriteString(", " + before + value + after)
+	}
+	return columns.String()
 }
 
 // Extent reads the number of the objects and the box holding them all, NULL without any, from the
@@ -70,8 +124,9 @@ func (q *TileQuery) Extent() Statement {
 // whole reads the records one by one, with their geometry.
 func (q *TileQuery) whole(inside []string, args []any) Statement {
 	return Statement{
-		SQL: "SELECT t." + schema.Quote(schema.ColumnID) + ", 1, +t." + schema.Quote(q.field) + ", 0, 0" + q.boxes() +
-			" JOIN " + schema.Quote(q.table) + " AS t ON t." + schema.Quote(schema.ColumnRowID) + " = b.id" + where(inside),
+		SQL: "SELECT t." + schema.Quote(schema.ColumnID) + ", 1, +t." + schema.Quote(q.field) + ", 0, 0" +
+			q.values("", "") + q.boxes() + " JOIN " + schema.Quote(q.table) + " AS t ON t." +
+			schema.Quote(schema.ColumnRowID) + " = b.id" + where(inside),
 		Args: slices.Concat(q.where.args, args),
 	}
 }

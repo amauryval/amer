@@ -21,6 +21,7 @@ const (
 // The parameters of a read.
 const (
 	ParamCursor  = "cursor"
+	ParamFields  = "fields" // of the tiles alone: what their objects carry
 	ParamInclude = "include"
 	ParamLimit   = "limit"
 	ParamSort    = "sort"

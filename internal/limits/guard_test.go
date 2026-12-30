@@ -182,6 +182,51 @@ func Test_Guard_Request(t *testing.T) {
 	}
 }
 
+func Test_Guard_Tile(t *testing.T) {
+	cases := []struct {
+		name     string
+		rate     int
+		requests int
+		steps    []step
+	}{
+		{name: "1200 pass at one instant, the 1201st waits 50 milliseconds", rate: 60, steps: []step{
+			{key: "a", times: 1200, wantOK: true},
+			{key: "a", times: 1, wait: 50 * time.Millisecond},
+		}},
+		{name: "a rate of 0 does not lift it", rate: 0, steps: []step{
+			{key: "a", times: 1200, wantOK: true},
+			{key: "a", times: 1, wait: 50 * time.Millisecond},
+		}},
+		{name: "the requests of the API are not counted", rate: 60, requests: 60, steps: []step{
+			{key: "a", times: 1200, wantOK: true},
+			{key: "a", times: 1, wait: 50 * time.Millisecond},
+		}},
+		{name: "another key is not affected", rate: 60, steps: []step{
+			{key: "a", times: 1200, wantOK: true},
+			{key: "b", times: 1200, wantOK: true},
+			{key: "a", times: 1, wait: 50 * time.Millisecond},
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			clock := setupClock()
+			g := NewGuard(Config{Rate: func() int { return c.rate }, Now: clock.Now})
+			for range c.requests {
+				g.Request("a")
+			}
+			for _, s := range c.steps {
+				for range s.times {
+					wait, ok := g.Tile(s.key)
+					require.Equal(t, s.wantOK, ok)
+					if !ok {
+						assert.InDelta(t, float64(s.wait), float64(wait), float64(time.Millisecond))
+					}
+				}
+			}
+		})
+	}
+}
+
 func Test_Guard_Socket(t *testing.T) {
 	t.Run("a connection beyond the limit is refused, another key accepted", func(t *testing.T) {
 		g := NewGuard(Config{})

@@ -171,6 +171,7 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 
 	config := a.served(kept, storage)
 	config.Contents, config.Jobs, config.Archives, config.Tiles = contents, scheduler, own, maker
+	config.Projector = maker
 	config.SignIn, config.Hub, config.Admin, config.DataFiles = signIn, hub, admin, reader
 	config.TableCopies = tablecopy.New(reader, storage, scheduler, a.diskRoom().Take)
 	return a.serve(ctx, api.New(config), hub, port)

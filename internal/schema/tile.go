@@ -14,6 +14,14 @@ type TileObject struct {
 	Count    int64
 	Geometry string
 	X, Y     float64
+	// Values are those of the properties asked, nil for an empty one.
+	Values []any
+}
+
+// TileProperty is a field the objects of a tile carry, under the name it is served by.
+type TileProperty struct {
+	Name string
+	Type Type
 }
 
 // MergedPixels is the side, in pixels, of the cells whose objects smaller than a pixel are merged.

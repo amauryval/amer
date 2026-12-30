@@ -42,6 +42,8 @@ type Config struct {
 	// TileSources and Tiles make the vector tiles of the geometries.
 	TileSources TileSources
 	Tiles       TileMaker
+	// Projector converts the geometries of the reads asking another projection.
+	Projector Projector
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -89,9 +91,12 @@ type server struct {
 	dataFiles    DataFiles
 	tableCopies  TableCopies
 	tiles        TileMaker
+	projector    Projector
 	limits       *limits.Guard
 	front        *front
+	tilePaths    *http.ServeMux    // tells the addresses of the tiles, counted apart
 	base         string            // the prefix of the addresses of Amer
+	origin       string            // the public scheme and host, "" when unknown
 	taken        map[string]string // what of the project's holds a first element of an address
 }
 
@@ -113,6 +118,7 @@ func New(config Config) http.Handler {
 		dataFiles:    config.DataFiles,
 		tableCopies:  config.TableCopies,
 		tiles:        config.Tiles,
+		projector:    config.Projector,
 		limits:       config.Limits,
 		files:        config.Files,
 		contents:     config.Contents,
@@ -130,6 +136,7 @@ func New(config Config) http.Handler {
 		admin:        config.Admin,
 		logger:       config.Logger,
 		base:         config.BasePath,
+		origin:       config.PublicOrigin,
 		taken:        TakenNames(config.Functions, config.Pages),
 	}
 	functions := s.functionMux()
@@ -143,6 +150,7 @@ func New(config Config) http.Handler {
 // routed serves Amer's routes and the project's behind the guards, apart under a prefix.
 func (s *server) routed(functions *http.ServeMux, guardHost bool) http.Handler {
 	own, project := s.ownMux(), limitBody(maxBodyBytes, s.addressed(functions))
+	s.tilePaths = tilePaths()
 	ownCounted := func(r *http.Request) bool { return s.countedOwn(own, r) }
 	projectCounted := func(r *http.Request) bool { return s.countedProject(functions, r) }
 	if s.base == "" {

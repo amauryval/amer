@@ -4237,14 +4237,14 @@
         },
         "/table/{table}/tiles/{field}": {
             "get": {
-                "description": "The box holding the geometries, in degrees of WGS 84 whatever the projection of the field, within what a\nWeb Mercator map shows, and the number of records having one. It takes the filters and the search of the\nlist of the table.",
+                "description": "A TileJSON 3.0: the whole address of the tiles, filters and fields included, their zooms, their layer\nand its fields, the box holding the geometries in degrees of WGS 84, within what a Web Mercator map\nshows, and the number of records having one. It tells of what the caller reads in the list of the\ntable, whose filters and search it takes. Also served under a version and a named API, by their names.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "amer"
                 ],
-                "summary": "Where the records of a geometry field are",
+                "summary": "The tiles of a geometry field",
                 "parameters": [
                     {
                         "type": "string",
@@ -4262,6 +4262,12 @@
                     },
                     {
                         "type": "string",
+                        "description": "fields the objects carry, separated by commas",
+                        "name": "fields",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "words looked for",
                         "name": "search",
                         "in": "query"
@@ -4271,13 +4277,19 @@
                         "description": "texts they are looked for in",
                         "name": "search_in",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "whose answer: admin, user or visitor",
+                        "name": "as",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/api.Extent"
+                            "$ref": "#/definitions/api.TileSet"
                         }
                     },
                     "400": {
@@ -4316,6 +4328,12 @@
                             "$ref": "#/definitions/api.Problem"
                         }
                     },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -4329,12 +4347,12 @@
                         }
                     }
                 },
-                "x-access": "admin"
+                "x-access": "rules"
             }
         },
         "/table/{table}/tiles/{field}/{z}/{x}/{y}": {
             "get": {
-                "description": "One tile of the Web Mercator grid, as MVT: a layer named after the field, its objects having the id of\ntheir record, and count when several smaller than a pixel are merged. It takes the filters and the search\nof the list of the table.",
+                "description": "One tile of the Web Mercator grid, as MVT: a layer named after the field, its objects having the id of\ntheir record and the fields asked, and count when several smaller than a pixel are merged, which carry\nno field. It holds what the caller reads in the list of the table, whose filters and search it takes.\nAlso served under a version and a named API, by their names. It has its own limit of requests.",
                 "produces": [
                     "application/vnd.mapbox-vector-tile"
                 ],
@@ -4380,6 +4398,12 @@
                     },
                     {
                         "type": "string",
+                        "description": "fields the objects carry, separated by commas",
+                        "name": "fields",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "words looked for",
                         "name": "search",
                         "in": "query"
@@ -4389,6 +4413,18 @@
                         "description": "texts they are looked for in",
                         "name": "search_in",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "whose answer: admin, user or visitor",
+                        "name": "as",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the ETag of the tile held",
+                        "name": "If-None-Match",
+                        "in": "header"
                     }
                 ],
                 "responses": {
@@ -4400,6 +4436,9 @@
                     },
                     "204": {
                         "description": "nothing in the tile"
+                    },
+                    "304": {
+                        "description": "the tile held has not changed"
                     },
                     "400": {
                         "description": "Bad Request",
@@ -4437,6 +4476,12 @@
                             "$ref": "#/definitions/api.Problem"
                         }
                     },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -4450,7 +4495,7 @@
                         }
                     }
                 },
-                "x-access": "admin"
+                "x-access": "rules"
             }
         },
         "/version": {
@@ -4614,22 +4659,6 @@
                     "additionalProperties": {
                         "$ref": "#/definitions/store.Place"
                     }
-                }
-            }
-        },
-        "api.Extent": {
-            "type": "object",
-            "properties": {
-                "bounds": {
-                    "description": "west, south, east, north in degrees of WGS 84, null without any",
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    }
-                },
-                "count": {
-                    "description": "the records having a geometry",
-                    "type": "integer"
                 }
             }
         },
@@ -5056,6 +5085,58 @@
                 },
                 "was": {
                     "description": "the former name of a table renamed",
+                    "type": "string"
+                }
+            }
+        },
+        "api.TileSet": {
+            "type": "object",
+            "properties": {
+                "bounds": {
+                    "description": "Bounds are west, south, east, north in degrees of WGS 84, left out without any.",
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
+                },
+                "count": {
+                    "description": "the records having a geometry",
+                    "type": "integer"
+                },
+                "maxzoom": {
+                    "type": "integer"
+                },
+                "minzoom": {
+                    "type": "integer"
+                },
+                "tilejson": {
+                    "type": "string"
+                },
+                "tiles": {
+                    "description": "the whole address of the tiles, filters and fields included",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "vector_layers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/api.VectorLayer"
+                    }
+                }
+            }
+        },
+        "api.VectorLayer": {
+            "type": "object",
+            "properties": {
+                "fields": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "id": {
                     "type": "string"
                 }
             }

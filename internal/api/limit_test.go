@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -87,6 +88,7 @@ func Test_server_limit(t *testing.T) {
 		{name: "a function with an address", method: http.MethodGet, target: "/hello"},
 		{name: "a page", method: http.MethodGet, target: "/notes/12"},
 		{name: "the websocket", method: http.MethodGet, target: "/ws"},
+		{name: "a tile under an unknown version", method: http.MethodGet, target: "/api/v9/table/a/tiles/title/0/0/0"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -226,4 +228,80 @@ func Test_server_limit_sockets(t *testing.T) {
 	<-done[0]
 	connect(limitAddress)
 	<-hub.entered
+}
+
+const tileLimit = 1200
+
+func tiledLimitedConfig(signIn SignIn) Config {
+	return withTiledSchema(limitedConfig(signIn))
+}
+
+func exhaustTiles(t *testing.T, handler http.Handler, address string) {
+	t.Helper()
+	for range tileLimit {
+		rec := serve(handler, requestFrom(t, http.MethodGet, tileTarget, address))
+		require.Equal(t, http.StatusOK, rec.Code)
+	}
+}
+
+func Test_server_limit_tiles(t *testing.T) {
+	versionTiles := []string{"/api/v1/table/a/tiles/title/0/0/0", "/api/v1/table/a/tiles/title"}
+	namedTiles := []string{"/shop/api/table/things/tiles/a/0/0/0", "/shop/api/table/things/tiles/a"}
+	cases := []struct {
+		name    string
+		targets []string
+	}{
+		{name: "tiles and descriptions", targets: []string{tileTarget, extentTarget}},
+		{name: "under a version", targets: versionTiles},
+		{name: "under a named API", targets: namedTiles},
+		{name: "all counted together", targets: slices.Concat([]string{tileTarget, extentTarget}, versionTiles, namedTiles)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			handler := setupLimited(t, &now, limitRate, tiledLimitedConfig(&fakeSignIn{caller: callerVisitor}))
+
+			for i := range tileLimit {
+				rec := serve(handler, requestFrom(t, http.MethodGet, c.targets[i%len(c.targets)], limitAddress))
+				require.NotEqual(t, http.StatusTooManyRequests, rec.Code)
+			}
+			refused := serve(handler, requestFrom(t, http.MethodGet, c.targets[0], limitAddress))
+
+			assert.Equal(t, http.StatusTooManyRequests, refused.Code)
+			assert.Equal(t, "1", refused.Header().Get("Retry-After"))
+			assert.JSONEq(t, `{"code":"too_many_requests"}`, refused.Body.String())
+		})
+	}
+}
+
+func Test_server_limit_tiles_admin(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	handler := setupLimited(t, &now, limitRate, tiledLimitedConfig(&fakeSignIn{caller: callerAdmin}))
+
+	for range tileLimit + 1 {
+		rec := serve(handler, requestFrom(t, http.MethodGet, tileTarget, limitAddress))
+		require.Equal(t, http.StatusOK, rec.Code)
+	}
+}
+
+func Test_server_limit_separate(t *testing.T) {
+	cases := []struct {
+		name      string
+		exhausted func(*testing.T, http.Handler, string)
+		target    string
+	}{
+		{name: "tiles after the API is exhausted", exhausted: exhaust, target: tileTarget},
+		{name: "the API after the tiles are exhausted", exhausted: exhaustTiles, target: "/api/version"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			handler := setupLimited(t, &now, limitRate, tiledLimitedConfig(&fakeSignIn{caller: callerVisitor}))
+			c.exhausted(t, handler, limitAddress)
+
+			rec := serve(handler, requestFrom(t, http.MethodGet, c.target, limitAddress))
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+		})
+	}
 }

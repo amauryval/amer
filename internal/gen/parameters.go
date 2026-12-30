@@ -38,7 +38,8 @@ func readParameters(fields []*schema.Field, located bool) []object {
 	}
 	if located {
 		parameters = append(parameters, queryParameter(rules.ParamGeometry, object{"type": "string",
-			"enum": []string{rules.GeometryAsGeoJSON, rules.GeometryAsWKT}, "default": rules.GeometryAsGeoJSON}))
+			"enum": []string{rules.GeometryAsGeoJSON, rules.GeometryAsWKT}, "default": rules.GeometryAsGeoJSON}),
+			queryParameter(rules.ParamSRID, object{"type": "integer", "minimum": 1, "maximum": 999999}))
 	}
 	return parameters
 }

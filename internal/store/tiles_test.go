@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -35,9 +36,9 @@ func setupTileItems(tb testing.TB) (*Store, map[string]string) {
 	return s, titles
 }
 
-func setupTileObjects(tb testing.TB, s *Store, field string, window schema.Window, query string) []schema.TileObject {
+func setupTileObjects(tb testing.TB, s *Store, who rules.Who, field string, window schema.Window, query string) []schema.TileObject {
 	tb.Helper()
-	tiled, err := s.Tiled(context.Background(), "items", field, rules.Who{Administrator: true}, setupBoxParams(tb, query))
+	tiled, err := s.Tiled(context.Background(), "items", field, who, setupBoxParams(tb, query))
 	require.NoError(tb, err)
 	var objects []schema.TileObject
 	require.NoError(tb, tiled.Read(context.Background(), window, func(object schema.TileObject) error {
@@ -47,10 +48,10 @@ func setupTileObjects(tb testing.TB, s *Store, field string, window schema.Windo
 	return objects
 }
 
-func setupTileReads(tb testing.TB, s *Store, titles map[string]string, field string, window schema.Window, query string) []string {
+func setupTileReads(tb testing.TB, s *Store, who rules.Who, titles map[string]string, field string, window schema.Window, query string) []string {
 	tb.Helper()
 	var reads []string
-	for _, object := range setupTileObjects(tb, s, field, window, query) {
+	for _, object := range setupTileObjects(tb, s, who, field, window, query) {
 		name := titles[object.ID]
 		if object.Geometry == "" {
 			name = fmt.Sprintf("%s x%d", name, object.Count)
@@ -90,7 +91,7 @@ func Test_Store_Tiled_Objects(t *testing.T) {
 			s, titles := setupTileItems(t)
 			window := schema.Window{Area: c.area, PixelX: c.pixel, PixelY: c.pixel}
 
-			reads := setupTileReads(t, s, titles, c.field, window, c.query)
+			reads := setupTileReads(t, s, rules.Who{Administrator: true}, titles, c.field, window, c.query)
 
 			assert.ElementsMatch(t, c.want, reads)
 		})
@@ -117,7 +118,7 @@ func Test_Store_Tiled_Counts(t *testing.T) {
 			window := schema.Window{Area: c.area, PixelX: c.pixel, PixelY: c.pixel}
 
 			var total int64
-			for _, object := range setupTileObjects(t, s, c.field, window, "") {
+			for _, object := range setupTileObjects(t, s, rules.Who{Administrator: true}, c.field, window, "") {
 				total += object.Count
 			}
 
@@ -221,11 +222,7 @@ func Test_Store_Tiled_Extent(t *testing.T) {
 				assert.Nil(t, box)
 				return
 			}
-			require.NotNil(t, box)
-			assert.InDelta(t, c.wantBox.XMin, box.XMin, extentTolerance)
-			assert.InDelta(t, c.wantBox.XMax, box.XMax, extentTolerance)
-			assert.InDelta(t, c.wantBox.YMin, box.YMin, extentTolerance)
-			assert.InDelta(t, c.wantBox.YMax, box.YMax, extentTolerance)
+			assertBox(t, c.wantBox, box)
 		})
 	}
 }
@@ -245,4 +242,91 @@ func Test_Store_Tiled_Cancelled(t *testing.T) {
 
 	assert.ErrorIs(t, err, context.Canceled)
 	assert.Zero(t, visited)
+}
+
+func assertBox(tb testing.TB, want, got *schema.Box) {
+	tb.Helper()
+	require.NotNil(tb, got)
+	assert.InDelta(tb, want.XMin, got.XMin, extentTolerance)
+	assert.InDelta(tb, want.XMax, got.XMax, extentTolerance)
+	assert.InDelta(tb, want.YMin, got.YMin, extentTolerance)
+	assert.InDelta(tb, want.YMax, got.YMax, extentTolerance)
+}
+
+func setupTileValues(tb testing.TB) (*Store, map[string]string) {
+	tb.Helper()
+	s := setupBoxTable(tb, fieldTitle, `{"name":"note","type":"text"}`, `{"name":"flag","type":"boolean"}`,
+		setupGeometry("a", "point", 4326))
+	records := []Record{
+		{"title": "p", "note": "", "flag": true, "a": json.RawMessage(boxPoint)},
+		{"title": "q", "note": "x", "flag": false, "a": json.RawMessage(tileNear)},
+		{"title": "r", "note": strings.Repeat("x", 250), "a": json.RawMessage(boxFar)},
+		{"title": "s", "note": strings.Repeat("é", 250), "a": json.RawMessage(boxFar)},
+		{"title": "t", "a": json.RawMessage(boxFar)},
+	}
+	titles := map[string]string{}
+	for _, values := range records {
+		titles[setupCreatedID(tb, s, "items", values)] = values["title"].(string)
+	}
+	return s, titles
+}
+
+func setupTileValuesOf(tb testing.TB, s *Store, titles map[string]string, query string, window schema.Window) map[string][]any {
+	tb.Helper()
+	values := map[string][]any{}
+	for _, object := range setupTileObjects(tb, s, rules.Who{Administrator: true}, "a", window, query) {
+		name := titles[object.ID]
+		if object.Geometry == "" {
+			name = fmt.Sprintf("%s x%d", name, object.Count)
+		}
+		values[name] = object.Values
+	}
+	return values
+}
+
+func Test_Store_Tiled_Values(t *testing.T) {
+	near := &schema.Box{XMin: 0, XMax: 10, YMin: 0, YMax: 10}
+	cases := []struct {
+		name  string
+		query string
+		area  *schema.Box
+		pixel float64
+		want  map[string][]any
+	}{
+		{name: "the values in the order asked", query: "fields=flag,title", want: map[string][]any{"p": {true, "p"}}},
+		{name: "a boolean is a bool, false too", query: "fields=flag", want: map[string][]any{"p": {true}, "q": {false}}},
+		{name: "a text cut at 200 characters", query: "fields=note", want: map[string][]any{"r": {strings.Repeat("x", 200)}}},
+		{name: "an accented text cut at 200 characters", query: "fields=note",
+			want: map[string][]any{"s": {strings.Repeat("é", 200)}}},
+		{name: "an empty text and a null read as nil", query: "fields=note,flag",
+			want: map[string][]any{"p": {nil, true}, "t": {nil, nil}}},
+		{name: "a merged object has nil values", query: "fields=flag,title", area: near, pixel: 1,
+			want: map[string][]any{"p x2": {nil, nil}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s, titles := setupTileValues(t)
+			window := schema.Window{Area: c.area, PixelX: c.pixel, PixelY: c.pixel}
+
+			values := setupTileValuesOf(t, s, titles, c.query, window)
+
+			for name, want := range c.want {
+				assert.Equal(t, want, values[name], name)
+			}
+		})
+	}
+}
+
+func Test_Store_Tiled_Moved(t *testing.T) {
+	s, _ := setupTileItems(t)
+	tiled, err := s.Tiled(context.Background(), "items", "a", rules.Who{Administrator: true}, setupBoxParams(t, ""))
+	require.NoError(t, err)
+	setupApply(t, s, "items", fieldTitle, setupGeometry("a", "point", 4326), setupGeometry("c", "polygon", 4326),
+		setupGeometry("d", "geometrycollection", 4326), `{"name":"e","type":"text"}`)
+
+	err = tiled.Read(context.Background(), schema.Window{}, func(schema.TileObject) error { return nil })
+
+	assert.ErrorIs(t, err, ErrSchemaMoved)
+	_, _, err = tiled.Extent(context.Background())
+	assert.ErrorIs(t, err, ErrSchemaMoved)
 }

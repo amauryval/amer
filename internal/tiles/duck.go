@@ -24,7 +24,7 @@ func newEngine(dir string, logger *slog.Logger) *engine {
 		Temporary:   filepath.Join(dir, "tmp"),
 		Memory:      memoryLimit,
 		Threads:     max(1, runtime.NumCPU()/2),
-		Connections: slots(),
+		Connections: slots() + projecting,
 		Spatial:     true,
 		Unavailable: ErrUnavailable,
 		Warning:     "The tiles are unavailable: the spatial extension of DuckDB cannot be loaded",

@@ -26,6 +26,11 @@ type Writes interface {
 	Apply(ctx context.Context, by rules.Who, writes []store.Write) ([]store.Record, error)
 }
 
+// Tiles reads what the tiles of a geometry field are made of, by the real names.
+type Tiles interface {
+	Tiled(ctx context.Context, table, field string, who rules.Who, params url.Values) (store.Tiled, error)
+}
+
 // Access reads and writes the records by the names of one version of an API, the current one of the
 // main API by those of the tables. A version that does not exist, or switched off, is
 // store.ErrNotFound.
@@ -35,6 +40,7 @@ type Access struct {
 	Source  Source
 	Records Records
 	Writes  Writes
+	Tiles   Tiles
 }
 
 // atOneState runs a request under one state of the schema, again when it moved: as it is for the
@@ -96,6 +102,26 @@ func (a Access) Find(ctx context.Context, name, id string, who rules.Who, params
 		}
 		item.Item, item.Included = t.record(item.Item), n.includedRecords(item.Included)
 		return item, nil
+	})
+}
+
+// Tiled reads the tiles of a geometry field of the table served under that name, the field and its
+// properties under theirs.
+func (a Access) Tiled(ctx context.Context, name, field string, who rules.Who, params url.Values) (store.Tiled, error) {
+	asIs := func(ctx context.Context) (store.Tiled, error) { return a.Tiles.Tiled(ctx, name, field, who, params) }
+	return atOneState(ctx, a, asIs, func(ctx context.Context, n Names) (store.Tiled, error) {
+		t := n.read(name)
+		real := n.params(t, params)
+		n.searched(t, who, params, real)
+		tiled, err := a.Tiles.Tiled(ctx, t.real, t.realField(field), who, real)
+		if err != nil {
+			return store.Tiled{}, t.readFailure(err)
+		}
+		tiled.Field = field
+		for i, property := range tiled.Properties {
+			tiled.Properties[i].Name = t.servedField(property.Name)
+		}
+		return tiled, nil
 	})
 }
 

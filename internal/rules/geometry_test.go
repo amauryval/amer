@@ -30,17 +30,16 @@ func setupGeometryView(tb testing.TB, admin bool) *View {
 }
 
 func Test_View_List_geometryFilters(t *testing.T) {
-	unknown := func(path string) []schema.Problem { return []schema.Problem{{Path: path, Code: schema.CodeUnknown}} }
 	cases := []struct {
 		name  string
 		query string
 		want  []schema.Problem
 	}{
 		{name: "asked whether it is empty", query: "filter[g][null]=true"},
-		{name: "compared", query: "filter[g]=0,0", want: unknown("filter[g]")},
-		{name: "ordered", query: "filter[g][lt]=0,0", want: unknown("filter[g][lt]")},
-		{name: "among a list", query: "filter[g][in]=0,0", want: unknown("filter[g][in]")},
-		{name: "a part of it", query: "filter[g][contains]=0,0", want: unknown("filter[g][contains]")},
+		{name: "compared", query: "filter[g]=0,0", want: unknownAt("filter[g]")},
+		{name: "ordered", query: "filter[g][lt]=0,0", want: unknownAt("filter[g][lt]")},
+		{name: "among a list", query: "filter[g][in]=0,0", want: unknownAt("filter[g][in]")},
+		{name: "a part of it", query: "filter[g][contains]=0,0", want: unknownAt("filter[g][contains]")},
 		{name: "sorted", query: "sort=g", want: []schema.Problem{{Path: "sort", Code: schema.CodeUnknown}}},
 	}
 	for _, c := range cases {
@@ -57,11 +56,12 @@ func Test_View_List_geometryFilters(t *testing.T) {
 	}
 }
 
+var viewReads = map[string]func(*View, url.Values) (*Query, []schema.Problem){
+	"list": func(v *View, params url.Values) (*Query, []schema.Problem) { return v.List(params) },
+	"one":  func(v *View, params url.Values) (*Query, []schema.Problem) { return v.One("a", params) },
+}
+
 func Test_View_geometryParam(t *testing.T) {
-	reads := map[string]func(*View, url.Values) (*Query, []schema.Problem){
-		"list": func(v *View, params url.Values) (*Query, []schema.Problem) { return v.List(params) },
-		"one":  func(v *View, params url.Values) (*Query, []schema.Problem) { return v.One("a", params) },
-	}
 	values := []string{GeometryAsGeoJSON, GeometryAsWKT}
 	cases := []struct {
 		name    string
@@ -75,7 +75,7 @@ func Test_View_geometryParam(t *testing.T) {
 		{name: "another value", query: "geometry=x", want: []schema.Problem{
 			{Path: "geometry", Code: schema.CodeValues, Params: map[string]any{"values": values}}}},
 	}
-	for name, read := range reads {
+	for name, read := range viewReads {
 		for _, c := range cases {
 			t.Run(name+" "+c.name, func(t *testing.T) {
 				q, problems := read(setupGeometryView(t, false), setupParams(c.query))
@@ -118,6 +118,114 @@ func Test_View_Record_wkt(t *testing.T) {
 
 			assert.Equal(t, c.want, record["g"])
 			assert.Equal(t, v.Record(row)["title"], record["title"])
+		})
+	}
+}
+
+func setupShapes(tb testing.TB, who Who, public []string, shapes ...*schema.Field) *View {
+	tb.Helper()
+	s := &schema.Schema{Tables: map[string]*schema.Table{
+		"items": {Name: "items", API: true, Fields: shapes, Public: &schema.Public{Fields: public, Where: map[string]any{}}},
+	}}
+	v, ok := Read(s, "items", who)
+	require.True(tb, ok)
+	return v
+}
+
+func Test_View_srid(t *testing.T) {
+	typeProblem := []schema.Problem{{Path: "srid", Code: schema.CodeType, Params: map[string]any{"type": "integer"}}}
+	cases := []struct {
+		name     string
+		query    string
+		wantSRID int
+		want     []schema.Problem
+	}{
+		{name: "a code", query: "srid=2154", wantSRID: 2154},
+		{name: "absent", query: ""},
+		{name: "not a number", query: "srid=abc", want: typeProblem},
+		{name: "a decimal", query: "srid=1.5", want: typeProblem},
+		{name: "zero", query: "srid=0", want: []schema.Problem{{Path: "srid", Code: schema.CodeMin, Params: map[string]any{"min": 1.0}}}},
+		{name: "beyond the most", query: "srid=1000000",
+			want: []schema.Problem{{Path: "srid", Code: schema.CodeMax, Params: map[string]any{"max": 999999.0}}}},
+	}
+	for name, read := range viewReads {
+		for _, c := range cases {
+			t.Run(name+" "+c.name, func(t *testing.T) {
+				q, problems := read(setupGeometryView(t, false), setupParams(c.query))
+				if c.want != nil {
+					assert.Nil(t, q)
+					assert.Equal(t, c.want, problems)
+					return
+				}
+				require.Nil(t, problems)
+				require.NotNil(t, q)
+				if c.wantSRID == 0 {
+					assert.Nil(t, q.Projection)
+					return
+				}
+				require.NotNil(t, q.Projection)
+				assert.Equal(t, c.wantSRID, q.Projection.SRID)
+			})
+		}
+	}
+}
+
+func Test_View_Projecting(t *testing.T) {
+	title := &schema.Field{Name: "title", Type: schema.Text}
+	g := &schema.Field{Name: "g", Type: schema.Geometry, Shape: schema.PointShape, SRID: 4326}
+	h := &schema.Field{Name: "h", Type: schema.Geometry, Shape: schema.PointShape, SRID: 2154}
+	cases := []struct {
+		name   string
+		admin  bool
+		fields []*schema.Field
+		public []string
+		srid   int
+		want   bool
+	}{
+		{name: "a visible field of another code", fields: []*schema.Field{g}, public: []string{"g"}, srid: 2154, want: true},
+		{name: "a visible field of the same code", fields: []*schema.Field{g}, public: []string{"g"}, srid: 4326},
+		{name: "a hidden field of another code", fields: []*schema.Field{g, h}, public: []string{"g"}, srid: 4326},
+		{name: "a field of another code shown to the administrator", admin: true, fields: []*schema.Field{g, h},
+			public: []string{"g"}, srid: 4326, want: true},
+		{name: "no geometry", fields: []*schema.Field{title}, public: []string{"title"}, srid: 2154},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v := setupShapes(t, Who{Administrator: c.admin}, c.public, c.fields...)
+			to := &schema.Projection{SRID: c.srid}
+
+			v.Projecting(to)
+
+			assert.Equal(t, c.want, to.Needed)
+		})
+	}
+}
+
+func Test_View_Record_srid(t *testing.T) {
+	cases := []struct {
+		name     string
+		srid     int
+		stored   any
+		wantFrom int
+	}{
+		{name: "a field of the projection asked keeps its stored value", srid: 4326, stored: `{"type":"Point","coordinates":[1,2]}`},
+		{name: "a field of another projection is given to convert", srid: 2154, stored: `{"type":"Point","coordinates":[1,2]}`, wantFrom: 4326},
+		{name: "a null stays null", srid: 2154},
+	}
+	v := setupGeometryView(t, false)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			row := rowOf(v, map[string]any{"title": "x", "g": c.stored})
+
+			record := v.Projecting(&schema.Projection{SRID: c.srid}).Record(row)
+
+			if c.wantFrom == 0 {
+				assert.Equal(t, v.Record(row)["g"], record["g"])
+				return
+			}
+			converted, ok := record["g"].(*schema.Projected)
+			require.True(t, ok)
+			assert.Equal(t, c.wantFrom, converted.From)
 		})
 	}
 }

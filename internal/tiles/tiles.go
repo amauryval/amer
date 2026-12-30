@@ -33,11 +33,14 @@ func (e *UnknownProjectionError) Error() string {
 type Source func(ctx context.Context, window schema.Window, visit func(schema.TileObject) error) error
 
 // Layer is what a tile is made of: a geometry field of a table, in its projection. Key is the same
-// for two sources reading the same records.
+// for two sources reading the same records, and Caller for two requests of the same asker, whose
+// makings share their turns.
 type Layer struct {
 	Table, Name string
 	SRID        int
+	Properties  []schema.TileProperty
 	Key         string
+	Caller      string
 	Source      Source
 }
 
@@ -59,7 +62,10 @@ type flight struct {
 // Maker makes the tiles of an instance.
 type Maker struct {
 	engine *engine
-	slots  chan struct{}
+	slots  *turns
+	// projects are the turns of the answers to convert, and units the decimals of the projections read.
+	projects *turns
+	units    sync.Map
 	// base ends when the maker closes, and every making with it.
 	base    context.Context
 	stop    context.CancelFunc
@@ -77,7 +83,8 @@ type Maker struct {
 // first tile.
 func New(dir string, logger *slog.Logger) *Maker {
 	base, stop := context.WithCancel(context.Background())
-	return &Maker{engine: newEngine(dir, logger), slots: make(chan struct{}, slots()), base: base, stop: stop,
+	return &Maker{engine: newEngine(dir, logger), slots: newTurns(slots()),
+		projects: newTurns(projecting), base: base, stop: stop,
 		slow: slowTile, staleFor: staleFor, cache: newCache(cacheBytes), flights: map[flightKey]*flight{}}
 }
 
@@ -150,7 +157,8 @@ func (m *Maker) ask(layer Layer, tile Tile) ([]byte, *flight, error) {
 	if m.closed {
 		return nil, nil, ErrUnavailable
 	}
-	key := cacheKey{table: layer.Table, field: layer.Name, filters: layer.Key, tile: tile}
+	key := cacheKey{table: layer.Table, field: layer.Name, filters: layer.Key + signature(layer.Properties),
+		tile: tile}
 	held := m.cache.get(key)
 	switch {
 	case held != nil && held.staleAt.IsZero():
@@ -226,12 +234,11 @@ func (m *Maker) logFailure(asked flightKey, err error) {
 
 // build makes a tile once a slot is free, and tells when its making started.
 func (m *Maker) build(ctx context.Context, layer Layer, tile Tile) (_ []byte, started time.Time, err error) {
-	select {
-	case m.slots <- struct{}{}:
-		defer func() { <-m.slots }()
-	case <-ctx.Done():
-		return nil, time.Now(), ctx.Err()
+	release, err := m.slots.take(ctx, layer.Caller)
+	if err != nil {
+		return nil, time.Now(), err
 	}
+	defer release()
 	db, err := m.engine.open(ctx, m.base)
 	if err != nil {
 		return nil, time.Now(), err

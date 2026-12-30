@@ -226,8 +226,11 @@ func Test_OpenAPI_geometryParam(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			document := setupDocument(t, setupLinked(), nil)
 			for _, path := range []string{"/api/table/" + c.table, "/api/table/" + c.table + "/{id}"} {
-				_, has := parametersByName(t, document, path)["geometry"]
-				assert.Equal(t, c.want, has, path)
+				parameters := parametersByName(t, document, path)
+				for _, name := range []string{"geometry", "srid"} {
+					_, has := parameters[name]
+					assert.Equal(t, c.want, has, path+" "+name)
+				}
 			}
 		})
 	}
@@ -252,5 +255,15 @@ func Test_OpenAPI_readGeometry(t *testing.T) {
 			hasText := slices.ContainsFunc(forms, func(form any) bool { return dig(t, form, "type") == "string" })
 			assert.Equal(t, c.wantText, hasText)
 		})
+	}
+}
+
+func Test_OpenAPI_srid(t *testing.T) {
+	document := setupDocument(t, setupGeometryItems(&schema.Field{Name: "g", Type: schema.Geometry, Shape: schema.PointShape, SRID: 4326}), nil)
+
+	for _, path := range []string{"/api/table/items", "/api/table/items/{id}"} {
+		got, err := json.Marshal(parametersByName(t, document, path)["srid"])
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"name":"srid","in":"query","schema":{"type":"integer","minimum":1,"maximum":999999}}`, string(got))
 	}
 }
