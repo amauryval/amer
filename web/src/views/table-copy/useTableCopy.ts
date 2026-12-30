@@ -5,6 +5,9 @@ import { makeTable, TABLE_JOB, type CopyRequest } from '@/api/tableCopy'
 import { useJobs } from '@/views/jobs/useJobs'
 import { keepCopy, readCopy, type AskedCopy } from './copyMemory'
 
+// A copy of 100 000 rows takes two seconds: its progress is read often enough to be seen.
+const COPY_REFRESH_MS = 500
+
 // The id of the run just started; unknown when the jobs cannot be read.
 const startedRun = async () => {
     try {
@@ -17,7 +20,7 @@ const startedRun = async () => {
 
 // The copy asked from a file, followed by the job of Amer that runs it.
 export function useTableCopy(fileId: string) {
-    const { jobs, errorCode, read, readAfresh } = useJobs()
+    const { jobs, errorCode, read, readAfresh } = useJobs(COPY_REFRESH_MS)
     const asked = shallowRef<AskedCopy | null>(readCopy(fileId))
     const starting = ref(false)
     const failure = shallowRef<Failure | null>(null)

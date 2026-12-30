@@ -70,28 +70,27 @@ const ready = computed(() => {
 
 <template>
     <form class="flex flex-col gap-4" @submit.prevent="ready && emit('start', request(), leaveOut)">
-        <fieldset class="contents" :disabled="starting">
+        <!-- What the copy would do and its button come first: a file may have many columns. -->
+        <div class="flex flex-wrap items-start gap-x-3">
             <FormInput
                 v-model="draft.name"
-                class="max-w-sm [&_input]:ident"
+                class="max-w-sm min-w-48 flex-1 [&_input]:ident"
                 :label="t('tableCopy.name')"
                 :errors="placed.name"
+                :disabled="starting"
             />
-            <section class="panel rounded-box px-3 py-2 sm:px-4">
-                <h3 class="py-1 text-base font-semibold">{{ t('tableCopy.columns') }}</h3>
-                <ul class="divide-y divide-(--rule)">
-                    <!-- A line writes in its own draft, never replacing it. -->
-                    <ColumnLine
-                        v-for="line in draft.columns"
-                        :key="line.column.name"
-                        :model-value="line"
-                        :problems="placed.columns.get(line.column.name)"
-                        :counts="report?.shapes[line.column.name]"
-                    />
-                </ul>
-            </section>
-        </fieldset>
-
+            <IconButton
+                type="submit"
+                class="mt-7 ml-auto"
+                tone="main"
+                named
+                :icon="Table2"
+                :label="t('tableCopy.create')"
+                :disabled="!ready"
+            />
+        </div>
+        <p v-if="starting" class="text-sm" role="status">{{ t('tableCopy.starting') }}</p>
+        <AlertMessage v-if="refusal" type="error" :message="refusal" />
         <AlertMessage
             v-for="(message, position) in placed.other"
             :key="position"
@@ -107,17 +106,20 @@ const ready = computed(() => {
             :back-label="backLabel"
             @retry="retry"
         />
-        <AlertMessage v-if="refusal" type="error" :message="refusal" />
-        <div class="flex flex-wrap items-center justify-end gap-3">
-            <p v-if="starting" class="text-sm" role="status">{{ t('tableCopy.starting') }}</p>
-            <IconButton
-                type="submit"
-                tone="main"
-                named
-                :icon="Table2"
-                :label="t('tableCopy.create')"
-                :disabled="!ready"
-            />
-        </div>
+        <fieldset class="contents" :disabled="starting">
+            <section class="panel rounded-box px-3 py-2 sm:px-4">
+                <h3 class="py-1 text-base font-semibold">{{ t('tableCopy.columns') }}</h3>
+                <ul class="divide-y divide-(--rule)">
+                    <!-- A line writes in its own draft, never replacing it. -->
+                    <ColumnLine
+                        v-for="line in draft.columns"
+                        :key="line.column.name"
+                        :model-value="line"
+                        :problems="placed.columns.get(line.column.name)"
+                        :counts="report?.shapes[line.column.name]"
+                    />
+                </ul>
+            </section>
+        </fieldset>
     </form>
 </template>
