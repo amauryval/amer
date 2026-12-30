@@ -94,6 +94,6 @@ watch(
             </div>
         </nav>
 
-        <SidebarVersion :reduced="isReduced" />
+        <SidebarVersion :reduced="isReduced" @click="emit('close')" />
     </aside>
 </template>

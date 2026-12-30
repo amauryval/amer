@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { RotateCw } from '@lucide/vue'
-import AlertMessage from '@/components/AlertMessage.vue'
-import IconButton from '@/components/IconButton.vue'
-import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { t } from '@/i18n/text'
+import AlertMessage from './AlertMessage.vue'
+import IconButton from './IconButton.vue'
+import LoadingSpinner from './LoadingSpinner.vue'
 
-// The chapters not there yet: under way, or failed.
-defineProps<{ failed: boolean }>()
+// Texts not there yet: under way, or failed, `message` saying which.
+defineProps<{ failed: boolean; message: string }>()
 defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-    <AlertMessage v-if="failed" type="error" :message="t('help.failed')">
+    <AlertMessage v-if="failed" type="error" :message="message">
         <IconButton
             tone="plain"
             named

@@ -25,6 +25,7 @@ import type { MessageKey } from './i18n/keys'
 import ApisView from './views/apis/ApisView.vue'
 import { apiLabel, versionLabel } from './views/apis/apiTexts'
 import ArchivesView from './views/archives/ArchivesView.vue'
+import ChangelogView from './views/changelog/ChangelogView.vue'
 import ExposureView from './views/channels/ExposureView.vue'
 import FunctionsView from './views/channels/FunctionsView.vue'
 import DiagramView from './views/diagram/DiagramView.vue'
@@ -247,6 +248,13 @@ const routes: RouteRecordRaw[] = [
         name: 'help',
         component: HelpView,
         meta: { titleKey: 'help.title', section: 'help', help: 'start' }
+    },
+    // Reached from the version at the foot of the panel, in no entry of the navigation.
+    {
+        path: '/changelog',
+        name: 'changelog',
+        component: ChangelogView,
+        meta: { titleKey: 'changelog.title', help: 'start' }
     },
     {
         path: '/:path(.*)*',

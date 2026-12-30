@@ -762,3 +762,6 @@ d'une fiche, dans le formulaire ou agrandie (`EditMap.vue`), et n'écrit que le 
 L'aide (`web/src/help`) est un seul texte, les chapitres de `help/fr`, chargé à la première ouverture. Il est montré par le
 panneau de droite (`components/shell/HelpPanel.vue`), au chapitre que la page déclare dans `router.ts`, et par la page
 « Documentation » (`web/src/views/help`).
+
+La page « Changelog » (`web/src/views/changelog`, adresse `/changelog`), ouverte par la version au pied du panneau, montre en
+anglais les versions de `web/src/changelog/releases.ts`, chargées elles aussi à la première ouverture.

@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/EmptyState.vue'
+import ChunkLoad from '@/components/ChunkLoad.vue'
 import ChapterContent from '@/help/ChapterContent.vue'
-import HelpLoad from '@/help/HelpLoad.vue'
 import { useHelpChapters } from '@/help/useHelpChapters'
 import { t } from '@/i18n/text'
 import HelpContents from './HelpContents.vue'
@@ -27,7 +27,7 @@ onMounted(load)
 
 <template>
     <div class="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-6">
-        <HelpLoad v-if="!chapters" :failed="failed" @retry="load" />
+        <ChunkLoad v-if="!chapters" :failed="failed" :message="t('help.failed')" @retry="load" />
         <div v-else class="flex flex-col gap-6 lg:flex-row lg:items-start">
             <HelpContents
                 v-model:query="query"

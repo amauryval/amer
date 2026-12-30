@@ -1,6 +1,7 @@
 import { data } from './frData'
 import { diagram } from './frDiagram'
 import { archives } from './frArchives'
+import { changelog } from './frChangelog'
 import { error, problem } from './frErrors'
 import { fieldProp, fieldType } from './frFields'
 import { geometry } from './frGeometry'
@@ -226,6 +227,7 @@ export const fr = {
     geometry,
     map,
     help,
+    changelog,
     review: {
         saveTitle: 'Vérifier les changements',
         dropTitle: 'Supprimer la table',

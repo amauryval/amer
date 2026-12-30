@@ -10,7 +10,7 @@ here. It configures what an instance stores and serves, then shows and edits its
    is brought in.
 2. The admin goes through the same API as any application: rules, versions, hooks and sync apply.
 3. The people and their roles are managed at the provider: the administration only says what a role may do.
-4. Every text is in French, in one catalog, the documentation (§A11) apart; the server sends codes (ADR-0003).
+4. Every text is in French, in one catalog, the documentation (§A11) and the changelog (§A13, in English) apart; the server sends codes (ADR-0003).
 5. **What the engine can change, a screen changes**: no change of a table or of a rule asks for the API or for SQL. What the engine refuses is not offered, and why is said.
 6. **The admin loads its own files alone**: it is served with a Content-Security-Policy refusing any script,
    style or address from elsewhere, and any page framing it. One exception: the origin of the background of the maps (§A5).
@@ -319,3 +319,17 @@ How the administration is used, read beside what it explains.
   - **the copy** shows its progress, a bar with the rows done out of all of them, and is canceled there; the page may be left, the jobs showing it too. Once done, it says how many records were made and how many rows were left out, and leads to the table, saying that nobody reads it yet.
 - **« Importer un fichier »**, on the page of the tables, beside the button that creates one, and on its empty state: a CSV or a Parquet chosen or dropped there is sent with its progress, then the page « Convertir en table » opens on it, no record being needed. The way back leads to the tables. A file of another kind is refused before it is sent. The dialog says that the file serves the import alone: no record holds it, so it is removed after a day (`engine-files.md` §8).
 - **The documentation** has a chapter « Fichiers de données »: where the data are (the file on the disk, read by DuckDB, never copied into SQLite), what differs from a table (read only, replaced as a whole, no rules by row, nothing in real time), and which of the two to choose, step by step.
+
+## §A13 What is new — step 7
+
+- **The page « Changelog »**, opened by the version written at the bottom of the panel, by hand or by finger, the panel reduced or not. It has an address, `changelog`, and no entry of the
+  navigation; the chapter « Prise en main » of the documentation leads to it.
+- It lists the versions of Amer, the latest first, each with its number, its date and what it brings, in three groups, an empty one left out:
+  « Added », « Changed », « Fixed ». What no published version has yet comes first, under « Unreleased », left out when there is nothing.
+- The version in service is marked « Installed »; a development build is none of them and marks nothing.
+- The page is in English, its headings and its lines, and marked so for the browser: one text for the project and for the administration.
+- A line says what the user of the administration or of the API can now do, or no longer suffers, in one sentence without the name of a file, a commit or a step. A change they
+  cannot notice has no line.
+- The texts are in the binary, a chunk of their own loaded at the first opening, as the documentation: nothing is asked of the network. A failed loading says so and is tried again.
+- A change noticed by the user adds its line under « Unreleased » in the same commit; publishing a version gives that group its number and its date.
+- Left out: a sign of what was not read yet, a search, and the versions of the applications an instance serves.

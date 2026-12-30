@@ -3,10 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch }
 import { useRoute } from 'vue-router'
 import { BookOpen, X } from '@lucide/vue'
 import { useDialogFocus } from '@/components/composables/useDialogFocus'
+import ChunkLoad from '@/components/ChunkLoad.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
 import ChapterContent from '@/help/ChapterContent.vue'
-import HelpLoad from '@/help/HelpLoad.vue'
 import { useHelpChapters } from '@/help/useHelpChapters'
 import { HELP_PANEL_ID, pageChapter, useHelpPanel } from '@/help/useHelpPanel'
 import { t } from '@/i18n/text'
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
             class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
         >
             <ChapterContent v-if="chapter" :chapter="chapter" :place="place" />
-            <HelpLoad v-else :failed="failed" @retry="load" />
+            <ChunkLoad v-else :failed="failed" :message="t('help.failed')" @retry="load" />
         </div>
     </aside>
 </template>

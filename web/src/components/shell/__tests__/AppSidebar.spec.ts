@@ -94,4 +94,13 @@ describe('AppSidebar', () => {
         expect(api).toHaveBeenCalledTimes(1)
         expect(wrapper.get('#sidebar').element.lastElementChild?.textContent).toContain('1.2.3')
     })
+
+    it('closes when the version is followed', async () => {
+        serveApi()
+        const wrapper = await mountSidebar(false)
+
+        await wrapper.get('a[href="/changelog"]').trigger('click')
+
+        expect(wrapper.emitted('close')).toHaveLength(1)
+    })
 })

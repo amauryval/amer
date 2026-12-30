@@ -1,0 +1,54 @@
+import type { Release } from './types'
+
+// The releases, the latest first. A change one notices adds its sentence to the first.
+export default [
+    {
+        version: null,
+        date: null,
+        added: [
+            'Geometry fields hold points, lines, polygons and collections, in the projection of your choice.',
+            'The API searches geometries by rectangle and returns them as GeoJSON or WKT.',
+            'Records with a geometry are shown on a map, over a background chosen in the settings.',
+            'A geometry can be drawn on the map, with snapping and topological editing, measured, and copied as GeoJSON or WKT.',
+            'Documentation explains every page, in a panel beside it or on a page of its own.',
+            'A CSV or Parquet file can be read as a table, in the administration or through the API.',
+            'A new table can be made from a CSV or Parquet file.',
+            'The APIs, their versions and the tables they serve can also be seen as a tree.'
+        ],
+        changed: [
+            'A table is renamed, duplicated and deleted from a menu, in the list of tables and in the header of the table.',
+            'Icons are coloured by family.',
+            'The beacon of the state page turns orange when something needs your attention, and red when the server does not answer.'
+        ],
+        fixed: [
+            'A table created under the name of a deleted one no longer takes over its place in the diagram or its column settings.',
+            'A renamed table keeps its hidden columns and column widths.'
+        ]
+    },
+    {
+        version: '0.1.0-beta.2',
+        date: '2026-12-29',
+        added: [],
+        changed: [],
+        fixed: []
+    },
+    {
+        version: '0.1.0-beta.1',
+        date: '2026-12-29',
+        added: [
+            'Tables, with their fields, constraints, indexes and foreign keys, are created and changed on a running instance.',
+            'A diagram shows the tables and their foreign keys, and lets you create new keys.',
+            'Records are created, edited, deleted, sorted and filtered.',
+            'Records hold files and links, with images resized on demand.',
+            'Each table can be opened to the public and to roles, whose members are managed at the identity provider.',
+            'The API reads and writes data, with filters, search, included relations and batches, and is described in OpenAPI with a TypeScript client.',
+            'Several APIs, each with its own versions, serve the same tables.',
+            'Open pages are told in real time when a table changes.',
+            'A Go project can add its own functions, jobs and migrations, shown in the administration.',
+            'The database and files are archived automatically, copied encrypted to a storage, and restored from the administration.',
+            'The state page tells whether all is well or what needs your attention.'
+        ],
+        changed: [],
+        fixed: []
+    }
+] as const satisfies readonly Release[]

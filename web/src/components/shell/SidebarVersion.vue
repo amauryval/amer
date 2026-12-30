@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue'
-import { getVersion, type Version } from '@/api/version'
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useVersion } from '@/components/composables/useVersion'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
 
 const props = defineProps<{ reduced: boolean }>()
 
-const version = shallowRef<Version | null>(null)
+const version = useVersion()
 
 // Reduced, the version may be cut: the tooltip then gives it whole, before its details.
 const tooltip = computed(() => {
@@ -19,19 +20,12 @@ const tooltip = computed(() => {
         ? t('shell.versionWithDetails', { version: version.value.version, details })
         : details
 })
-
-onMounted(async () => {
-    try {
-        version.value = await getVersion()
-    } catch {
-        version.value = null
-    }
-})
 </script>
 
 <template>
-    <div
-        class="flex shrink-0 items-baseline justify-between gap-2 border-t border-night-content/10 px-4 py-3"
+    <RouterLink
+        :to="{ name: 'changelog' }"
+        class="relative flex shrink-0 items-center justify-between gap-2 border-t border-night-content/10 px-4 py-3 transition-colors duration-150 hover:bg-night-raised focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
         :class="{ 'sm:justify-center sm:px-1': reduced }"
         :title="tooltip"
     >
@@ -43,5 +37,6 @@ onMounted(async () => {
             :class="{ 'sm:text-[10px]': reduced }"
             >{{ version?.version ?? '—' }}</span
         >
-    </div>
+        <span class="sr-only">{{ t('changelog.open') }}</span>
+    </RouterLink>
 </template>
