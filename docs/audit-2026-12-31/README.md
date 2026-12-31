@@ -106,3 +106,25 @@ La passe de correction précédant cet audit a validé les suites Go, 2 639 test
 4. **Avant publication**, vérifier les contrôles de livraison sur le commit retenu, les paramètres d’exploitation, la fraîcheur de la copie distante et la procédure de retour à la version précédente. Distinguer une mise à jour du binaire d’un retour arrière impliquant une migration de données.
 
 Cette revue porte sur Amer et son administration. Elle ne vaut pas validation d’une application cliente particulière, d’un déploiement, d’un niveau de service ou d’une conformité réglementaire.
+
+## Mesure complémentaire sous charge HTTP mixte
+
+Le scénario [Test_App_MixedLoad](../../tests/mixed_load_test.go) a été rejoué trois fois sur Linux ARM64 avec quatre processeurs visibles. Chaque passage démarre deux instances temporaires distinctes avec les données de démonstration et chauffe une tuile mondiale. Les clients lisent entièrement chaque réponse. Le quota général est désactivé sur ces instances. Les sessions utilisent le mode démo.
+
+```sh
+AMER_MIXED_LOAD=1 go test -tags authdemo ./tests -run '^Test_App_MixedLoad$' -count=3 -v
+```
+
+Le rendu exige l’extension spatiale DuckDB. Le scénario utilise `AMER_DUCKDB_DIR` si renseigné pour retrouver une extension locale. Le profil de référence lance 16 clients pour 640 créations. Le profil mixte démarre les mêmes écritures en parallèle de 320 recherches sans résultat, 120 exports CSV et 120 demandes de la même tuile. Les clients enchaînent leurs requêtes après chaque réponse. Les différentes activités peuvent finir à des moments différents.
+
+| Mesure | p50 sur les trois passages | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Écriture HTTP seule | 0,91–0,99 ms | 1,47–1,52 ms | 1,59–1,86 ms |
+| Écriture HTTP en charge mixte | 2,89–3,53 ms | 7,61–9,87 ms | 8,65–12,65 ms |
+| Recherche en charge mixte | 0,26–0,64 ms | 2,28–5,47 ms | 5,84–12,01 ms |
+| Export CSV en charge mixte | 1,83–2,09 ms | 4,63–5,62 ms | 5,72–10,55 ms |
+| Tuile en charge mixte | 7,89–8,75 ms | 15,20–20,80 ms | 18,21–24,75 ms |
+
+Dans `/api/status`, le p99 de l’attente de l’écrivain passe de **1,08–1,12 ms** à **5,51–7,40 ms**. Le p99 du commit passe de **0,23–0,25 ms** à **0,26–0,39 ms**. Les deux séries utilisent des populations distinctes. L’attente couvre les dernières demandes réussies, dont celles du démarrage. Le commit couvre les derniers groupes validés. L’attente et le commit ne s’additionnent pas au p99. La durée totale du scénario va de 42 à 44 ms en écriture seule et de 288 à 319 ms en charge mixte.
+
+Cette mesure porte sur des rafales courtes et un petit jeu de données. Le réseau distant, OIDC en production, les tuiles à froid et les gros exports restent à mesurer sur le matériel cible.
