@@ -31,6 +31,29 @@ type opening struct {
 	names    []string // those of the columns when the source gives them others, nil for its own
 }
 
+// placed runs what Amer does of a file before DuckDB reads it, in one of the places of the readings and
+// within their time.
+func placed(ctx context.Context, data *datafile.Reader, work func(context.Context) error) error {
+	taken, release, err := data.Place(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
+	bounded, stop := context.WithTimeout(taken, datafile.ReadingWait)
+	defer stop()
+	err = work(bounded)
+	switch {
+	case err == nil, ctx.Err() != nil:
+		return err
+	case taken.Err() != nil:
+		return datafile.ErrUnavailable
+	case errors.Is(bounded.Err(), context.DeadlineExceeded):
+		return &datafile.Failure{Code: datafile.CodeTooLong}
+	default:
+		return err
+	}
+}
+
 // describe finds the columns, the projection and the number of rows of the layer.
 func (o opening) describe(ctx context.Context, data *datafile.Reader, layer *Layer) error {
 	taken := names{}
@@ -51,6 +74,9 @@ func (o opening) describe(ctx context.Context, data *datafile.Reader, layer *Lay
 				if o.geometry != "" {
 					name = o.geometry
 				}
+			}
+			if len(layer.Columns) >= maxColumns {
+				return datafile.Unreadable(datafile.ReasonContent, errors.New("too many columns"))
 			}
 			one.Name = taken.unique(name)
 			layer.Columns = append(layer.Columns, one)
@@ -122,7 +148,8 @@ func broken(ctx context.Context, err error) error {
 func isOurs(err error) bool {
 	var failed *datafile.Failure
 	var invalid *store.InvalidError
-	return errors.As(err, &failed) || errors.As(err, &invalid) || errors.Is(err, disk.ErrFull)
+	return errors.As(err, &failed) || errors.As(err, &invalid) || errors.Is(err, disk.ErrFull) ||
+		errors.Is(err, datafile.ErrUnavailable)
 }
 
 func spatialType(kind string) schema.Type {

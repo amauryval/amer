@@ -37,7 +37,7 @@ func (geoJSON) name() string { return "geojson" }
 func (geoJSON) shared() bool { return true }
 
 func (g geoJSON) layers(ctx context.Context, path string) ([]Layer, error) {
-	if err := checkGeoJSON(ctx, path); err != nil {
+	if err := placed(ctx, g.data, func(ctx context.Context) error { return checkGeoJSON(ctx, path) }); err != nil {
 		return nil, broken(ctx, err)
 	}
 	layer := Layer{Name: "features"}
@@ -135,34 +135,44 @@ func checkGeoJSON(ctx context.Context, path string) (err error) {
 		if token.Kind() == '0' && isTooLong(token.String()) {
 			return errors.New("an integer of more than 64 bits")
 		}
-		inside, length := decoder.StackIndex(decoder.StackDepth())
-		if inside != '{' || length%2 == 0 {
-			continue
+		root, err := checkMember(decoder, token)
+		if err != nil {
+			return err
 		}
-		switch key := token.String(); {
-		case key == "crs":
-			value, err := decoder.ReadValue()
-			if err != nil {
-				return err
-			}
-			if !isNamed(value) {
-				return datafile.Unreadable(datafile.ReasonFormat, nil)
-			}
-		case key == "type" && decoder.StackDepth() == 1:
-			value, err := decoder.ReadToken()
-			if err != nil {
-				return err
-			}
-			typed = value.Kind() == '"' && slices.Contains(geoJSONTypes, value.String())
-			if !typed {
-				return datafile.Unreadable(datafile.ReasonFormat, nil)
-			}
-		}
+		typed = typed || root
 	}
 	if !typed {
 		return datafile.Unreadable(datafile.ReasonFormat, nil)
 	}
 	return nil
+}
+
+// checkMember checks the value of the member a token names, if it names one, and reports the type of the
+// root.
+func checkMember(decoder *jsontext.Decoder, token jsontext.Token) (root bool, _ error) {
+	depth := decoder.StackDepth()
+	inside, length := decoder.StackIndex(depth)
+	if inside != '{' || length%2 == 0 {
+		return false, nil
+	}
+	key := token.String()
+	root = key == "type" && depth == 1
+	if !root && key != "crs" {
+		return false, nil
+	}
+	value, err := decoder.ReadValue()
+	if err != nil {
+		return false, err
+	}
+	if root && !isGeoJSONType(value) || !root && !isNamed(value) {
+		return false, datafile.Unreadable(datafile.ReasonFormat, nil)
+	}
+	return root, nil
+}
+
+func isGeoJSONType(value jsontext.Value) bool {
+	var name string
+	return json.Unmarshal(value, &name) == nil && slices.Contains(geoJSONTypes, name)
 }
 
 func isTooLong(number string) bool {

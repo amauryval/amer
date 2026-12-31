@@ -260,7 +260,7 @@ describe('a file read by layers', () => {
                 'a content not read',
                 { code: 'unreadable_data', params: { reason: 'content' } },
                 422,
-                `Ce fichier ne se lit pas${NBSP}: il est abîmé ou incomplet.`
+                `Ce fichier ne se lit pas${NBSP}: il est abîmé ou incomplet, un de ses nombres est trop grand, ou deux de ses champs ne diffèrent que par les majuscules.`
             ],
             [
                 'a reading too long',

@@ -226,7 +226,7 @@ func exportRequest(r *http.Request) (exportAsked, rules.Who, error) {
 	case !present:
 		p.Add(export.ParamFormat, schema.CodeRequired, nil)
 	case !slices.Contains(export.Formats(), asked.format):
-		p.Add(export.ParamFormat, schema.CodeValues, map[string]any{"values": export.Formats()})
+		p.Add(export.ParamFormat, schema.CodeValues, map[string]any{keyValues: export.Formats()})
 	}
 	if asked.format == export.GeoJSON {
 		asked.geometry, _ = p.single(params, export.ParamGeometry)
@@ -236,7 +236,7 @@ func exportRequest(r *http.Request) (exportAsked, rules.Who, error) {
 		asked.csv.Raw = p.boolParam(params, export.ParamRaw)
 		separator, given := p.single(params, export.ParamSeparator)
 		if given && !slices.Contains(export.Separators(), separator) {
-			p.Add(export.ParamSeparator, schema.CodeValues, map[string]any{"values": export.Separators()})
+			p.Add(export.ParamSeparator, schema.CodeValues, map[string]any{keyValues: export.Separators()})
 		}
 		asked.csv.Semicolon = separator == export.Semicolon
 		params.Del(export.ParamRaw)

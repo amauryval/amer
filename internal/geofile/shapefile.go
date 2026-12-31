@@ -23,12 +23,19 @@ func (*shapefile) shared() bool { return true }
 
 // open takes the files of one layer out, checked, and reads them.
 func (s *shapefile) open(ctx context.Context, one shape, read func(opening) error) (err error) {
-	main, leave, err := s.archived.take(ctx, one)
-	if err != nil {
-		return broken(ctx, err)
-	}
+	var main string
+	var recoded recoding
+	leave := func() error { return nil }
 	defer func() { err = errors.Join(err, leave()) }()
-	recoded, err := checkShapefile(filepath.Dir(main))
+	err = placed(ctx, s.data, func(ctx context.Context) error {
+		taken, left, err := s.archived.take(ctx, one)
+		if err != nil {
+			return err
+		}
+		main, leave = taken, left
+		recoded, err = checkShapefile(filepath.Dir(main))
+		return err
+	})
 	if err != nil {
 		return broken(ctx, err)
 	}

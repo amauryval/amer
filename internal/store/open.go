@@ -18,6 +18,7 @@ const (
 	busyParam      = "_busy_timeout"
 	busyTimeout    = "5000"
 	minReaders     = 4
+	exportReaders  = 3 // held by the exports, as long as their files are received
 	sqliteRequired = "3.51.3"
 )
 
@@ -109,7 +110,7 @@ func openReaders(ctx context.Context, path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(max(minReaders, runtime.NumCPU()))
+	db.SetMaxOpenConns(max(minReaders, runtime.NumCPU()) + exportReaders)
 	if err := db.PingContext(ctx); err != nil {
 		return nil, errors.Join(fmt.Errorf("open the read pool: %w", err), db.Close())
 	}

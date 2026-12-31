@@ -44,7 +44,8 @@ export const tableCopy = {
             'Un GeoJSON de plus de {size} ne peut pas être importé\u00a0: convertissez-le en GeoPackage.',
         failure: {
             format: 'Ce fichier n’est pas reconnu, ou il renvoie vers d’autres fichiers\u00a0: il ne peut pas être importé.',
-            content: 'Ce fichier ne se lit pas\u00a0: il est abîmé ou incomplet.'
+            content:
+                'Ce fichier ne se lit pas\u00a0: il est abîmé ou incomplet, un de ses nombres est trop grand, ou deux de ses champs ne diffèrent que par les majuscules.'
         }
     },
     create: 'Créer la table',
