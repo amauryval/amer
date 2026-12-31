@@ -14,22 +14,13 @@ application like any other: nothing of it enters the engine.
 | Attachments      | the owner     | the files of a note, visible to all once it is published                  | 4    |
 | Search           | the owner     | the notes holding every word typed                                        | 5         |
 
-Every screen exists.
+Every screen of this table exists, in `../notes`. Its tables, and what it takes up of Amer at step 8 with how to try each, are
+in that repository, `FEATURES.md`.
 
-## §N2 Tables
+## §N3 What it leaves out
 
-| Table   | Fields                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------- |
-| `notes` | `title` (required), `body` (Markdown), `status` (`draft` or `published`), `published_at`, `tags`   |
-| `tags`  | `label` (required, unique)                                                                        |
-
-`tags` in a note is an ordered list of relations. A note is a draft when created. A visitor receives
-the title, the text, the date and the tags of the published ones, and nothing else.
-
-## §N3 What it does not need
-
-Maps, MCP, offline use, writing by several people, sharing with someone, notifications, image
-resizing, import. Offline use may come later and would then be its first case.
+OGC API Features, MCP, offline use, writing by several people, sharing with someone, notifications. Offline use may
+come later and would then be its first case.
 
 ## §N4 Success
 
