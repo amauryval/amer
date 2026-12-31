@@ -1,11 +1,10 @@
 import { gatherMigrations, getMigrations } from '@/api/migrations'
 import { useAsk } from '@/components/composables/useAsk'
 import { useConfirm } from '@/components/composables/useConfirm'
-import { usePolling } from '@/components/composables/usePolling'
+import { IDLE_REFRESH_MS, usePolling } from '@/components/composables/usePolling'
 import { useToast } from '@/components/composables/useToast'
 import { useToastFailure } from '@/components/composables/useToastFailure'
 import { t } from '@/i18n/text'
-import { IDLE_REFRESH_MS } from '@/views/jobs/useJobs'
 
 // The migrations applied, and their gathering; the list is read again after it, refused or not.
 export function useMigrations() {

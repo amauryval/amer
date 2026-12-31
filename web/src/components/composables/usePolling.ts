@@ -4,6 +4,9 @@ import { readFailure } from '@/api/http'
 // A read left unanswered this long counts as failed, so that the next one can start.
 const TIMEOUT_MS = 10_000
 
+// The pace of a list that seldom changes by itself.
+export const IDLE_REFRESH_MS = 15_000
+
 // A value read again while the page is visible, after the delay its last value asks for. A failure
 // keeps the last value.
 export function usePolling<T>(

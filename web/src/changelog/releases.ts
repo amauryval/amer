@@ -28,7 +28,8 @@ export default [
         ],
         fixed: [
             'A table created under the name of a deleted one no longer takes over its place in the diagram or its column settings.',
-            'A renamed table keeps its hidden columns and column widths.'
+            'A renamed table keeps its hidden columns and column widths.',
+            'A job started by the application shows on the jobs page within two seconds, without reloading it.'
         ]
     },
     {

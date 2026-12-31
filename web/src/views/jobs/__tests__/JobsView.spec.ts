@@ -70,7 +70,7 @@ describe('the jobs page', () => {
 
     it.each<[string, Job[], number]>([
         ['while a job runs', [runningJob()], 2000],
-        ['otherwise', [aJob()], 15000]
+        ['at rest', [aJob()], 2000]
     ])('reads again %s, after the delay of the last answer', async (when, jobs, delay) => {
         const { asked } = await openJobs([jobs])
 
@@ -83,7 +83,7 @@ describe('the jobs page', () => {
 
     it('keeps the list when a read fails after a success, telling the time of the last values', async () => {
         const { asked } = await openJobs([[aJob()], 'down'])
-        await vi.advanceTimersByTimeAsync(15000)
+        await vi.advanceTimersByTimeAsync(2000)
 
         expect(reads(asked)).toBe(2)
         expect(screenText()).toContain('backup')
@@ -194,6 +194,16 @@ describe('the jobs page', () => {
         await press('Lancer backup')
 
         expect(sentOf(asked)).toEqual(['POST /api/jobs/backup/start'])
+        expect(reads(asked)).toBe(2)
+        expect(isShown('Arrêter backup')).toBe(true)
+    })
+
+    it('shows a run started elsewhere while the page is at rest, without any action', async () => {
+        const { asked } = await openJobs([[aJob()], [runningJob({ started_by: 'project' })]])
+
+        expect(isShown('Arrêter backup')).toBe(false)
+        await vi.advanceTimersByTimeAsync(2000)
+
         expect(reads(asked)).toBe(2)
         expect(isShown('Arrêter backup')).toBe(true)
     })

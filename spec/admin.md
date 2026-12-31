@@ -225,7 +225,8 @@ declared in the project's Go code.
 
 - **Each job** shows its name, when it runs and its next time, in the time of the device, and how its last run ended. One
   that runs shows its step and its progress: a bar when it tells how much there is, its count alone otherwise. They are
-  read again every two seconds while one runs, every fifteen otherwise, and only while the page is visible.
+  read again every two seconds, at rest too so that a run started by the project or by its time shows at once, and only
+  while the page is visible.
 - It is **started** by a button, and **stopped** by another after a confirmation; a stop asked is said until the job ends.
 - **Its last runs** open under it: when, how long, by whom, how each ended, and the error of one that failed.
 - What the server refuses, a job already running for instance, is said in words and the list is read again.
@@ -237,7 +238,7 @@ The archives (`engine-archives.md`), an entry of the navigation.
 - **The page says first whether the data is safe**: when the last archive was made, when the next one is, and whether copies leave for a
   storage. Without a storage it says that everything is lost with the server; a last archive that failed, or a storage that cannot be read, shows as a warning with its cause.
 - **Each archive** shows when it was made, why in words, its size, where it is (this server, the storage) and its label when pinned. They are
-  listed latest first, and read again as the jobs are (§A6).
+  listed latest first, and read again every two seconds while one is made or restored, every fifteen otherwise, only while the page is visible.
 - **One is asked** by a button; its progress shows on the page until it ends, as that of a restore.
 - One is **pinned** with a label, which can be changed, unpinned, **downloaded**, and **removed** after a confirmation; one pinned is not removed.
 - **A restore** is confirmed in a window saying what will happen: everything written since that archive is lost, an archive of what is in place is made first, the
