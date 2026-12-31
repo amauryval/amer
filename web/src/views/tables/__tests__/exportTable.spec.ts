@@ -138,6 +138,19 @@ describe('the export of a table', () => {
         return page
     }
 
+    it('returns keyboard focus to the export button after Escape', async () => {
+        await openRecords('/records/items', plain)
+        await press('Fermer')
+        const trigger = byLabel('Exporter')
+        trigger.focus()
+        trigger.click()
+        await flushPromises()
+        expect(exportDialog().contains(document.activeElement)).toBe(true)
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await flushPromises()
+        expect(document.activeElement).toBe(trigger)
+    })
+
     describe('opening', () => {
         it('is chosen in the menu of the table, which titles it', async () => {
             await openTable(plain)

@@ -78,7 +78,7 @@ export function useDialogFocus(container: Ref<HTMLElement | null>, isOpen: () =>
 
     const close = () => {
         release()
-        returnTo?.focus()
+        if (returnTo?.isConnected) returnTo.focus()
         returnTo = null
     }
 
@@ -93,7 +93,8 @@ export function useDialogFocus(container: Ref<HTMLElement | null>, isOpen: () =>
 
     // Closed in the same flush as unmounted, the watcher above never ran.
     onBeforeUnmount(() => {
-        if (openDialogs.includes(self)) release()
+        if (openDialogs.at(-1) === self) close()
+        else if (openDialogs.includes(self)) release()
     })
 
     return { isTop: () => openDialogs.at(-1) === self }

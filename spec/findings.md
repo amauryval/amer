@@ -30,7 +30,6 @@ Identified debt: gaps between the specs and the code.
 
 | Id       | Scope  | Finding | Effect | Reference |
 | -------- | ------ | ------- | ------ | --------- |
-| TODO-A2 | admin | In `useDialogFocus.ts`, unmounting an open dialog releases its listeners without restoring focus. Opening Export with Enter and closing it with Escape leaves focus on the document body at all three widths. Return focus to the connected trigger and cover all closing paths. | Keyboard users lose their place in the record list. | `admin.md` §A0, §A12 |
 | TODO-A3 | admin | `ChangelogView.vue` has no keyboard target inside the scrolling main region of `AdminShell.vue`. Make the scrolling region reachable and test Page Down and End on a long release list. | At 360 px Page Down left the scroll position at zero with 2,087 px of content in a 744 px viewport. | `admin.md` §A0, §A13 |
 | TODO-A4 | admin | `TableChannel.vue` dims the whole fieldset while the API is off. Keep the explanatory text at full contrast while retaining the indication that changes are not served yet. | The role explanation measures 2.83 to 1 in the light theme and 4.05 to 1 in the dark theme. Editable controls look disabled. | `admin.md` §A0, §A3 |
 | TODO-A5 | admin | `HelpLink.vue` names a controls target when `HelpPanel.vue` has not mounted it. Only reference an existing panel. | Contextual help on the structure and exposure tabs has an unresolved relationship in both themes. | `admin.md` §A11 |
