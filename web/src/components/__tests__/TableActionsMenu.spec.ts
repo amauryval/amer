@@ -37,17 +37,17 @@ describe('TableActionsMenu', () => {
         expect(button.attributes('title')).toBe('Actions sur la table «\u00a0items\u00a0»')
     })
 
-    it('opens on rename, duplicate and remove, the first one having the focus', async () => {
+    it('opens on rename, duplicate, export and remove, the first one having the focus', async () => {
         const menu = await open({ table: 'items', component: '' })
 
-        expect(names(menu)).toEqual(['Renommer', 'Dupliquer', 'Supprimer'])
+        expect(names(menu)).toEqual(['Renommer', 'Dupliquer', 'Exporter', 'Supprimer'])
         expect(focused()).toBe('Renommer')
     })
 
-    it('offers the duplicate alone for the table of a component', async () => {
+    it('offers the duplicate and the export alone for the table of a component', async () => {
         const menu = await open({ table: 'mail_logs', component: 'mail' })
 
-        expect(names(menu)).toEqual(['Dupliquer'])
+        expect(names(menu)).toEqual(['Dupliquer', 'Exporter'])
     })
 
     it('moves with the arrows, Home and End, and wraps', async () => {
@@ -55,6 +55,8 @@ describe('TableActionsMenu', () => {
 
         await press(menu, 'ArrowDown')
         expect(focused()).toBe('Dupliquer')
+        await press(menu, 'ArrowDown')
+        expect(focused()).toBe('Exporter')
         await press(menu, 'ArrowDown')
         expect(focused()).toBe('Supprimer')
         await press(menu, 'ArrowDown')
@@ -88,6 +90,7 @@ describe('TableActionsMenu', () => {
     it.each([
         ['Renommer', 'rename'],
         ['Dupliquer', 'duplicate'],
+        ['Exporter', 'export'],
         ['Supprimer', 'remove']
     ])('choosing %s asks %s of the table, and closes the menu', async (label, action) => {
         const menu = await open({ table: 'items', component: '' })

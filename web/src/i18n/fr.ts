@@ -3,6 +3,7 @@ import { diagram } from './frDiagram'
 import { archives } from './frArchives'
 import { changelog } from './frChangelog'
 import { error, problem } from './frErrors'
+import { dataExport } from './frExport'
 import { fieldProp, fieldType } from './frFields'
 import { geometry } from './frGeometry'
 import { help } from './frHelp'
@@ -54,6 +55,7 @@ export const fr = {
     },
     error,
     problem,
+    dataExport,
     action: {
         save: 'Enregistrer',
         remove: 'Supprimer',

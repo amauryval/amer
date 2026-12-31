@@ -90,8 +90,9 @@ const fieldOf = (line: ColumnDraft): CopyField => {
     }
 }
 
-export const copyRequest = (draft: CopyDraft, version: number): CopyRequest => ({
+export const copyRequest = (draft: CopyDraft, version: number, layer?: string): CopyRequest => ({
     version,
+    ...(layer !== undefined && { layer }),
     name: draft.name,
     fields: takenColumns(draft).map(fieldOf)
 })

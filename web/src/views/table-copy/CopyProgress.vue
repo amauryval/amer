@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowRight, Clock, RotateCcw } from '@lucide/vue'
+import type { RouteLocationRaw } from 'vue-router'
+import { ArrowRight, Clock, Layers, RotateCcw } from '@lucide/vue'
 import type { Run } from '@/api/jobs'
 import { TABLE_JOB } from '@/api/tableCopy'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -14,7 +15,12 @@ import { useJobControl } from '@/views/jobs/useJobControl'
 import { listRoute } from '@/views/records/recordRoutes'
 
 // The copy under way or ended. Without a table, it is one this page did not ask.
-const props = defineProps<{ run: Run | null; table: string | null }>()
+const props = defineProps<{
+    run: Run | null
+    table: string | null
+    // Back to the choice of the layer, when the file has others.
+    another?: RouteLocationRaw
+}>()
 const emit = defineEmits<{ asked: []; restart: [] }>()
 
 const { busy, failure, stop } = useJobControl(() => emit('asked'))
@@ -90,6 +96,14 @@ const ended = computed(() => {
                 :icon="RotateCcw"
                 :label="t('tableCopy.again')"
                 @click="emit('restart')"
+            />
+            <IconLink
+                v-if="run?.state === 'done' && another"
+                tone="plain"
+                named
+                :icon="Layers"
+                :label="t('tableCopy.layers.another')"
+                :to="another"
             />
             <IconLink
                 v-if="run?.state === 'done' && table"

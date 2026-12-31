@@ -48,13 +48,15 @@ export default {
                 'L’administrateur peut copier les lignes d’un fichier dans les enregistrements d’une nouvelle table. Le fichier ne change pas, et la table ne garde aucun lien avec lui.',
                 {
                     steps: [
-                        'Sur la page **Voir les données**, choisissez **Convertir en table**. Ou, sur la page **Tables**, choisissez **Importer un fichier** et donnez un CSV ou un Parquet.',
+                        'Sur la page **Voir les données**, choisissez **Convertir en table**. Ou, sur la page **Tables**, choisissez **Importer un fichier** et donnez un fichier d’un des formats ci-dessous.',
+                        'Quand le fichier a plusieurs couches, choisissez-en une\u00a0: chacune montre son nombre de lignes, si elle a des géométries et sa projection.',
                         'Nommez la table. Pour chaque colonne, choisissez si elle est copiée, le nom de son champ, son type (celui de la colonne, ou Texte) et s’il est obligatoire ou unique.',
                         'Pour une géométrie, choisissez sa forme\u00a0: Point, LineString, Polygon ou GeometryCollection, au sens de GeoJSON. Indiquez aussi son code EPSG quand le fichier n’en donne pas.',
                         'Lisez ce que ferait la copie\u00a0: les lignes copiées, les lignes refusées, la raison de chaque refus et des exemples.',
                         'Choisissez **Créer la table**.'
                     ]
                 },
+                'Une fois la table créée, **Importer une autre couche** revient au choix des couches.',
                 'Un fichier envoyé par **Importer un fichier** ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est donc supprimé au bout d’un jour.',
                 'Une ligne est refusée pour ce qui ferait refuser un enregistrement\u00a0: une valeur obligatoire vide, une géométrie d’une autre forme, une valeur déjà prise dans un champ unique. Vous la laissez de côté, ou vous corrigez le fichier.',
                 'La table reçoit la clé primaire `id` de toute table. Les clés étrangères, les bornes et les valeurs par défaut se règlent ensuite, sur la page de la table.',
@@ -62,6 +64,22 @@ export default {
                 {
                     note: 'La table naît fermée\u00a0: son API est désactivée, et seul l’administrateur la lit. Un fichier de plus d’un million de lignes n’est pas copié.'
                 }
+            ]
+        },
+        {
+            id: 'formats',
+            title: 'Formats géographiques',
+            blocks: [
+                '**Importer un fichier** prend aussi ces formats. Ils servent à l’import seul\u00a0: ils ne se lisent pas par **Voir les données**.',
+                {
+                    list: [
+                        'GeoJSON (`.geojson`, `.json`), en WGS 84, longitude d’abord, sauf si son `crs` nomme un autre code EPSG. Au-delà de 200\u00a0Mo, il n’est pas importé\u00a0: préférez un GeoPackage.',
+                        'GeoPackage (`.gpkg`).',
+                        'KML (`.kml`), en WGS 84\u00a0: seuls le nom, la description et la géométrie sont repris.',
+                        'Shapefile dans un `.zip`, avec ses `.dbf`, `.shx`, `.prj` et `.cpg`. Un `.shp` seul n’est pas accepté.'
+                    ]
+                },
+                'Quand le fichier ne donne pas de code EPSG, indiquez-le pour la géométrie.'
             ]
         },
         {

@@ -7,11 +7,12 @@ export interface AskedCopy {
     runId: string | number | null
 }
 
-const keyOf = (fileId: string) => `amer.tableCopy.${fileId}`
+// `copied` names the file, and its layer when one was chosen.
+const keyOf = (copied: string) => `amer.tableCopy.${copied}`
 
-export const readCopy = (fileId: string): AskedCopy | null => {
+export const readCopy = (copied: string): AskedCopy | null => {
     try {
-        const kept: unknown = JSON.parse(sessionStorage.getItem(keyOf(fileId)) ?? 'null')
+        const kept: unknown = JSON.parse(sessionStorage.getItem(keyOf(copied)) ?? 'null')
         if (!isObject(kept) || typeof kept.table !== 'string') return null
         const { runId } = kept
         const known = typeof runId === 'string' || typeof runId === 'number'
@@ -21,10 +22,10 @@ export const readCopy = (fileId: string): AskedCopy | null => {
     }
 }
 
-export const keepCopy = (fileId: string, copy: AskedCopy | null) => {
+export const keepCopy = (copied: string, copy: AskedCopy | null) => {
     try {
-        if (copy) sessionStorage.setItem(keyOf(fileId), JSON.stringify(copy))
-        else sessionStorage.removeItem(keyOf(fileId))
+        if (copy) sessionStorage.setItem(keyOf(copied), JSON.stringify(copy))
+        else sessionStorage.removeItem(keyOf(copied))
     } catch {
         return
     }

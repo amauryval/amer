@@ -3,6 +3,7 @@ import { afterEach, vi } from 'vitest'
 import type { FileColumns } from '@/api/dataFiles'
 import type { AmerFile } from '@/api/files'
 import type { Job } from '@/api/jobs'
+import type { FileLayer, FileLayers } from '@/api/layers'
 import type { Schema } from '@/api/schema'
 import type { CopyReport } from '@/api/tableCopy'
 import { jsonResponse } from './fixtures'
@@ -16,6 +17,7 @@ export const CHECK_URL = `${FILE}/table/check`
 export const TABLE_URL = `${FILE}/table`
 export const JOBS_URL = '/api/jobs'
 export const CANCEL_URL = `${JOBS_URL}/_table/cancel`
+export const LAYERS_URL = `${FILE}/layers`
 
 export type DataAnswer = (asked: Asked) => Response | Promise<Response> | undefined
 
@@ -53,6 +55,24 @@ export const report = (given: Partial<CopyReport> = {}): CopyReport => ({
 
 export const jobsAnswer = (...jobs: Job[]) => jsonResponse({ jobs })
 
+export const geoFile = (given: Partial<AmerFile> = {}): AmerFile =>
+    file({ name: 'cities.geojson', type: 'application/geo+json', ...given })
+
+export const aLayer = (given: Partial<FileLayer> = {}): FileLayer => ({
+    name: 'cities',
+    rows: 2,
+    columns: [
+        { name: 'title', type: 'text' },
+        { name: 'geom', type: 'geometry' }
+    ],
+    srid: 4326,
+    ...given
+})
+
+export const layersOf = (...layers: FileLayer[]): FileLayers => ({ format: 'geojson', layers })
+
+export const listing = (...items: AmerFile[]) => jsonResponse({ items, next: null })
+
 export const invalidAnswer = (problems: object[]) =>
     jsonResponse({ code: 'invalid', params: { problems } }, 422)
 
@@ -80,8 +100,9 @@ const copyData: DataAnswer = ({ method, url }) => {
 
 const readData: DataAnswer = ({ method, url }) => {
     if (method !== 'GET') return undefined
-    if (url.startsWith('/api/files?')) return jsonResponse({ items: [file()], next: null })
+    if (url.startsWith('/api/files?')) return listing(file())
     if (url === COLUMNS_URL) return jsonResponse(table())
+    if (url === LAYERS_URL) return jsonResponse(layersOf(aLayer()))
     if (url.startsWith(ROWS))
         return jsonResponse({ items: [row(), row({ title: 'two', n: 2 })], next: null })
     return undefined

@@ -14,8 +14,10 @@ export default [
             'A CSV or Parquet file can be read as a table, in the administration or through the API.',
             'A data file with geometries is shown whole on a map.',
             'A new table can be made from a CSV or Parquet file.',
+            'A new table can also be made from a GeoJSON, GeoPackage, KML or zipped Shapefile file.',
             'The APIs, their versions and the tables they serve can also be seen as a tree.',
-            'The maps of a table can be read as vector tiles by anyone allowed to read the table.'
+            'The maps of a table can be read as vector tiles by anyone allowed to read the table.',
+            'A table can be exported as CSV, GeoJSON or Parquet, choosing its fields, the projection of its geometries and whether the filters of the list apply.'
         ],
         changed: [
             'A table is renamed, duplicated and deleted from a menu, in the list of tables and in the header of the table.',

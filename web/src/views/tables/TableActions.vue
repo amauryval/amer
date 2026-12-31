@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// What the menu of a table asks: its copy, and its rename or removal made as from its form.
+// What the menu of a table asks: its export, its copy, and its rename or removal made as from its form.
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Check, Undo2 } from '@lucide/vue'
@@ -13,6 +13,7 @@ import FormInput from '@/components/form/FormInput.vue'
 import IconButton from '@/components/IconButton.vue'
 import ReviewDialog from '@/components/ReviewDialog.vue'
 import { problemTexts, t } from '@/i18n/text'
+import ExportDialog from './ExportDialog.vue'
 import { renameTable } from './keyDraft'
 import { useTableChange } from './useTableChange'
 import { useTableDraft } from './useTableDraft'
@@ -32,8 +33,10 @@ const { confirmDialog } = useConfirm()
 // A draft of its own, apart from what the page has opened.
 const state = useTableDraft(() => props.schema)
 const { draft, placed, failure } = state
-const kind = ref<Exclude<TableAction, 'duplicate'> | null>(null)
+const kind = ref<Exclude<TableAction, 'export' | 'duplicate'> | null>(null)
 const table = ref('')
+const exported = ref('')
+const exportedTable = computed(() => props.schema?.tables[exported.value])
 
 const open = () => state.open({ isNew: false, name: table.value })
 
@@ -57,6 +60,11 @@ const change = useTableChange({
 const { review, busy } = change
 
 const take = async (action: TableAction, name: string) => {
+    // It changes nothing: a draft of the page stays.
+    if (action === 'export') {
+        exported.value = name
+        return
+    }
     if (action === 'duplicate') {
         await router.push({ name: 'tables', query: { create: '1', copy: name } })
         return
@@ -119,6 +127,13 @@ const refused = computed(() => failure.value !== null || otherProblems.value.len
 </script>
 
 <template>
+    <ExportDialog
+        v-if="exportedTable"
+        :key="exported"
+        :table="exported"
+        :definition="exportedTable"
+        @close="exported = ''"
+    />
     <BaseModal
         :is-open="kind === 'rename' && draft !== null && idle"
         :title="t('tables.renameTitle', { name: table })"

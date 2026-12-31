@@ -19,9 +19,9 @@ const startedRun = async () => {
 }
 
 // The copy asked from a file, followed by the job of Amer that runs it.
-export function useTableCopy(fileId: string) {
+export function useTableCopy(fileId: string, memory: string) {
     const { jobs, errorCode, read, readAfresh } = useJobs(COPY_REFRESH_MS)
-    const asked = shallowRef<AskedCopy | null>(readCopy(fileId))
+    const asked = shallowRef<AskedCopy | null>(readCopy(memory))
     const starting = ref(false)
     const failure = shallowRef<Failure | null>(null)
 
@@ -48,7 +48,7 @@ export function useTableCopy(fileId: string) {
 
     const remember = (copy: AskedCopy | null) => {
         asked.value = copy
-        keepCopy(fileId, copy)
+        keepCopy(memory, copy)
     }
 
     const start = async (request: CopyRequest, leaveOut: boolean) => {

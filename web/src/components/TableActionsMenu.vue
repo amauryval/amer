@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useId, useTemplateRef } from 'vue'
-import { Copy, EllipsisVertical, Pencil, Trash2 } from '@lucide/vue'
+import { Copy, Download, EllipsisVertical, Pencil, Trash2 } from '@lucide/vue'
 import { t } from '@/i18n/text'
 import ButtonFace from './ButtonFace.vue'
 import { buttonClasses } from './buttonTone'
@@ -10,7 +10,7 @@ import { useDismiss } from './shell/useDismiss'
 
 const props = defineProps<{
     table: string
-    // The component owning the table, '' for none: such a table is only copied.
+    // The component owning the table, '' for none: such a table is only exported and copied.
     component: string
     disabled?: boolean
 }>()
@@ -24,9 +24,12 @@ const items = computed(() => {
     const all = [
         { action: 'rename', icon: Pencil, label: t('tables.rename') },
         { action: 'duplicate', icon: Copy, label: t('tables.duplicate') },
+        { action: 'export', icon: Download, label: t('dataExport.action') },
         { action: 'remove', icon: Trash2, label: t('action.remove') }
     ] as const
-    return all.filter(({ action }) => !props.component || action === 'duplicate')
+    return all.filter(
+        ({ action }) => !props.component || action === 'export' || action === 'duplicate'
+    )
 })
 
 const id = useId()

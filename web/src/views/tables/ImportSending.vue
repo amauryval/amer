@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { RotateCw, Upload } from '@lucide/vue'
-import { DATA_EXTENSIONS, hasDataName, isDataFile } from '@/api/dataFiles'
+import { DATA_EXTENSIONS } from '@/api/dataFiles'
 import type { AmerFile } from '@/api/files'
+import { LAYER_EXTENSIONS } from '@/api/layers'
 import AlertMessage from '@/components/AlertMessage.vue'
 import IconButton from '@/components/IconButton.vue'
 import { formatSize } from '@/i18n/formats'
@@ -12,6 +13,7 @@ import { maxFileBytes } from '@/views/records/fileLimit'
 import FileUploads from '@/views/records/FileUploads.vue'
 import { useFileDrop } from '@/views/records/useFileDrop'
 import { useUploads } from '@/views/records/useUploads'
+import { isImportable, refusalOfChoice } from './importChoice'
 
 // The sending of the file to import; it is stopped when this goes.
 const emit = defineEmits<{ sent: [file: AmerFile] }>()
@@ -20,13 +22,11 @@ const input = useTemplateRef<HTMLInputElement>('input')
 const chosen = shallowRef<File | null>(null)
 const refused = ref('')
 
-const refusalOf = (name: string) =>
-    t('files.failed', { name, message: t('tableCopy.import.wrongKind') })
+const refusalOf = (name: string, message: string) => t('files.failed', { name, message })
 
-// The server tells the type from the content, which the name may not match.
 const { uploads, failures, sending, send, stop } = useUploads((file) => {
-    if (isDataFile(file)) emit('sent', file)
-    else refused.value = refusalOf(file.name)
+    if (isImportable(file)) emit('sent', file)
+    else refused.value = refusalOf(file.name, t('tableCopy.import.wrongKind'))
 })
 
 const sendFile = (file: File) => {
@@ -37,9 +37,10 @@ const sendFile = (file: File) => {
 
 const choose = ([file]: File[]) => {
     if (!file || sending.value) return
-    if (hasDataName(file.name)) return sendFile(file)
+    const reason = refusalOfChoice(file)
+    if (!reason) return sendFile(file)
     chosen.value = null
-    refused.value = refusalOf(file.name)
+    refused.value = refusalOf(file.name, reason)
 }
 
 const problems = computed(() => (refused.value ? [refused.value] : failures.value))
@@ -113,7 +114,7 @@ const onFiles = () => {
             type="file"
             class="hidden"
             tabindex="-1"
-            :accept="DATA_EXTENSIONS.join(',')"
+            :accept="[...DATA_EXTENSIONS, ...LAYER_EXTENSIONS].join(',')"
             @change="onFiles"
         />
     </div>

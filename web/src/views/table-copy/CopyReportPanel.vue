@@ -11,6 +11,7 @@ import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import { formatNumber } from '@/i18n/formats'
 import { countText, problemTexts, t } from '@/i18n/text'
 import { dataFailureText } from '@/views/files/dataFailure'
+import { layerFailureText } from './layerFailure'
 
 // What the copy would do: the rows copied and refused, and why.
 defineProps<{
@@ -19,6 +20,7 @@ defineProps<{
     checking: boolean
     back: RouteLocationRaw
     backLabel: string
+    layered?: boolean
 }>()
 defineEmits<{ retry: [] }>()
 const leaveOut = defineModel<boolean>({ required: true })
@@ -40,7 +42,9 @@ const reasonText = ({ path, code, params = {} }: CopyReason) => {
             <AlertMessage
                 v-else
                 type="error"
-                :message="dataFailureText(failure.code, failure.params)"
+                :message="
+                    (layered ? layerFailureText : dataFailureText)(failure.code, failure.params)
+                "
             >
                 <IconButton
                     tone="plain"

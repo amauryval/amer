@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { FilterX, Plus, RotateCw } from '@lucide/vue'
+import { Download, FilterX, Plus, RotateCw } from '@lucide/vue'
 import type { Schema } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
+import { useTableActions } from '@/components/composables/useTableActions'
 import EmptyState from '@/components/EmptyState.vue'
 import IconButton from '@/components/IconButton.vue'
 import IconLink from '@/components/IconLink.vue'
@@ -30,6 +31,7 @@ const { page, errorCode, problems, loading, previous, next, retry } = props.page
 
 const route = useRoute()
 const router = useRouter()
+const { ask } = useTableActions()
 
 const grid = computed(() => gridColumns(props.schema.tables[props.table], route.query))
 
@@ -91,6 +93,12 @@ const newRecord = computed(() => newRecordRoute(props.table, route.query))
                     :label="t('records.refresh')"
                     :disabled="loading"
                     @click="emit('refresh')"
+                />
+                <IconButton
+                    tone="plain"
+                    :icon="Download"
+                    :label="t('dataExport.action')"
+                    @click="ask('export', table)"
                 />
                 <ColumnPicker
                     v-if="picker"

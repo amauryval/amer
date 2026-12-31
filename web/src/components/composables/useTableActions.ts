@@ -1,7 +1,7 @@
 // The action asked of a table by its menu, taken by the page that makes it.
 import { shallowRef } from 'vue'
 
-export type TableAction = 'rename' | 'duplicate' | 'remove'
+export type TableAction = 'export' | 'rename' | 'duplicate' | 'remove'
 
 interface Asked {
     action: TableAction

@@ -306,7 +306,7 @@ describe('TablesView', () => {
         expect(screenText()).toContain('lui seul la modifie')
         expect(['Enregistrer', 'Supprimer', 'Nom du champ'].some(isShown)).toBe(false)
         await openMenu('mail_logs')
-        expect(menuItems()).toEqual(['Dupliquer'])
+        expect(menuItems()).toEqual(['Dupliquer', 'Exporter'])
     })
 
     it('keeps the Structure tab when another table is chosen in the list', async () => {

@@ -21,6 +21,8 @@ export interface CopyRequest {
     version: number
     name: string
     fields: CopyField[]
+    // Of a file read by layers (spec/engine-files.md §8.9).
+    layer?: string
 }
 
 export interface CopyExample {

@@ -85,6 +85,18 @@ const request = async (url: string, init: RequestInit) => {
     return response.status === 204 ? undefined : parseExactJson(await response.text())
 }
 
+// Whether an address would answer, nothing being made; a refusal is asked again for its reason, which
+// HEAD leaves out.
+export const checkAnswer = async (url: string, signal?: AbortSignal): Promise<void> => {
+    try {
+        await answered(url, { method: 'HEAD', signal })
+    } catch (error) {
+        if (!(error instanceof ApiError) || error.status === 0) throw error
+        const response = await answered(url, { signal })
+        await response.body?.cancel()
+    }
+}
+
 export const getText = async (url: string, signal?: AbortSignal): Promise<string> =>
     (await answered(url, { signal })).text()
 

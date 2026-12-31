@@ -57,6 +57,14 @@ export default {
             ]
         },
         {
+            id: 'export',
+            title: 'Exporter',
+            blocks: [
+                '**Exporter**, sur la liste ou dans le menu de la table, donne ses enregistrements dans un fichier\u00a0: CSV pour un tableur, GeoJSON pour une carte (si la table a une géométrie), Parquet pour l’analyse.',
+                'On y choisit les champs, la projection des géométries par son code EPSG, et si les filtres et le tri de la liste s’appliquent. Le navigateur télécharge le fichier\u00a0: un fichier interrompu y est signalé comme échoué.'
+            ]
+        },
+        {
             id: 'files',
             title: 'Fichiers et liens',
             blocks: [

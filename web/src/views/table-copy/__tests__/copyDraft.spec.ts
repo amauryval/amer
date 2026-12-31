@@ -143,6 +143,13 @@ describe('the copy draft', () => {
 
             expect(copyRequest(draft, 3).fields[0]).not.toHaveProperty('srid')
         })
+
+        it('sends the layer of the file with the copy, and no layer for a file', () => {
+            const draft = draftOf([column('title')])
+
+            expect(copyRequest(draft, 3, 'roads')).toMatchObject({ version: 3, layer: 'roads' })
+            expect(copyRequest(draft, 3)).not.toHaveProperty('layer')
+        })
     })
 
     describe('the shapes proposed', () => {

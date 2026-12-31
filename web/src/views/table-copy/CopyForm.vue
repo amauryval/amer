@@ -22,11 +22,13 @@ const props = defineProps<{
     starting: boolean
     // Why the last copy asked was not started.
     refused: Failure | null
+    // The layer copied, of a file read by layers.
+    layer?: string
 }>()
 const emit = defineEmits<{ start: [request: CopyRequest, leaveOut: boolean]; stale: [] }>()
 const draft = defineModel<CopyDraft>({ required: true })
 
-const request = () => copyRequest(draft.value, props.version)
+const request = () => copyRequest(draft.value, props.version, props.layer)
 const { report, failure, checking, retry } = useCopyCheck(props.id, request)
 
 const leaveOut = ref(false)
@@ -104,6 +106,7 @@ const ready = computed(() => {
             :checking="checking"
             :back="back"
             :back-label="backLabel"
+            :layered="layer !== undefined"
             @retry="retry"
         />
         <fieldset class="contents" :disabled="starting">

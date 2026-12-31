@@ -22,9 +22,30 @@ export const tableCopy = {
     backToTables: 'Revenir aux tables',
     import: {
         title: 'Importer un fichier',
-        kinds: 'CSV ou Parquet',
+        kinds: 'CSV, Parquet, GeoJSON, GeoPackage, KML ou Shapefile (.zip)',
         alone: 'Le fichier ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est donc supprimé au bout d’un jour.',
-        wrongKind: 'Seul un fichier CSV ou Parquet peut être importé.'
+        wrongKind:
+            'Seul un fichier CSV, Parquet, GeoJSON, GeoPackage, KML ou un Shapefile en .zip peut être importé.',
+        bareShapefile:
+            'Un .shp seul ne suffit pas\u00a0: envoyez le .zip qui le contient avec ses fichiers compagnons (.dbf, .shx, .prj).'
+    },
+    layers: {
+        choose: 'Choisissez une couche',
+        chosen: 'Couche\u00a0: {name}',
+        geometry: 'Avec géométries, {projection}',
+        noGeometry: 'Sans géométrie',
+        noProjection: 'sans code EPSG',
+        unknown: 'Ce fichier n’a pas de couche «\u00a0{name}\u00a0».',
+        emptyTitle: 'Aucune couche',
+        emptyMessage: 'Ce fichier ne contient aucune couche à copier.',
+        another: 'Importer une autre couche',
+        kml: 'D’un KML, seuls le nom, la description et la géométrie sont repris.',
+        geoJsonTooLarge:
+            'Un GeoJSON de plus de {size} ne peut pas être importé\u00a0: convertissez-le en GeoPackage.',
+        failure: {
+            format: 'Ce fichier n’est pas reconnu, ou il renvoie vers d’autres fichiers\u00a0: il ne peut pas être importé.',
+            content: 'Ce fichier ne se lit pas\u00a0: il est abîmé ou incomplet.'
+        }
     },
     create: 'Créer la table',
     starting: 'Préparation de la copie…',
