@@ -27,6 +27,7 @@ export async function use() {
     const labels: string[] = Object.values(page.included?.tags ?? {}).map((t) => t.label)
     const status: 'draft' | 'published' | null = page.items[0].status
     const one = await client.get('notes', 'a', { include: ['main'] })
+    await client.export('notes', { format: 'csv', fields: ['title'], filter: { status: 'draft' } })
     const title: string = one.item.title
     await client.list('tags', { sort: '-id' })
     await client.list('notes', { filter: { title: { contains: 'a' } } })

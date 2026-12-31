@@ -88,6 +88,10 @@ func (d *Dir) cleanCache(before time.Time) error {
 }
 
 func (d *Dir) removeStale(entry fs.DirEntry, before time.Time) error {
+	// A directory is that of a work under way, removed by who made it.
+	if entry.IsDir() {
+		return nil
+	}
 	name := entry.Name()
 	if strings.HasPrefix(name, temporaryPrefix) {
 		info, err := entry.Info()

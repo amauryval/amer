@@ -10,6 +10,7 @@ import (
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/datafile"
 	"github.com/amauryval/amer/internal/disk"
+	"github.com/amauryval/amer/internal/export"
 	"github.com/amauryval/amer/internal/files"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/realtime"
@@ -172,7 +173,8 @@ func answerOf(err error) (int, Problem) {
 	case errors.Is(err, errTooManyRequests):
 		return http.StatusTooManyRequests, Problem{Code: codeTooManyRequests}
 	case errors.Is(err, store.ErrClosed), errors.Is(err, errSignInUnavailable), errors.Is(err, realtime.ErrStopped),
-		errors.Is(err, tiles.ErrUnavailable), errors.Is(err, datafile.ErrUnavailable):
+		errors.Is(err, tiles.ErrUnavailable), errors.Is(err, datafile.ErrUnavailable),
+		errors.Is(err, export.ErrUnavailable):
 		return http.StatusServiceUnavailable, Problem{Code: codeUnavailable}
 	case errors.Is(err, errUnauthenticated):
 		return http.StatusUnauthorized, Problem{Code: codeUnauthenticated}

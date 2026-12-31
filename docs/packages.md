@@ -20,8 +20,10 @@ flowchart TB
   n_internal_disk["internal/disk"]:::module
   n_internal_duck["internal/duck"]:::module
   n_internal_env["internal/env"]:::module
+  n_internal_export["internal/export"]:::module
   n_internal_files["internal/files"]:::module
   n_internal_gen["internal/gen"]:::module
+  n_internal_geofile["internal/geofile"]:::module
   n_internal_jobs["internal/jobs"]:::module
   n_internal_limits["internal/limits"]:::module
   n_internal_outgoing["internal/outgoing"]:::module
@@ -45,8 +47,10 @@ flowchart TB
   n_amer --> n_internal_demo
   n_amer --> n_internal_disk
   n_amer --> n_internal_env
+  n_amer --> n_internal_export
   n_amer --> n_internal_files
   n_amer --> n_internal_gen
+  n_amer --> n_internal_geofile
   n_amer --> n_internal_jobs
   n_amer --> n_internal_limits
   n_amer --> n_internal_outgoing
@@ -70,8 +74,10 @@ flowchart TB
   n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_datafile
   n_internal_api --> n_internal_disk
+  n_internal_api --> n_internal_export
   n_internal_api --> n_internal_files
   n_internal_api --> n_internal_gen
+  n_internal_api --> n_internal_geofile
   n_internal_api --> n_internal_jobs
   n_internal_api --> n_internal_limits
   n_internal_api --> n_internal_realtime
@@ -100,11 +106,21 @@ flowchart TB
   n_internal_demo --> n_internal_rules
   n_internal_demo --> n_internal_schema
   n_internal_demo --> n_internal_store
+  n_internal_export --> n_internal_duck
+  n_internal_export --> n_internal_rules
+  n_internal_export --> n_internal_schema
   n_internal_files --> n_internal_schema
   n_internal_files --> n_internal_store
+  n_internal_gen --> n_internal_export
   n_internal_gen --> n_internal_realtime
   n_internal_gen --> n_internal_rules
   n_internal_gen --> n_internal_schema
+  n_internal_geofile --> n_internal_datafile
+  n_internal_geofile --> n_internal_disk
+  n_internal_geofile --> n_internal_duck
+  n_internal_geofile --> n_internal_files
+  n_internal_geofile --> n_internal_schema
+  n_internal_geofile --> n_internal_store
   n_internal_jobs --> n_internal_store
   n_internal_realtime --> n_internal_rules
   n_internal_realtime --> n_internal_schema

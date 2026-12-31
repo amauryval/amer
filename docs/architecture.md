@@ -277,6 +277,23 @@ La copie est tout ou rien. `_meta` nomme la table en cours de copie, dans la tra
 encore nommée à l'ouverture de la base est supprimée avant que rien ne soit servi. La création et la suppression sont
 des changements du schéma comme les autres, écrits tous deux dans les migrations.
 
+Une table se fait aussi d'un GeoJSON, d'un GeoPackage, d'un KML ou d'un Shapefile zippé
+(`internal/geofile`), qui lit aussi les fichiers de données pour la copie et dit les couches d'un fichier. Le format
+vient du contenu seul (`internal/geofile/format.go`). Le KML est lu
+en Go. Le GeoJSON, le GeoPackage et le Shapefile sont lus par DuckDB, chacun avec son seul pilote
+(`internal/geofile/spatial.go`) : le premier est d'abord parcouru par Amer, qui refuse une projection donnée par une
+adresse ; les couches du deuxième sont nommées par SQLite en lecture seule ; du troisième, Amer ouvre l'archive (`internal/geofile/archive.go`), une couche à la fois, sous ses propres noms dans
+`cache/import`, vidé au démarrage. Ces lectures prennent les places de la lecture d'un fichier entier.
+
+Qui lit une table en a tous les enregistrements dans un fichier, CSV, GeoJSON ou Parquet (`internal/api/export.go`,
+`internal/export`), par les règles de sa liste (`internal/rules/export.go`), aussi sous une version et une API nommée
+(`internal/versions/export.go`). Une seule transaction de lecture donne tout le fichier (`internal/store/export.go`),
+quinze minutes au plus, sans retenir l'écrivain ; le journal WAL grandit tant qu'elle dure. Le CSV et le GeoJSON partent au
+fil de la lecture, les géométries converties par lots ; une réponse que personne ne reçoit pendant une minute est
+abandonnée (`internal/api/download.go`), et un échec ou l'arrêt de l'instance coupent la connexion. Le Parquet est fait
+par un DuckDB à lui, dans `duckdb/export`, vidé au démarrage, puis envoyé la transaction finie. Deux exports sont faits
+à la fois.
+
 Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en mémoire et fermées à l'extérieur
 (`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
 charge aucune.
@@ -368,8 +385,16 @@ flowchart TB
   AN --> DUCK
   AN --> ST
   AN --> RU
+  A --> EX["internal/export<br/>table donnée en un fichier"]:::module
+  API --> EX
+  EX --> RU
+  EX --> DUCK
   A --> TC["internal/tablecopy<br/>table faite d'un fichier"]:::module
   API --> TC
+  A --> GF["internal/geofile<br/>fichiers géographiques à importer"]:::module
+  API --> GF
+  GF --> DF
+  GF --> DUCK
   TC --> DF
   TC --> J
   TC --> ST
@@ -681,7 +706,8 @@ SQLite en Go pur, en mode WAL. Le répertoire de travail contient `amer.db`, le 
 interdit une seconde instance (`internal/store/lock.go`), `archives`, les archives et leurs épingles
 (`internal/archives`), `restoring` et `restored`, le temps d'une restauration, et `files`, les contenus des fichiers
 (`internal/files/files.go`), jamais servi comme un répertoire. `cache`, les images réduites et les CSV réécrits en UTF-8, peut être supprimé
-à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu. `duckdb` garde l'extension
+à tout moment ; la passe horaire en retire ce qui appartient à un contenu disparu. `cache/import` reçoit les fichiers
+tirés d'une archive le temps de leur lecture. `duckdb` garde l'extension
 spatiale de DuckDB et ce que ses instances débordent sur le disque, les questions d'un projet sous `analysis`, vidé
 au démarrage.
 

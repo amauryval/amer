@@ -31,10 +31,10 @@ func isAPI(path string) bool {
 	return path == "/ws" || strings.HasPrefix(path, "/api/")
 }
 
-// countedOwn reports what of Amer's may cost: the API but the uncounted routes and the tiles, which
-// have their own limit, and the opening of /ws.
+// countedOwn reports what of Amer's may cost: the API but the uncounted routes, the tiles and the
+// exports, which have their own limits, and the opening of /ws.
 func (s *server) countedOwn(routes *http.ServeMux, r *http.Request) bool {
-	if !isAPI(r.URL.Path) || s.isTiles(r) {
+	if !isAPI(r.URL.Path) || s.isApart(r) {
 		return false
 	}
 	if apiOf(r) != "" {
@@ -51,23 +51,28 @@ func (s *server) countedProject(functions *http.ServeMux, r *http.Request) bool 
 	return pattern != "" || s.front != nil && s.front.isPage(r)
 }
 
-// tilePaths routes nothing: it matches the addresses of the tiles, under a version or not.
-func tilePaths() *http.ServeMux {
-	mux := http.NewServeMux()
+// apartPaths route nothing: they match the addresses counted apart, under a version or not. The
+// exports have their own mux, their addresses under a version overlapping those of the files.
+func apartPaths() (tilePaths, exportPaths *http.ServeMux) {
+	tilePaths, exportPaths = http.NewServeMux(), http.NewServeMux()
 	for _, base := range []string{"/api", "/api/{" + pathVersion + "}"} {
 		for _, pattern := range []string{extentPattern, tilePattern} {
-			mux.HandleFunc(http.MethodGet+" "+base+pattern, http.NotFound)
+			tilePaths.HandleFunc(http.MethodGet+" "+base+pattern, http.NotFound)
 		}
+		exportPaths.HandleFunc(http.MethodGet+" "+base+exportPattern, http.NotFound)
 	}
 	for _, pattern := range []string{fileExtentPattern, fileTilePattern} {
-		mux.HandleFunc(http.MethodGet+" "+pattern, http.NotFound)
+		tilePaths.HandleFunc(http.MethodGet+" "+pattern, http.NotFound)
 	}
-	return mux
+	return tilePaths, exportPaths
 }
 
-// isTiles reports a request the tiles answer: under a version, one which is served.
-func (s *server) isTiles(r *http.Request) bool {
-	if _, pattern := s.tilePaths.Handler(r); pattern == "" {
+// isApart reports a request with its own limit: under a version, one which is served. A HEAD of an
+// export, which takes none of the exports, is counted with the others.
+func (s *server) isApart(r *http.Request) bool {
+	_, tile := s.tilePaths.Handler(r)
+	_, exported := s.exportPaths.Handler(r)
+	if tile == "" && (exported == "" || r.Method == http.MethodHead) {
 		return false
 	}
 	name, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/"), "/")
@@ -75,19 +80,37 @@ func (s *server) isTiles(r *http.Request) bool {
 	case "table":
 		return true
 	case "files":
-		return apiOf(r) == ""
+		return tile != "" && apiOf(r) == ""
 	}
 	current, _ := s.schema.Current()
 	version, _ := current.Named(apiOf(r), name)
 	return version.On
 }
 
-// tileLimited counts a request of the tiles against their limit, the administrator's apart: who
-// sends it is all that is asked of one beyond it.
+// tileLimited counts a request of the tiles against their limit.
 func (s *server) tileLimited(handle http.HandlerFunc) http.HandlerFunc {
+	return s.limitedApart(s.limits.Tile, handle)
+}
+
+// exportLimited counts an export against its limit, a HEAD asking whether one is left.
+func (s *server) exportLimited(handle http.HandlerFunc) http.HandlerFunc {
+	get := s.limitedApart(s.limits.Export, handle)
+	head := s.limitedApart(s.limits.Exportable, handle)
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			head(w, r)
+			return
+		}
+		get(w, r)
+	}
+}
+
+// limitedApart counts a request against a limit of its own, the administrator's apart: who sends
+// it is all that is asked of one beyond it.
+func (s *server) limitedApart(count func(string) (time.Duration, bool), handle http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if caller, err := identify(r); err != nil || !caller.Administrator {
-			if wait, ok := s.limits.Tile(s.limits.Visitor(r)); !ok {
+			if wait, ok := count(s.limits.Visitor(r)); !ok {
 				s.failLimited(w, r, wait)
 				return
 			}

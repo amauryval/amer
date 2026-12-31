@@ -28,9 +28,10 @@ const (
 	CodeUnreadable = "unreadable_data"
 	CodeTooLong    = "too_long"
 
-	paramReason   = "reason"
-	reasonFormat  = "format"
-	reasonContent = "content"
+	paramReason = "reason"
+	// ReasonFormat is a file of another kind, ReasonContent one that is broken.
+	ReasonFormat  = "format"
+	ReasonContent = "content"
 )
 
 // ErrUnavailable says no file can be read: the extension a GeoParquet needs is missing, or the
@@ -55,7 +56,8 @@ func (f *Failure) Unwrap() error {
 	return f.cause
 }
 
-func unreadable(reason string, cause error) *Failure {
+// Unreadable is the failure of a file that cannot be read, for one of the reasons.
+func Unreadable(reason string, cause error) *Failure {
 	return &Failure{Code: CodeUnreadable, Params: map[string]any{paramReason: reason}, cause: cause}
 }
 
@@ -79,6 +81,7 @@ type Source struct {
 	Digest      string
 	Type        string // the type of the file, "" for a link
 	Corrections map[string]schema.Type
+	Layer       string // the layer asked of a geographic file, "" for none
 }
 
 // SourceOf is what to read of a file found.
@@ -173,7 +176,7 @@ func (r *Reader) converted(ctx context.Context, src Source) (string, error) {
 	path, err := r.contents.UTF8(ctx, src.Content, r.room)
 	switch {
 	case errors.Is(err, files.ErrNotText):
-		return "", unreadable(reasonContent, err)
+		return "", Unreadable(ReasonContent, err)
 	case err != nil && ctx.Err() != nil:
 		return "", r.givenUp(ctx.Err())
 	}

@@ -84,7 +84,7 @@ description = "Format Go and the front"
 [tasks.generate-api-doc]
 # swag ends the file without a newline, which the end-of-file hook would add: the check would then fail.
 run = """
-swag init --quiet --dir ./cmd/amer,./internal/api,./internal/store,./internal/schema,./internal/settings,./internal/datafile,./internal/tablecopy --generalInfo main.go --output docs \
+swag init --quiet --dir ./cmd/amer,./internal/api,./internal/store,./internal/schema,./internal/settings,./internal/datafile,./internal/tablecopy,./internal/geofile --generalInfo main.go --output docs \
   --outputTypes json --parseInternal &&
 echo >> docs/swagger.json
 """

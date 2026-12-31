@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"sync"
@@ -18,6 +19,8 @@ import (
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/demo"
+	"github.com/amauryval/amer/internal/export"
+	"github.com/amauryval/amer/internal/geofile"
 	"github.com/amauryval/amer/internal/jobs"
 	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/realtime"
@@ -173,7 +176,19 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	config.Contents, config.Jobs, config.Archives, config.Tiles = contents, scheduler, own, maker
 	config.Projector, config.FileTurns, config.FileMaps = maker, maker, reader
 	config.SignIn, config.Hub, config.Admin, config.DataFiles = signIn, hub, admin, reader
-	config.TableCopies = tablecopy.New(reader, storage, scheduler, a.diskRoom().Take)
+	imports, err := geofile.New(reader, contents, a.diskRoom().Take,
+		func() int64 { return kept.Current().MaxFileBytes() }, a.options.Logger)
+	if err != nil {
+		return err
+	}
+	config.Layers = imports
+	config.TableCopies = tablecopy.New(imports, storage, scheduler, a.diskRoom().Take)
+	parquets, err := export.NewMaker(filepath.Join(a.options.WorkDir, duckDir), a.diskRoom().Take, a.options.Logger)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, parquets.Close()) }()
+	config.Exports, config.Parquet, config.Lifetime = storage, parquets, ctx
 	return a.serve(ctx, api.New(config), hub, port)
 }
 

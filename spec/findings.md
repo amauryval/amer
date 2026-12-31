@@ -22,6 +22,7 @@ What is deliberately not done — scope decisions, not defects.
 | LIM-1 | engine | A component whose files were applied cannot be unplugged: its files disappear, which stops the start. | Removing a component needs a way to say so, to be asked when one is really removed. | `engine.md` §4.3 |
 | LIM-2 | engine | OpenAPI cannot tell apart two addresses of a project such as `/a/{id}` and `/a/{rest...}`, or `/a/` and `/a/{$}`: of two public functions of one method there, the first by name is described. | Both are served; the description lacks one. | `engine.md` §6.4 |
 | LIM-3 | engine | With the functions over geometries, a question of `Analyze` may make PROJ open a file of the server as a grid, by a projection written with `+nadgrids`. DuckDB has no setting against it. | No content comes back. The question is written by the project, whose code opens any file anyway; a text from a visitor is never put in it, nor a projection from one. | `modules.md` §M2 |
+| LIM-4 | engine | A FlatGeobuf cannot be imported. | DuckDB crashes on some damaged ones, and Amer with it: 19 of about 1 200 tried. It is converted to a GeoPackage first, as QGIS does. | `engine-files.md` §8.9 |
 
 ## Todo
 

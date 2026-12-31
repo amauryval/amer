@@ -83,7 +83,7 @@ func (r *Reader) engineOf(p *profile) *duck.Engine {
 // profileOf finds what the content of a source is, or why it cannot be read as a table.
 func (r *Reader) profileOf(ctx context.Context, src Source) (*profile, error) {
 	if src.Type != files.TypeCSV && src.Type != files.TypeParquet {
-		return nil, unreadable(reasonFormat, nil)
+		return nil, Unreadable(ReasonFormat, nil)
 	}
 	path, err := r.locate(src)
 	if err != nil {

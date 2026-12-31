@@ -39,6 +39,8 @@ type Config struct {
 	DataFiles DataFiles
 	// TableCopies makes tables of the data files.
 	TableCopies TableCopies
+	// Layers lists the layers of the geographic files to import.
+	Layers LayerFiles
 	// TileSources and Tiles make the vector tiles of the geometries.
 	TileSources TileSources
 	Tiles       TileMaker
@@ -48,6 +50,11 @@ type Config struct {
 	FileMaps FileMaps
 	// FileTurns orders the readings the tiles of the data files take.
 	FileTurns FileTurns
+	// Exports reads the whole tables, and Parquet makes their Parquet files, nil for none.
+	Exports Exports
+	Parquet ParquetMaker
+	// Lifetime ends when the instance stops, which cuts the exports under way; nil never.
+	Lifetime context.Context
 	// Limits counts what each visitor asks, nil for a guard without a rate.
 	Limits *limits.Guard
 	// Front is the front of the project, served at the root, nil without one.
@@ -94,16 +101,24 @@ type server struct {
 	tileSources  TileSources
 	dataFiles    DataFiles
 	tableCopies  TableCopies
+	layers       LayerFiles
 	tiles        TileMaker
 	projector    Projector
 	fileMaps     FileMaps
 	fileTurns    FileTurns
 	limits       *limits.Guard
 	front        *front
-	tilePaths    *http.ServeMux    // tells the addresses of the tiles, counted apart
-	base         string            // the prefix of the addresses of Amer
-	origin       string            // the public scheme and host, "" when unknown
-	taken        map[string]string // what of the project's holds a first element of an address
+	exports      Exports
+	parquet      ParquetMaker
+	lifetime     context.Context
+	exporting    chan struct{} // the places of the exports being made
+	// exportingAdmin is that of the administrator.
+	exportingAdmin chan struct{}
+	tilePaths      *http.ServeMux    // tells the addresses of the tiles, counted apart
+	exportPaths    *http.ServeMux    // those of the exports
+	base           string            // the prefix of the addresses of Amer
+	origin         string            // the public scheme and host, "" when unknown
+	taken          map[string]string // what of the project's holds a first element of an address
 }
 
 // New builds the handler of the API and of the admin, behind its guards.
@@ -115,37 +130,43 @@ func New(config Config) http.Handler {
 		config.Room = func(int64) (func(), error) { return func() {}, nil }
 	}
 	s := &server{
-		room:         config.Room,
-		settings:     config.Settings,
-		diagram:      config.Diagram,
-		migrations:   config.Migrations,
-		versions:     config.Versions,
-		tileSources:  config.TileSources,
-		dataFiles:    config.DataFiles,
-		tableCopies:  config.TableCopies,
-		tiles:        config.Tiles,
-		projector:    config.Projector,
-		fileMaps:     config.FileMaps,
-		fileTurns:    config.FileTurns,
-		limits:       config.Limits,
-		files:        config.Files,
-		contents:     config.Contents,
-		maxFileBytes: config.MaxFileBytes,
-		state:        config.State,
-		records:      config.Records,
-		writes:       config.Writes,
-		schema:       config.Schema,
-		jobs:         config.Jobs,
-		archives:     config.Archives,
-		functions:    config.Functions,
-		signIn:       config.SignIn,
-		hub:          config.Hub,
-		origins:      http.NewCrossOriginProtection(),
-		admin:        config.Admin,
-		logger:       config.Logger,
-		base:         config.BasePath,
-		origin:       config.PublicOrigin,
-		taken:        TakenNames(config.Functions, config.Pages),
+		exports: config.Exports, parquet: config.Parquet, lifetime: config.Lifetime, exporting: make(chan struct{}, exportsAtOnce),
+		exportingAdmin: make(chan struct{}, 1),
+		room:           config.Room,
+		settings:       config.Settings,
+		diagram:        config.Diagram,
+		migrations:     config.Migrations,
+		versions:       config.Versions,
+		tileSources:    config.TileSources,
+		dataFiles:      config.DataFiles,
+		tableCopies:    config.TableCopies,
+		layers:         config.Layers,
+		tiles:          config.Tiles,
+		projector:      config.Projector,
+		fileMaps:       config.FileMaps,
+		fileTurns:      config.FileTurns,
+		limits:         config.Limits,
+		files:          config.Files,
+		contents:       config.Contents,
+		maxFileBytes:   config.MaxFileBytes,
+		state:          config.State,
+		records:        config.Records,
+		writes:         config.Writes,
+		schema:         config.Schema,
+		jobs:           config.Jobs,
+		archives:       config.Archives,
+		functions:      config.Functions,
+		signIn:         config.SignIn,
+		hub:            config.Hub,
+		origins:        http.NewCrossOriginProtection(),
+		admin:          config.Admin,
+		logger:         config.Logger,
+		base:           config.BasePath,
+		origin:         config.PublicOrigin,
+		taken:          TakenNames(config.Functions, config.Pages),
+	}
+	if s.lifetime == nil {
+		s.lifetime = context.Background()
 	}
 	functions := s.functionMux()
 	if config.Front != nil {
@@ -158,7 +179,7 @@ func New(config Config) http.Handler {
 // routed serves Amer's routes and the project's behind the guards, apart under a prefix.
 func (s *server) routed(functions *http.ServeMux, guardHost bool) http.Handler {
 	own, project := s.ownMux(), limitBody(maxBodyBytes, s.addressed(functions))
-	s.tilePaths = tilePaths()
+	s.tilePaths, s.exportPaths = apartPaths()
 	ownCounted := func(r *http.Request) bool { return s.countedOwn(own, r) }
 	projectCounted := func(r *http.Request) bool { return s.countedProject(functions, r) }
 	if s.base == "" {

@@ -87,6 +87,24 @@ export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends V
     signal?: AbortSignal
 }
 
+export type ExportFormat = 'csv' | 'geojson' | 'parquet'
+
+export interface ExportQuery<N extends Table<V>, V extends View = VisitorView> extends Pick<
+    Query<N, never, V>,
+    'filter' | 'search' | 'searchIn' | 'sort' | 'signal'
+> {
+    format: ExportFormat
+    fields?: (keyof V['tables'][N] & string)[]
+    /** The geometry a GeoJSON draws, when the table has several. */
+    geometry?: keyof V['tables'][N] & string
+    /** The EPSG code of the geometries. */
+    srid?: number
+    /** CSV: leaves the texts a spreadsheet would run as they are. */
+    raw?: boolean
+    /** CSV: `semicolon` for a spreadsheet that writes a decimal with a comma. */
+    separator?: 'comma' | 'semicolon'
+}
+
 export interface Page<N extends Table<V>, I extends Relation<N, V>, V extends View = VisitorView> {
     items: V['tables'][N][]
     next: string | null
@@ -166,6 +184,43 @@ export interface ClientOptions {
     fetch?: typeof fetch
 }
 
+function listParams(query: {
+    filter?: object
+    search?: string
+    searchIn?: string | string[]
+    sort?: string | string[]
+}): [string, string][] {
+    const params = filterParams((query.filter ?? {}) as Conditions)
+    const sort = ([] as string[]).concat(query.sort ?? [])
+    if (sort.length > 0) params.push(['sort', sort.join(',')])
+    if (query.search !== undefined) params.push(['search', query.search])
+    const searchIn = ([] as string[]).concat(query.searchIn ?? [])
+    if (searchIn.length > 0) params.push(['search_in', searchIn.join(',')])
+    return params
+}
+
+function exportParams(query: {
+    format: string
+    filter?: object
+    fields?: string[]
+    geometry?: string
+    srid?: number
+    raw?: boolean
+    separator?: string
+}): [string, string][] {
+    const params = listParams(query)
+    // No record is without an identifier: the file is made, and holds none.
+    if (matchesNothing((query.filter ?? {}) as Conditions))
+        params.push(['filter[id][null]', 'true'])
+    params.push(['format', query.format])
+    if (query.fields !== undefined) params.push(['fields', query.fields.join(',')])
+    if (query.geometry !== undefined) params.push(['geometry', query.geometry])
+    if (query.srid !== undefined) params.push(['srid', String(query.srid)])
+    if (query.raw !== undefined) params.push(['raw', String(query.raw)])
+    if (query.separator !== undefined) params.push(['separator', query.separator])
+    return params
+}
+
 type Send = (path: string, init: RequestInit) => Promise<Response>
 
 function sender(options: ClientOptions): Send {
@@ -211,12 +266,7 @@ function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
         ): Promise<Page<N, I, V>> {
             const filter = (query.filter ?? {}) as object as Conditions
             if (matchesNothing(filter)) return { items: [], next: null }
-            const params = filterParams(filter)
-            const sort = ([] as string[]).concat(query.sort ?? [])
-            if (sort.length > 0) params.push(['sort', sort.join(',')])
-            if (query.search !== undefined) params.push(['search', query.search])
-            const searchIn = ([] as string[]).concat(query.searchIn ?? [])
-            if (searchIn.length > 0) params.push(['search_in', searchIn.join(',')])
+            const params = listParams(query)
             if (query.limit !== undefined) params.push(['limit', String(query.limit)])
             if (query.cursor !== undefined) params.push(['cursor', query.cursor])
             return read<Page<N, I, V>>(tablePath(table), params, query.include, query.signal)
@@ -228,6 +278,14 @@ function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
             query: { include?: I[]; signal?: AbortSignal } = {}
         ): Promise<Item<N, I, V>> {
             return read<Item<N, I, V>>(tablePath(table, id), [], query.include, query.signal)
+        },
+
+        /** The whole table in one file, its body still to be read. */
+        export<N extends Table<V>>(table: N, query: ExportQuery<N, V>): Promise<Response> {
+            const search = new URLSearchParams([['as', as], ...exportParams(query)])
+            return send(`${tablePath(table)}/export?${search.toString()}`, {
+                signal: query.signal
+            })
         }
     }
 }
@@ -235,7 +293,10 @@ function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
 function caller<F extends string>(send: Send) {
     return (name: F, init: { body?: unknown; signal?: AbortSignal } = {}): Promise<Response> => {
         const request = init.body === undefined ? { method: 'POST' } : json('POST', init.body)
-        return send(`/api/rpc/${encodeURIComponent(name)}`, { ...request, signal: init.signal })
+        return send(`/api/rpc/${encodeURIComponent(name)}`, {
+            ...request,
+            signal: init.signal
+        })
     }
 }
 

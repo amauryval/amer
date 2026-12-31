@@ -45,6 +45,9 @@ func (d *document) table(s *schema.Schema, name string) {
 		"get":  {schema.OpRead, func() operation { return listOperation(name, fields, located, refs) }},
 		"post": {schema.OpCreate, func() operation { return createOperation(name, writers, refs) }},
 	})
+	d.path(table, path+"/export", map[string]operationOf{
+		"get": {schema.OpRead, func() operation { return exportOperation(name, fields) }},
+	})
 	d.path(table, path+"/{id}", map[string]operationOf{
 		"get":    {schema.OpRead, func() operation { return findOperation(name, fields, located, refs) }},
 		"patch":  {schema.OpUpdate, func() operation { return updateOperation(name, writers, refs) }},

@@ -66,7 +66,7 @@ func (r *Reader) failureOf(ctx context.Context, late bool, engine *duck.Engine, 
 	case slices.Contains(ours, failed.Type):
 		return err
 	default:
-		return unreadable(reasonContent, err)
+		return Unreadable(ReasonContent, err)
 	}
 }
 

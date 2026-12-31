@@ -50,8 +50,10 @@ var failures = map[int]struct{ name, description string }{
 	409: {"Conflict", "The version changed, or a record still points at the one deleted"},
 	413: {"TooLarge", "The body is too large"},
 	422: {"Refused", "A hook or a function refused"},
+	429: {"TooManyRequests", "Too many requests, Retry-After telling when to ask again"},
 	500: {"Internal", "Anything else"},
 	503: {"Unavailable", "The instance is stopping, or the sign-in provider does not answer"},
+	507: {"DiskFull", "The disk has too little room left"},
 }
 
 func failureResponses() object {

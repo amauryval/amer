@@ -71,8 +71,8 @@ func operationsOf(t *testing.T, document map[string]any) []string {
 func shopOperations(base string) []string {
 	return []string{
 		"get " + base + "/table/a", "post " + base + "/table/a", "get " + base + "/table/a/{id}",
-		"patch " + base + "/table/a/{id}", "delete " + base + "/table/a/{id}",
-		"get " + base + "/table/b", "get " + base + "/table/b/{id}",
+		"patch " + base + "/table/a/{id}", "delete " + base + "/table/a/{id}", "get " + base + "/table/a/export",
+		"get " + base + "/table/b", "get " + base + "/table/b/{id}", "get " + base + "/table/b/export",
 		"patch " + base + "/table/c/{id}",
 		"post " + base + "/batch",
 	}
@@ -91,7 +91,7 @@ func Test_NamedOpenAPI(t *testing.T) {
 		{name: "a frozen version of a named API", api: "shop", version: "v1", ref: "shop/v1",
 			want: shopOperations("/shop/api/v1")},
 		{name: "no batch when none writes", api: "quiet", ref: "quiet",
-			want: []string{"get /quiet/api/table/b", "get /quiet/api/table/b/{id}"}},
+			want: []string{"get /quiet/api/table/b", "get /quiet/api/table/b/{id}", "get /quiet/api/table/b/export"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

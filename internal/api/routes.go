@@ -32,7 +32,7 @@ func (s *server) routes() []Route {
 	return append(slices.Concat(s.recordRoutes(), s.fileRoutes(), s.schemaRoutes(), s.jobRoutes(),
 		s.archiveRoutes(), s.settingsRoutes(), s.diagramRoutes(), s.migrationRoutes(),
 		s.versionRoutes(), s.tileRoutesUnder("/api"), s.measureRoutes(), s.dataFileRoutes(),
-		s.tableCopyRoutes()), []Route{
+		s.tableCopyRoutes(), s.exportRoutesUnder("/api")), []Route{
 		{Method: get, Pattern: "/ws", Access: AccessRules, handle: s.follow},
 		{Method: get, Pattern: "/api/version", Access: AccessPublic, handle: s.version},
 		{Method: get, Pattern: "/api/status", Access: AccessAdmin, handle: s.status},

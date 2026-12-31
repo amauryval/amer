@@ -31,6 +31,14 @@ var windows1252 = [32]rune{
 	'\u02DC', '\u2122', '\u0161', '\u203A', '\u0153', utf8.RuneError, '\u017E', '\u0178',
 }
 
+// Windows1252 is the character a byte of Windows-1252 writes, given the one ISO-8859-1 reads in it.
+func Windows1252(latin rune) rune {
+	if latin < 0x80 || latin >= 0xA0 {
+		return latin
+	}
+	return windows1252[latin-0x80]
+}
+
 // UTF8 is where a content is read in UTF-8: the content itself when it is, else its version read as
 // Windows-1252, made in the cache when it is not there, one at a time, in the room asked for it.
 func (d *Dir) UTF8(ctx context.Context, id string, room func(size int64) (release func(), err error)) (

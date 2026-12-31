@@ -46,7 +46,8 @@ func Test_VersionOpenAPI(t *testing.T) {
 
 	assert.Equal(t, map[string]string{
 		"get /api/v1/table/a": "rules", "post /api/v1/table/a": "admin",
-		"get /api/v1/table/a/{id}": "rules", "patch /api/v1/table/a/{id}": "admin", "delete /api/v1/table/a/{id}": "admin",
+		"get /api/v1/table/a/export": "rules",
+		"get /api/v1/table/a/{id}":   "rules", "patch /api/v1/table/a/{id}": "admin", "delete /api/v1/table/a/{id}": "admin",
 		"post /api/v1/batch": "admin", "post /api/rpc/contact": "public",
 	}, accessOf(t, document))
 	assert.Contains(t, string(content), `"title"`)
@@ -119,7 +120,8 @@ func Test_VersionDeprecated(t *testing.T) {
 			require.NoError(t, json.Unmarshal(content, &document))
 			assert.Equal(t, map[string]bool{
 				"get /api/v1/table/a": c.deprecated, "post /api/v1/table/a": c.deprecated,
-				"get /api/v1/table/a/{id}": c.deprecated, "patch /api/v1/table/a/{id}": c.deprecated,
+				"get /api/v1/table/a/export": c.deprecated,
+				"get /api/v1/table/a/{id}":   c.deprecated, "patch /api/v1/table/a/{id}": c.deprecated,
 				"delete /api/v1/table/a/{id}": c.deprecated, "post /api/v1/batch": c.deprecated,
 				"post /api/rpc/contact": false,
 			}, deprecationOf(t, document))

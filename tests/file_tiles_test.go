@@ -42,21 +42,28 @@ func setupFileTilesApp(t *testing.T, options amer.Options) (string, func() error
 	return startApp(t, app, logs)
 }
 
-func setupPlaces(t *testing.T, workDir string) string {
+func setupSpatial(t *testing.T, workDir string) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("duckdb", "")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
-	path := filepath.Join(t.TempDir(), "places.parquet")
 	for _, query := range []string{
 		"SET extension_directory = '" + filepath.Join(workDir, "duckdb", "extensions") + "'",
 		"INSTALL spatial",
 		"LOAD spatial",
-		"COPY (" + placesQuery + ") TO '" + path + "' (FORMAT parquet)",
 	} {
 		_, err := db.Exec(query)
 		require.NoError(t, err)
 	}
+	return db
+}
+
+func setupPlaces(t *testing.T, workDir string) string {
+	t.Helper()
+	db := setupSpatial(t, workDir)
+	path := filepath.Join(t.TempDir(), "places.parquet")
+	_, err := db.Exec("COPY (" + placesQuery + ") TO '" + path + "' (FORMAT parquet)")
+	require.NoError(t, err)
 	content, err := os.ReadFile(path)
 	require.NoError(t, err)
 	return string(content)

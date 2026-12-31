@@ -12,6 +12,8 @@ const (
 	socketsPerKey = 100
 	// tileRate is the tiles and their descriptions one address may ask a minute.
 	tileRate = 1200
+	// exportRate is the exports one address may ask a minute.
+	exportRate = 10
 )
 
 // Config is what a guard is built from.
@@ -29,6 +31,7 @@ type Guard struct {
 	logger   *slog.Logger
 	requests *limiter
 	tiles    *limiter
+	exports  *limiter
 	warned   sync.Once
 
 	mu      sync.Mutex
@@ -48,7 +51,8 @@ func NewGuard(config Config) *Guard {
 	}
 	return &Guard{proxies: config.Proxies, logger: config.Logger,
 		requests: newLimiter(config.Rate, config.Now),
-		tiles:    newLimiter(func() int { return tileRate }, config.Now), sockets: map[string]int{}}
+		tiles:    newLimiter(func() int { return tileRate }, config.Now),
+		exports:  newLimiter(func() int { return exportRate }, config.Now), sockets: map[string]int{}}
 }
 
 // Visitor is the key the request counts under: the address of who sends it, behind the proxies.
@@ -74,6 +78,16 @@ func (g *Guard) Request(key string) (wait time.Duration, ok bool) {
 // Tile counts one request of the tiles of the key, apart from the others.
 func (g *Guard) Tile(key string) (wait time.Duration, ok bool) {
 	return g.tiles.take(key)
+}
+
+// Export counts one export of the key, apart from the others.
+func (g *Guard) Export(key string) (wait time.Duration, ok bool) {
+	return g.exports.take(key)
+}
+
+// Exportable tells whether an export of the key would be taken, without counting one.
+func (g *Guard) Exportable(key string) (wait time.Duration, ok bool) {
+	return g.exports.peek(key)
 }
 
 // Socket holds one of the connections of the key until release is called.

@@ -224,7 +224,7 @@ Six parts, each with its back and its front. Part 3, the tree of the APIs and wh
 | 3. DuckDB open to the functions a project writes in Go (`modules.md` §M2)                                 | done |
 | 4. The tiles open to who reads the table, with the fields asked; a geometry given in the projection asked by `srid=` (`engine-geometry.md` §14.6, §14.8); a whole data file on the map | done |
 | 5. OGC API Features, read (`modules.md` §M3); its writing judged then                                     | to do, after step 8 |
-| 6. Import and export: a table made of a GeoJSON, a GeoPackage, a FlatGeobuf, a KML or a zipped Shapefile too; a table, as filtered, exported as CSV, GeoJSON or Parquet (`engine-files.md` §8.9, §8.10) | in progress |
+| 6. Import and export: a table made of a GeoJSON, a GeoPackage, a KML or a zipped Shapefile too; a table, as filtered, exported as CSV, GeoJSON or Parquet (`engine-files.md` §8.9, §8.10) | in progress |
 
 Amer stands alone: darow and GeoAPI live their own lives, and nothing of them is taken in.
 
@@ -455,6 +455,7 @@ hard to undo have a record.
 | A geometry is read in the projection asked by `srid=`, converted on the fly and never stored; a write stays in that of the field | asked by the user | — |
 | Import and export of the common geographic formats are part of step 7, before the notes | the user finds them essential; with OGC API Features, they are what their former server of geographic tables does and Amer does not | — |
 | Who reads a table exports it, without a setting, under a limit of its own | chosen by the user: they already read it page by page | — |
+| FlatGeobuf is not imported | decided by the user: a damaged one crashes DuckDB, hence the instance | DuckDB reads damaged ones without crashing |
 | A Shapefile is imported from a `.zip`; one layer is chosen by import; the geographic formats are imported only, never read in place | chosen by the user | a GeoPackage of many layers to import often |
 | Step 8 comes before part 5 of step 7, OGC API Features | decided by the user: the notes do not use it, and show sooner what Amer lacks | — |
 | OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |

@@ -29,7 +29,8 @@ func Test_MainOpenAPI_allows(t *testing.T) {
 	document := setupDocument(t, setupMainAllows(), nil)
 
 	assert.Equal(t, []string{
-		"delete /api/table/c/{id}", "get /api/table/a", "get /api/table/a/{id}", "get /api/table/c",
+		"delete /api/table/c/{id}", "get /api/table/a", "get /api/table/a/export", "get /api/table/a/{id}", "get /api/table/c",
+		"get /api/table/c/export",
 		"get /api/table/c/{id}", "patch /api/table/c/{id}", "post /api/batch", "post /api/table/b",
 		"post /api/table/c",
 	}, operationsOf(t, document))
@@ -44,7 +45,7 @@ func Test_MainOpenAPI_noBatch(t *testing.T) {
 
 	document := setupDocument(t, s, nil)
 
-	assert.Equal(t, []string{"get /api/table/a", "get /api/table/a/{id}"}, operationsOf(t, document))
+	assert.Equal(t, []string{"get /api/table/a", "get /api/table/a/export", "get /api/table/a/{id}"}, operationsOf(t, document))
 }
 
 func Test_MainTypeScript_allows(t *testing.T) {

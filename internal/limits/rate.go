@@ -34,6 +34,15 @@ func newLimiter(rate func() int, now func() time.Time) *limiter {
 
 // take takes one request of the key, or tells how long until one is given back.
 func (l *limiter) take(key string) (wait time.Duration, ok bool) {
+	return l.ask(key, 1)
+}
+
+// peek tells what take would answer, taking nothing.
+func (l *limiter) peek(key string) (wait time.Duration, ok bool) {
+	return l.ask(key, 0)
+}
+
+func (l *limiter) ask(key string, spent float64) (wait time.Duration, ok bool) {
 	rate := float64(l.rate())
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -54,7 +63,7 @@ func (l *limiter) take(key string) (wait time.Duration, ok bool) {
 		l.buckets[key] = b
 		return time.Duration((1 - b.tokens) / rate * float64(refill)), false
 	}
-	b.tokens--
+	b.tokens -= spent
 	l.buckets[key] = b
 	return 0, true
 }

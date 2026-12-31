@@ -90,6 +90,11 @@ func (g *Projected) Write(positions [][2]float64, decimals int) error {
 	return err
 }
 
+// Converted is the geometry written in the projection asked, false when it could not be.
+func (g *Projected) Converted() (string, bool) {
+	return string(g.written), g.written != nil
+}
+
 // MarshalJSON writes the geometry converted, or null.
 func (g *Projected) MarshalJSON() ([]byte, error) {
 	if g.written == nil {

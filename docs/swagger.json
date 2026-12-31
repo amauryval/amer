@@ -2589,6 +2589,96 @@
                 "x-access": "rules"
             }
         },
+        "/files/{id}/layers": {
+            "get": {
+                "description": "Of a GeoJSON, a GeoPackage, a KML or a zipped Shapefile, the format being told by the\ncontent. Another file, a data file included, answers 422 unreadable_data.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "The layers of a geographic file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "File id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/geofile.File"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
         "/files/{id}/rows": {
             "get": {
                 "description": "It takes the filters, the sort and the pages of a list of records, on the columns of the file; a geometry\ntakes bbox, in the projection of the file, and null. Without a sort the rows come in the order of the file.",
@@ -2818,7 +2908,7 @@
                 "tags": [
                     "amer"
                 ],
-                "summary": "Make a table of a data file",
+                "summary": "Make a table of a data file or a geographic file",
                 "parameters": [
                     {
                         "type": "string",
@@ -2932,7 +3022,7 @@
                 "tags": [
                     "amer"
                 ],
-                "summary": "What the copy of a data file into a new table would do",
+                "summary": "What the copy of a file into a new table would do",
                 "parameters": [
                     {
                         "type": "string",
@@ -4589,6 +4679,159 @@
                 "x-access": "admin"
             }
         },
+        "/table/{table}/export": {
+            "get": {
+                "description": "The records and the fields the caller reads in the list of the table, whose filters, search and sort\nit takes, as CSV, GeoJSON or Parquet, read under one state of the database. An answer cut short is a\nfailure. HEAD checks the same request and makes nothing. Also served under a version and a named API,\nby their names. It has its own limit of requests, and two are made at once.",
+                "produces": [
+                    "text/csv",
+                    "application/geo+json",
+                    "application/vnd.apache.parquet"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "A whole table in one file",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "table",
+                        "name": "table",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "csv, geojson or parquet",
+                        "name": "format",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "fields of the file, separated by commas",
+                        "name": "fields",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "geometry of a GeoJSON, when there are several",
+                        "name": "geometry",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "EPSG code of the geometries",
+                        "name": "srid",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "CSV: leave the texts a spreadsheet would run as they are",
+                        "name": "raw",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "CSV: comma, or semicolon, decimals then having a comma",
+                        "name": "separator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "sort of the list",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "words looked for",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "texts they are looked for in",
+                        "name": "search_in",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "whose answer: admin, user or visitor",
+                        "name": "as",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "507": {
+                        "description": "Insufficient Storage",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "rules"
+            }
+        },
         "/table/{table}/tiles/{field}": {
             "get": {
                 "description": "A TileJSON 3.0: the whole address of the tiles, filters and fields included, their zooms, their layer\nand its fields, the box holding the geometries in degrees of WGS 84, within what a Web Mercator map\nshows, and the number of records having one. It tells of what the caller reads in the list of the\ntable, whose filters and search it takes. Also served under a version and a named API, by their names.",
@@ -5392,6 +5635,10 @@
                         "$ref": "#/definitions/tablecopy.Field"
                     }
                 },
+                "layer": {
+                    "description": "Layer is that of a geographic file, required when it has several.",
+                    "type": "string"
+                },
                 "leave_out": {
                     "type": "boolean"
                 },
@@ -5640,6 +5887,52 @@
                     }
                 },
                 "rows": {
+                    "type": "integer"
+                }
+            }
+        },
+        "geofile.Column": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/schema.Type"
+                }
+            }
+        },
+        "geofile.File": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string"
+                },
+                "layers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/geofile.Layer"
+                    }
+                }
+            }
+        },
+        "geofile.Layer": {
+            "type": "object",
+            "properties": {
+                "columns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/geofile.Column"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rows": {
+                    "type": "integer"
+                },
+                "srid": {
+                    "description": "SRID is the EPSG code of the geometries, null when the file tells none.",
                     "type": "integer"
                 }
             }

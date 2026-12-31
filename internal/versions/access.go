@@ -41,6 +41,7 @@ type Access struct {
 	Records Records
 	Writes  Writes
 	Tiles   Tiles
+	Exports Exports
 }
 
 // atOneState runs a request under one state of the schema, again when it moved: as it is for the
