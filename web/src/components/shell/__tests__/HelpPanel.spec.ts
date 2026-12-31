@@ -99,10 +99,12 @@ describe('HelpPanel', () => {
     describe('the header button', () => {
         it('opens the panel at the chapter of the page, with aria-expanded', async () => {
             await page('/jobs')
+            expect(byLabel(t('help.open')).hasAttribute('aria-controls')).toBe(false)
             await press(t('help.open'))
 
             await vi.waitFor(() => expect(panelTitle()).toBe(JOBS))
             expect(byLabel(t('help.open')).getAttribute('aria-expanded')).toBe('true')
+            expect(byLabel(t('help.open')).getAttribute('aria-controls')).toBe(HELP_PANEL_ID)
         })
 
         it('closes with a second click, and says so', async () => {
@@ -112,6 +114,7 @@ describe('HelpPanel', () => {
 
             expect(panel()).toBeNull()
             expect(byLabel(t('help.open')).getAttribute('aria-expanded')).toBe('false')
+            expect(byLabel(t('help.open')).hasAttribute('aria-controls')).toBe(false)
         })
 
         it('follows the page while open', async () => {

@@ -30,7 +30,6 @@ Identified debt: gaps between the specs and the code.
 
 | Id       | Scope  | Finding | Effect | Reference |
 | -------- | ------ | ------- | ------ | --------- |
-| TODO-A5 | admin | `HelpLink.vue` names a controls target when `HelpPanel.vue` has not mounted it. Only reference an existing panel. | Contextual help on the structure and exposure tabs has an unresolved relationship in both themes. | `admin.md` §A11 |
 | TODO-A6 | admin | Align the visible search prompt and accessible button name in `SearchPalette.vue` and `frShell.ts`. Preserve the icon-only mobile label. | The visible words do not match the accessible name on tablet and desktop, complicating voice control. | `admin.md` §A1 |
 | TODO-1   | engine | `engine-backends.md` §15.2 allows concurrent PostgreSQL writes to the same record to win independently of request arrival, while `engine.md` §0 rule 2 makes server arrival order authoritative. Settle the PostgreSQL ordering guarantee or explicitly narrow the shared rule and define the caller-visible result before implementation. | Concurrent unversioned writes can leave a later-arriving request overwritten by an earlier one, contrary to the current engine-wide contract. | `engine.md` §0; `engine-backends.md` §15.2 |
 

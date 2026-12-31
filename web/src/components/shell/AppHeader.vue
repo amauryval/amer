@@ -71,7 +71,7 @@ const toggleHelp = (event: MouseEvent) => {
                 :icon="CircleQuestionMark"
                 :label="t('help.open')"
                 class="shrink-0"
-                :aria-controls="HELP_PANEL_ID"
+                :aria-controls="helpOpen ? HELP_PANEL_ID : undefined"
                 :aria-expanded="helpOpen"
                 @click="toggleHelp"
             />
