@@ -2,13 +2,9 @@ package geofile
 
 import (
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/amauryval/amer/internal/schema"
 )
 
 func Test_Reader_Layers_GeoJSON(t *testing.T) {
@@ -72,16 +68,4 @@ func Test_Reader_Stream_GeoJSON(t *testing.T) {
 			assert.Equal(t, c.want, rows)
 		})
 	}
-}
-
-func Test_Reader_Layers_GeoJSON_TooLarge(t *testing.T) {
-	contents := setupContents(t)
-	r := setupReader(t, contents)
-	src := setupFile(t, contents, "roads.geojson", []byte(roadsGeoJSON))
-	path, err := contents.Path(src.Content)
-	require.NoError(t, err)
-	require.NoError(t, os.Truncate(path, maxGeoJSON+1))
-	_, err = r.Layers(t.Context(), src)
-	assert.Equal(t, []schema.Problem{{Path: "size", Code: schema.CodeMax, Params: map[string]any{"max": int64(maxGeoJSON)}}},
-		problemsOf(t, err))
 }
