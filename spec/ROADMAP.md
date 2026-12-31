@@ -31,7 +31,7 @@ One step is one branch, and it opens with questions: no code is written before t
 | 5    | a first application in use        | B                      | done                     |
 | 6    | geometries, map                   | C                      | done, accepted by the user; its exit on a real table left |
 | 7    | data files, geographic services   | C                      | in progress              |
-| 8    | the notes on every feature of Amer | C                     | after parts 4 and 6 of step 7 |
+| 8    | the notes on every feature of Amer | C                     | in progress              |
 | —    | on demand (Later, below)          | D                      | nothing scheduled        |
 
 **Every step has a back and a front.** A step delivers what the engine gains and the screen that shows
@@ -250,15 +250,10 @@ since, so that each feature is proven in a real application before MyPortfolio n
 and QGIS proves it.
 
 - **Back:** only what the notes show to be missing or wrong in Amer, kept generic.
-- **Front:** the screens of the notes, in their own repository, `../amer-notes`.
-- **To start with:** the list of the features of Amer against what the notes use, and for each one left the screen it would give.
+- **Front:** the screens of the notes, in their own repository, `../notes`.
+- **The list** of what the notes take up, and in which screen: `pilot.md` §N3, in four parts.
 
-| Question                           | At stake                                                        | Proposal                                              |
-| ---------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------- |
-| How does each feature enter the notes? | decided by the user: all of them do but OGC API Features, to prove that Amer works in a real application | a screen or an option by feature, those of little daily use kept out of the way |
-| A place on a note, and a map?      | geometries and tiles have no other use there                    | yes, optional: a point on a note, a map of the notes  |
-| Data files?                        | a CSV attached to a note could be read as a table, or imported  | yes, from the attachments                             |
-| Who writes in `../amer-notes`?     | that repository is not changed from here                        | a session of its own, opened there                    |
+Its questions are answered, in the journal below; where the notes run in production is asked at the fourth part.
 
 **Exit:** every feature of Amer works in the notes, in production, tried by the user one by one from the list.
 
@@ -461,3 +456,6 @@ hard to undo have a record.
 | OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |
 | darow and GeoAPI stay apart: Amer is a tool of its own | asked by the user | — |
 | Queries written in the administration and served by the API come after step 7; the history of the records waits | chosen by the user | the opening of the step |
+| The notes take up every feature of Amer but OGC API Features, each by a screen or an option (`pilot.md` §N3), those of little daily use kept apart | asked by the user: it proves that Amer works in a real application | — |
+| The application of step 8 is `../notes`, a Go program with its front; `../amer-notes` was a first sketch | it imports Amer as any project does | — |
+| It is written from the session of Amer, on a branch of its own repository, neither merged nor pushed without being asked; the other repositories of the owner stay read only | allowed by the user, for this step | the end of the step |
