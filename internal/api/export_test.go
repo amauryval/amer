@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,6 +30,7 @@ const (
 	exportCSV      = exportTarget + "?format=csv"
 	exportWait     = 5 * time.Second
 	exportsPerMin  = 10
+	exportsPerOne  = 5
 	exportCSVHead  = "\ufeffname,amount\n"
 	exportCSVBreak = "a,2.5\n"
 )
@@ -51,13 +54,14 @@ type fakeExports struct {
 	params  url.Values
 	entered chan struct{}
 	hold    chan struct{}
+	passing atomic.Bool // the next ones are not held
 }
 
 func (f *fakeExports) Export(ctx context.Context, table string, who rules.Who, params url.Values,
 	fn func(context.Context, store.Export) error,
 ) error {
 	f.table, f.who, f.params = table, who, params
-	if f.entered != nil && !who.Administrator {
+	if f.entered != nil && !f.passing.Load() {
 		f.entered <- struct{}{}
 		select {
 		case <-f.hold:
@@ -90,9 +94,10 @@ func setupExports(t *testing.T, caller auth.Caller, exports *fakeExports) http.H
 	return handler
 }
 
-func holdExports(t *testing.T, handler http.Handler, exports *fakeExports) func() {
+// holdExports holds an export for each address given, until the function returned is called.
+func holdExports(t *testing.T, handler http.Handler, exports *fakeExports, addresses []string) func() {
 	t.Helper()
-	exports.entered, exports.hold = make(chan struct{}, exportsAtOnce), make(chan struct{})
+	exports.entered, exports.hold = make(chan struct{}, len(addresses)), make(chan struct{})
 	var wg sync.WaitGroup
 	var once sync.Once
 	release := func() {
@@ -100,8 +105,8 @@ func holdExports(t *testing.T, handler http.Handler, exports *fakeExports) func(
 		wg.Wait()
 	}
 	t.Cleanup(release)
-	for range exportsAtOnce {
-		req := setupRequest(t, http.MethodGet, exportCSV, "", nil)
+	for _, address := range addresses {
+		req := requestFrom(t, http.MethodGet, exportCSV, address)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -249,21 +254,32 @@ func Test_server_exportHead(t *testing.T) {
 }
 
 func Test_server_exportPlaces(t *testing.T) {
+	slow := slices.Repeat([]string{limitAddress}, exportsPerOne)
+	full := make([]string, exportsAtOnce)
+	for i := range full {
+		full[i] = fmt.Sprintf("10.0.0.%d:1", i+1)
+	}
 	cases := []struct {
 		name       string
+		held       []string
 		caller     auth.Caller
 		method     string
+		address    string
 		released   bool
 		wantStatus int
 	}{
-		{name: "a visitor while both are made", caller: callerVisitor, method: http.MethodGet,
-			wantStatus: http.StatusTooManyRequests},
-		{name: "a visitor's HEAD while both are made", caller: callerVisitor, method: http.MethodHead,
-			wantStatus: http.StatusTooManyRequests},
-		{name: "the administrator while both are made", caller: callerAdmin, method: http.MethodGet,
-			wantStatus: http.StatusOK},
-		{name: "a visitor once both are released", caller: callerVisitor, method: http.MethodGet, released: true,
-			wantStatus: http.StatusOK},
+		{name: "one more of an address receiving its share", held: slow, caller: callerVisitor, method: http.MethodGet,
+			address: limitAddress, wantStatus: http.StatusTooManyRequests},
+		{name: "its HEAD", held: slow, caller: callerVisitor, method: http.MethodHead,
+			address: limitAddress, wantStatus: http.StatusTooManyRequests},
+		{name: "another address meanwhile", held: slow, caller: callerVisitor, method: http.MethodGet,
+			address: otherAddress, wantStatus: http.StatusOK},
+		{name: "the same address once released", held: slow, caller: callerVisitor, method: http.MethodGet,
+			address: limitAddress, released: true, wantStatus: http.StatusOK},
+		{name: "an address while all are held", held: full, caller: callerVisitor, method: http.MethodGet,
+			address: otherAddress, wantStatus: http.StatusTooManyRequests},
+		{name: "the administrator while all are held", held: full, caller: callerAdmin, method: http.MethodGet,
+			address: otherAddress, wantStatus: http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -271,13 +287,14 @@ func Test_server_exportPlaces(t *testing.T) {
 			signIn := &fakeSignIn{caller: callerVisitor}
 			handler, _ := setupAPI(t, Config{SignIn: signIn, Exports: exports})
 
-			serve(handler, setupRequest(t, http.MethodHead, exportCSV, "", nil))
-			release := holdExports(t, handler, exports)
+			serve(handler, requestFrom(t, http.MethodHead, exportCSV, limitAddress))
+			release := holdExports(t, handler, exports, c.held)
 			signIn.caller = c.caller
 			if c.released {
 				release()
 			}
-			rec := serve(handler, setupRequest(t, c.method, exportCSV, "", nil))
+			exports.passing.Store(true)
+			rec := serve(handler, requestFrom(t, c.method, exportCSV, c.address))
 
 			assert.Equal(t, c.wantStatus, rec.Code)
 			if c.wantStatus == http.StatusTooManyRequests {

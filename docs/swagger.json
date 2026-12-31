@@ -4681,7 +4681,7 @@
         },
         "/table/{table}/export": {
             "get": {
-                "description": "The records and the fields the caller reads in the list of the table, whose filters, search and sort\nit takes, as CSV, GeoJSON or Parquet, read under one state of the database. An answer cut short is a\nfailure. HEAD checks the same request and makes nothing. Also served under a version and a named API,\nby their names. It has its own limit of requests, and two are made at once.",
+                "description": "The records and the fields the caller reads in the list of the table, whose filters, search and sort\nit takes, as CSV, GeoJSON or Parquet, read under one state of the database. An answer cut short is a\nfailure. HEAD checks the same request and makes nothing. Also served under a version and a named API,\nby their names. It has its own limit of requests, and an address receives five at once.",
                 "produces": [
                     "text/csv",
                     "application/geo+json",

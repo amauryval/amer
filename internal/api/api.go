@@ -111,7 +111,8 @@ type server struct {
 	exports      Exports
 	parquet      ParquetMaker
 	lifetime     context.Context
-	exporting    chan struct{} // the places of the exports being made
+	exporting    chan struct{} // the places of the exports, held until received
+	packing      chan struct{} // those of the Parquet files, held while made
 	// exportingAdmin is that of the administrator.
 	exportingAdmin chan struct{}
 	tilePaths      *http.ServeMux    // tells the addresses of the tiles, counted apart
@@ -131,6 +132,7 @@ func New(config Config) http.Handler {
 	}
 	s := &server{
 		exports: config.Exports, parquet: config.Parquet, lifetime: config.Lifetime, exporting: make(chan struct{}, exportsAtOnce),
+		packing:        make(chan struct{}, parquetsAtOnce),
 		exportingAdmin: make(chan struct{}, 1),
 		room:           config.Room,
 		settings:       config.Settings,

@@ -14,6 +14,8 @@ const (
 	tileRate = 1200
 	// exportRate is the exports one address may ask a minute.
 	exportRate = 10
+	// exportsPerKey is the exports one address may receive at once.
+	exportsPerKey = 5
 )
 
 // Config is what a guard is built from.
@@ -34,8 +36,9 @@ type Guard struct {
 	exports  *limiter
 	warned   sync.Once
 
-	mu      sync.Mutex
-	sockets map[string]int
+	mu        sync.Mutex
+	sockets   map[string]int
+	receiving map[string]int
 }
 
 // NewGuard creates the guard of one instance.
@@ -52,7 +55,7 @@ func NewGuard(config Config) *Guard {
 	return &Guard{proxies: config.Proxies, logger: config.Logger,
 		requests: newLimiter(config.Rate, config.Now),
 		tiles:    newLimiter(func() int { return tileRate }, config.Now),
-		exports:  newLimiter(func() int { return exportRate }, config.Now), sockets: map[string]int{}}
+		exports:  newLimiter(func() int { return exportRate }, config.Now), sockets: map[string]int{}, receiving: map[string]int{}}
 }
 
 // Visitor is the key the request counts under: the address of who sends it, behind the proxies.
@@ -92,19 +95,28 @@ func (g *Guard) Exportable(key string) (wait time.Duration, ok bool) {
 
 // Socket holds one of the connections of the key until release is called.
 func (g *Guard) Socket(key string) (release func(), ok bool) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.sockets[key] >= socketsPerKey {
-		return nil, false
-	}
-	g.sockets[key]++
-	return func() { g.release(key) }, true
+	return g.hold(g.sockets, key, socketsPerKey)
 }
 
-func (g *Guard) release(key string) {
+// Receiving holds one of the exports the key receives until release is called.
+func (g *Guard) Receiving(key string) (release func(), ok bool) {
+	return g.hold(g.receiving, key, exportsPerKey)
+}
+
+func (g *Guard) hold(held map[string]int, key string, most int) (release func(), ok bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.sockets[key]--; g.sockets[key] <= 0 {
-		delete(g.sockets, key)
+	if held[key] >= most {
+		return nil, false
+	}
+	held[key]++
+	return func() { g.release(held, key) }, true
+}
+
+func (g *Guard) release(held map[string]int, key string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if held[key]--; held[key] <= 0 {
+		delete(held, key)
 	}
 }

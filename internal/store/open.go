@@ -18,7 +18,7 @@ const (
 	busyParam      = "_busy_timeout"
 	busyTimeout    = "5000"
 	minReaders     = 4
-	exportReaders  = 3 // held by the exports, as long as their files are received
+	exportReaders  = 21 // held by the exports, as long as their files are received; opened on need
 	sqliteRequired = "3.51.3"
 )
 

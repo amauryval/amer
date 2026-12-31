@@ -20,9 +20,12 @@ import (
 
 const (
 	exportPattern = "/table/{table}/export"
-	// exportsAtOnce is how many files are made at once, and exportRetry what the others are told to wait.
-	exportsAtOnce = 2
-	exportRetry   = 10 * time.Second
+	// exportsAtOnce is how many files are received at once, few of them by one address so that a slow
+	// one holds back nobody else, and exportRetry what the others are told to wait.
+	exportsAtOnce = 20
+	// parquetsAtOnce is how many Parquet files are made at once, each having its memory.
+	parquetsAtOnce = 2
+	exportRetry    = 10 * time.Second
 	// exportLasts bounds the read held on the database, whose journal grows meanwhile.
 	exportLasts = 15 * time.Minute
 )
@@ -60,7 +63,7 @@ func (s *server) exportRoutesUnder(base string) []Route {
 //	@Description	The records and the fields the caller reads in the list of the table, whose filters, search and sort
 //	@Description	it takes, as CSV, GeoJSON or Parquet, read under one state of the database. An answer cut short is a
 //	@Description	failure. HEAD checks the same request and makes nothing. Also served under a version and a named API,
-//	@Description	by their names. It has its own limit of requests, and two are made at once.
+//	@Description	by their names. It has its own limit of requests, and an address receives five at once.
 //	@Tags			amer
 //	@Produce		text/csv
 //	@Produce		application/geo+json
@@ -136,16 +139,19 @@ func (s *server) failExport(w http.ResponseWriter, r *http.Request, answer *down
 // exportPlace holds one of the places of the exports until release is called, a HEAD holding none. The
 // administrator has a place apart, which no visitor takes.
 func (s *server) exportPlace(r *http.Request) (release func(), free bool) {
-	places := s.exporting
+	places, leave := s.exporting, func() {}
 	if caller, err := identify(r); err == nil && caller.Administrator {
 		places = s.exportingAdmin
+	} else if leave, free = s.limits.Receiving(s.limits.Visitor(r)); !free {
+		return nil, false
 	}
 	select {
 	case places <- struct{}{}:
 	default:
+		leave()
 		return nil, false
 	}
-	release = func() { <-places }
+	release = func() { <-places; leave() }
 	if r.Method == http.MethodHead {
 		release()
 		release = func() {}
@@ -178,7 +184,7 @@ func (s *server) export(ctx context.Context, r *http.Request, who rules.Who, ask
 			case export.GeoJSON:
 				return sheet.WriteGeoJSON(ctx, answer, rows)
 			default:
-				made, err = s.parquet.Make(ctx, sheet, rows)
+				made, err = s.packed(ctx, sheet, rows)
 				return err
 			}
 		})
@@ -189,6 +195,17 @@ func (s *server) export(ctx context.Context, r *http.Request, who rules.Who, ask
 	answer.w.Header().Set("Content-Length", strconv.FormatInt(made.Size, 10))
 	_, err = io.Copy(answer, made)
 	return err
+}
+
+// packed makes a Parquet once a place is free: it takes seconds, however slow who receives it.
+func (s *server) packed(ctx context.Context, sheet *export.Sheet, rows export.Rows) (*export.File, error) {
+	select {
+	case s.packing <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-s.packing }()
+	return s.parquet.Make(ctx, sheet, rows)
 }
 
 // sheet lays out the file and makes every check that can be made before it is written.

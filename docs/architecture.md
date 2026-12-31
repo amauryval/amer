@@ -291,8 +291,9 @@ Qui lit une table en a tous les enregistrements dans un fichier, CSV, GeoJSON ou
 quinze minutes au plus, sans retenir l'écrivain ; le journal WAL grandit tant qu'elle dure. Le CSV et le GeoJSON partent au
 fil de la lecture, les géométries converties par lots ; une réponse que personne ne reçoit pendant une minute est
 abandonnée (`internal/api/download.go`), et un échec ou l'arrêt de l'instance coupent la connexion. Le Parquet est fait
-par un DuckDB à lui, dans `duckdb/export`, vidé au démarrage, puis envoyé la transaction finie. Deux exports sont faits
-à la fois.
+par un DuckDB à lui, dans `duckdb/export`, vidé au démarrage, puis envoyé la transaction finie. Une adresse
+reçoit cinq exports à la fois, vingt en tout, pour qu'une connexion lente ne retienne personne ; deux Parquet sont faits
+à la fois, les suivants attendant leur tour.
 
 Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en mémoire et fermées à l'extérieur
 (`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
