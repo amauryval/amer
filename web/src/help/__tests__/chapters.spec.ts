@@ -85,6 +85,25 @@ const hitsOf = (query: string) =>
     searchChapters(items, query).map(({ chapter, section }) => `${chapter.id}/${section.id}`)
 
 describe('the chapters', () => {
+    it('documents Amer architecture and the technical role of schemas', () => {
+        const chapter = chapters.find(({ id }) => id === 'architecture')
+
+        expect(chapter?.title).toBe('Architecture d Amer')
+        expect(chapter?.sections.map(({ id }) => id)).toEqual([
+            'overview',
+            'storage',
+            'change',
+            'api',
+            'relations'
+        ])
+        expect(
+            chapter?.sections
+                .flatMap((section) => section.blocks)
+                .flatMap(blockTexts)
+                .join(' ')
+        ).toContain('SQLite')
+    })
+
     it('gives each page of the router a chapter that exists', () => {
         const router = createAppRouter(createMemoryHistory())
         const ids: (string | undefined)[] = chapters.map(({ id }) => id)

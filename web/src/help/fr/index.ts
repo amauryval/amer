@@ -1,4 +1,5 @@
 import type { Chapter } from '../types'
+import architecture from './architecture'
 import apis from './apis'
 import archives from './archives'
 import data from './data'
@@ -17,6 +18,7 @@ import tables from './tables'
 export default [
     start,
     tables,
+    architecture,
     records,
     maps,
     data,
