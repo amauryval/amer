@@ -11,10 +11,7 @@ the code. Identifiers are stable:
 
 What breaks correct use — fixed before any new feature.
 
-| Id    | Scope  | Finding | Effect | Reference |
-| ----- | ------ | ------- | ------ | --------- |
-| BLK-2 | engine | `gatherMigrations` in `internal/store/gather.go` combines stored scripts without checking the files on disk. Editing an applied file while Amer runs and gathering it with two others removes the edited file and omits the edit from the result. | Local work is lost without warning. Refuse the gather before replacing any file if its content has changed. | `engine-migrations.md` §12.3, §12.4 |
-| BLK-3 | engine | In `internal/archives/restore.go`, canceling the context when `Restore` reports the replacement step still returns success and commits the staged directory. The scheduler has no indication that cancellation is too late. | An accepted cancellation can still replace the database. Coordinate the commit with `jobs.Finish` and check cancellation before committing a command-line restore. | `engine-archives.md` §10.4, §10.5, `engine.md` §9 |
+_None identified to date._
 
 ## Limitations
 

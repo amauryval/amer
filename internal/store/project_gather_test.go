@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -112,4 +113,26 @@ func Test_Store_GatherMigrations_Refused(t *testing.T) {
 			assert.Len(t, setupWrittenNames(t, dir), 4)
 		})
 	}
+}
+
+func Test_Store_GatherMigrations_KeepsEditedFile(t *testing.T) {
+	dir := t.TempDir()
+	s := setupStore(t, setupWritten(t, dir))
+	setupGatherChanges(t, s)
+	before := setupMigrationRecords(t, s)
+	names := setupWrittenNames(t, dir)
+	path := filepath.Join(dir, before[0].Name)
+	original, err := os.ReadFile(path)
+	require.NoError(t, err)
+	edited := append(original, []byte("\n-- local edit\n")...)
+	require.NoError(t, os.WriteFile(path, edited, 0o644))
+
+	_, err = s.GatherMigrations(t.Context(), before[2].Name)
+
+	require.ErrorContains(t, err, "modified since it was applied")
+	assert.Equal(t, before, setupMigrationRecords(t, s))
+	assert.Equal(t, names, setupWrittenNames(t, dir))
+	after, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, edited, after)
 }

@@ -1,6 +1,7 @@
 package archives
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -120,4 +121,25 @@ func restoreFrom(tb testing.TB, from, dir string, bucket *fakeBucket, name strin
 		return path
 	}
 	return name
+}
+
+func Test_Archives_Restore_CancelBeforeReplace(t *testing.T) {
+	dir := t.TempDir()
+	s := setupStore(t, dir)
+	contents := setupFiles(t, dir)
+	a := setupArchives(t, dir, setupBucket())
+	name := setupMade(t, a, s, contents, Asked)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	err := a.Restore(ctx, Restoration{Archive: name, Open: store.Options{Logger: quiet},
+		Run: restoreRun(), Tell: func(step string, _, _ int64) {
+			if step == stepReplace {
+				cancel()
+			}
+		}})
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.NoDirExists(t, filepath.Join(dir, replacedDir))
+	assert.NoDirExists(t, filepath.Join(dir, stagingDir))
 }

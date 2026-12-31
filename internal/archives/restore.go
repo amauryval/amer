@@ -61,10 +61,13 @@ func (a *Archives) Restore(ctx context.Context, r Restoration) (err error) {
 			return inPlaceFailure(err)
 		}
 	}
+	r.tell(stepReplace)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	r.tell(stepReplace)
+	if !jobs.Finish(ctx) {
+		return context.Canceled
+	}
 	if err := os.Rename(staging, filepath.Join(a.workDir, replacedDir)); err != nil {
 		return fmt.Errorf("commit the restore: %w", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 )
@@ -38,7 +39,27 @@ func (s *Store) gatherMigrations(ctx context.Context, from string) (string, erro
 	if err := checkFingerprint(ctx, s.writer); err != nil {
 		return "", err
 	}
+	if s.migrations.Files == nil {
+		return "", ErrNotWritable
+	}
+	for _, migration := range gathered {
+		content, err := fs.ReadFile(s.migrations.Files, migration.name)
+		if err != nil {
+			return "", refused(migration.name, "%w", err)
+		}
+		if string(content) != migration.script {
+			return "", refused(migration.name, "modified since it was applied")
+		}
+	}
 	whole := gatheredChange(gathered)
+	if whole.name != from {
+		if _, err := fs.Stat(s.migrations.Files, whole.name); !errors.Is(err, fs.ErrNotExist) {
+			if err != nil {
+				return "", refused(whole.name, "%w", err)
+			}
+			return "", refused(whole.name, "the destination already exists")
+		}
+	}
 	version := s.catalog.Load().version
 	replaced := false
 	err = s.transaction(ctx, version, func(ctx context.Context) error {
