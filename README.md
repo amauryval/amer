@@ -1,14 +1,16 @@
 # Amer
 
-A generic backend in the spirit of PocketBase, with its own code: one Go binary, SQLite, and an
-administration where one creates tables and rules and chooses what the API serves. It is meant to be
-used as a ready binary or imported as a Go package. Amer provides no application; each project brings
-its own front.
+**Your data in. Your API out.**
 
-**Early days.** Today one creates the tables in the admin, chooses what is served and to whom, and edits the records;
-the REST API, its OpenAPI description and a TypeScript client follow. Amer keeps no account: the people and their roles
-are the provider's, and each table says what a role may read or write. What comes next is in
-[spec/ROADMAP.md](spec/ROADMAP.md); the specifications are in [spec/](spec/).
+Amer is a generic backend you shape around your project: create tables and access rules in the admin,
+then use the REST API, generated OpenAPI description and TypeScript client. SQLite keeps the
+instance's durable data; DuckDB handles analysis and data files. They have separate jobs.
+
+Run Amer as a ready-to-use binary, or import it into your Go project to add functions and hooks. Amer
+doesn't bring an application or a front end: your project owns those.
+
+[Try it locally](#quick-start) · [Use it from Go](#as-a-go-package) ·
+[Configure a deployment](#going-online) · [Architecture map](docs/architecture.md)
 
 ## Requirements
 
@@ -18,6 +20,29 @@ directory runs `mise install` and `mise run setup` (the front's dependencies, th
 A C and C++ compiler (`gcc` and `g++`, or `clang`) is needed besides: DuckDB, which makes the map's vector tiles,
 is built with cgo. A project importing the package needs it too. At the first tile an instance downloads the spatial
 extension of DuckDB into `duckdb/extensions` of its work directory; a server without the Internet has it put there by hand.
+
+## Quick start
+
+From the repository root, install the tools and start the development instance with its admin:
+
+```sh
+mise install
+mise run setup
+mise run dev
+```
+
+Open [http://localhost:5173/_/](http://localhost:5173/_/) and sign in as `demo-admin`. On an empty
+`./data` directory, Amer loads sample tables and records for you to explore. You can also create a
+table named `items`, add a text field named `title`, and save a record.
+
+To try the API, open that table's **Diffusion** tab, enable the API and public read access, then run:
+
+```sh
+curl http://127.0.0.1:3000/api/table/items
+```
+
+Stop the development servers with `Ctrl+C`. Your instance data stays in `./data`. The `dev` task uses
+a simulated sign-in for local development; it is not included in the release build.
 
 ## Development
 
