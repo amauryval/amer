@@ -429,7 +429,7 @@ A request body is 10 MiB at most (413, `too_large`). `GET /api/version` answers 
 | Object      | Fields                                                                                                                     |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `version`   | `version`, `commit`, `build_date`, `sqlite`                                                                                |
-| `storage`   | `database_bytes`, `wal_bytes`, `writes`, `groups`, `mean_group_size`, `commit_median_ms`, `commit_p99_ms`                  |
+| `storage`   | `database_bytes`, `wal_bytes`, `writes`, `groups`, `mean_group_size`, `commit_median_ms`, `commit_p99_ms`, `writer_wait_median_ms`, `writer_wait_p99_ms` |
 | `schema`    | `version`, `epoch` |
 | `files`     | `max_bytes`, the largest file taken |
 

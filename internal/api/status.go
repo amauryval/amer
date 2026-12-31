@@ -32,13 +32,15 @@ type StatusVersion struct {
 
 // StorageInfo is the size and the activity of the database.
 type StorageInfo struct {
-	DatabaseBytes  int64   `json:"database_bytes"`
-	WALBytes       int64   `json:"wal_bytes"`
-	Writes         uint64  `json:"writes"`
-	Groups         uint64  `json:"groups"`
-	MeanGroupSize  float64 `json:"mean_group_size"`
-	CommitMedianMS float64 `json:"commit_median_ms"`
-	CommitP99MS    float64 `json:"commit_p99_ms"`
+	DatabaseBytes      int64   `json:"database_bytes"`
+	WALBytes           int64   `json:"wal_bytes"`
+	Writes             uint64  `json:"writes"`
+	Groups             uint64  `json:"groups"`
+	MeanGroupSize      float64 `json:"mean_group_size"`
+	CommitMedianMS     float64 `json:"commit_median_ms"`
+	CommitP99MS        float64 `json:"commit_p99_ms"`
+	WriterWaitMedianMS float64 `json:"writer_wait_median_ms"`
+	WriterWaitP99MS    float64 `json:"writer_wait_p99_ms"`
 }
 
 // SchemaInfo is the version of the schema and the epoch of the database.
@@ -103,13 +105,15 @@ func (s *server) statusInfo(status store.Status) StatusInfo {
 	return StatusInfo{
 		Version: StatusVersion{VersionInfo: currentVersion(), SQLite: status.SQLiteVersion},
 		Storage: StorageInfo{
-			DatabaseBytes:  status.DatabaseBytes,
-			WALBytes:       status.WALBytes,
-			Writes:         status.Writes,
-			Groups:         status.Groups,
-			MeanGroupSize:  status.MeanGroupSize,
-			CommitMedianMS: milliseconds(status.CommitMedian),
-			CommitP99MS:    milliseconds(status.CommitP99),
+			DatabaseBytes:      status.DatabaseBytes,
+			WALBytes:           status.WALBytes,
+			Writes:             status.Writes,
+			Groups:             status.Groups,
+			MeanGroupSize:      status.MeanGroupSize,
+			CommitMedianMS:     milliseconds(status.CommitMedian),
+			CommitP99MS:        milliseconds(status.CommitP99),
+			WriterWaitMedianMS: milliseconds(status.WriterWaitMedian),
+			WriterWaitP99MS:    milliseconds(status.WriterWaitP99),
 		},
 		Schema: SchemaInfo{Version: status.SchemaVersion, Epoch: status.Epoch},
 		Files:  FilesInfo{MaxBytes: s.maxFileBytes()},

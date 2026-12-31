@@ -16,23 +16,25 @@ const statusMaxBytes = 1 << 20
 
 func setupStatus() store.Status {
 	return store.Status{
-		SQLiteVersion: "3.50.0",
-		DatabaseBytes: 4096,
-		WALBytes:      512,
-		Writes:        7,
-		Groups:        3,
-		MeanGroupSize: 2.5,
-		CommitMedian:  1500 * time.Microsecond,
-		CommitP99:     9 * time.Millisecond,
-		SchemaVersion: 1,
-		Epoch:         "e1",
+		SQLiteVersion:    "3.50.0",
+		DatabaseBytes:    4096,
+		WALBytes:         512,
+		Writes:           7,
+		Groups:           3,
+		MeanGroupSize:    2.5,
+		CommitMedian:     1500 * time.Microsecond,
+		CommitP99:        9 * time.Millisecond,
+		WriterWaitMedian: time.Millisecond,
+		WriterWaitP99:    7 * time.Millisecond,
+		SchemaVersion:    1,
+		Epoch:            "e1",
 	}
 }
 
 func setupStatusDocument() string {
 	return fmt.Sprintf(`{
 		"version": {"version": %q, "commit": %q, "build_date": %q, "sqlite": "3.50.0"},
-		"storage": {"database_bytes": 4096, "wal_bytes": 512, "writes": 7, "groups": 3, "mean_group_size": 2.5, "commit_median_ms": 1.5, "commit_p99_ms": 9},
+		"storage": {"database_bytes": 4096, "wal_bytes": 512, "writes": 7, "groups": 3, "mean_group_size": 2.5, "commit_median_ms": 1.5, "commit_p99_ms": 9, "writer_wait_median_ms": 1, "writer_wait_p99_ms": 7},
 		"schema": {"version": 1, "epoch": "e1"},
 		"files": {"max_bytes": %d},
 		"realtime": {"connections": 0}

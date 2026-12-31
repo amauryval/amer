@@ -16,16 +16,18 @@ const latencyWindow = 1000
 
 // Status is the state of the storage.
 type Status struct {
-	SQLiteVersion string
-	DatabaseBytes int64
-	WALBytes      int64
-	Writes        uint64
-	Groups        uint64
-	MeanGroupSize float64
-	CommitMedian  time.Duration
-	CommitP99     time.Duration
-	Epoch         string
-	SchemaVersion int
+	SQLiteVersion    string
+	DatabaseBytes    int64
+	WALBytes         int64
+	Writes           uint64
+	Groups           uint64
+	MeanGroupSize    float64
+	CommitMedian     time.Duration
+	CommitP99        time.Duration
+	WriterWaitMedian time.Duration
+	WriterWaitP99    time.Duration
+	Epoch            string
+	SchemaVersion    int
 }
 
 type stats struct {
@@ -33,6 +35,8 @@ type stats struct {
 	writes    uint64
 	groups    uint64
 	latencies [latencyWindow]time.Duration
+	waits     [latencyWindow]time.Duration
+	waited    uint64
 }
 
 func (s *stats) record(writes int, latency time.Duration) {
@@ -44,6 +48,18 @@ func (s *stats) record(writes int, latency time.Duration) {
 	s.latencies[s.groups%latencyWindow] = latency
 	s.groups++
 	s.writes += uint64(writes)
+}
+
+// recordWaits keeps the time from submission to execution for successful writes.
+func (s *stats) recordWaits(outcomes []outcome) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, result := range outcomes {
+		if result.err == nil {
+			s.waits[s.waited%latencyWindow] = result.wait
+			s.waited++
+		}
+	}
 }
 
 func (s *stats) fill(status *Status) {
@@ -58,6 +74,12 @@ func (s *stats) fill(status *Status) {
 	slices.Sort(sorted)
 	status.CommitMedian = percentile(sorted, 0.5)
 	status.CommitP99 = percentile(sorted, 0.99)
+	if s.waited > 0 {
+		waits := slices.Clone(s.waits[:min(s.waited, latencyWindow)])
+		slices.Sort(waits)
+		status.WriterWaitMedian = percentile(waits, 0.5)
+		status.WriterWaitP99 = percentile(waits, 0.99)
+	}
 }
 
 func percentile(sorted []time.Duration, rank float64) time.Duration {

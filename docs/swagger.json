@@ -5621,6 +5621,12 @@
                 "wal_bytes": {
                     "type": "integer"
                 },
+                "writer_wait_median_ms": {
+                    "type": "number"
+                },
+                "writer_wait_p99_ms": {
+                    "type": "number"
+                },
                 "writes": {
                     "type": "integer"
                 }

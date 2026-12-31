@@ -13,12 +13,14 @@ import (
 const maxGroup = 100
 
 type request struct {
-	fn     func(*Tx) error
-	author author
-	done   chan outcome
+	submitted time.Time
+	fn        func(*Tx) error
+	author    author
+	done      chan outcome
 }
 
 type outcome struct {
+	wait    time.Duration
 	changes []Change
 	touched map[string]bool
 	err     error
@@ -28,7 +30,7 @@ type outcome struct {
 // wait for room in the queue. It must not be called from within fn or a before hook. The hooks are
 // told as the author who sends the request behind ctx.
 func (s *Store) Write(ctx context.Context, fn func(*Tx) error) error {
-	r := &request{fn: fn, author: s.authorOf(ctx), done: make(chan outcome, 1)}
+	r := &request{submitted: time.Now(), fn: fn, author: s.authorOf(ctx), done: make(chan outcome, 1)}
 	if err := send(ctx, s, s.queue, r); err != nil {
 		return err
 	}
@@ -139,6 +141,7 @@ func (s *Store) commitGroup(group []*request) {
 		}
 	} else {
 		s.stats.record(countApplied(outcomes), latency)
+		s.stats.recordWaits(outcomes)
 	}
 	for i, r := range group {
 		r.done <- outcomes[i]
@@ -162,10 +165,12 @@ func (s *Store) transact(group []*request, outcomes []outcome) (time.Duration, e
 		return 0, fmt.Errorf("begin: %w", err)
 	}
 	for i, r := range group {
+		wait := time.Since(r.submitted)
 		result, err := s.serve(ctx, r)
 		if err != nil {
 			return 0, err
 		}
+		result.wait = wait
 		outcomes[i] = result
 	}
 	start := time.Now()
