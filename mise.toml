@@ -144,6 +144,8 @@ description = "Open the dev database, ./data/amer.db, read-only in the SQLite sh
 
 # The simulated sign-in (ADR-0019) is compiled here alone: no build of the release has the tag.
 [tasks.dev-server]
+# The instance embeds the built admin: without this, port 3000 shows the one of the last build.
+depends = ["build-front"]
 env = { AUTH_DEMO = "true" }
 run = """
 go run -tags authdemo -ldflags "$(./scripts/ldflags.sh)" ./cmd/amer serve -workdir=./data -demo=${DEMO:-true}

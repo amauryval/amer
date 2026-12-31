@@ -24,7 +24,7 @@ extension of DuckDB into `duckdb/extensions` of its work directory; a server wit
 | Command                | Does                                                              |
 | ---------------------- | ----------------------------------------------------------------- |
 | `mise run dev`         | The instance on `./data` and the admin's dev server, together     |
-| `mise run dev-server`  | The instance alone, port 3000                                     |
+| `mise run dev-server`  | The instance alone, port 3000, its admin rebuilt when it changed |
 | `mise run dev-front`   | The admin's dev server alone, on `http://localhost:5173/_/`       |
 | `mise run test-all`    | Every test                                                        |
 | `mise run lint`        | The linters of Go and the front, and the specs' limits            |
