@@ -24,20 +24,24 @@ const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent)
 </script>
 
 <template>
-    <button
-        type="button"
-        class="btn btn-sm shrink-0 font-normal text-base-content/70 max-sm:btn-square max-sm:btn-ghost sm:w-56 sm:justify-start sm:border-(--rule) sm:bg-base-200"
-        :title="t('search.open')"
-        :aria-label="t('search.open')"
-        aria-keyshortcuts="Control+K Meta+K"
-        @click="open"
-    >
-        <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span class="hidden grow text-left sm:inline">{{ t('search.placeholder') }}</span>
-        <kbd class="kbd kbd-sm hidden font-mono sm:inline-flex">{{
-            t(isMac ? 'search.shortcutMac' : 'search.shortcut')
-        }}</kbd>
-    </button>
+    <div class="relative shrink-0">
+        <button
+            type="button"
+            class="btn btn-sm font-normal text-base-content/70 max-sm:btn-square max-sm:btn-ghost sm:w-56 sm:justify-start sm:border-(--rule) sm:bg-base-200"
+            :title="t('search.open')"
+            :aria-label="t('search.open')"
+            aria-keyshortcuts="Control+K Meta+K"
+            @click="open"
+        >
+            <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span class="hidden text-left sm:inline">{{ t('search.open') }}</span>
+        </button>
+        <kbd
+            aria-hidden="true"
+            class="kbd kbd-sm pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 font-mono sm:inline-flex"
+            >{{ t(isMac ? 'search.shortcutMac' : 'search.shortcut') }}</kbd
+        >
+    </div>
 
     <Teleport to="body">
         <div
