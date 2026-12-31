@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { latestRemoteArchive } from '@/views/archives/archiveRisks'
 import PolledPage from '@/components/PolledPage.vue'
 import DiagnosticsBlock from './DiagnosticsBlock.vue'
 import OpenBlock from './OpenBlock.vue'
@@ -14,6 +15,10 @@ import { watchPoints } from './watchPoints'
 const { status, errorCode, readAt, read } = useStatus()
 const watch = useWatch()
 const watched = watch.value
+
+const remoteArchive = computed(() =>
+    watched.value ? latestRemoteArchive(watched.value.list) : undefined
+)
 
 const points = computed(() => watchPoints(watched.value, errorCode.value !== null))
 const unread = computed(() => watch.errorCode.value !== null && errorCode.value === null)
@@ -31,6 +36,10 @@ const retry = () => {
                 :points="points"
                 :read-at="watch.readAt.value"
                 :unread="unread"
+                :remote-at="remoteArchive?.made_at"
+                :latest-local-only="
+                    Boolean(remoteArchive && remoteArchive !== watched?.list.archives[0])
+                "
                 :down="errorCode !== null"
             />
             <OpenBlock v-if="watched" :tables="watched.schema.tables" />

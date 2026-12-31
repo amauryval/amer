@@ -262,6 +262,7 @@ export const fr = {
         well: 'Tout va bien.',
         points: 'Un point demande votre attention. | {count} points demandent votre attention.',
         unread: 'La veille est incomplète\u00a0: les tâches, les archives ou les tables n’ont pas pu être lues.',
+        remoteArchive: 'Dernière copie distante du {time} ({age}).',
         checked: 'Tâches et archives vérifiées à {time}',
         serverDown: 'Le serveur ne répond plus.',
         jobFailed: 'La tâche «\u00a0{name}\u00a0» a échoué à sa dernière exécution.',

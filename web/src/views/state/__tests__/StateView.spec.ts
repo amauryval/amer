@@ -59,6 +59,26 @@ describe('StateView', () => {
         mounted = undefined
     })
 
+    it('shows the age of the newest remote archive and mentions the newer local archive', async () => {
+        const { wrapper } = await openState({
+            '/api/archives': aList({
+                archives: [
+                    anArchive({ name: 'local' }),
+                    anArchive({ made_at: '2026-12-25T03:00:00Z', on_storage: true })
+                ]
+            })
+        })
+        expect(linkOf(wrapper, 'Dernière copie distante')?.text()).toContain('il y a 2 jours')
+        expect(wrapper.text()).toContain('La dernière archive n’est pas encore sur le stockage.')
+    })
+
+    it('does not present a remote recovery point when storage cannot be read', async () => {
+        const { wrapper } = await openState({
+            '/api/archives': aList({ ...HEALTHY, storage_error: true })
+        })
+        expect(linkOf(wrapper, 'Dernière copie distante')).toBeUndefined()
+    })
+
     it('shows the loading message until the first read answers', async () => {
         const { wrapper } = await openState({ '/api/status': 'pending' })
 

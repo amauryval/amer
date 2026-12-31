@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ChevronRight, TriangleAlert } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import BeaconMark from '@/components/BeaconMark.vue'
+import { LOCALE } from '@/i18n/locale'
 import { formatDate } from '@/i18n/formats'
 import { countText, t } from '@/i18n/text'
 import type { WatchPoint } from './watchPoints'
@@ -12,6 +13,8 @@ const props = defineProps<{
     // When the watch was last read, null before it ever was.
     readAt: Date | null
     unread: boolean
+    remoteAt?: string
+    latestLocalOnly: boolean
     // The server does not answer.
     down: boolean
 }>()
@@ -22,6 +25,19 @@ const lit = computed(() => props.down || troubled.value || !!props.readAt)
 const light = computed(() => {
     if (props.down) return '[--color-beacon:var(--color-error)]'
     return troubled.value ? '[--color-beacon:var(--color-warning)]' : ''
+})
+
+const relativeTime = new Intl.RelativeTimeFormat(LOCALE)
+
+const remoteAge = computed(() => {
+    if (!props.remoteAt || !props.readAt) return ''
+    const minutes = Math.max(
+        0,
+        Math.floor((props.readAt.getTime() - Date.parse(props.remoteAt)) / 60_000)
+    )
+    if (minutes >= 1440) return relativeTime.format(-Math.floor(minutes / 1440), 'day')
+    if (minutes >= 60) return relativeTime.format(-Math.floor(minutes / 60), 'hour')
+    return relativeTime.format(-minutes, 'minute')
 })
 
 const verdict = computed(() => {
@@ -59,6 +75,12 @@ const verdict = computed(() => {
                 </p>
                 <p v-if="unread && points.length > 0" class="text-sm text-night-muted">
                     {{ t('state.unread') }}
+                </p>
+                <p v-if="remoteAt && remoteAge" class="text-sm text-night-muted">
+                    <RouterLink :to="{ name: 'archives' }" class="underline">{{
+                        t('state.remoteArchive', { time: formatDate(remoteAt), age: remoteAge })
+                    }}</RouterLink>
+                    <template v-if="latestLocalOnly"> {{ t('archives.notSent') }}</template>
                 </p>
                 <p v-if="readAt" class="text-sm text-night-muted">
                     {{ t('state.checked', { time: formatDate(readAt, 'time') }) }}
