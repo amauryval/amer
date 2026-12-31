@@ -127,6 +127,7 @@ func setupGate(entered chan<- struct{}, release <-chan struct{}) func(*sql.Rows)
 	}
 }
 
+// setupHeld holds the places of who asks without a visitor.
 func setupHeld(t *testing.T, a *Analyzer) (chan<- struct{}, []<-chan error) {
 	t.Helper()
 	entered := make(chan struct{}, 2)

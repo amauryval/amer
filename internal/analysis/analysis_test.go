@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -195,6 +196,21 @@ func Test_Analyzer_Analyze_Waiting(t *testing.T) {
 	got := setupReceive(t, third)
 	require.NoError(t, got.err)
 	assert.Equal(t, [][]any{{int64(1)}}, got.rows)
+}
+
+func Test_Analyzer_Analyze_Visitors(t *testing.T) {
+	r := setupRig(t)
+	release, held := setupHeld(t, r.analyzer)
+
+	other := rules.WithVisitor(t.Context(), "b")
+	got := setupReceive(t, setupAsync(func() answered { return setupAnswered(other, r.analyzer, setupOneRow()) }))
+
+	require.NoError(t, got.err)
+	assert.Equal(t, [][]any{{int64(1)}}, got.rows)
+	close(release)
+	for _, done := range held {
+		assert.NoError(t, setupReceive(t, done))
+	}
 }
 
 func Test_Analyzer_Analyze_Canceled(t *testing.T) {

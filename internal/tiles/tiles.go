@@ -12,12 +12,14 @@ import (
 	"time"
 
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/turns"
 )
 
 const (
 	slowTile = 100 * time.Millisecond
-	// directAtOnce leaves the owner of the layers read directly a reading of its two.
-	directAtOnce = 1
+	// directAtOnce is how many layers are read directly at once, one by caller so that none waits for
+	// another.
+	directAtOnce = 8
 	staleFor     = 5 * time.Second
 )
 
@@ -36,7 +38,7 @@ type Source func(ctx context.Context, window schema.Window, visit func(schema.Ti
 
 // Layer is what a tile is made of: a geometry field of a table, in its projection. Key is the same
 // for two sources reading the same records, and Caller for two requests of the same asker, whose
-// makings share their turns.
+// makings share their places.
 type Layer struct {
 	Table, Name string
 	SRID        int
@@ -73,12 +75,11 @@ type flight struct {
 // Maker makes the tiles of an instance.
 type Maker struct {
 	engine *engine
-	slots  *turns
-	// files are the turns of the layers read directly, at most as many as their owner reads at once, so
-	// that whatever else it is asked waits for one tile at most.
-	files *turns
-	// projects are the turns of the answers to convert, and units the decimals of the projections read.
-	projects *turns
+	slots  *turns.Turns
+	// files are the places of the layers read directly, one for each caller.
+	files *turns.Turns
+	// projects are the places of the answers to convert, and units the decimals of the projections read.
+	projects *turns.Turns
 	units    sync.Map
 	// base ends when the maker closes, and every making with it.
 	base    context.Context
@@ -97,8 +98,8 @@ type Maker struct {
 // first tile.
 func New(dir string, logger *slog.Logger) *Maker {
 	base, stop := context.WithCancel(context.Background())
-	return &Maker{engine: newEngine(dir, logger), slots: newTurns(slots()), files: newTurns(directAtOnce),
-		projects: newTurns(projecting), base: base, stop: stop,
+	return &Maker{engine: newEngine(dir, logger), slots: turns.New(slots()*callersAtOnce, slots()), files: turns.New(directAtOnce, 1),
+		projects: turns.New(projecting, projectingEach), base: base, stop: stop,
 		slow: slowTile, staleFor: staleFor, cache: newCache(cacheBytes), flights: map[flightKey]*flight{}}
 }
 
@@ -151,7 +152,7 @@ func (m *Maker) borrow(ctx context.Context) (_ *sql.DB, release func(), _ error)
 // Turn waits for the turn of a reading beside the tiles of the layers read directly, which have the
 // same owner, held until release is called.
 func (m *Maker) Turn(ctx context.Context, caller string) (release func(), _ error) {
-	return m.files.take(ctx, caller)
+	return m.files.Take(ctx, caller)
 }
 
 // Make returns a tile of a layer, nil when it shows nothing.
@@ -258,7 +259,7 @@ func (m *Maker) build(ctx context.Context, layer Layer, tile Tile) (content []by
 	if layer.Direct != nil {
 		slots, lend = m.files, layer.Direct.Lend
 	}
-	release, err := slots.take(ctx, layer.Caller)
+	release, err := slots.Take(ctx, layer.Caller)
 	if err != nil {
 		return nil, time.Now(), err
 	}

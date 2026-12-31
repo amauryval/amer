@@ -65,7 +65,9 @@ func (s *server) fileRow(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, store.ErrNotFound)
 		return
 	}
-	row, err := s.fileMaps.Row(r.Context(), src, rank)
+	row, err := reading(r, s, func(ctx context.Context) (map[string]any, error) {
+		return s.fileMaps.Row(ctx, src, rank)
+	})
 	if err != nil {
 		s.fail(w, r, s.contentGone(r, src, err))
 		return

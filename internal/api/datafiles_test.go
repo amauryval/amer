@@ -6,7 +6,10 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -35,6 +38,7 @@ type fakeDataFiles struct {
 	tried    map[string]schema.Type
 	params   url.Values
 	names    []string
+	hold     func() // called by a reading of the rows, nil for none
 }
 
 func (f *fakeDataFiles) Columns(_ context.Context, src datafile.Source, tried map[string]schema.Type) (datafile.Table, error) {
@@ -43,6 +47,10 @@ func (f *fakeDataFiles) Columns(_ context.Context, src datafile.Source, tried ma
 }
 
 func (f *fakeDataFiles) Rows(_ context.Context, src datafile.Source, params url.Values) (datafile.Page, error) {
+	if f.hold != nil {
+		f.hold()
+		return f.page, f.err
+	}
 	f.src, f.params = src, params
 	return f.page, f.err
 }
@@ -261,4 +269,32 @@ func Test_server_updateFile_columns(t *testing.T) {
 			assert.Equal(t, c.want, files.edit)
 		})
 	}
+}
+
+func Test_server_fileRowsApart(t *testing.T) {
+	entered, release := make(chan struct{}, readingsEach), make(chan struct{})
+	var holding atomic.Bool
+	holding.Store(true)
+	fake := &fakeDataFiles{hold: func() {
+		if holding.Load() {
+			entered <- struct{}{}
+			<-release
+		}
+	}}
+	handler, _ := setupAPI(t, Config{SignIn: &fakeSignIn{caller: callerVisitor}, DataFiles: fake,
+		Files: &fakeFiles{found: setupFoundFile(false)}})
+	var wg sync.WaitGroup
+	t.Cleanup(func() { close(release); wg.Wait() })
+	for range readingsEach {
+		req := requestFrom(t, http.MethodGet, rowsTarget, limitAddress)
+		wg.Go(func() { serve(handler, req) })
+		select {
+		case <-entered:
+		case <-time.After(5 * time.Second):
+			t.Fatal("a reading did not start")
+		}
+	}
+	holding.Store(false)
+
+	assert.Equal(t, http.StatusOK, serve(handler, requestFrom(t, http.MethodGet, rowsTarget, otherAddress)).Code)
 }

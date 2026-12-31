@@ -22,13 +22,17 @@ import (
 	"github.com/amauryval/amer/internal/duck"
 	"github.com/amauryval/amer/internal/rules"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/turns"
 )
 
 const (
-	memoryLimit = "512MB"
+	memoryLimit = "256MB"
 	spillLimit  = "4GB"
-	atOnce      = 2
-	stagingName = "amer_staging"
+	// atOnce is how many questions are answered at once, analysesEach by visitor so that none waits for
+	// another.
+	atOnce       = 8
+	analysesEach = 2
+	stagingName  = "amer_staging"
 )
 
 var (
@@ -75,14 +79,14 @@ type Files interface {
 	Select(ctx context.Context, src datafile.Source) (query string, spatial bool, err error)
 }
 
-// Analyzer answers the questions of an instance, two at once.
+// Analyzer answers the questions of an instance, two at once for each visitor.
 type Analyzer struct {
 	storage Storage
 	files   Files
 	// plain and spatial open the DuckDB of a question, spatial with the extension over geometries.
 	plain, spatial *duck.Engine
 	scratch        string // where the questions spill, each in a directory of its own
-	slots          chan struct{}
+	slots          *turns.Turns
 	// base ends when the analyzer closes, and every question with it.
 	base    context.Context
 	stop    context.CancelFunc
@@ -103,7 +107,7 @@ func New(dir string, storage Storage, files Files, logger *slog.Logger) (*Analyz
 		storage: storage, files: files, scratch: scratch,
 		plain:   newEngine(dir, scratch, logger, false),
 		spatial: newEngine(dir, scratch, logger, true),
-		slots:   make(chan struct{}, atOnce), base: base, stop: stop,
+		slots:   turns.New(atOnce, analysesEach), base: base, stop: stop,
 	}, nil
 }
 
@@ -136,12 +140,11 @@ func (a *Analyzer) Analyze(ctx context.Context, asked Analysis, read func(*sql.R
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	defer context.AfterFunc(a.base, cancel)()
-	select {
-	case a.slots <- struct{}{}:
-		defer func() { <-a.slots }()
-	case <-ctx.Done():
-		return a.failure(ctx, ctx.Err())
+	release, err := a.slots.Take(ctx, rules.VisitorOf(ctx))
+	if err != nil {
+		return a.failure(ctx, err)
 	}
+	defer release()
 	return a.answer(ctx, asked, read)
 }
 

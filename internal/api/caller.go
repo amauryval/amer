@@ -63,7 +63,8 @@ func (s *server) withCaller(next http.Handler) http.Handler {
 			return s.signIn.Caller(w, r.WithContext(context.WithoutCancel(r.Context())))
 		}}
 		defer memo.end()
-		ctx := context.WithValue(rules.WithResolver(r.Context(), memo.who), callerKey{}, memo)
+		ctx := rules.WithVisitor(rules.WithResolver(r.Context(), memo.who), s.limits.Visitor(r))
+		ctx = context.WithValue(ctx, callerKey{}, memo)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

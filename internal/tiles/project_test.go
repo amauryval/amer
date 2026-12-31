@@ -162,7 +162,7 @@ func Test_Maker_Project_Slots(t *testing.T) {
 	m := setupMaker(t)
 	ctx := setupTimed(t)
 	for range slots() {
-		_, err := m.slots.take(ctx, "busy")
+		_, err := m.slots.Take(ctx, "busy")
 		require.NoError(t, err)
 	}
 	answer := setupAnswer(2154, 4326, projectCalifornia)

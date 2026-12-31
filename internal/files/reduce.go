@@ -13,10 +13,17 @@ import (
 	"slices"
 
 	"golang.org/x/image/draw"
+
+	"github.com/amauryval/amer/internal/rules"
 )
 
 const (
-	reductionsAtOnce = 2
+	// reductionsEach is how many images are reduced at once for one visitor, who waits for nobody else
+	// below reductionsAtOnce.
+	reductionsEach   = 2
+	reductionsAtOnce = 6
+	// transcodingsAtOnce is how many contents are written in UTF-8 at once.
+	transcodingsAtOnce = 4
 	// maxPixels and maxSide bound the memory a reduction takes: what is decoded, and what is scaled,
 	// which holds every row of the source.
 	maxPixels   = 50_000_000
@@ -90,12 +97,11 @@ func (d *Dir) reduceOpened(ctx context.Context, content io.ReadSeeker, id string
 	if err != nil || source.width <= width || source.tooLarge() {
 		return Image{}, false, err
 	}
-	select {
-	case d.slots <- struct{}{}:
-	case <-ctx.Done():
-		return Image{}, false, fmt.Errorf("wait to reduce an image: %w", ctx.Err())
+	release, err := d.slots.Take(ctx, rules.VisitorOf(ctx))
+	if err != nil {
+		return Image{}, false, fmt.Errorf("wait to reduce an image: %w", err)
 	}
-	defer func() { <-d.slots }()
+	defer release()
 	if kept, found := d.cached(id, width); found {
 		return kept, true, nil
 	}

@@ -17,3 +17,16 @@ func ResolverOf(ctx context.Context) (Resolver, bool) {
 	resolve, found := ctx.Value(resolverKey{}).(Resolver)
 	return resolve, found
 }
+
+type visitorKey struct{}
+
+// WithVisitor returns the context of a request, which tells the visitor its places are counted for.
+func WithVisitor(ctx context.Context, visitor string) context.Context {
+	return context.WithValue(ctx, visitorKey{}, visitor)
+}
+
+// VisitorOf returns the visitor of the request behind ctx, "" for what no request asked, as a job.
+func VisitorOf(ctx context.Context) string {
+	visitor, _ := ctx.Value(visitorKey{}).(string)
+	return visitor
+}

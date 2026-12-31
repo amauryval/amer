@@ -259,7 +259,7 @@ colonnes d'un CSV (`internal/store/filecolumns.go`), ne sont jamais servis ; un 
 
 Un CSV, un Parquet ou un GeoParquet se lit aussi comme une table, là où est son contenu, sans rien copier dans
 SQLite (`internal/datafile`, `internal/api/datafiles.go`). DuckDB n'ouvre que les contenus, désignés par leur seul
-identifiant ; deux lectures à la fois, 20 s chacune. Un CSV qui n'est pas en UTF-8 est lu comme du Windows-1252 :
+identifiant ; deux lectures à la fois par appelant, 20 s chacune, sans attendre celles des autres (`internal/turns`). Un CSV qui n'est pas en UTF-8 est lu comme du Windows-1252 :
 il est écrit une fois en UTF-8 dans `cache/` (`internal/files/utf8.go`), dans la place demandée au disque, et refait
 quand il n'y est plus. Le séparateur, l'en-tête et les types d'un CSV sont trouvés une
 fois sur tout le fichier et gardés en mémoire avec le nombre de lignes (`internal/datafile/profile.go`).
@@ -300,11 +300,11 @@ Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en 
 charge aucune.
 
 Le code d'un projet pose aussi une question à DuckDB (`App.Analyze`, `analysis.go`, `internal/analysis`), sur des
-enregistrements choisis par une question à SQLite et sur des fichiers de données, deux à la fois. Chaque question a
+enregistrements choisis par une question à SQLite et sur des fichiers de données, deux à la fois par visiteur, sans attendre celles des autres. Chaque question a
 son DuckDB, jeté ensuite : les fichiers nommés y sont chargés dans des tables, comme un fichier se lit
 (`internal/datafile/stream.go`), et les enregistrements ligne à ligne, chaque colonne typée selon les valeurs lues
 (`internal/analysis/records.go`). L'extérieur est ensuite fermé, puis la question posée : elle n'atteint aucun
-fichier ni aucune adresse. Sa mémoire est bornée à 512 Mo et ce qu'elle déverse à 4 Go, sous `duckdb/analysis`.
+fichier ni aucune adresse. Sa mémoire est bornée à 256 Mo et ce qu'elle déverse à 4 Go, sous `duckdb/analysis`.
 
 Un fichier est un contenu ou un lien, l'adresse d'une page ou d'une vidéo ailleurs (`internal/store/filesource.go`).
 Le type d'un lien se lit dans son adresse, qui n'est jamais appelée (`internal/files/link.go`) ; il est envoyé par
@@ -314,7 +314,7 @@ Les contenus sont sur le disque (`internal/files`), sous un identifiant à eux :
 synchronisé avant que la base le nomme ; son type, sa taille, son empreinte et les dimensions d'une image sont
 lus de lui ; quand il ne dit qu'une famille, l'extension du nom la précise (`internal/files/family.go`).
 `internal/api/files.go` les reçoit et `internal/api/content.go` les sert, avec leurs en-têtes.
-Une image JPEG, PNG ou WebP se sert réduite avec `width=` : faite à la première demande, deux à la fois au plus,
+Une image JPEG, PNG ou WebP se sert réduite avec `width=` : faite à la première demande, deux à la fois par visiteur,
 redressée selon son EXIF et sans ses données, puis gardée dans `cache/` (`internal/files/reduce.go`,
 `internal/files/cache.go`).
 Au démarrage puis toutes les heures, ce que rien ne tient depuis un jour est retiré (`sweep.go`).
@@ -446,13 +446,13 @@ carte montre (`internal/tiles/bounds.go`).
 les enregistrements inclus compris. Le stockage lit les enregistrements et note les géométries à convertir
 (`internal/schema/projection.go`) ; la transaction finie, `internal/tiles/project.go` passe leurs seules positions x et y
 à DuckDB, en une question par projection d'origine, les altitudes restant telles quelles (`internal/api/project.go`).
-Deux réponses sont converties à la fois, à part des tuiles, les places allant à tour de rôle.
+Deux réponses sont converties à la fois par appelant, à part des tuiles, sans attendre celles des autres.
 
 Les tuiles d'une colonne géométrie d'un fichier de données (`internal/api/filetiles.go`) sont faites par le même rendu,
 sans qu'aucune ligne passe par Go : `internal/datafile/tiled.go` écrit la question qui choisit les lignes de la fenêtre
 et fusionne les plus petites qu'un pixel, à partir des rectangles du fichier quand un GeoParquet les donne
 (`internal/datafile/covering.go`), et `internal/tiles` la fait répondre sur une connexion que le lecteur prête, avec ses
-bornes. Elles se font une à la fois, à tour de rôle entre les appelants, l'autre lecture restant aux listes, et sont
+bornes. Elles se font une à la fois par appelant, à part des listes et sans attendre celles des autres, et sont
 gardées avec les autres sans jamais périmer, un contenu ne changeant pas.
 
 `internal/tiles` les passe à DuckDB, en mémoire et sans fichier à lui, qui les convertit dans la projection de la carte,
@@ -461,9 +461,9 @@ spatiale est alors téléchargée dans `duckdb/extensions` du répertoire de tra
 plus accès à rien d'autre, avec une mémoire et des fils bornés (`internal/tiles/duck.go`). Sans extension, les tuiles
 répondent `unavailable`.
 
-Peu de tuiles sont faites à la fois, une seule fois pour qui la demande en même temps avec les mêmes droits, filtres
-et champs, et une tuile que personne n'attend est abandonnée. Tant que d'autres attendent, les places vont à qui en
-tient le moins, l'utilisateur ou l'adresse du visiteur (`internal/tiles/turns.go`). Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
+Une tuile est faite une seule fois pour qui la demande en même temps avec les mêmes droits, filtres et champs, et une
+tuile que personne n'attend est abandonnée. Chaque appelant, l'utilisateur ou l'adresse du visiteur, a ses places et
+n'attend pas celles des autres (`internal/turns/turns.go`). Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
 (`internal/tiles/cache.go`) ; le stockage dit au paquet les tables écrites et changées, comme au temps réel, et une
 tuile périmée par une écriture est encore donnée cinq secondes au plus, le temps de la refaire.
 

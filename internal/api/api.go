@@ -9,6 +9,7 @@ import (
 
 	"github.com/amauryval/amer/internal/limits"
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/turns"
 )
 
 const maxBodyBytes = 10 << 20
@@ -106,6 +107,7 @@ type server struct {
 	projector    Projector
 	fileMaps     FileMaps
 	fileTurns    FileTurns
+	readings     *turns.Turns // of the rows and the columns of the data files
 	limits       *limits.Guard
 	front        *front
 	exports      Exports
@@ -147,6 +149,7 @@ func New(config Config) http.Handler {
 		projector:      config.Projector,
 		fileMaps:       config.FileMaps,
 		fileTurns:      config.FileTurns,
+		readings:       turns.New(readingsAtOnce, readingsEach),
 		limits:         config.Limits,
 		files:          config.Files,
 		contents:       config.Contents,

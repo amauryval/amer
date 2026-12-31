@@ -36,7 +36,7 @@ export default {
                 'Une fonction peut confier un calcul à DuckDB, le moteur d’analyse d’Amer : des totaux, des moyennes ou des jointures sur de nombreux enregistrements, sur un fichier de données, ou sur les deux à la fois.',
                 'Le développeur choisit les enregistrements et les fichiers, puis pose sa question en SQL avec `app.Analyze`. DuckDB répond et ne garde rien : les données restent dans SQLite et dans les fichiers.',
                 {
-                    note: 'Deux calculs ont lieu à la fois, les suivants attendent. Chacun charge en entier les fichiers qu’il nomme. Le code n’y insère jamais un texte ni une projection venus d’un visiteur.'
+                    note: 'Chaque visiteur a deux calculs à la fois, sans attendre ceux des autres, jusqu’à huit en tout. Chacun charge en entier les fichiers qu’il nomme. Le code n’y insère jamais un texte ni une projection venus d’un visiteur.'
                 }
             ]
         },

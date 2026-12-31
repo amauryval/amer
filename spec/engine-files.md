@@ -64,7 +64,7 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 data it carried (place, camera). It is a JPEG when nothing of it is transparent, a PNG otherwise; an image already narrower is given as it is. Another width, or
 a file of another type, is refused (`invalid`).
 
-It is made when first asked, two at a time at most, and kept in a cache. An image over 50 million pixels, or 10,000 on a side, and
+It is made when first asked, two at a time for one visitor and six in all, and kept in a cache. An image over 50 million pixels, or 10,000 on a side, and
 one that cannot be read here, as an animated WebP, are given as they are. Its rights and its caching are those of the file.
 
 ### §8.5 On the disk
@@ -118,10 +118,10 @@ copy is made but for a CSV that is not in UTF-8 (below). It is opened by who may
 - **A geometry of a GeoParquet** is given in GeoJSON, in the projection of the file, which `columns` gives as `srid`, null when it has no EPSG code. It takes `bbox` and `null` as filters.
 - **A geometry is read as tiles** too, `GET /api/files/{id}/tiles/{column}/{z}/{x}/{y}` and its TileJSON `GET /api/files/{id}/tiles/{column}`, as those of a table (`engine-geometry.md` §14.6): the same filters as the rows, the same merging, `fields`, weight and
   limit, for who may open the file. An object has the `row` of its record, its rank in the file, and `GET /api/files/{id}/rows/{row}` gives that row whole. A file whose projection is not known answers `unknown_srid`. A tile
-  kept is that of a content, which never changes: it is never stale. They are made one at a time, within the two readings of the data files, so that the rows always have the other. A column named `row`, `count` or `_geom` cannot be asked in `fields`.
+  kept is that of a content, which never changes: it is never stale. They are made one at a time for one caller, apart from the rows, and nobody waits for those of another. A column named `row`, `count` or `_geom` cannot be asked in `fields`.
 - **A file that cannot be read** so answers 422, `unreadable_data`, `params.reason` saying which: `format` for a file of another kind, `content` for one that is broken. It stays a file like any other. A link is `format`.
 - **DuckDB opens the file asked and nothing else**: neither another file of the instance, nor the database, nor an address, whatever the file contains. A name of a column is never part of a question as it is written.
-- **It is bounded**: a reading has its memory, apart from that of the tiles, two at a time, and 20 seconds once begun, beyond which it answers 422, `too_long`. One nobody waits for any more is given up.
+- **It is bounded**: a reading has its memory, apart from that of the tiles, and 20 seconds once begun, beyond which it answers 422, `too_long`. One nobody waits for any more is given up. Each caller has two readings at once of their own, so that a heavy filter makes nobody else wait, up to eight in all.
 - A file of 1 GB is the size aimed at: in CSV, its first reading takes several seconds, to find the types and count the rows, then a page or a filter about a second at most and a sort a few; in Parquet, a fraction of a second.
 - **The demonstration** (`engine.md` §10) holds four of them in `jeux_de_donnees`, all made at its loading, without a download: a CSV read as it should be at once, one as Excel writes it in French with a
   column to correct, a Parquet of 100 000 rows and a GeoParquet of points and areas.

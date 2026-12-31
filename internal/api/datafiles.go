@@ -20,6 +20,10 @@ import (
 const (
 	wantedObject = "object"
 	typesPrefix  = "types["
+	// readingsEach is how many readings of the data files one caller has at once, which wait for those
+	// of nobody else but beyond readingsAtOnce.
+	readingsEach   = 2
+	readingsAtOnce = 8
 )
 
 // DataFiles reads a file as a table, and tells whether columns may be corrected.
@@ -80,7 +84,9 @@ func (s *server) fileColumns(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	table, err := s.dataFiles.Columns(r.Context(), src, tried)
+	table, err := reading(r, s, func(ctx context.Context) (datafile.Table, error) {
+		return s.dataFiles.Columns(ctx, src, tried)
+	})
 	if err != nil {
 		s.fail(w, r, s.contentGone(r, src, err))
 		return
@@ -125,12 +131,25 @@ func (s *server) fileRows(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	page, err := s.dataFiles.Rows(r.Context(), src, params)
+	page, err := reading(r, s, func(ctx context.Context) (datafile.Page, error) {
+		return s.dataFiles.Rows(ctx, src, params)
+	})
 	if err != nil {
 		s.fail(w, r, s.contentGone(r, src, err))
 		return
 	}
 	s.writeJSON(w, r, http.StatusOK, page)
+}
+
+// reading reads a data file in one of the places of who asks, given back before the answer is sent.
+func reading[T any](r *http.Request, s *server, read func(context.Context) (T, error)) (T, error) {
+	release, err := s.readings.Take(r.Context(), s.asker(r))
+	if err != nil {
+		var none T
+		return none, err
+	}
+	defer release()
+	return read(r.Context())
 }
 
 // dataRequest reads the query and whose answer it asks.

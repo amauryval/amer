@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/amauryval/amer/internal/schema"
+	"github.com/amauryval/amer/internal/turns"
 )
 
 type lendFunc = func(context.Context, func(context.Context, *sql.Conn) error) error
@@ -156,7 +157,7 @@ func Test_Direct_Lend(t *testing.T) {
 }
 
 func Test_Direct_Turn(t *testing.T) {
-	t.Run("a layer read directly waits for the turn Turn holds", func(t *testing.T) {
+	t.Run("a layer read directly waits for the turn its caller holds", func(t *testing.T) {
 		m := setupMaker(t)
 		held, err := m.Turn(setupTimed(t), "a")
 		require.NoError(t, err)
@@ -166,20 +167,20 @@ func Test_Direct_Turn(t *testing.T) {
 			return m.lend(ctx, ask)
 		}
 		layer := setupDirectLayer(3857, setupDirect(lend, setupPointRow(1, 1, 0, 0)), nil)
-		layer.Caller = "b"
+		layer.Caller = "a"
 		ctx := setupTimed(t)
 		errs := make(chan error, 1)
 		go func() {
 			_, err := m.Make(ctx, layer, Tile{})
 			errs <- err
 		}()
-		awaitQueued(t, m.files, "b", 1)
+		awaitQueued(t, m.files, "a", 1)
 		assert.Zero(t, lends.Load())
 		held()
 		awaitErrs(t, errs, 1)
 		assert.Equal(t, int64(1), lends.Load())
 	})
-	t.Run("a layer read directly waits while another one holds the turn", func(t *testing.T) {
+	t.Run("a layer read directly waits while another one of its caller holds the turn", func(t *testing.T) {
 		m := setupMaker(t)
 		entered, release := make(chan struct{}), make(chan struct{})
 		holding := setupDirectLayer(3857, setupDirect(func(ctx context.Context, ask func(context.Context, *sql.Conn) error) error {
@@ -193,7 +194,7 @@ func Test_Direct_Turn(t *testing.T) {
 		}, setupPointRow(1, 1, 0, 0)), nil)
 		holding.Caller = "a"
 		waiting := setupDirectLayer(3857, setupDirect(m.lend, setupPointRow(2, 1, 0, 0)), nil)
-		waiting.Caller, waiting.Key = "b", "other"
+		waiting.Caller, waiting.Key = "a", "other"
 		ctx := setupTimed(t)
 		errs := make(chan error, 2)
 		go func() {
@@ -205,7 +206,7 @@ func Test_Direct_Turn(t *testing.T) {
 			_, err := m.Make(ctx, waiting, Tile{})
 			errs <- err
 		}()
-		awaitQueued(t, m.files, "b", 1)
+		awaitQueued(t, m.files, "a", 1)
 		close(release)
 		awaitErrs(t, errs, 2)
 	})
@@ -220,28 +221,7 @@ func Test_Direct_Turn(t *testing.T) {
 	})
 }
 
-func Test_Maker_Turn(t *testing.T) {
-	t.Run("a turn waits for the one held and goes on once released", func(t *testing.T) {
-		m := setupMaker(t)
-		held, err := m.Turn(setupTimed(t), "a")
-		require.NoError(t, err)
-		waiting := setupAsking(t, m.Turn, "b")
-		awaitQueued(t, m.files, "b", 1)
-		held()
-		waiting.await(t)()
-		again, err := m.Turn(setupTimed(t), "a")
-		require.NoError(t, err)
-		again()
-	})
-	t.Run("a turn whose context is cancelled gives up waiting", func(t *testing.T) {
-		m := setupMaker(t)
-		held, err := m.Turn(setupTimed(t), "a")
-		require.NoError(t, err)
-		gone := setupAsking(t, m.Turn, "b")
-		awaitQueued(t, m.files, "b", 1)
-		gone.cancel()
-		require.ErrorIs(t, gone.refusal(t), context.Canceled)
-		assert.Empty(t, m.files.waiting)
-		held()
-	})
+func awaitQueued(t *testing.T, tn *turns.Turns, caller string, n int) {
+	t.Helper()
+	require.Eventually(t, func() bool { return tn.Waiting(caller) == n }, awaitFor, time.Millisecond)
 }

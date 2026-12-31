@@ -36,6 +36,7 @@ flowchart TB
   n_internal_store["internal/store"]:::module
   n_internal_tablecopy["internal/tablecopy"]:::module
   n_internal_tiles["internal/tiles"]:::module
+  n_internal_turns["internal/turns"]:::module
   n_internal_version["internal/version"]:::module
   n_internal_versions["internal/versions"]:::module
   n_web["web"]:::bin
@@ -70,6 +71,7 @@ flowchart TB
   n_internal_analysis --> n_internal_duck
   n_internal_analysis --> n_internal_rules
   n_internal_analysis --> n_internal_store
+  n_internal_analysis --> n_internal_turns
   n_internal_api --> n_internal_archives
   n_internal_api --> n_internal_auth
   n_internal_api --> n_internal_datafile
@@ -87,6 +89,7 @@ flowchart TB
   n_internal_api --> n_internal_store
   n_internal_api --> n_internal_tablecopy
   n_internal_api --> n_internal_tiles
+  n_internal_api --> n_internal_turns
   n_internal_api --> n_internal_version
   n_internal_api --> n_internal_versions
   n_internal_archives --> n_internal_disk
@@ -109,8 +112,10 @@ flowchart TB
   n_internal_export --> n_internal_duck
   n_internal_export --> n_internal_rules
   n_internal_export --> n_internal_schema
+  n_internal_files --> n_internal_rules
   n_internal_files --> n_internal_schema
   n_internal_files --> n_internal_store
+  n_internal_files --> n_internal_turns
   n_internal_gen --> n_internal_export
   n_internal_gen --> n_internal_realtime
   n_internal_gen --> n_internal_rules
@@ -135,6 +140,7 @@ flowchart TB
   n_internal_tablecopy --> n_internal_store
   n_internal_tiles --> n_internal_duck
   n_internal_tiles --> n_internal_schema
+  n_internal_tiles --> n_internal_turns
   n_internal_versions --> n_internal_rules
   n_internal_versions --> n_internal_schema
   n_internal_versions --> n_internal_store

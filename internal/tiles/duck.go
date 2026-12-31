@@ -10,7 +10,7 @@ import (
 	"github.com/amauryval/amer/internal/duck"
 )
 
-const memoryLimit = "256MB"
+const memoryLimit = "512MB"
 
 // engine is the DuckDB of the tiles of an instance, opened at the first tile.
 type engine struct {
@@ -24,7 +24,7 @@ func newEngine(dir string, logger *slog.Logger) *engine {
 		Temporary:   filepath.Join(dir, "tmp"),
 		Memory:      memoryLimit,
 		Threads:     max(1, runtime.NumCPU()/2),
-		Connections: slots() + projecting,
+		Connections: slots()*callersAtOnce + projecting,
 		Spatial:     true,
 		Unavailable: ErrUnavailable,
 		Warning:     "The tiles are unavailable: the spatial extension of DuckDB cannot be loaded",
@@ -35,7 +35,10 @@ func (e *engine) open(ctx, base context.Context) (*sql.DB, error) {
 	return e.Open(ctx, base)
 }
 
-// slots is how many tiles are made at once.
+// callersAtOnce is how many callers have all their slots without waiting for another.
+const callersAtOnce = 4
+
+// slots is how many tiles are made at once for one caller.
 func slots() int {
 	return max(2, runtime.NumCPU()/2)
 }

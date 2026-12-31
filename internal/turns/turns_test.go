@@ -1,4 +1,4 @@
-package tiles
+package turns
 
 import (
 	"context"
@@ -8,6 +8,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+const awaitFor = 5 * time.Second
+
+func setupTimed(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), awaitFor)
+	t.Cleanup(cancel)
+	return ctx
+}
 
 type asking struct {
 	granted chan func()
@@ -54,13 +63,11 @@ func (a *asking) refusal(t *testing.T) error {
 	return nil
 }
 
-func awaitQueued(t *testing.T, tn *turns, caller string, n int) {
+func awaitQueued(t *testing.T, tn *Turns, caller string, n int) {
 	t.Helper()
 	deadline := time.Now().Add(awaitFor)
 	for {
-		tn.mu.Lock()
-		queued := len(tn.waiting[caller])
-		tn.mu.Unlock()
+		queued := tn.Waiting(caller)
 		if queued == n {
 			return
 		}
@@ -73,27 +80,27 @@ func awaitQueued(t *testing.T, tn *turns, caller string, n int) {
 
 func Test_Turns_Take(t *testing.T) {
 	t.Run("a lone caller takes every free slot", func(t *testing.T) {
-		tn := newTurns(3)
+		tn := New(3, 3)
 		for range 3 {
-			_, err := tn.take(setupTimed(t), "a")
+			_, err := tn.Take(setupTimed(t), "a")
 			require.NoError(t, err)
 		}
 		assert.Equal(t, 0, tn.free)
 		assert.Equal(t, 3, tn.held["a"])
 		short, cancel := context.WithTimeout(context.Background(), time.Millisecond)
 		defer cancel()
-		_, err := tn.take(short, "a")
+		_, err := tn.Take(short, "a")
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 	})
 	t.Run("a freed slot goes to the caller holding fewest", func(t *testing.T) {
-		tn := newTurns(2)
-		held, err := tn.take(setupTimed(t), "a")
+		tn := New(2, 2)
+		held, err := tn.Take(setupTimed(t), "a")
 		require.NoError(t, err)
-		_, err = tn.take(setupTimed(t), "a")
+		_, err = tn.Take(setupTimed(t), "a")
 		require.NoError(t, err)
-		setupAsking(t, tn.take, "a")
+		setupAsking(t, tn.Take, "a")
 		awaitQueued(t, tn, "a", 1)
-		other := setupAsking(t, tn.take, "b")
+		other := setupAsking(t, tn.Take, "b")
 		awaitQueued(t, tn, "b", 1)
 		held()
 		other.await(t)
@@ -101,14 +108,14 @@ func Test_Turns_Take(t *testing.T) {
 		assert.Equal(t, 1, tn.held["b"])
 	})
 	t.Run("a caller takes its turn behind the others waiting", func(t *testing.T) {
-		tn := newTurns(1)
-		held, err := tn.take(setupTimed(t), "a")
+		tn := New(1, 1)
+		held, err := tn.Take(setupTimed(t), "a")
 		require.NoError(t, err)
-		first := setupAsking(t, tn.take, "a")
+		first := setupAsking(t, tn.Take, "a")
 		awaitQueued(t, tn, "a", 1)
-		other := setupAsking(t, tn.take, "b")
+		other := setupAsking(t, tn.Take, "b")
 		awaitQueued(t, tn, "b", 1)
-		again := setupAsking(t, tn.take, "a")
+		again := setupAsking(t, tn.Take, "a")
 		awaitQueued(t, tn, "a", 2)
 		held()
 		first.await(t)()
@@ -118,12 +125,25 @@ func Test_Turns_Take(t *testing.T) {
 	})
 }
 
+func Test_Turns_Each(t *testing.T) {
+	tn := New(3, 1)
+	held, err := tn.Take(setupTimed(t), "a")
+	require.NoError(t, err)
+	again := setupAsking(t, tn.Take, "a")
+	awaitQueued(t, tn, "a", 1)
+	_, err = tn.Take(setupTimed(t), "b")
+	require.NoError(t, err, "another caller waits for nobody")
+	assert.Equal(t, 1, tn.held["a"])
+	held()
+	again.await(t)
+}
+
 func Test_Turns_GiveUp(t *testing.T) {
 	t.Run("a request given up leaves nothing waiting", func(t *testing.T) {
-		tn := newTurns(1)
-		held, err := tn.take(setupTimed(t), "a")
+		tn := New(1, 1)
+		held, err := tn.Take(setupTimed(t), "a")
 		require.NoError(t, err)
-		gone := setupAsking(t, tn.take, "b")
+		gone := setupAsking(t, tn.Take, "b")
 		awaitQueued(t, tn, "b", 1)
 		gone.cancel()
 		require.ErrorIs(t, gone.refusal(t), context.Canceled)
@@ -134,8 +154,8 @@ func Test_Turns_GiveUp(t *testing.T) {
 		assert.Empty(t, tn.held)
 	})
 	t.Run("a request granted and then given up frees its slot", func(t *testing.T) {
-		tn := newTurns(1)
-		held, err := tn.take(setupTimed(t), "a")
+		tn := New(1, 1)
+		held, err := tn.Take(setupTimed(t), "a")
 		require.NoError(t, err)
 		granted := make(chan struct{})
 		tn.waiting["b"] = []chan struct{}{granted}

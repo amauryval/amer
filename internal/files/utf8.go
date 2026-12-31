@@ -40,7 +40,7 @@ func Windows1252(latin rune) rune {
 }
 
 // UTF8 is where a content is read in UTF-8: the content itself when it is, else its version read as
-// Windows-1252, made in the cache when it is not there, one at a time, in the room asked for it.
+// Windows-1252, made once in the cache when it is not there, in the room asked for it.
 func (d *Dir) UTF8(ctx context.Context, id string, room func(size int64) (release func(), err error)) (
 	_ string, err error,
 ) {
@@ -52,12 +52,11 @@ func (d *Dir) UTF8(ctx context.Context, id string, room func(size int64) (releas
 	if found, err := exists(version); found || err != nil {
 		return version, err
 	}
-	select {
-	case d.transcoding <- struct{}{}:
-		defer func() { <-d.transcoding }()
-	case <-ctx.Done():
-		return "", fmt.Errorf("wait to write a content in UTF-8: %w", ctx.Err())
+	release, err := d.transcoding.Take(ctx, id)
+	if err != nil {
+		return "", fmt.Errorf("wait to write a content in UTF-8: %w", err)
 	}
+	defer release()
 	if found, err := exists(version); found || err != nil {
 		return version, err
 	}

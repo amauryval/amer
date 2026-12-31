@@ -18,7 +18,8 @@ import (
 
 const (
 	memoryLimit = "512MB"
-	atOnce      = 2
+	// atOnce bounds the readings of all the callers, each being held to a few of them by who asks.
+	atOnce = 16
 	// streamsAtOnce bounds the readings of a whole file, which the pages do not wait for.
 	streamsAtOnce = 2
 )

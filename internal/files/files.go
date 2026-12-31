@@ -15,6 +15,7 @@ import (
 	"uuid"
 
 	"github.com/amauryval/amer/internal/store"
+	"github.com/amauryval/amer/internal/turns"
 )
 
 const temporaryPrefix = "tmp-"
@@ -38,9 +39,9 @@ type Dir struct {
 	path  string
 	root  *os.Root
 	cache string
-	slots chan struct{}
-	// transcoding holds one value while a content is written in UTF-8.
-	transcoding chan struct{}
+	slots *turns.Turns
+	// transcoding is held, by content, while one is written in UTF-8.
+	transcoding *turns.Turns
 	// removal is held while contents are removed, and alone while none may be.
 	removal sync.RWMutex
 }
@@ -66,9 +67,9 @@ func Open(workDir string) (*Dir, error) {
 		path:  filepath.Join(absolute, Directory),
 		root:  root,
 		cache: filepath.Join(absolute, CacheDirectory),
-		slots: make(chan struct{}, reductionsAtOnce),
+		slots: turns.New(reductionsAtOnce, reductionsEach),
 
-		transcoding: make(chan struct{}, 1),
+		transcoding: turns.New(transcodingsAtOnce, 1),
 	}, nil
 }
 

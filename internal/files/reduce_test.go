@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/amauryval/amer/internal/rules"
 )
 
 func setupReduce(t *testing.T, dir *Dir, content []byte, name string, width int) (Image, bool) {
@@ -99,8 +101,9 @@ func Test_Dir_Reduce(t *testing.T) {
 func Test_Dir_Reduce_busy(t *testing.T) {
 	dir, _ := setupDir(t)
 	id := keepOf(t, dir, setupJPEG(t, setupQuadrants(1200, 900)), "a.jpg").Content
-	for range cap(dir.slots) {
-		dir.slots <- struct{}{}
+	for range reductionsEach {
+		_, err := dir.slots.Take(t.Context(), "")
+		require.NoError(t, err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -109,4 +112,9 @@ func Test_Dir_Reduce_busy(t *testing.T) {
 
 	assert.ErrorIs(t, err, context.Canceled)
 	assert.False(t, made)
+
+	_, made, err = dir.Reduce(rules.WithVisitor(t.Context(), "b"), id, 512)
+
+	require.NoError(t, err, "another visitor waits for nobody")
+	assert.True(t, made)
 }

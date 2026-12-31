@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	// projecting is how many answers are converted at once, apart from the tiles being made.
-	projecting = 2
+	// projecting is how many answers are converted at once, apart from the tiles being made, and
+	// projectingEach how many of one caller.
+	projecting, projectingEach = 8, 2
 	// degreeDecimals and lengthDecimals keep a millimetre in an angle and in a length.
 	degreeDecimals, lengthDecimals = 9, 3
 )
@@ -25,9 +26,9 @@ const projectedPoints = `SELECT i, ST_X(p), ST_Y(p) FROM (
 	SELECT i, TRY(ST_Transform(ST_Point(x, y), $from, $to, always_xy := true)) AS p FROM points)`
 
 // Project converts the geometries of an answer to the projection asked, in one question for each
-// projection they come from. The answers of the callers take turns.
+// projection they come from. No caller waits for the answers of another.
 func (m *Maker) Project(ctx context.Context, caller string, to *schema.Projection) (err error) {
-	release, err := m.projects.take(ctx, caller)
+	release, err := m.projects.Take(ctx, caller)
 	if err != nil {
 		return err
 	}

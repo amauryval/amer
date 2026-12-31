@@ -21,7 +21,7 @@ var ours = []duckdb.ErrorType{
 	duckdb.ErrorTypeCatalog, duckdb.ErrorTypeParser, duckdb.ErrorTypeBinder, duckdb.ErrorTypeInterrupt,
 }
 
-// read asks engine on one connection, two readings at once and each bounded in time; one whose
+// read asks engine on one connection, the readings bounded in number and each in time; one whose
 // caller leaves, or made while the reader closes, is given up.
 func (r *Reader) read(ctx context.Context, engine *duck.Engine,
 	ask func(context.Context, *sql.Conn) error,
