@@ -30,7 +30,6 @@ Identified debt: gaps between the specs and the code.
 
 | Id       | Scope  | Finding | Effect | Reference |
 | -------- | ------ | ------- | ------ | --------- |
-| TODO-A3 | admin | `ChangelogView.vue` has no keyboard target inside the scrolling main region of `AdminShell.vue`. Make the scrolling region reachable and test Page Down and End on a long release list. | At 360 px Page Down left the scroll position at zero with 2,087 px of content in a 744 px viewport. | `admin.md` §A0, §A13 |
 | TODO-A4 | admin | `TableChannel.vue` dims the whole fieldset while the API is off. Keep the explanatory text at full contrast while retaining the indication that changes are not served yet. | The role explanation measures 2.83 to 1 in the light theme and 4.05 to 1 in the dark theme. Editable controls look disabled. | `admin.md` §A0, §A3 |
 | TODO-A5 | admin | `HelpLink.vue` names a controls target when `HelpPanel.vue` has not mounted it. Only reference an existing panel. | Contextual help on the structure and exposure tabs has an unresolved relationship in both themes. | `admin.md` §A11 |
 | TODO-A6 | admin | Align the visible search prompt and accessible button name in `SearchPalette.vue` and `frShell.ts`. Preserve the icon-only mobile label. | The visible words do not match the accessible name on tablet and desktop, complicating voice control. | `admin.md` §A1 |

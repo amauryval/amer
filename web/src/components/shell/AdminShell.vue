@@ -35,7 +35,10 @@ const helpOver = computed(() => !holdsHelp.value)
             @toggle-panel="toggle"
             @open-menu="open"
         />
-        <main class="relative flex-1 overflow-y-auto">
+        <main
+            :tabindex="$route.name === 'changelog' ? 0 : undefined"
+            class="relative flex-1 overflow-y-auto"
+        >
             <RouterView />
         </main>
     </div>
