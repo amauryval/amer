@@ -103,7 +103,6 @@ const sentences = computed(() => {
                     <div class="flex min-w-0 flex-col gap-6">
                         <fieldset
                             class="flex min-w-0 flex-col gap-6"
-                            :class="{ 'opacity-70': !draft.api }"
                             :disabled="busy"
                         >
                             <DetailSection :title="t('channels.public')">
