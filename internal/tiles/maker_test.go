@@ -164,11 +164,11 @@ func Test_Maker_Written(t *testing.T) {
 		f := setupFake(setupBatch("a"), setupBatch("b"))
 		layer := setupLayer(3857, f.source)
 		first := setupMake(t, m, layer, Tile{})
-		<-f.entered
+		awaitEntered(t, f, nil)
 		m.Written(map[string]bool{"items": true})
 		f.release = make(chan struct{})
 		assert.Equal(t, first, setupMake(t, m, layer, Tile{}))
-		<-f.entered
+		awaitEntered(t, f, nil)
 		assert.Equal(t, first, setupMake(t, m, layer, Tile{}))
 		close(f.release)
 		m.running.Wait()
@@ -246,13 +246,17 @@ func setupTimed(t *testing.T) context.Context {
 	return ctx
 }
 
-func awaitEntered(t *testing.T, f *fakeSource) {
+func awaitEntered(t *testing.T, f *fakeSource, result <-chan error) context.Context {
 	t.Helper()
 	select {
-	case <-f.entered:
+	case ctx := <-f.entered:
+		return ctx
+	case err := <-result:
+		t.Fatalf("making ended before reading the source: %v", err)
 	case <-time.After(awaitFor):
 		t.Fatal("the making never started")
 	}
+	return nil
 }
 
 func awaitErrs(t *testing.T, errs <-chan error, n int) {
@@ -301,7 +305,7 @@ func Test_Maker_Make_Apart(t *testing.T) {
 				_, err := m.Make(context.Background(), firstLayer, Tile{})
 				errs <- err
 			}()
-			awaitEntered(t, first)
+			awaitEntered(t, first, errs)
 			go func() {
 				_, err := m.Make(context.Background(), secondLayer, Tile{})
 				errs <- err
@@ -320,12 +324,13 @@ func Test_Maker_Make_Cancel(t *testing.T) {
 		f.release = make(chan struct{})
 		layer := setupLayer(3857, f.source)
 		cancellable, cancel := context.WithCancel(context.Background())
+		defer cancel()
 		result := make(chan error, 1)
 		go func() {
 			_, err := m.Make(cancellable, layer, Tile{})
 			result <- err
 		}()
-		sourceCtx := <-f.entered
+		sourceCtx := awaitEntered(t, f, result)
 		cancel()
 		require.ErrorIs(t, <-result, context.Canceled)
 		require.ErrorIs(t, sourceCtx.Err(), context.Canceled)
@@ -335,22 +340,21 @@ func Test_Maker_Make_Cancel(t *testing.T) {
 		f := setupFake(setupBatch("a"))
 		f.release = make(chan struct{})
 		layer := setupLayer(3857, f.source)
-		done := make(chan struct{})
+		result := make(chan error, 1)
 		var content []byte
-		var err error
 		go func() {
-			defer close(done)
+			var err error
 			content, err = m.Make(context.Background(), layer, Tile{})
+			result <- err
 		}()
-		sourceCtx := <-f.entered
+		sourceCtx := awaitEntered(t, f, result)
 		cancelled, cancel := context.WithCancel(context.Background())
 		cancel()
 		_, leftErr := m.Make(cancelled, layer, Tile{})
 		require.ErrorIs(t, leftErr, context.Canceled)
 		require.NoError(t, sourceCtx.Err())
 		close(f.release)
-		<-done
-		require.NoError(t, err)
+		require.NoError(t, <-result)
 		assert.Equal(t, []string{"a"}, decodeIDs(decodeTile(content)))
 		assert.Equal(t, int64(1), f.calls.Load())
 	})
@@ -367,7 +371,7 @@ func Test_Maker_Close(t *testing.T) {
 			_, err := m.Make(context.Background(), layer, Tile{})
 			result <- err
 		}()
-		<-f.entered
+		awaitEntered(t, f, result)
 		require.NoError(t, m.Close())
 		require.ErrorIs(t, <-result, ErrUnavailable)
 	})

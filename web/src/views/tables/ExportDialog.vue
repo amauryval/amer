@@ -3,7 +3,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Check, Download, Undo2 } from '@lucide/vue'
-import type { ExportFormat } from '@/api/export'
+import { countAnswer } from '@/api/http'
+import { exportUrl, type ExportFormat } from '@/api/export'
 import { problemsOf } from '@/api/problems'
 import type { TableDescription } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
@@ -71,8 +72,30 @@ const listed = computed(() =>
 const filtered = computed(() => (listed.value.filters?.length ?? 0) > 0)
 const hasAsked = computed(() => filtered.value || listed.value.sort !== undefined)
 const asList = ref(true)
-// Only the whole table is counted: what a filter keeps is not.
 const total = computed(() => countText('tables.records', props.definition.records))
+const matching = ref<number | null>(null)
+const countUrl = computed(() =>
+    filtered.value ? exportUrl(props.table, { format: 'csv', filters: listed.value.filters }) : ''
+)
+watch(
+    countUrl,
+    async (url, _, onCleanup) => {
+        matching.value = null
+        if (!url) return
+        const controller = new AbortController()
+        onCleanup(() => controller.abort())
+        // A failed preview leaves the export available. Its own check reports any refusal.
+        const count = await countAnswer(url, controller.signal).catch(() => null)
+        if (!controller.signal.aborted) matching.value = count
+    },
+    { immediate: true }
+)
+const listTotal = computed(() => {
+    if (!filtered.value) return total.value
+    return matching.value === null
+        ? t('dataExport.noCount')
+        : countText('tables.records', matching.value)
+})
 
 const raw = ref(false)
 const separator = ref<'comma' | 'semicolon'>('comma')
@@ -226,7 +249,7 @@ const run = () => {
                     <input v-model="asList" type="radio" class="radio radio-sm" :value="true" />
                     <span>
                         {{ t('dataExport.asList') }}
-                        <span v-if="!filtered" class="text-base-content/65">({{ total }})</span>
+                        <span class="text-base-content/65" role="status">({{ listTotal }})</span>
                     </span>
                 </label>
                 <label class="flex min-h-11 cursor-pointer items-center gap-3">
@@ -237,6 +260,7 @@ const run = () => {
                     </span>
                 </label>
             </fieldset>
+            <p v-else class="text-base-content/65">{{ total }}</p>
         </form>
         <template #footer>
             <p v-if="busy" class="mr-auto self-center text-sm" role="status">

@@ -74,6 +74,12 @@ func (v *View) exported(texts []string, p *schema.Problems) []ExportColumn {
 	return columns
 }
 
+// Count uses the same visibility and filters as the export, without sorting or reading fields.
+func (q *ExportQuery) Count() Statement {
+	where := every(q.conditions)
+	return Statement{SQL: "SELECT count(*) FROM " + schema.Quote(q.view.table) + " WHERE " + where.sql, Args: where.args}
+}
+
 // Statement reads the records, their rows holding the columns given.
 func (q *ExportQuery) Statement(columns []ExportColumn) Statement {
 	narrowed := *q.view

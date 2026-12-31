@@ -59,7 +59,7 @@ const answerExport = (head: number, read = jsonResponse({}, head)) =>
 const exportsAsked = (asked: Asked[]) => asked.filter(({ url }) => url.includes('/export?'))
 
 const paramsOf = (asked: Asked[]) => {
-    const [first] = exportsAsked(asked)
+    const first = exportsAsked(asked).at(-1)
     if (!first) throw new Error('no export asked')
     return Object.fromEntries(new URL(first.url, 'http://amer').searchParams)
 }
@@ -467,6 +467,26 @@ describe('the export of a table', () => {
     })
 
     describe('the records', () => {
+        it('shows the table count without a sort or filter', async () => {
+            await openTable(plain)
+            expect(exportDialog().textContent).toContain('2 enregistrements')
+        })
+
+        it('shows the matching count independently of the table count', async () => {
+            const { asked } = await openRecords(
+                '/records/items?filter[title][contains]=abc',
+                plain,
+                ({ url }) => {
+                    if (url.includes('/export?'))
+                        return new Response(null, { headers: { 'X-Total-Count': '1' } })
+                }
+            )
+            expect(exportsAsked(asked).map(({ method }) => method)).toEqual(['HEAD'])
+            expect(paramsOf(asked)['filter[title][contains]']).toBe('abc')
+            expect(labelStarting('Comme la liste').textContent).toContain('(1 enregistrement)')
+            expect(labelStarting('Tous').textContent).toContain('(2 enregistrements)')
+        })
+
         it('asks the list with its filter and sort by default', async () => {
             const { asked } = await openRecords(
                 '/records/items?sort=-title&filter[title][contains]=abc',
@@ -509,14 +529,17 @@ describe('the export of a table', () => {
         it.each([
             ['sort=-title', true],
             ['filter[title][contains]=abc', false]
-        ])('counts the list only with a sort alone, %s', async (query, counted) => {
-            await openRecords(`/records/items?${query}`, plain)
+        ])(
+            'never substitutes the table count for a missing filtered count, %s',
+            async (query, counted) => {
+                await openRecords(`/records/items?${query}`, plain)
 
-            expect(
-                labelStarting('Comme la liste').textContent.includes('(2 enregistrements)')
-            ).toBe(counted)
-            expect(labelStarting('Tous').textContent).toContain('(2 enregistrements)')
-        })
+                expect(
+                    labelStarting('Comme la liste').textContent.includes('(2 enregistrements)')
+                ).toBe(counted)
+                expect(labelStarting('Tous').textContent).toContain('(2 enregistrements)')
+            }
+        )
     })
 
     describe('the download', () => {

@@ -136,6 +136,10 @@ func Test_Render_Thinning(t *testing.T) {
 			wantKinds: []uint64{3}, wantIDs: []string{"a"}},
 		{name: "a polygon too thin to be drawn stays a polygon", objects: []schema.TileObject{setupShape("a", geometryThinStrip)},
 			wantKinds: []uint64{3}, wantIDs: []string{"a"}},
+		{name: "a short line survives beside a distant point", objects: []schema.TileObject{setupShape("a",
+			`{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1000000,1000000]},`+
+				`{"type":"LineString","coordinates":[[0,0],[10,10]]}]}`)},
+			wantKinds: []uint64{1, 2}, wantIDs: []string{"a", "a"}},
 		{name: "a collection is given as its parts", objects: []schema.TileObject{setupShape("a", geometryCollection)},
 			wantKinds: []uint64{1, 3}, wantIDs: []string{"a", "a"}},
 		{name: "zoomed in, each object is alone", tile: Tile{Z: 18, X: 1 << 17, Y: 1 << 17},

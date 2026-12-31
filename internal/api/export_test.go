@@ -76,7 +76,7 @@ func (f *fakeExports) Export(ctx context.Context, table string, who rules.Who, p
 	if query == nil {
 		query = &rules.ExportQuery{Columns: exportColumns}
 	}
-	return fn(ctx, store.Export{Query: query, Each: f.each})
+	return fn(ctx, store.Export{Query: query, Each: f.each, Count: func(context.Context) (int64, error) { return int64(len(f.rows)), nil }})
 }
 
 func (f *fakeExports) each(_ context.Context, _ []rules.ExportColumn, visit func([]any) error) error {
@@ -225,6 +225,20 @@ func Test_server_exportCSV(t *testing.T) {
 			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
 			assert.Equal(t, c.wantBody, rec.Body.String())
 		})
+	}
+}
+
+func Test_server_exportCount(t *testing.T) {
+	for _, c := range []struct {
+		caller auth.Caller
+		want   string
+	}{{callerAdmin, "1"}, {callerVisitor, ""}} {
+		handler := setupExports(t, c.caller, &fakeExports{rows: [][]any{{"a", 2.5}}})
+		req := setupRequest(t, http.MethodHead, exportCSV, "", map[string]string{"Prefer": "count=exact"})
+		head := serve(handler, req)
+		require.Equal(t, http.StatusOK, head.Code)
+		assert.Equal(t, c.want, head.Header().Get("X-Total-Count"))
+		assert.Empty(t, head.Body.String())
 	}
 }
 

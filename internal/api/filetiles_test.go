@@ -211,7 +211,7 @@ func Test_server_fileTileSet(t *testing.T) {
 		{name: "the address with its query, the layer and the box", target: fileSetTarget + "?as=admin&fields=b&filter[code]=1",
 			properties: []schema.TileProperty{{Name: "b", Type: schema.Integer}},
 			wantBody: `{"tilejson":"3.0.0","tiles":["http://localhost/api/files/a/tiles/geom/{z}/{x}/{y}?as=admin&fields=b&filter%5Bcode%5D=1"],` +
-				`"minzoom":0,"maxzoom":22,"vector_layers":[{"id":"geom","fields":{"b":"Number"}}],"bounds":[-10,40,10,50],"count":12}`},
+				`"minzoom":0,"maxzoom":22,"vector_layers":[{"id":"geom","fields":{"b":"Number or String"}}],"bounds":[-10,40,10,50],"count":12}`},
 		{name: "no geometry", target: fileSetTarget, noGeometry: true, wantBody: fileSetHead + `"count":0}`},
 	}
 	for _, c := range cases {

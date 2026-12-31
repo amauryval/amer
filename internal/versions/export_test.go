@@ -28,12 +28,20 @@ func readExport(t *testing.T, access Access, table string, who rules.Who, params
 			columns = append(columns, column.Name)
 		}
 		titleAt := slices.IndexFunc(export.Query.Columns, func(c rules.ExportColumn) bool { return c.Name == "title" })
-		return export.Each(ctx, export.Query.Columns, func(values []any) error {
+		count, err := export.Count(ctx)
+		if err != nil {
+			return err
+		}
+		var seen int64
+		err = export.Each(ctx, export.Query.Columns, func(values []any) error {
+			seen++
 			if titleAt >= 0 {
 				titles = append(titles, values[titleAt].(string))
 			}
 			return nil
 		})
+		assert.Equal(t, count, seen)
+		return err
 	})
 	return columns, titles, err
 }

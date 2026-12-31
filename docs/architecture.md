@@ -294,6 +294,9 @@ abandonnée (`internal/api/download.go`), et un échec ou l'arrêt de l'instance
 par un DuckDB à lui, dans `duckdb/export`, vidé au démarrage, puis envoyé la transaction finie. Une adresse
 reçoit cinq exports à la fois, vingt en tout, pour qu'une connexion lente ne retienne personne ; deux Parquet sont faits
 à la fois, les suivants attendant leur tour.
+Pour annoncer le nombre de lignes d’un export filtré, l’administration envoie une requête `HEAD` avec
+`Prefer: count=exact`. La réponse donne le nombre dans `X-Total-Count`. Une écriture entre cet aperçu et le
+téléchargement peut modifier le résultat.
 
 Les tuiles et les fichiers de données ont chacun leurs instances de DuckDB, en mémoire et fermées à l'extérieur
 (`internal/duck`). Un GeoParquet prend celle qui charge l'extension spatiale, un CSV et un Parquet celle qui n'en
@@ -462,8 +465,8 @@ plus accès à rien d'autre, avec une mémoire et des fils bornés (`internal/ti
 répondent `unavailable`.
 
 Une tuile est faite une seule fois pour qui la demande en même temps avec les mêmes droits, filtres et champs, et une
-tuile que personne n'attend est abandonnée. Chaque appelant, l'utilisateur ou l'adresse du visiteur, a ses places et
-n'attend pas celles des autres (`internal/turns/turns.go`). Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
+tuile que personne n'attend est abandonnée. Les appelants se partagent quatre places de rendu pour les tables.
+Chaque place libérée revient en priorité à l’appelant qui en occupe le moins (`internal/turns/turns.go`). Celles qui ont pris plus de 100 ms sont gardées en mémoire, 64 Mio en tout
 (`internal/tiles/cache.go`) ; le stockage dit au paquet les tables écrites et changées, comme au temps réel, et une
 tuile périmée par une écriture est encore donnée cinq secondes au plus, le temps de la refaire.
 

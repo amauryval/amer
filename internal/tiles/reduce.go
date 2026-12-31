@@ -38,9 +38,16 @@ func formOf(layer Layer) form {
 const grid = extent / pixels / 4
 
 // thinned is the clipped geometry of an object, g. A polygon too thin to be drawn is widened to a
-// pixel around its outline, so that it does not disappear.
-var thinned = fmt.Sprintf(`coalesce(%s, CASE WHEN ST_Dimension(g) = 2 THEN %s END)`,
-	clipped("ST_ReducePrecision(g, $grid)"), clipped("ST_Buffer(ST_Simplify(ST_Boundary(g), $grid), $pixel / 2, 2)"))
+// pixel around its outline. A short line in a larger collection needs its own pixel after
+// splitting. Keep it separate so it does not add a second record to a merged cell.
+var thinned = fmt.Sprintf(`coalesce(%s, CASE
+	WHEN ST_Dimension(g) = 2 THEN %s
+	WHEN ST_Dimension(g) = 1 AND ST_XMax(g) - ST_XMin(g) < $pixel AND ST_YMax(g) - ST_YMin(g) < $pixel
+	THEN %s END)`,
+	clipped("ST_ReducePrecision(g, $grid)"), clipped("ST_Buffer(ST_Simplify(ST_Boundary(g), $grid), $pixel / 2, 2)"),
+	clipped(`ST_MakeLine(
+		ST_Point((ST_XMin(g) + ST_XMax(g) - $pixel) / 2, (ST_YMin(g) + ST_YMax(g) - $pixel) / 2),
+		ST_Point((ST_XMin(g) + ST_XMax(g) + $pixel) / 2, (ST_YMin(g) + ST_YMax(g) + $pixel) / 2))`))
 
 func clipped(shape string) string {
 	return fmt.Sprintf(clip, shape, extent, buffer)

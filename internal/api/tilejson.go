@@ -26,7 +26,7 @@ type TileSet struct {
 	Count  int64       `json:"count"` // the records having a geometry
 }
 
-// VectorLayer is the layer of the tiles, and the type of each field asked: Number, Boolean or String.
+// VectorLayer is the layer of the tiles, and the type of each field asked: Number, Boolean, String or Number or String.
 type VectorLayer struct {
 	ID     string            `json:"id"`
 	Fields map[string]string `json:"fields"`
@@ -133,7 +133,10 @@ func fieldTypes(properties []schema.TileProperty) map[string]string {
 	types := map[string]string{}
 	for _, property := range properties {
 		switch property.Type {
-		case schema.Integer, schema.Decimal:
+		case schema.Integer:
+			// A single integer outside the exact range makes the whole tile column text.
+			types[property.Name] = "Number or String"
+		case schema.Decimal:
 			types[property.Name] = "Number"
 		case schema.Boolean:
 			types[property.Name] = "Boolean"

@@ -28,6 +28,7 @@ export const dataExport = {
     selectAllFields: 'Tout sélectionner',
     deselectAllFields: 'Tout désélectionner',
     records: 'Enregistrements',
+    noCount: 'Nombre indisponible',
     asList: 'Comme la liste, avec ses filtres et son tri',
     all: 'Tous, sans filtre ni tri',
     preparing: 'Préparation…',

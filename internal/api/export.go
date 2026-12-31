@@ -174,7 +174,17 @@ func (s *server) export(ctx context.Context, r *http.Request, who rules.Who, ask
 	err := s.exportsOf(r, asked.params[rules.ParamAs]).Export(ctx, r.PathValue("table"), who, asked.params,
 		func(ctx context.Context, read store.Export) error {
 			sheet, err := s.sheet(ctx, r, who, asked, read.Query)
-			if err != nil || r.Method == http.MethodHead {
+			if err != nil {
+				return err
+			}
+			if r.Method == http.MethodHead {
+				if !who.Administrator || r.Header.Get("Prefer") != "count=exact" {
+					return nil
+				}
+				n, err := read.Count(ctx)
+				if err == nil {
+					answer.w.Header().Set("X-Total-Count", strconv.FormatInt(n, 10))
+				}
 				return err
 			}
 			rows := export.Rows(read.Each)

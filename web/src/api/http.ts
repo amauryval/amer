@@ -85,6 +85,17 @@ const request = async (url: string, init: RequestInit) => {
     return response.status === 204 ? undefined : parseExactJson(await response.text())
 }
 
+// Only the administrator asks for an exact count before downloading a filtered export.
+export const countAnswer = async (url: string, signal: AbortSignal) => {
+    const response = await answered(url, {
+        method: 'HEAD',
+        headers: { Prefer: 'count=exact' },
+        signal
+    })
+    const count = response.headers.get('X-Total-Count')
+    return count !== null && /^\d+$/.test(count) ? Number(count) : null
+}
+
 // Whether an address would answer, nothing being made; a refusal is asked again for its reason, which
 // HEAD leaves out.
 export const checkAnswer = async (url: string, signal?: AbortSignal): Promise<void> => {

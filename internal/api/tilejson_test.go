@@ -91,7 +91,7 @@ func Test_server_tilejson_fields(t *testing.T) {
 		wantFields map[string]string
 	}{
 		{name: "numbers", properties: []schema.TileProperty{{Name: "n", Type: schema.Integer}, {Name: "d", Type: schema.Decimal}},
-			wantFields: map[string]string{"n": "Number", "d": "Number"}},
+			wantFields: map[string]string{"n": "Number or String", "d": "Number"}},
 		{name: "a boolean", properties: []schema.TileProperty{{Name: "b", Type: schema.Boolean}},
 			wantFields: map[string]string{"b": "Boolean"}},
 		{name: "texts and dates", properties: []schema.TileProperty{{Name: "t", Type: schema.Text}, {Name: "day", Type: schema.Date}},

@@ -12,6 +12,7 @@ import (
 // Export is one reading of a whole table, under one state of the database.
 type Export struct {
 	Query *rules.ExportQuery
+	Count func(context.Context) (int64, error)
 	// Each gives to visit the columns of every record, in a slice it reuses.
 	Each func(ctx context.Context, columns []rules.ExportColumn, visit func([]any) error) error
 }
@@ -26,6 +27,12 @@ func (s *Store) Export(ctx context.Context, table string, who rules.Who, params 
 			return &InvalidError{Problems: problems}
 		}
 		return fn(ctx, Export{Query: query,
+			Count: func(ctx context.Context) (int64, error) {
+				stmt := query.Count()
+				var n int64
+				err := r.db.QueryRowContext(ctx, stmt.SQL, stmt.Args...).Scan(&n)
+				return n, err
+			},
 			Each: func(ctx context.Context, columns []rules.ExportColumn, visit func([]any) error) error {
 				return eachRow(ctx, r.db, query.Statement(columns), len(columns), visit)
 			}})

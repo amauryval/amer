@@ -18,6 +18,9 @@ import (
 //go:embed client.ts
 var visitorClient []byte
 
+//go:embed export.ts
+var exportClient []byte
+
 //go:embed user.ts
 var userClient []byte
 
@@ -90,7 +93,7 @@ func typeScript(s *schema.Schema, added Added, ref string) []byte {
 	writeUnion(out, "UserLiveTable", liveTables(s, user))
 	writeUnion(out, "PublicChannel", openChannels(added.Channels, visitor))
 	writeUnion(out, "UserChannel", openChannels(added.Channels, user))
-	clients := bytes.Join([][]byte{visitorClient, files, userClient, followClient}, []byte("\n"))
+	clients := bytes.Join([][]byte{visitorClient, exportClient, files, userClient, followClient}, []byte("\n"))
 	out.WriteString(addresses(added.BasePath, ref, s.Deprecated).Replace(string(clients)))
 	return out.Bytes()
 }
