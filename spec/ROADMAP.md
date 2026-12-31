@@ -251,7 +251,7 @@ and QGIS proves it.
 
 - **Back:** only what the notes show to be missing or wrong in Amer, kept generic.
 - **Front:** the screens of the notes, in their own repository, `../notes`.
-- **The list** of what the notes take up, and in which screen: `pilot.md` §N3, in four parts.
+- **The list** of what the notes take up, and in which screen: `../notes/FEATURES.md`, in four parts.
 
 Its questions are answered, in the journal below; where the notes run in production is asked at the fourth part.
 
@@ -456,6 +456,6 @@ hard to undo have a record.
 | OGC API Features is read only first; writing is wanted if it can be done | asked by the user | once the read part is in place |
 | darow and GeoAPI stay apart: Amer is a tool of its own | asked by the user | — |
 | Queries written in the administration and served by the API come after step 7; the history of the records waits | chosen by the user | the opening of the step |
-| The notes take up every feature of Amer but OGC API Features, each by a screen or an option (`pilot.md` §N3), those of little daily use kept apart | asked by the user: it proves that Amer works in a real application | — |
+| The notes take up every feature of Amer but OGC API Features, each by a screen or an option (`../notes/FEATURES.md`), those of little daily use kept apart | asked by the user: it proves that Amer works in a real application | — |
 | The application of step 8 is `../notes`, a Go program with its front; `../amer-notes` was a first sketch | it imports Amer as any project does | — |
 | It is written from the session of Amer, on a branch of its own repository, neither merged nor pushed without being asked; the other repositories of the owner stay read only | allowed by the user, for this step | the end of the step |
