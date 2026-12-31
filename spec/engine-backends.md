@@ -47,7 +47,9 @@ on demand and is not implemented; SQLite remains the current default.
 SQLite retains its ordered single writer and its grouped commits (`engine.md` §3). PostgreSQL runs
 independent write transactions concurrently. PostgreSQL does not promise that concurrent requests
 commit in HTTP arrival order. Without a supplied base version, concurrent writes to the same record
-are serialized by PostgreSQL's row locking, and the winner is not specified by request arrival.
+are serialized by PostgreSQL's row locking. Both valid writes may succeed, each acknowledging its
+own committed change. The later write in that serialization determines the final value where the
+writes overlap. Clients that need to detect a concurrent change supply the version they read.
 Writes that supply the same base version cannot both succeed. Deadlocks, connection loss and other
 database failures fail the affected call explicitly; Amer does not report success or automatically
 repeat project callbacks.

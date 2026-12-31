@@ -28,9 +28,7 @@ What is deliberately not done — scope decisions, not defects.
 
 Identified debt: gaps between the specs and the code.
 
-| Id       | Scope  | Finding | Effect | Reference |
-| -------- | ------ | ------- | ------ | --------- |
-| TODO-1   | engine | `engine-backends.md` §15.2 allows concurrent PostgreSQL writes to the same record to win independently of request arrival, while `engine.md` §0 rule 2 makes server arrival order authoritative. Settle the PostgreSQL ordering guarantee or explicitly narrow the shared rule and define the caller-visible result before implementation. | Concurrent unversioned writes can leave a later-arriving request overwritten by an earlier one, contrary to the current engine-wide contract. | `engine.md` §0; `engine-backends.md` §15.2 |
+_None identified to date._
 
 ## Improvements
 

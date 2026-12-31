@@ -12,8 +12,8 @@ nothing is built from it.
 
 1. **A generic backend.** The engine names no table, field, role or label of an application. A need
    only one kind of application has is a module or the application's own code. The demonstration's set (§10) is the only exception.
-2. **The server is the authority.** The order of arrival at the server decides. No decision depends
-   on a client's clock.
+2. **The server is the authority.** Client clocks decide nothing. SQLite follows writer admission order.
+   PostgreSQL follows transaction serialization for conflicting writes (`engine-backends.md` §15.2). Both enforce supplied record versions.
 3. **Denied by default.** A missing rule forbids the action; a table is served on no channel until
    it is switched on.
 4. **One write path.** Every write, whatever its origin (API, admin, file import, job, MCP, sync),
