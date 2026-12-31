@@ -75,7 +75,16 @@ func (s *Store) EndJobRun(ctx context.Context, run JobRecord) error {
 // InterruptJobRuns says interrupted the runs a former instance left under way.
 func (s *Store) InterruptJobRuns(ctx context.Context) error {
 	return s.Write(ctx, func(tx *Tx) error {
-		_, err := tx.exec("UPDATE _jobs SET state = ? WHERE state = ?", string(JobInterrupted), string(JobRunning))
+		_, err := tx.exec(`DELETE FROM _jobs WHERE _rowid IN (
+			SELECT row_id FROM (
+				SELECT _rowid AS row_id, row_number() OVER (PARTITION BY job ORDER BY _rowid DESC) AS position
+				FROM _jobs WHERE job IN (SELECT job FROM _jobs WHERE state = ?)
+			) WHERE position > ?
+		)`, string(JobRunning), keptJobRuns)
+		if err != nil {
+			return err
+		}
+		_, err = tx.exec("UPDATE _jobs SET state = ? WHERE state = ?", string(JobInterrupted), string(JobRunning))
 		return err
 	})
 }

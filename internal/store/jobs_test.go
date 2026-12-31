@@ -148,3 +148,24 @@ func Test_Listener_JobRuns(t *testing.T) {
 
 	assert.Empty(t, spy.written[before:])
 }
+
+func Test_Store_InterruptJobRuns_keepsLast(t *testing.T) {
+	s := setupStore(t, setupOptions(t.TempDir()))
+	other := setupJobRun(t, s, "other", "other", jobsEpoch)
+	finishJobRun(t, s, other, JobDone)
+	for i := range keptJobRuns {
+		run := setupJobRun(t, s, fmt.Sprint(i), "a", jobsEpoch.Add(time.Duration(i)*time.Minute))
+		finishJobRun(t, s, run, JobDone)
+	}
+	setupJobRun(t, s, "last", "a", jobsEpoch.Add(time.Hour))
+
+	require.NoError(t, s.InterruptJobRuns(t.Context()))
+
+	kept := jobRunsOf(t, s, "a")
+	require.Len(t, kept, keptJobRuns)
+	assert.Equal(t, "last", kept[0].ID)
+	assert.Equal(t, JobInterrupted, kept[0].State)
+	assert.Equal(t, "1", kept[len(kept)-1].ID)
+	require.Len(t, jobRunsOf(t, s, "other"), 1)
+	assert.Equal(t, JobDone, jobRunsOf(t, s, "other")[0].State)
+}
