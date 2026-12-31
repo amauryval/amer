@@ -49,8 +49,9 @@ export function createUserClient(options: ClientOptions = {}) {
     }
 
     return {
-        ...reader<UserView>(send, 'user'),
+        ...reader<UserView>(send, 'user', base),
         ...fileAddresses(base),
+        ...dataFileReader(send, 'user', base),
         ...fileWriter(send),
         call: caller<UserFunction>(send),
         follow: follower<UserLiveTable, UserChannel>(base, ''),

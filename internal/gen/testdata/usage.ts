@@ -82,7 +82,18 @@ export async function files() {
     const address: string = client.fileUrl(covers[0], { download: true })
     // @ts-expect-error the content of a file is not served
     covers[0].content
-    return [names, widths, urls, player, address]
+    const { columns, rows } = await client.fileColumns('a')
+    const types: string[] = columns.map((column) => column.type)
+    const data = await user.fileRows('a', {
+        filter: { n: { gte: 2 }, g: { bbox: [0, 0, 1, 1] } },
+        sort: '-n',
+        limit: 10
+    })
+    const value: unknown = data.items[0].n
+    const tiles: string = user.fileTilesUrl('a', 'g', { fields: ['n'] })
+    // @ts-expect-error a table without a geometry has no tiles
+    client.tilesUrl('albums', 'title')
+    return [names, widths, urls, player, address, types, rows, value, tiles]
 }
 
 export async function useUser() {

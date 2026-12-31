@@ -305,6 +305,22 @@ export interface Query<N extends Table<V>, I extends Relation<N, V>, V extends V
     signal?: AbortSignal
 }
 
+// A geometry alone is read by rectangle.
+type Placed<T> = T extends object ? ('bbox' extends keyof T ? T : never) : never
+
+export type GeometryField<N extends Table<V>, V extends View = VisitorView> = {
+    [K in keyof V['filters'][N]]-?: [Placed<V['filters'][N][K]>] extends [never] ? never : K
+}[keyof V['filters'][N]] &
+    string
+
+export interface TilesQuery<N extends Table<V>, V extends View = VisitorView> extends Pick<
+    Query<N, never, V>,
+    'filter' | 'search' | 'searchIn'
+> {
+    /** What the objects of a tile carry beside their identifier. */
+    fields?: (keyof V['tables'][N] & string)[]
+}
+
 export type ExportFormat = 'csv' | 'geojson' | 'parquet'
 
 export interface ExportQuery<N extends Table<V>, V extends View = VisitorView> extends Pick<
@@ -417,6 +433,11 @@ function listParams(query: {
     return params
 }
 
+// A list matching nothing, as a condition the server knows: no record is without an identifier.
+function emptied(filter: object = {}): [string, string][] {
+    return matchesNothing(filter as Conditions) ? [['filter[id][null]', 'true']] : []
+}
+
 function exportParams(query: {
     format: string
     filter?: object
@@ -426,10 +447,7 @@ function exportParams(query: {
     raw?: boolean
     separator?: string
 }): [string, string][] {
-    const params = listParams(query)
-    // No record is without an identifier: the file is made, and holds none.
-    if (matchesNothing((query.filter ?? {}) as Conditions))
-        params.push(['filter[id][null]', 'true'])
+    const params = [...listParams(query), ...emptied(query.filter)]
     params.push(['format', query.format])
     if (query.fields !== undefined) params.push(['fields', query.fields.join(',')])
     if (query.geometry !== undefined) params.push(['geometry', query.geometry])
@@ -464,7 +482,13 @@ function tablePath(table: string, id?: string): string {
     return id === undefined ? path : `${path}/${encodeURIComponent(id)}`
 }
 
-function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
+// The address of tiles as a map takes it, whole, its {z}, {x} and {y} left to the map.
+function tilesAddress(address: string, params: [string, string][]): string {
+    const whole = new URL(address, globalThis.location?.href).href
+    return `${whole}/{z}/{x}/{y}?${new URLSearchParams(params).toString()}`
+}
+
+function reader<V extends View>(send: Send, as: 'visitor' | 'user', base: string) {
     async function read<T>(
         path: string,
         params: [string, string][],
@@ -498,6 +522,24 @@ function reader<V extends View>(send: Send, as: 'visitor' | 'user') {
             return read<Item<N, I, V>>(tablePath(table, id), [], query.include, query.signal)
         },
 
+        /** The address of the vector tiles of a geometry field, for a map; their layer is named after it. */
+        tilesUrl<N extends Table<V>>(
+            table: N,
+            field: GeometryField<N, V>,
+            query: TilesQuery<N, V> = {}
+        ): string {
+            const params: [string, string][] = [
+                ['as', as],
+                ...listParams(query),
+                ...emptied(query.filter)
+            ]
+            if (query.fields !== undefined) params.push(['fields', query.fields.join(',')])
+            return tilesAddress(
+                `${base}${tablePath(table)}/tiles/${encodeURIComponent(field)}`,
+                params
+            )
+        },
+
         /** The whole table in one file, its body still to be read. */
         export<N extends Table<V>>(table: N, query: ExportQuery<N, V>): Promise<Response> {
             const search = new URLSearchParams([['as', as], ...exportParams(query)])
@@ -521,8 +563,9 @@ function caller<F extends string>(send: Send) {
 export function createClient(options: ClientOptions = {}) {
     const send = sender(options)
     return {
-        ...reader<VisitorView>(send, 'visitor'),
+        ...reader<VisitorView>(send, 'visitor', options.base ?? ''),
         ...fileAddresses(options.base ?? ''),
+        ...dataFileReader(send, 'visitor', options.base ?? ''),
         call: caller<PublicFunction>(send),
         follow: follower<LiveTable, PublicChannel>(options.base ?? '', '?as=visitor')
     }
@@ -592,6 +635,87 @@ function fileAddresses(base: string) {
             if (options.download) search.set('download', 'true')
             const added = search.toString()
             return `${base}${file.url}${added === '' ? '' : `&${added}`}`
+        }
+    }
+}
+
+export type DataType =
+    | 'text'
+    | 'integer'
+    | 'decimal'
+    | 'boolean'
+    | 'date'
+    | 'instant'
+    | 'json'
+    | 'geometry'
+
+export interface DataColumn {
+    name: string
+    /** The type served, `found` being the one read in the file. */
+    type: DataType
+    found: DataType
+    /** The EPSG code of a geometry, null when the file tells none. */
+    srid?: number | null
+}
+
+export interface DataColumns {
+    columns: DataColumn[]
+    rows: number
+}
+
+/** By column, whose names only the file tells. */
+export type DataFilter = Record<string, Textual<Scalar> | Located>
+
+export interface DataQuery {
+    filter?: DataFilter
+    sort?: string | string[]
+    limit?: number
+    cursor?: string
+    signal?: AbortSignal
+}
+
+export interface DataPage {
+    items: Record<string, unknown>[]
+    next: string | null
+}
+
+// The rows of a CSV, of a Parquet or of a GeoParquet, read where the file is.
+function dataFileReader(send: Send, as: 'visitor' | 'user', base: string) {
+    async function read<T>(
+        path: string,
+        params: [string, string][],
+        signal?: AbortSignal
+    ): Promise<T> {
+        const search = new URLSearchParams([['as', as], ...params])
+        const response = await send(`${path}?${search.toString()}`, { signal })
+        return (await response.json()) as T
+    }
+
+    return {
+        fileColumns(id: string, options: { signal?: AbortSignal } = {}): Promise<DataColumns> {
+            return read<DataColumns>(`${filePath(id)}/columns`, [], options.signal)
+        },
+
+        async fileRows(id: string, query: DataQuery = {}): Promise<DataPage> {
+            if (matchesNothing((query.filter ?? {}) as Conditions)) return { items: [], next: null }
+            const params = listParams(query)
+            if (query.limit !== undefined) params.push(['limit', String(query.limit)])
+            if (query.cursor !== undefined) params.push(['cursor', query.cursor])
+            return read<DataPage>(`${filePath(id)}/rows`, params, query.signal)
+        },
+
+        /** The address of the vector tiles of a geometry column, for a map; their layer is named after it. */
+        fileTilesUrl(
+            id: string,
+            column: string,
+            query: { filter?: DataFilter; fields?: string[] } = {}
+        ): string {
+            const params: [string, string][] = [['as', as], ...listParams(query)]
+            if (query.fields !== undefined) params.push(['fields', query.fields.join(',')])
+            return tilesAddress(
+                `${base}${filePath(id)}/tiles/${encodeURIComponent(column)}`,
+                params
+            )
         }
     }
 }
@@ -682,8 +806,9 @@ export function createUserClient(options: ClientOptions = {}) {
     }
 
     return {
-        ...reader<UserView>(send, 'user'),
+        ...reader<UserView>(send, 'user', base),
         ...fileAddresses(base),
+        ...dataFileReader(send, 'user', base),
         ...fileWriter(send),
         call: caller<UserFunction>(send),
         follow: follower<UserLiveTable, UserChannel>(base, ''),

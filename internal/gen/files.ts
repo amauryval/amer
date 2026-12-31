@@ -66,6 +66,87 @@ function fileAddresses(base: string) {
     }
 }
 
+export type DataType =
+    | 'text'
+    | 'integer'
+    | 'decimal'
+    | 'boolean'
+    | 'date'
+    | 'instant'
+    | 'json'
+    | 'geometry'
+
+export interface DataColumn {
+    name: string
+    /** The type served, `found` being the one read in the file. */
+    type: DataType
+    found: DataType
+    /** The EPSG code of a geometry, null when the file tells none. */
+    srid?: number | null
+}
+
+export interface DataColumns {
+    columns: DataColumn[]
+    rows: number
+}
+
+/** By column, whose names only the file tells. */
+export type DataFilter = Record<string, Textual<Scalar> | Located>
+
+export interface DataQuery {
+    filter?: DataFilter
+    sort?: string | string[]
+    limit?: number
+    cursor?: string
+    signal?: AbortSignal
+}
+
+export interface DataPage {
+    items: Record<string, unknown>[]
+    next: string | null
+}
+
+// The rows of a CSV, of a Parquet or of a GeoParquet, read where the file is.
+function dataFileReader(send: Send, as: 'visitor' | 'user', base: string) {
+    async function read<T>(
+        path: string,
+        params: [string, string][],
+        signal?: AbortSignal
+    ): Promise<T> {
+        const search = new URLSearchParams([['as', as], ...params])
+        const response = await send(`${path}?${search.toString()}`, { signal })
+        return (await response.json()) as T
+    }
+
+    return {
+        fileColumns(id: string, options: { signal?: AbortSignal } = {}): Promise<DataColumns> {
+            return read<DataColumns>(`${filePath(id)}/columns`, [], options.signal)
+        },
+
+        async fileRows(id: string, query: DataQuery = {}): Promise<DataPage> {
+            if (matchesNothing((query.filter ?? {}) as Conditions)) return { items: [], next: null }
+            const params = listParams(query)
+            if (query.limit !== undefined) params.push(['limit', String(query.limit)])
+            if (query.cursor !== undefined) params.push(['cursor', query.cursor])
+            return read<DataPage>(`${filePath(id)}/rows`, params, query.signal)
+        },
+
+        /** The address of the vector tiles of a geometry column, for a map; their layer is named after it. */
+        fileTilesUrl(
+            id: string,
+            column: string,
+            query: { filter?: DataFilter; fields?: string[] } = {}
+        ): string {
+            const params: [string, string][] = [['as', as], ...listParams(query)]
+            if (query.fields !== undefined) params.push(['fields', query.fields.join(',')])
+            return tilesAddress(
+                `${base}${filePath(id)}/tiles/${encodeURIComponent(column)}`,
+                params
+            )
+        }
+    }
+}
+
 function fileWriter(send: Send) {
     async function item(path: string, init: RequestInit): Promise<FileRecord> {
         const response = await send(path, init)

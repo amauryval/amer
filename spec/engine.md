@@ -546,7 +546,7 @@ For the users (step 3), the file also holds a second client and its types:
 
 **When a table a user reads has a file field**, both clients give the address of a file: a content at its own with `v=`, as a download when
 asked, a link at its `url`. The file also gives the address of the player of a video at YouTube, Vimeo or Dailymotion. The users' client sends a
-file or a link, changes it and deletes it.
+file or a link, changes it and deletes it. Both read the columns and the rows of a data file, and give the address of its tiles; both give that of the tiles of a geometry field (`engine-geometry.md` §14.6), whole, as a map takes it.
 
 **Both clients subscribe** to `/ws`, the first as a visitor, to the tables whose real time is on for its reader and to the
 channels the project's binary declares for them. The front gives what to do when a table changed: it is told so for each

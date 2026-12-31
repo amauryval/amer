@@ -17,9 +17,11 @@ export default [
             'A new table can also be made from a GeoJSON, GeoPackage, KML or zipped Shapefile file.',
             'The APIs, their versions and the tables they serve can also be seen as a tree.',
             'The maps of a table can be read as vector tiles by anyone allowed to read the table.',
-            'A table can be exported as CSV, GeoJSON or Parquet, choosing its fields, the projection of its geometries and whether the filters of the list apply.'
+            'A table can be exported as CSV, GeoJSON or Parquet, choosing its fields, the projection of its geometries and whether the filters of the list apply.',
+            'The generated TypeScript client reads the rows of a data file and gives the addresses of the tiles.'
         ],
         changed: [
+            'Polygons and lines keep their kind on a map at every zoom, and neighbours keep their shared border.',
             'A table is renamed, duplicated and deleted from a menu, in the list of tables and in the header of the table.',
             'Icons are coloured by family.',
             'The beacon of the state page turns orange when something needs your attention, and red when the server does not answer.'
