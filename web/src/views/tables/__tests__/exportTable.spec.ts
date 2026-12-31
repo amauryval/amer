@@ -26,7 +26,7 @@ const plain: FieldDefinition[] = [
 ]
 const onePoint: FieldDefinition[] = [
     { name: 'title', type: 'text' },
-    { name: 'shape', type: 'geometry', srid: 2972 }
+    { name: 'shape', type: 'geometry', shape: 'point', srid: 2972 }
 ]
 const twoShapes: FieldDefinition[] = [
     { name: 'a', type: 'geometry', srid: 2972 },
@@ -100,12 +100,18 @@ const choose = async (start: string) => {
     await flushPromises()
 }
 
-const openColumns = async () => {
-    byLabel('Choisir les colonnes', exportDialog()).click()
-    await flushPromises()
+const fieldInput = (start: string) => {
+    const input = labelStarting(start).querySelector('input')
+    if (!input) throw new Error(`no field ${start}`)
+    return input
 }
 
-const untick = (name: string) => setChecked(name, false, exportDialog())
+const untick = async (name: string) => {
+    const input = fieldInput(name)
+    input.checked = false
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+}
 
 const code = (value: string) => type('Code EPSG', value, exportDialog())
 
@@ -204,6 +210,67 @@ describe('the export of a table', () => {
     })
 
     describe('the fields', () => {
+        it('shows each field type, including the system fields', async () => {
+            await openTable(plain)
+
+            expect(labelStarting('title').textContent).toContain('Texte')
+            expect(labelStarting('n').textContent).toContain('Nombre entier')
+            expect(labelStarting('Identifiant').textContent).toContain('Texte')
+            expect(labelStarting('Créé le').textContent).toContain('Date et heure')
+            expect(labelStarting('Modifié le').textContent).toContain('Date et heure')
+        })
+
+        it('shows the shape of geometry fields', async () => {
+            await openTable(onePoint)
+
+            expect(labelStarting('shape').textContent).toContain('Point')
+        })
+
+        it('shows the searchable field list with all fields selected by default', async () => {
+            await openTable(plain)
+
+            expect(fieldInput('title')).toHaveProperty('checked', true)
+            expect(exportDialog().textContent).toContain('Champs à exporter')
+            expect(exportDialog().textContent).toContain('5 sur 5')
+            expect(byLabel('Tout sélectionner', exportDialog()).textContent).toContain(
+                'Tout sélectionner'
+            )
+        })
+
+        it('searches fields without changing the selection and restores all fields', async () => {
+            const { asked } = await openTable(plain)
+            await type('Chercher un champ', 'title', exportDialog())
+
+            expect(fieldInput('title')).toHaveProperty('checked', true)
+            expect(() => fieldInput('n')).toThrow()
+            expect(exportDialog().textContent).toContain('5 sur 5')
+
+            await type('Chercher un champ', 'no-such-field', exportDialog())
+            expect(exportDialog().textContent).toContain(
+                'Aucun champ ne correspond à cette recherche.'
+            )
+            expect(exportDialog().textContent).toContain('5 sur 5')
+
+            byLabel('Tout sélectionner', exportDialog()).click()
+            await flushPromises()
+            await run()
+            expect(paramsOf(asked)).toEqual({ as: 'admin', format: 'csv' })
+        })
+
+        it('selects and resets fields from the inline list', async () => {
+            const { asked } = await openTable(plain)
+            await untick('title')
+            expect(exportDialog().textContent).toContain('4 sur 5')
+
+            byLabel('Tout sélectionner', exportDialog()).click()
+            await flushPromises()
+            expect(fieldInput('title')).toHaveProperty('checked', true)
+            expect(exportDialog().textContent).toContain('5 sur 5')
+
+            await run()
+            expect(paramsOf(asked)).toEqual({ as: 'admin', format: 'csv' })
+        })
+
         it('sends no fields while all are taken', async () => {
             const { asked } = await openTable(plain)
             await run()
@@ -213,7 +280,6 @@ describe('the export of a table', () => {
 
         it('sends the others, in order, when one is left out', async () => {
             const { asked } = await openTable(plain)
-            await openColumns()
             await untick('n')
             await run()
 
@@ -227,7 +293,6 @@ describe('the export of a table', () => {
         it('keeps the drawn geometry of a GeoJSON out of the chooser, and sends it', async () => {
             const { asked } = await openTable(onePoint)
             await choose('GeoJSON')
-            await openColumns()
             expect(() => inputLabelled('shape', exportDialog())).toThrow()
             await untick('title')
             await run()
@@ -241,7 +306,6 @@ describe('the export of a table', () => {
 
         it('is disabled when nothing is taken', async () => {
             await openTable(plain)
-            await openColumns()
             for (const name of ['Identifiant (id)', 'title', 'n', 'Créé le', 'Modifié le']) {
                 await untick(name)
             }
@@ -252,7 +316,6 @@ describe('the export of a table', () => {
         it('stays enabled for a GeoJSON, its geometry being taken, and sends it alone', async () => {
             const { asked } = await openTable(onePoint)
             await choose('GeoJSON')
-            await openColumns()
             for (const name of ['Identifiant (id)', 'title', 'Créé le', 'Modifié le']) {
                 await untick(name)
             }

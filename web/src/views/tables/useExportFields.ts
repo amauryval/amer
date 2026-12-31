@@ -1,16 +1,43 @@
 // The fields an export takes: all of them until one is left out.
 import { computed, ref } from 'vue'
-import type { TableDefinition } from '@/api/schema'
+import type { FieldType, Shape, TableDefinition } from '@/api/schema'
+import { isChoiceList } from '@/components/fieldKinds'
 import { t } from '@/i18n/text'
 import { servedFields } from '@/views/records/recordText'
 
+type ExportField = {
+    id: string
+    label: string
+    type: FieldType
+    choices: boolean
+    shape?: Shape
+}
+
 // `kept` names the field that cannot be left out, '' for none.
 export function useExportFields(table: () => TableDefinition, kept: () => string) {
-    const all = computed(() => [
-        { id: 'id', label: t('records.id') },
-        ...servedFields(table()).map(({ name }) => ({ id: name, label: name })),
-        { id: 'created_at', label: t('records.createdAt') },
-        { id: 'updated_at', label: t('records.updatedAt') }
+    const all = computed<ExportField[]>(() => [
+        { id: 'id', label: t('records.id'), type: 'text', choices: false, shape: undefined },
+        ...servedFields(table()).map((field) => ({
+            id: field.name,
+            label: field.name,
+            type: field.type,
+            choices: isChoiceList(field),
+            shape: field.shape
+        })),
+        {
+            id: 'created_at',
+            label: t('records.createdAt'),
+            type: 'instant',
+            choices: false,
+            shape: undefined
+        },
+        {
+            id: 'updated_at',
+            label: t('records.updatedAt'),
+            type: 'instant',
+            choices: false,
+            shape: undefined
+        }
     ])
     const columns = computed(() => all.value.filter(({ id }) => id !== kept()))
     const left = ref<string[]>([])

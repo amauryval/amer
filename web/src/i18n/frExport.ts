@@ -21,7 +21,11 @@ export const dataExport = {
     raw: 'Pour un programme',
     rawHint:
         "Sans cette option, un texte qui commence comme une formule (=, +, -, {'@'}) reçoit une apostrophe, pour qu’un tableur n’exécute rien.",
+    selectFields: 'Champs à exporter',
     fields: 'Champs\u00a0: {shown} sur {total}',
+    searchFields: 'Chercher un champ',
+    noField: 'Aucun champ ne correspond à cette recherche.',
+    selectAllFields: 'Tout sélectionner',
     records: 'Enregistrements',
     asList: 'Comme la liste, avec ses filtres et son tri',
     all: 'Tous, sans filtre ni tri',

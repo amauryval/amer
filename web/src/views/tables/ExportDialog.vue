@@ -2,17 +2,19 @@
 // What one chooses of the file a table is exported in.
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Download, Undo2 } from '@lucide/vue'
+import { Check, Download, Undo2 } from '@lucide/vue'
 import type { ExportFormat } from '@/api/export'
 import { problemsOf } from '@/api/problems'
 import type { TableDescription } from '@/api/schema'
 import AlertMessage from '@/components/AlertMessage.vue'
 import BaseModal from '@/components/BaseModal.vue'
+import FieldTypeIcon from '@/components/FieldTypeIcon.vue'
 import { useToast } from '@/components/composables/useToast'
 import FormCheckbox from '@/components/form/FormCheckbox.vue'
 import FormSelect from '@/components/form/FormSelect.vue'
 import IconButton from '@/components/IconButton.vue'
-import ColumnPicker from '@/components/table/ColumnPicker.vue'
+import { fold } from '@/components/fold'
+import { kindName } from '@/components/fieldKinds'
 import { countText, errorText, problemTexts, t } from '@/i18n/text'
 import { geometryFields } from '@/views/records/mapAddress'
 import { askedBy } from '@/views/records/recordAddress'
@@ -45,6 +47,11 @@ const { columns, shown, toggle, reset, fields } = useExportFields(
     () => props.definition,
     () => kept.value
 )
+const fieldQuery = ref('')
+const matchingColumns = computed(() => {
+    const wanted = fold(fieldQuery.value.trim())
+    return columns.value.filter(({ label }) => fold(label).includes(wanted))
+})
 const {
     srid,
     sent: sentSrid,
@@ -157,12 +164,59 @@ const run = () => {
                 <FormCheckbox v-model="raw" :label="t('dataExport.raw')" />
                 <p class="text-base-content/65">{{ t('dataExport.rawHint') }}</p>
             </div>
-            <div class="flex items-center justify-between gap-3">
+            <fieldset class="flex min-w-0 flex-col gap-2">
+                <legend class="font-medium">{{ t('dataExport.selectFields') }}</legend>
+                <div class="flex items-center gap-2">
+                    <input
+                        v-model="fieldQuery"
+                        type="search"
+                        class="input input-sm w-full min-w-0"
+                        :placeholder="t('dataExport.searchFields')"
+                        :aria-label="t('dataExport.searchFields')"
+                    />
+                    <IconButton
+                        tone="plain"
+                        named
+                        :icon="Check"
+                        :label="t('dataExport.selectAllFields')"
+                        @click="reset"
+                    />
+                </div>
                 <p role="status">
                     {{ t('dataExport.fields', { shown: shown.length, total: columns.length }) }}
                 </p>
-                <ColumnPicker :columns="columns" :shown="shown" @toggle="toggle" @reset="reset" />
-            </div>
+                <div
+                    class="flex max-h-[min(18rem,40dvh)] flex-col overflow-y-auto rounded-box border border-base-300 p-2"
+                    role="group"
+                    :aria-label="t('dataExport.selectFields')"
+                >
+                    <p v-if="matchingColumns.length === 0" class="p-2 text-sm text-base-content/65">
+                        {{ t('dataExport.noField') }}
+                    </p>
+                    <label
+                        v-for="column in matchingColumns"
+                        :key="column.id"
+                        class="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 px-2 py-1 text-sm"
+                    >
+                        <input
+                            type="checkbox"
+                            class="checkbox checkbox-sm"
+                            :checked="shown.includes(column.id)"
+                            @change="toggle(column.id)"
+                        />
+                        <span class="min-w-0 flex-1 break-words">{{ column.label }}</span>
+                        <span class="flex shrink-0 items-center gap-1 text-xs text-base-content/65">
+                            <FieldTypeIcon
+                                aria-hidden="true"
+                                :type="column.type"
+                                :choices="column.choices"
+                                :shape="column.shape"
+                            />
+                            <span>{{ kindName(column.type, column.choices, column.shape) }}</span>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
             <fieldset v-if="hasAsked" class="flex flex-col gap-1">
                 <legend class="mb-1 font-medium">{{ t('dataExport.records') }}</legend>
                 <label class="flex min-h-11 cursor-pointer items-center gap-3">
