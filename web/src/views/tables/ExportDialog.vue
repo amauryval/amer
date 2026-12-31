@@ -192,7 +192,7 @@ const run = () => {
             </div>
             <fieldset class="flex min-w-0 flex-col gap-2">
                 <legend class="font-medium">{{ t('dataExport.selectFields') }}</legend>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
                     <input
                         v-model="fieldQuery"
                         type="search"
