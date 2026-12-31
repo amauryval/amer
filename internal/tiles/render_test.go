@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -78,7 +79,7 @@ func assertVertices(t *testing.T, want [][2]float64, feature decodedFeature) {
 	require.Len(t, feature.paths, 1)
 	for _, w := range want {
 		assert.True(t, slices.ContainsFunc(feature.paths[0], func(g [2]int) bool {
-			return math.Abs(float64(g[0])-w[0]) <= 1 && math.Abs(float64(g[1])-w[1]) <= 1
+			return math.Abs(float64(g[0])-w[0]) <= grid/2+1 && math.Abs(float64(g[1])-w[1]) <= grid/2+1
 		}), "vertex %v is not in the polygon", w)
 	}
 }
@@ -131,12 +132,12 @@ func Test_Render_Thinning(t *testing.T) {
 		wantKinds []uint64
 		wantIDs   []string
 	}{
-		{name: "a polygon smaller than a pixel is a point", objects: []schema.TileObject{setupShape("a", geometrySmallSquare)},
-			wantKinds: []uint64{1}, wantIDs: []string{"a"}},
-		{name: "a polygon too thin to be drawn is a line", objects: []schema.TileObject{setupShape("a", geometryThinStrip)},
-			wantKinds: []uint64{2}, wantIDs: []string{"a"}},
+		{name: "a polygon smaller than a pixel stays a polygon", objects: []schema.TileObject{setupShape("a", geometrySmallSquare)},
+			wantKinds: []uint64{3}, wantIDs: []string{"a"}},
+		{name: "a polygon too thin to be drawn stays a polygon", objects: []schema.TileObject{setupShape("a", geometryThinStrip)},
+			wantKinds: []uint64{3}, wantIDs: []string{"a"}},
 		{name: "a collection is given as its parts", objects: []schema.TileObject{setupShape("a", geometryCollection)},
-			wantKinds: []uint64{1, 2}, wantIDs: []string{"a", "a"}},
+			wantKinds: []uint64{1, 3}, wantIDs: []string{"a", "a"}},
 		{name: "zoomed in, each object is alone", tile: Tile{Z: 18, X: 1 << 17, Y: 1 << 17},
 			objects:   []schema.TileObject{setupPoint("a", 10, -10), setupPoint("b", 20, -20)},
 			wantKinds: []uint64{1, 1}, wantIDs: []string{"a", "b"}},
@@ -153,6 +154,53 @@ func Test_Render_Thinning(t *testing.T) {
 			assert.ElementsMatch(t, c.wantIDs, decodeIDs(layers))
 		})
 	}
+}
+
+func Test_Render_Merged(t *testing.T) {
+	cases := []struct {
+		shape    schema.Shape
+		wantKind uint64
+	}{
+		{shape: schema.PointShape, wantKind: 1},
+		{shape: schema.LineStringShape, wantKind: 2},
+		{shape: schema.PolygonShape, wantKind: 3},
+	}
+	for _, c := range cases {
+		t.Run("merged objects stay of kind "+string(c.shape), func(t *testing.T) {
+			layer := setupLayer(3857, setupFake([]schema.TileObject{
+				{ID: "a", Count: 3, Box: schema.Box{XMin: 100, XMax: 200, YMin: 100, YMax: 200}}}).source)
+			layer.Shape = c.shape
+			feature := setupOnly(t, decodeTile(setupMake(t, shared, layer, Tile{})))
+			assert.Equal(t, c.wantKind, feature.kind)
+			assert.Equal(t, map[string]any{"id": "a", "count": int64(3)}, feature.props)
+		})
+	}
+}
+
+// Two neighbours write their border with other vertices beside it: those they share stay the same.
+func Test_Render_Neighbours(t *testing.T) {
+	const border = `[1234.5,-900000],[60321.7,-300000],[-45678.9,300000],[2345.6,900000]`
+	const back = `[2345.6,900000],[-45678.9,300000],[60321.7,-300000],[1234.5,-900000]`
+	layers := setupRender(t, 3857, Tile{Z: 4, X: 7, Y: 7},
+		setupShape("west", `{"type":"Polygon","coordinates":[[[-900000,0],`+border+`,[-900000,0]]]}`),
+		setupShape("east", `{"type":"Polygon","coordinates":[[[900000,0],`+back+`,[900000,0]]]}`))
+	require.Len(t, layers, 1)
+	require.Len(t, layers[0].features, 2)
+	shared := 0
+	for _, at := range layers[0].features[0].paths[0] {
+		if slices.Contains(layers[0].features[1].paths[0], at) {
+			shared++
+		}
+	}
+	assert.GreaterOrEqual(t, shared, 2)
+}
+
+// More than one batch of the geometries is read: none is lost.
+func Test_Render_Batches(t *testing.T) {
+	heavy := strings.Replace(geometryLargeSquare, `"type"`, strings.Repeat(" ", batchBytes/2)+`"type"`, 1)
+	layers := setupRender(t, 3857, Tile{}, setupShape("a", heavy), setupShape("b", heavy), setupShape("c", heavy),
+		setupPoint("d", 5e6, 5e6))
+	assert.ElementsMatch(t, []string{"a", "b", "c", "d"}, decodeIDs(layers))
 }
 
 func Test_Render_Shape(t *testing.T) {

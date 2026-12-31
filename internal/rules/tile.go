@@ -11,11 +11,15 @@ import (
 // maxTileText is the most characters of a text an object of a tile carries.
 const maxTileText = "200"
 
+// rowBits holds the number of any row.
+const rowBits = "56"
+
 // TileQuery reads what a tile holds of a geometry field, the filters and the search of a list applied.
 type TileQuery struct {
 	table, field string
 	where        clause // empty without a condition
 	SRID         int
+	Shape        schema.Shape
 	// Properties are the fields the objects carry, in the order asked.
 	Properties []*schema.Field
 	// Key is the same for two queries reading the same records and properties.
@@ -37,7 +41,8 @@ func (v *View) Tile(name string, params url.Values) (*TileQuery, []schema.Proble
 	if len(p) > 0 {
 		return nil, sorted(p), true
 	}
-	q := &TileQuery{table: v.table, field: field.Name, SRID: field.SRID, Properties: properties}
+	q := &TileQuery{table: v.table, field: field.Name, SRID: field.SRID, Shape: field.Shape,
+		Properties: properties}
 	key := []string{v.fingerprint(filters, nil), field.Name}
 	for _, property := range properties {
 		key = append(key, property.Name)
@@ -77,8 +82,9 @@ func carried(t schema.Type) bool {
 	}
 }
 
-// Statement reads the objects of the window, its rows being id, count, geometry or NULL, x, y and
-// the properties. The objects smaller than a pixel are merged by cell, from their boxes alone.
+// Statement reads the objects of the window, its rows being id, count, geometry or NULL, the box as
+// xmin, ymin, xmax, ymax, and the properties. The objects smaller than a pixel are merged by cell,
+// from their boxes alone.
 func (q *TileQuery) Statement(window schema.Window) Statement {
 	inside, args := q.inside(window)
 	if window.PixelX <= 0 || window.PixelY <= 0 {
@@ -86,14 +92,28 @@ func (q *TileQuery) Statement(window schema.Window) Statement {
 	}
 	size := []any{window.PixelX, window.PixelY}
 	large := q.whole(append(inside, "(b.xmax - b.xmin >= ? OR b.ymax - b.ymin >= ?)"), slices.Concat(args, size))
-	cells := "SELECT min(b.id) AS one, count(*) AS n, avg((b.xmin + b.xmax) / 2) AS x, avg((b.ymin + b.ymax) / 2) AS y" +
-		q.boxes() + where(append(inside, "b.xmax - b.xmin < ? AND b.ymax - b.ymin < ?")) +
-		" GROUP BY floor(b.xmin / ?), floor(b.ymin / ?)"
-	merged := "SELECT t." + schema.Quote(schema.ColumnID) + ", c.n, CASE WHEN c.n = 1 THEN t." + schema.Quote(q.field) +
-		" END, c.x, c.y" + q.values("CASE WHEN c.n = 1 THEN ", " END") + " FROM (" + cells + ") AS c JOIN " +
+	one, from, geometry := "min(b.id)", q.boxes(), "CASE WHEN c.n = 1 THEN t."+schema.Quote(q.field)+" END"
+	if q.Shape == schema.CollectionShape {
+		one, from = widest(q.field), from+" JOIN "+schema.Quote(q.table)+" AS w ON w."+
+			schema.Quote(schema.ColumnRowID)+" = b.id"
+		geometry = "+t." + schema.Quote(q.field)
+	}
+	cells := "SELECT " + one + " AS one, count(*) AS n, min(b.xmin) AS xmin, min(b.ymin) AS ymin, " +
+		"max(b.xmax) AS xmax, max(b.ymax) AS ymax" + from +
+		where(append(inside, "b.xmax - b.xmin < ? AND b.ymax - b.ymin < ?")) + " GROUP BY floor(b.xmin / ?), floor(b.ymin / ?)"
+	merged := "SELECT t." + schema.Quote(schema.ColumnID) + ", c.n, " + geometry + ", c.xmin, c.ymin, c.xmax, c.ymax" +
+		q.values("CASE WHEN c.n = 1 THEN ", " END") + " FROM (" + cells + ") AS c JOIN " +
 		schema.Quote(q.table) + " AS t ON t." + schema.Quote(schema.ColumnRowID) + " = c.one"
 	return Statement{SQL: merged + " UNION ALL " + large.SQL, Args: slices.Concat(q.where.args, args, size,
 		[]any{schema.MergedPixels * window.PixelX, schema.MergedPixels * window.PixelY}, large.Args)}
+}
+
+// widest is the row of a cell of collections holding the widest kind, which is that of the cell: the
+// kind is put above the bits of the row, then taken off.
+func widest(field string) string {
+	text := "w." + schema.Quote(field)
+	return "max((CASE WHEN instr(" + text + `, 'Polygon"') THEN 2 WHEN instr(` + text +
+		`, 'LineString"') THEN 1 ELSE 0 END << ` + rowBits + ") | b.id) & ((1 << " + rowBits + ") - 1)"
 }
 
 // values are the columns of the properties of a row of t, each between before and after. A text is
@@ -124,7 +144,7 @@ func (q *TileQuery) Extent() Statement {
 // whole reads the records one by one, with their geometry.
 func (q *TileQuery) whole(inside []string, args []any) Statement {
 	return Statement{
-		SQL: "SELECT t." + schema.Quote(schema.ColumnID) + ", 1, +t." + schema.Quote(q.field) + ", 0, 0" +
+		SQL: "SELECT t." + schema.Quote(schema.ColumnID) + ", 1, +t." + schema.Quote(q.field) + ", 0, 0, 0, 0" +
 			q.values("", "") + q.boxes() + " JOIN " + schema.Quote(q.table) + " AS t ON t." +
 			schema.Quote(schema.ColumnRowID) + " = b.id" + where(inside),
 		Args: slices.Concat(q.where.args, args),

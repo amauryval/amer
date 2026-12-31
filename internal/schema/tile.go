@@ -7,13 +7,14 @@ type Window struct {
 	PixelX, PixelY float64
 }
 
-// TileObject is one object of a tile: the stored geometry of a record, or, Geometry being "", the point
-// at X and Y standing for the Count records merged there, ID being that of one of them.
+// TileObject is one object of a tile: the stored geometry of a record, or, Count being above 1, the
+// Box holding the records merged there, ID being that of one of them. Geometry is then "" unless the
+// shape of the field does not tell the kind of what is merged.
 type TileObject struct {
 	ID       string
 	Count    int64
 	Geometry string
-	X, Y     float64
+	Box      Box
 	// Values are those of the properties asked, nil for an empty one.
 	Values []any
 }

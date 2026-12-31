@@ -67,7 +67,7 @@ func benchTiles(b *testing.B, s *Store) {
 				rows, objects = 0, 0
 				made++
 				content, err := maker.Make(context.Background(), tiles.Layer{Table: "items", Name: "area",
-					SRID: tiled.SRID, Key: fmt.Sprint(b.Name(), made),
+					SRID: tiled.SRID, Shape: tiled.Shape, Key: fmt.Sprint(b.Name(), made),
 					Source: func(ctx context.Context, window schema.Window, visit func(schema.TileObject) error) error {
 						return tiled.Read(ctx, window, func(object schema.TileObject) error {
 							rows++

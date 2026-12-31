@@ -32,7 +32,8 @@ type Tiled struct {
 	Key string
 	// Lend gives a connection to ask Select on, one of the readings of the files.
 	Lend func(ctx context.Context, ask func(context.Context, *sql.Conn) error) error
-	// Select gives the objects of a window: id, the rank of the row, n, geom, x, y and the properties.
+	// Select gives the objects of a window: id, the rank of the row, n, geom, xmin, ymin, xmax, ymax,
+	// dimension and the properties.
 	Select func(window schema.Window) (string, []any)
 	// Extent counts the rows having a geometry and gives the box holding them, nil without any.
 	Extent func(ctx context.Context) (int64, *schema.Box, error)
@@ -159,7 +160,7 @@ func (t tileRows) matching(more ...string) string {
 }
 
 // objects gives the rows of the window, those smaller than a pixel merged by cell from their edges
-// alone, as SQLite does those of a table: such an object is drawn as a point.
+// and dimensions, as SQLite does those of a table.
 func (t tileRows) objects(window schema.Window) (string, []any) {
 	var area []string
 	var bounds []any
@@ -167,13 +168,13 @@ func (t tileRows) objects(window schema.Window) (string, []any) {
 		area = []string{"x1 >= ? AND x0 <= ? AND y1 >= ? AND y0 <= ?"}
 		bounds = []any{asked.XMin, asked.XMax, asked.YMin, asked.YMax}
 	}
-	whole := "SELECT r, 1, g, 0, 0" + t.properties
+	whole := "SELECT r, 1, g, 0, 0, 0, 0, 0" + t.properties
 	if window.PixelX <= 0 || window.PixelY <= 0 {
 		return t.source + whole + t.matching(area...), slices.Concat(t.args, bounds)
 	}
 	size := []any{window.PixelX, window.PixelY}
-	merged := "SELECT min(r), count(*), NULL, avg((x0 + x1) / 2), avg((y0 + y1) / 2)" + t.merged +
-		t.matching(append(area, "x1 - x0 < ? AND y1 - y0 < ?")...) + " GROUP BY floor(x0 / ?), floor(y0 / ?)"
+	merged := "SELECT min(r), count(*), NULL, min(x0), min(y0), max(x1), max(y1), max(ST_Dimension(g))" +
+		t.merged + t.matching(append(area, "x1 - x0 < ? AND y1 - y0 < ?")...) + " GROUP BY floor(x0 / ?), floor(y0 / ?)"
 	large := whole + t.matching(append(area, "(x1 - x0 >= ? OR y1 - y0 >= ?)")...)
 	return t.source + merged + " UNION ALL " + large, slices.Concat(t.args, bounds, size,
 		[]any{schema.MergedPixels * window.PixelX, schema.MergedPixels * window.PixelY}, t.args, bounds, size)

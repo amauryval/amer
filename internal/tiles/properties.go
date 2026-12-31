@@ -35,7 +35,16 @@ func column(at int) string {
 	return "p" + strconv.Itoa(at)
 }
 
-// declared are the columns of the properties in the table of the objects. An integer DuckDB reads may
+// columnsOf lists the columns of the properties, each after a comma.
+func columnsOf(properties []schema.TileProperty) string {
+	var columns strings.Builder
+	for at := range properties {
+		columns.WriteString(", " + column(at))
+	}
+	return columns.String()
+}
+
+// declared are the columns of the properties in the tables of a tile. An integer DuckDB reads may
 // be beyond 64 bits.
 func declared(layer Layer) string {
 	integer := "BIGINT"
@@ -73,20 +82,19 @@ func inexactOf(ctx context.Context, conn *sql.Conn, properties []schema.TileProp
 	if len(asked) == 0 {
 		return inexact, nil
 	}
-	err := conn.QueryRowContext(ctx, "SELECT "+strings.Join(asked, ", ")+" FROM objects").Scan(into...)
+	err := conn.QueryRowContext(ctx, "SELECT "+strings.Join(asked, ", ")+" FROM shapes").Scan(into...)
 	if err != nil {
 		return nil, fmt.Errorf("find the integers no double holds: %w", err)
 	}
 	return inexact, nil
 }
 
-// propertiesQuery is the query of a tile carrying the properties, the inexact ones written as texts.
-func propertiesQuery(of form, properties []schema.TileProperty, inexact []bool) string {
-	var columns, merged, named strings.Builder
+// carriedOf writes the properties, the inexact ones as texts.
+func carriedOf(properties []schema.TileProperty, inexact []bool) carried {
+	var merged, named strings.Builder
 	for at, property := range properties {
 		name := column(at)
-		columns.WriteString(", " + name)
-		merged.WriteString(", CASE WHEN count(*) = 1 THEN any_value(" + name + ") END")
+		merged.WriteString(", CASE WHEN count(*) = 1 THEN any_value(" + name + ") END AS " + name)
 		switch {
 		case inexact[at]:
 			name += "::VARCHAR"
@@ -95,5 +103,5 @@ func propertiesQuery(of form, properties []schema.TileProperty, inexact []bool) 
 		}
 		named.WriteString(", " + duck.Literal(property.Name) + ": " + name)
 	}
-	return queryOf(of, columns.String(), merged.String(), named.String())
+	return carried{columns: columnsOf(properties), merged: merged.String(), named: named.String()}
 }

@@ -42,10 +42,12 @@ type Source func(ctx context.Context, window schema.Window, visit func(schema.Ti
 type Layer struct {
 	Table, Name string
 	SRID        int
-	Properties  []schema.TileProperty
-	Key         string
-	Caller      string
-	Source      Source
+	// Shape is what the field holds, which says the kind of the objects merged by Source.
+	Shape      schema.Shape
+	Properties []schema.TileProperty
+	Key        string
+	Caller     string
+	Source     Source
 	// Direct replaces Source for objects DuckDB reads itself.
 	Direct *Direct
 }
@@ -53,7 +55,8 @@ type Layer struct {
 // Direct are objects DuckDB reads where they are, on a connection their owner lends and bounds.
 type Direct struct {
 	Lend func(ctx context.Context, ask func(context.Context, *sql.Conn) error) error
-	// Select is the question giving the objects of a window: id, n, geom, x, y and the properties.
+	// Select is the question giving the objects of a window: id, n, geom, xmin, ymin, xmax, ymax,
+	// dimension and the properties.
 	Select func(window schema.Window) (string, []any)
 }
 

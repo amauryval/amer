@@ -9,7 +9,7 @@ export default {
             title: 'Voir les enregistrements sur une carte',
             blocks: [
                 'Une table qui a un champ géométrie s’affiche en **Liste** ou en **Carte**. Les filtres sont les mêmes dans les deux. Si la table a plusieurs champs géométrie, choisissez celui à montrer.',
-                'La carte montre tous les enregistrements qui ont une géométrie. De loin, ceux qui se superposent sont réunis en un point qui porte leur nombre\u00a0: cliquez dessus pour zoomer.',
+                'La carte montre tous les enregistrements qui ont une géométrie. De loin, un polygone reste une surface et une ligne reste une ligne. Les points qui se superposent sont réunis en un seul, qui porte leur nombre. Les surfaces et les lignes trop petites pour être distinguées sont réunies aussi, sans nombre affiché. Cliquez sur des objets réunis pour zoomer.',
                 'Un clic sur un objet montre ses premiers champs. **Ouvrir la fiche** mène à son formulaire.'
             ]
         },
@@ -19,7 +19,7 @@ export default {
             blocks: [
                 'Un champ géométrie se lit aussi en tuiles vectorielles. Les lit qui a le droit de lire la table et le champ : les règles sont celles de la liste, et un enregistrement absent de la liste l’est aussi des tuiles.',
                 'La page **API** donne pour chaque champ géométrie une adresse **Tuiles (TileJSON)**, à donner telle quelle à une carte web ou à QGIS. Les filtres et la recherche de la liste peuvent être ajoutés à cette adresse.',
-                'Les objets ne portent que leur identifiant. Ajoutez `fields=` suivi de noms de champs, séparés par des virgules, pour qu’ils en portent d’autres : textes, nombres, booléens, dates et relations simples. Des objets réunis en un point ne portent que leur nombre.',
+                'Les objets ne portent que leur identifiant. Ajoutez `fields=` suivi de noms de champs, séparés par des virgules, pour qu’ils en portent d’autres : textes, nombres, booléens, dates et relations simples. Des objets réunis en un seul ne portent que leur nombre.',
                 'Une carte reçoit toujours les tuiles en projection Web Mercator, quelle que soit la projection du champ.'
             ]
         },

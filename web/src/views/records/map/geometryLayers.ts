@@ -38,10 +38,25 @@ type Layer =
 
 const ofType = (type: string): ExpressionSpecification => ['==', ['geometry-type'], type]
 const AREA = ofType('Polygon')
-const EDGE: ExpressionSpecification = ['any', ofType('LineString'), AREA]
+const LINE = ofType('LineString')
 const POINT = ofType('Point')
 const MERGED: ExpressionSpecification = ['has', 'count']
 const ALONE: ExpressionSpecification = ['!', MERGED]
+const MERGED_POINT: ExpressionSpecification = ['all', POINT, MERGED]
+const EDGE: ExpressionSpecification = ['any', LINE, AREA]
+// Merged areas have no outline: side by side, they read as one.
+const OUTLINED: ExpressionSpecification = ['any', LINE, ['all', AREA, ALONE]]
+
+// Thin from afar, so that areas show by their fill rather than as a mass of outlines.
+const widening = (near: number, farArea: number, farLine: number): ExpressionSpecification => [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    7,
+    ['case', AREA, farArea, farLine],
+    12,
+    near
+]
 
 const oneOf = (ids: string[], { property, type } = BY_ID): ExpressionSpecification => {
     const name: ExpressionSpecification = ['get', property]
@@ -70,7 +85,12 @@ const layersOf = (source: string, content: Drawn, colors: MapColors): Layer[] =>
         base,
         oneOf(content.selected, content.naming)
     ]
-    const line = (name: string, color: string, width: number, filter: FilterSpecification) =>
+    const line = (
+        name: string,
+        color: string,
+        width: number | ExpressionSpecification,
+        filter: FilterSpecification
+    ) =>
         ({
             ...layer(name),
             type: 'line',
@@ -103,10 +123,10 @@ const layersOf = (source: string, content: Drawn, colors: MapColors): Layer[] =>
             filter: only(AREA),
             paint: { 'fill-color': colors.stroke, 'fill-opacity': 0.25 }
         },
-        line('casing', colors.casing, 5, only(EDGE)),
-        line('line', colors.stroke, 2.5, only(EDGE)),
+        line('casing', colors.casing, widening(5, 0, 2), only(OUTLINED)),
+        line('line', colors.stroke, widening(2.5, 0.5, 1), only(OUTLINED)),
         circle('point', colors.stroke, colors.casing, 5, only(['all', POINT, ALONE])),
-        circle('merged', colors.stroke, colors.casing, 6, only(['all', POINT, MERGED])),
+        circle('merged', colors.stroke, colors.casing, 6, only(MERGED_POINT)),
         line('selected-casing', colors.selectedCasing, 7, chosen(EDGE)),
         line('selected-line', colors.selected, 4, chosen(EDGE)),
         circle('selected-point', colors.selected, colors.selectedCasing, 7, chosen(POINT))
@@ -129,7 +149,7 @@ const countLayer = (map: MapLibreMap, content: MapContent, colors: MapColors): L
         source: RECORDS,
         'source-layer': content.field,
         type: 'symbol',
-        filter: MERGED,
+        filter: MERGED_POINT,
         layout: {
             'text-field': ['to-string', ['get', 'count']],
             'text-size': 11,

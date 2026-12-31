@@ -16,6 +16,7 @@ type Tiled struct {
 	// Table is the real name of the table, Field the name the geometry field is served by.
 	Table, Field string
 	SRID         int
+	Shape        schema.Shape
 	// Properties are what the objects carry, in the order of their values.
 	Properties []schema.TileProperty
 	// Key is the same for two reads of the same records and properties.
@@ -33,7 +34,7 @@ func (s *Store) Tiled(ctx context.Context, table, field string, who rules.Who, p
 	var at int
 	err := s.readTiles(ctx, table, field, who, params,
 		func(_ context.Context, r records, query *rules.TileQuery) error {
-			at, tiled.SRID, tiled.Key = r.version, query.SRID, query.Key
+			at, tiled.SRID, tiled.Shape, tiled.Key = r.version, query.SRID, query.Shape, query.Key
 			for _, property := range query.Properties {
 				tiled.Properties = append(tiled.Properties, schema.TileProperty{Name: property.Name, Type: property.Type})
 			}
@@ -95,7 +96,8 @@ func readObjects(ctx context.Context, db querier, statement rules.Statement, pro
 	var object schema.TileObject
 	var geometry sql.NullString
 	values := make([]any, len(properties))
-	targets := []any{&object.ID, &object.Count, &geometry, &object.X, &object.Y}
+	targets := []any{&object.ID, &object.Count, &geometry,
+		&object.Box.XMin, &object.Box.YMin, &object.Box.XMax, &object.Box.YMax}
 	for i := range values {
 		targets = append(targets, &values[i])
 	}

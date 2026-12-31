@@ -93,7 +93,7 @@ func setupLayer(srid int, source Source) Layer {
 }
 
 func setupPoint(id string, x, y float64) schema.TileObject {
-	return schema.TileObject{ID: id, Count: 1, X: x, Y: y}
+	return schema.TileObject{ID: id, Count: 1, Box: schema.Box{XMin: x, XMax: x, YMin: y, YMax: y}}
 }
 
 func setupShape(id, geometry string) schema.TileObject {

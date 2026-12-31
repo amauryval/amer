@@ -38,7 +38,7 @@ func setupObjects(t *testing.T, tiled Tiled, window schema.Window) [][]any {
 	query, args := tiled.Select(window)
 	var objects [][]any
 	err := tiled.Lend(t.Context(), func(ctx context.Context, conn *sql.Conn) error {
-		return scan(ctx, conn, 5+len(tiled.Properties), func(row []any) {
+		return scan(ctx, conn, 8+len(tiled.Properties), func(row []any) {
 			objects = append(objects, row)
 		}, query, args...)
 	})
@@ -69,8 +69,9 @@ func numberOf(v any) float64 {
 func shapeOf(objects [][]any) [][]any {
 	shapes := make([][]any, len(objects))
 	for i, row := range objects {
-		head := []any{numberOf(row[0]), numberOf(row[1]), row[2] != nil, numberOf(row[3]), numberOf(row[4])}
-		shapes[i] = append(head, row[5:]...)
+		head := []any{numberOf(row[0]), numberOf(row[1]), row[2] != nil, numberOf(row[3]), numberOf(row[4]),
+			numberOf(row[5]), numberOf(row[6]), numberOf(row[7])}
+		shapes[i] = append(head, row[8:]...)
 	}
 	return shapes
 }
@@ -123,24 +124,24 @@ func Test_Reader_Tiled_Objects(t *testing.T) {
 		want   [][]any
 	}{
 		{name: "every object in file order", want: [][]any{
-			{1.0, 1.0, true, 0.0, 0.0, "a"},
-			{2.0, 1.0, true, 0.0, 0.0, "b"},
-			{3.0, 1.0, true, 0.0, 0.0, "c"},
-			{4.0, 1.0, true, 0.0, 0.0, "d"},
+			{1.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "a"},
+			{2.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "b"},
+			{3.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "c"},
+			{4.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "d"},
 		}},
 		{name: "only the rows of the area", window: schema.Window{Area: area}, want: [][]any{
-			{1.0, 1.0, true, 0.0, 0.0, "a"},
-			{2.0, 1.0, true, 0.0, 0.0, "b"},
+			{1.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "a"},
+			{2.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "b"},
 		}},
 		{name: "small objects merged by cell of two pixels", window: schema.Window{PixelX: 1, PixelY: 1},
 			want: [][]any{
-				{1.0, 2.0, false, 1.0, 0.5, nil},
-				{3.0, 1.0, false, 2.5, 0.5, "c"},
-				{4.0, 1.0, true, 0.0, 0.0, "d"},
+				{1.0, 2.0, false, 0.5, 0.5, 1.5, 0.5, 0.0, nil},
+				{3.0, 1.0, false, 2.5, 0.5, 2.5, 0.5, 0.0, "c"},
+				{4.0, 1.0, true, 0.0, 0.0, 0.0, 0.0, 0.0, "d"},
 			}},
 		{name: "merged in the area only", window: schema.Window{Area: area, PixelX: 1, PixelY: 1},
 			want: [][]any{
-				{1.0, 2.0, false, 1.0, 0.5, nil},
+				{1.0, 2.0, false, 0.5, 0.5, 1.5, 0.5, 0.0, nil},
 			}},
 	}
 	for _, c := range cases {
@@ -215,7 +216,7 @@ func Test_Reader_Tiled_Properties(t *testing.T) {
 	}, tiled.Properties)
 	objects := setupObjects(t, tiled, schema.Window{})
 	require.Len(t, objects, 1)
-	assert.Equal(t, []any{strings.Repeat("é", 200), nil, "2026-02-01", "2026-02-01T03:04:05.123Z"}, objects[0][5:])
+	assert.Equal(t, []any{strings.Repeat("é", 200), nil, "2026-02-01", "2026-02-01T03:04:05.123Z"}, objects[0][8:])
 }
 
 func Test_Reader_Tiled_Names(t *testing.T) {
@@ -226,7 +227,7 @@ func Test_Reader_Tiled_Names(t *testing.T) {
 	tiled := setupTiled(t, r, src, name, url.Values{"fields": {property}, "filter[" + property + "]": {"v"}})
 	objects := setupObjects(t, tiled, schema.Window{})
 	require.Len(t, objects, 1)
-	assert.Equal(t, []any{"v"}, objects[0][5:])
+	assert.Equal(t, []any{"v"}, objects[0][8:])
 	count, _ := setupExtent(t, tiled)
 	assert.Equal(t, int64(1), count)
 	mismatch := setupTiled(t, r, src, name, url.Values{"fields": {property}, "filter[" + property + "]": {"w"}})

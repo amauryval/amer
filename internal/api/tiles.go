@@ -118,7 +118,7 @@ func (s *server) tile(r *http.Request) ([]byte, error) {
 	var content []byte
 	err = s.atOneSchema(r, params, who, func(tiled store.Tiled) error {
 		content, err = s.tiles.Make(r.Context(), tiles.Layer{Table: tiled.Table, Name: tiled.Field, SRID: tiled.SRID,
-			Properties: tiled.Properties, Key: tiled.Key, Caller: asker, Source: tiled.Read}, tile)
+			Properties: tiled.Properties, Key: tiled.Key, Caller: asker, Source: tiled.Read, Shape: tiled.Shape}, tile)
 		return err
 	})
 	return content, err

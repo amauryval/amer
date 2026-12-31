@@ -20,7 +20,8 @@ import (
 type lendFunc = func(context.Context, func(context.Context, *sql.Conn) error) error
 
 func setupPointRow(id, n, x, y int, values ...string) string {
-	row := fmt.Sprintf("SELECT %d::BIGINT, %d::BIGINT, NULL::GEOMETRY, %d::DOUBLE, %d::DOUBLE", id, n, x, y)
+	row := fmt.Sprintf("SELECT %[1]d::BIGINT, %[2]d::BIGINT, NULL::GEOMETRY, "+
+		"%[3]d::DOUBLE, %[4]d::DOUBLE, %[3]d::DOUBLE, %[4]d::DOUBLE, 0", id, n, x, y)
 	for _, value := range values {
 		row += ", " + value
 	}
@@ -74,6 +75,11 @@ func Test_Direct_Render(t *testing.T) {
 		assert.Equal(t, map[string]any{"row": int64(1), "t": "x", "n": int64(3), "d": 1.5, "b": true},
 			setupOnly(t, layers).props)
 	})
+	t.Run("a property named as a value of the query is harmless", func(t *testing.T) {
+		layers := setupDirectRender(t, 3857, zoomed, []schema.TileProperty{{Name: "$layer", Type: schema.Text}},
+			setupPointRow(1, 1, 10, -10, "'x'::VARCHAR"))
+		assert.Equal(t, map[string]any{"row": int64(1), "$layer": "x"}, setupOnly(t, layers).props)
+	})
 	t.Run("a property name holding a quote is harmless", func(t *testing.T) {
 		layers := setupDirectRender(t, 3857, zoomed, []schema.TileProperty{{Name: "it's", Type: schema.Text}},
 			setupPointRow(1, 1, 10, -10, "'x'::VARCHAR"))
@@ -115,7 +121,7 @@ func Test_Direct_Integers(t *testing.T) {
 
 func Test_Direct_Heavy(t *testing.T) {
 	layers := setupDirectRender(t, 3857, Tile{}, propertiesText,
-		fmt.Sprintf("SELECT 1::BIGINT, 1::BIGINT, ST_GeomFromGeoJSON('%s'), 0::DOUBLE, 0::DOUBLE, repeat('x', 1200000)",
+		fmt.Sprintf("SELECT 1::BIGINT, 1::BIGINT, ST_GeomFromGeoJSON('%s'), 0::DOUBLE, 0::DOUBLE, 0::DOUBLE, 0::DOUBLE, 2, repeat('x', 1200000)",
 			geometryLargeSquare),
 		setupPointRow(2, 1, 1000, 1000, "'small'::VARCHAR"),
 		setupPointRow(3, 1, 2000, 2000, "'small'::VARCHAR"))
@@ -132,7 +138,7 @@ func Test_Direct_Heavy(t *testing.T) {
 func Test_Direct_Projection(t *testing.T) {
 	layers := setupDirectRender(t, 4326, Tile{}, nil,
 		setupPointRow(1, 1, 0, 0),
-		"SELECT 2::BIGINT, 1::BIGINT, ST_GeomFromText('POINT(2 95)'), 0::DOUBLE, 0::DOUBLE")
+		"SELECT 2::BIGINT, 1::BIGINT, ST_GeomFromText('POINT(2 95)'), 0::DOUBLE, 0::DOUBLE, 0::DOUBLE, 0::DOUBLE, 2")
 	assert.Equal(t, []map[string]any{{"row": int64(1)}}, propsOf(layers))
 }
 

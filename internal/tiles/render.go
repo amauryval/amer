@@ -3,13 +3,11 @@ package tiles
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
-
-	"github.com/duckdb/duckdb-go/v2"
 
 	"github.com/amauryval/amer/internal/schema"
 )
@@ -33,67 +31,36 @@ FROM moved`
 // have one and others none.
 const flatShape = `ST_GeomFromGeoJSON(regexp_replace(%s, '(\[[^\[\],]+,[^\[\],]+),[^\[\],]+\]', '\1]', 'g'))`
 
-// dumped is one row for each part of a geometry collection, which a tile does not hold.
-const dumped = `unnest(CASE WHEN ST_GeometryType(%[1]s) = 'GEOMETRYCOLLECTION'
-		THEN list_transform(ST_Dump(%[1]s), lambda d: d.geom) ELSE [%[1]s] END)`
-
 // clip is a shape in the coordinates of the tile, NULL when nothing of it shows or it cannot be cut.
 const clip = `TRY(ST_AsMVTGeom(%s, ST_Extent(ST_MakeEnvelope($xmin, $ymin, $xmax, $ymax)), %d, %d, true))`
 
-// thinned is the clipped geometry of an object, g. A polygon too thin to be drawn is given as its
-// outline, then as a point of what the tile holds of it, so that it does not disappear.
-var thinned = fmt.Sprintf(`coalesce(%s, CASE WHEN ST_Dimension(g) = 2 THEN coalesce(%s, %s) END)`,
-	clipped("ST_Simplify(g, $unit)"), clipped("ST_Simplify(ST_Boundary(g), $unit)"),
-	clipped("TRY(ST_PointOnSurface(ST_Intersection(g, ST_MakeEnvelope($xmin, $ymin, $xmax, $ymax))))"))
-
-func clipped(shape string) string {
-	return fmt.Sprintf(clip, shape, extent, buffer)
-}
-
-// form is how the objects of a layer are held before being drawn.
-type form struct {
-	// key names the property giving which record an object is of, held as keyType.
-	key, keyType string
-	// geometryType holds a geometry, and shape reads it from the column geom.
-	geometryType, shape string
-}
-
-var (
-	// ofRecords are objects read from SQLite: the id of a record, and its GeoJSON as stored.
-	ofRecords = form{key: "id", keyType: "VARCHAR", geometryType: "VARCHAR", shape: fmt.Sprintf(flatShape, "geom")}
-	// ofRows are objects DuckDB reads: the rank of a row, and its geometry.
-	ofRows = form{key: RankProperty, keyType: "BIGINT", geometryType: "GEOMETRY", shape: "ST_Force2D(geom)"}
-)
-
-// rendered makes the tile of the objects. Those smaller than a pixel are given as a point, merged by
-// cell of the plane; what cannot be projected is left out. The properties of the objects, named p0 and
-// on, follow them: a merged one has none.
-const rendered = `WITH moved AS (
-	SELECT id, n%[6]s, TRY(ST_Transform(CASE WHEN geom IS NULL THEN ST_Point(x, y) ELSE %[5]s END,
-		$crs, '` + webMercator + `', always_xy := true)) AS g
-	FROM objects),
-bounded AS (
-	SELECT id, n%[6]s, g, ST_XMin(g) AS x0, ST_XMax(g) AS x1, ST_YMin(g) AS y0, ST_YMax(g) AS y1
-	FROM moved WHERE g IS NOT NULL),
-finite AS (SELECT * FROM bounded WHERE isfinite(x0) AND isfinite(x1) AND isfinite(y0) AND isfinite(y1)),
-drawn AS (
-	SELECT id, n%[6]s, g FROM finite WHERE x1 - x0 >= $pixel OR y1 - y0 >= $pixel
-	UNION ALL
-	SELECT min(id), sum(n)::BIGINT%[7]s, ST_Point(avg((x0 + x1) / 2), avg((y0 + y1) / 2))
-	FROM finite WHERE x1 - x0 < $pixel AND y1 - y0 < $pixel
+// drawn makes the tile of the shapes. Those smaller than a pixel are merged by cell of the plane and
+// drawn as what they are, over the box holding them, a pixel at least. The properties of the objects,
+// named p0 and on, follow them: a merged one has none.
+var drawn = `WITH cells AS (
+	SELECT min(id) AS id, sum(n)::BIGINT AS n, max(dimension) AS dimension,
+		(min(x0) + max(x1)) / 2 AS x, (min(y0) + max(y1)) / 2 AS y,
+		greatest(max(x1) - min(x0), $pixel) / 2 AS w, greatest(max(y1) - min(y0), $pixel) / 2 AS h$merged
+	FROM shapes WHERE x0 IS NOT NULL
 	GROUP BY floor((x0 + x1) / 2 / $cell), floor((y0 + y1) / 2 / $cell)),
-parts AS (SELECT id, n%[6]s, %[1]s AS g FROM drawn),
-shown AS (SELECT id, n%[6]s, %[2]s AS geom FROM parts),
-flat AS (SELECT id, n%[6]s, %[3]s AS _geom FROM shown WHERE geom IS NOT NULL)
-SELECT count(*), ST_AsMVT({'_geom': _geom, '%[9]s': id, '` + MergedProperty + `': CASE WHEN n > 1 THEN n END%[8]s},
-	$layer, %[4]d, '_geom')
+flat AS (
+	SELECT id, n$columns, geom AS _geom FROM shapes WHERE x0 IS NULL
+	UNION ALL
+	SELECT id, n$columns, ` + clipped(`CASE dimension
+		WHEN 2 THEN ST_MakeEnvelope(x - w, y - h, x + w, y + h)
+		WHEN 1 THEN ST_MakeLine(ST_Point(x - w, y - h), ST_Point(x + w, y + h))
+		ELSE ST_Point(x, y) END`) + ` FROM cells)
+SELECT count(*), ST_AsMVT({'_geom': _geom, '$key': id, '` + MergedProperty + `': CASE WHEN n > 1 THEN n END$named},
+	$layer, ` + strconv.Itoa(extent) + `, '_geom')
 FROM flat WHERE NOT ST_IsEmpty(_geom)`
 
-// queryOf writes the query of a tile of objects of that form, with the columns of its properties: as
-// read, as merged, and as named in the tile.
-func queryOf(of form, columns, merged, named string) string {
-	return fmt.Sprintf(rendered, fmt.Sprintf(dumped, "g"), thinned, fmt.Sprintf(dumped, "geom"), extent,
-		of.shape, columns, merged, named, of.key)
+// carried is how the query of a tile writes its properties: their columns as read, as merged, and as
+// named in the tile.
+type carried struct{ columns, merged, named string }
+
+func queryOf(layer Layer, tile Tile, properties carried) string {
+	return written(drawn, layer, tile, "$columns", properties.columns, "$merged", properties.merged,
+		"$named", properties.named, "$key", formOf(layer).key)
 }
 
 // render reads the objects of the layer under a tile and makes it, nil when nothing shows.
@@ -103,41 +70,44 @@ func render(ctx context.Context, conn *sql.Conn, layer Layer, tile Tile) (_ []by
 	if err != nil {
 		return nil, projectionError("project the tile", layer.SRID, err)
 	}
-	of := ofRecords
-	if layer.Direct != nil {
-		of = ofRows
-	}
-	if _, err := conn.ExecContext(ctx, "CREATE OR REPLACE TEMP TABLE objects (id "+of.keyType+", n BIGINT, geom "+
-		of.geometryType+", x DOUBLE, y DOUBLE"+declared(layer)+")"); err != nil {
-		return nil, fmt.Errorf("make room for the objects: %w", err)
+	of := formOf(layer)
+	if _, err := conn.ExecContext(ctx, "CREATE OR REPLACE TEMP TABLE shapes (id "+of.keyType+
+		", n BIGINT, dimension INTEGER, x0 DOUBLE, x1 DOUBLE, y0 DOUBLE, y1 DOUBLE, geom GEOMETRY"+
+		declared(layer)+")"); err != nil {
+		return nil, fmt.Errorf("make room for the shapes: %w", err)
 	}
 	defer func() {
-		_, dropped := conn.ExecContext(context.WithoutCancel(ctx), "DROP TABLE objects")
+		_, dropped := conn.ExecContext(context.WithoutCancel(ctx),
+			"DROP TABLE IF EXISTS objects; DROP TABLE shapes")
 		err = errors.Join(err, dropped)
 	}()
-	if err := fill(ctx, conn, layer, window); err != nil {
+	if err := fill(ctx, conn, layer, window, reduction(of, layer, tile)); err != nil {
 		return nil, err
 	}
 	inexact, err := inexactOf(ctx, conn, layer.Properties)
 	if err != nil {
 		return nil, err
 	}
-	content, err := encode(ctx, conn, propertiesQuery(of, layer.Properties, inexact), layer.Name, crs, tile)
+	content, err := encode(ctx, conn, queryOf(layer, tile, carriedOf(layer.Properties, inexact)))
 	if err != nil || len(content) <= maxBytes || len(layer.Properties) == 0 {
 		return content, err
 	}
-	return encode(ctx, conn, queryOf(of, "", "", ""), layer.Name, crs, tile)
+	return encode(ctx, conn, queryOf(layer, tile, carried{}))
 }
 
-// fill puts the objects of the window in their table: read by DuckDB itself, or else taken from the
-// source.
-func fill(ctx context.Context, conn *sql.Conn, layer Layer, window schema.Window) error {
+// fill reduces the objects of the window: DuckDB streams those it reads itself, the others are taken
+// from the source.
+func fill(ctx context.Context, conn *sql.Conn, layer Layer, window schema.Window, reduce string) error {
+	columns := "id, n, geom, xmin, ymin, xmax, ymax"
 	if layer.Direct == nil {
-		return gather(ctx, conn, layer.Source, window)
+		create := "CREATE OR REPLACE TEMP TABLE objects (id VARCHAR, n BIGINT, geom VARCHAR, " +
+			"xmin DOUBLE, ymin DOUBLE, xmax DOUBLE, ymax DOUBLE" + declared(layer) + ")"
+		return gather(ctx, conn, layer.Source, window, create, fmt.Sprintf(reduce, "objects"))
 	}
 	query, args := layer.Direct.Select(window)
-	if _, err := conn.ExecContext(ctx, "INSERT INTO objects "+query, args...); err != nil {
-		return fmt.Errorf("read the objects: %w", err)
+	source := "(" + query + ") AS objects(" + columns + ", dimension" + columnsOf(layer.Properties) + ")"
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf(reduce, source), args...); err != nil {
+		return fmt.Errorf("make the tile: %w", err)
 	}
 	return nil
 }
@@ -186,42 +156,10 @@ func project(ctx context.Context, conn *sql.Conn, crs string, of square) (*schem
 	return &box, nil
 }
 
-// gather appends the objects read to the table of the connection.
-func gather(ctx context.Context, conn *sql.Conn, source Source, window schema.Window) error {
-	return conn.Raw(func(raw any) (err error) {
-		connection, ok := raw.(driver.Conn)
-		if !ok {
-			return errors.New("not a connection of DuckDB")
-		}
-		appender, err := duckdb.NewAppender(connection, "temp", "main", "objects")
-		if err != nil {
-			return fmt.Errorf("append the objects: %w", err)
-		}
-		defer func() { err = errors.Join(err, appender.Close()) }()
-		return source(ctx, window, func(object schema.TileObject) error {
-			var geometry driver.Value
-			if object.Geometry != "" {
-				geometry = object.Geometry
-			}
-			row := []driver.Value{object.ID, object.Count, geometry, object.X, object.Y}
-			for _, value := range object.Values {
-				row = append(row, value)
-			}
-			return appender.AppendRow(row...)
-		})
-	})
-}
-
-func encode(ctx context.Context, conn *sql.Conn, query, name, crs string, tile Tile) ([]byte, error) {
-	bounds, span := tile.bounds(), tile.span()
+func encode(ctx context.Context, conn *sql.Conn, query string) ([]byte, error) {
 	var count int64
 	var content []byte
-	err := conn.QueryRowContext(ctx, query,
-		sql.Named("crs", crs), sql.Named("pixel", span/pixels), sql.Named("cell", schema.MergedPixels*span/pixels),
-		sql.Named("unit", span/extent), sql.Named("xmin", bounds.xmin), sql.Named("ymin", bounds.ymin),
-		sql.Named("xmax", bounds.xmax), sql.Named("ymax", bounds.ymax), sql.Named("layer", name)).
-		Scan(&count, &content)
-	if err != nil {
+	if err := conn.QueryRowContext(ctx, query).Scan(&count, &content); err != nil {
 		return nil, fmt.Errorf("make the tile: %w", err)
 	}
 	if count == 0 {

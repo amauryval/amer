@@ -67,6 +67,21 @@ const layerIds = (layers: FakeLayer[]) => layers.map((layer) => layer.id)
 const layerNamed = (layers: FakeLayer[], id: string) => layers.find((layer) => layer.id === id)
 
 describe('drawLayers', () => {
+    it('numbers the merged points alone, and gives no outline to merged areas', () => {
+        const { map, fake } = setupMap()
+        drawLayers(map, setupContent(), COLORS)
+        const outlined = [
+            'any',
+            ['==', ['geometry-type'], 'LineString'],
+            ['all', ['==', ['geometry-type'], 'Polygon'], ['!', MERGED_FILTER]]
+        ]
+        const filterOf = (id: string) => layerNamed(fake.layers, id)?.filter
+        expect(filterOf('amer-records-count')).toEqual(['all', POINT_FILTER, MERGED_FILTER])
+        expect(filterOf('amer-records-line')).toEqual(outlined)
+        expect(filterOf('amer-records-casing')).toEqual(outlined)
+        expect(filterOf('amer-records-fill')).toEqual(['==', ['geometry-type'], 'Polygon'])
+    })
+
     it('keeps the records changed out of the base layers, except the merged objects', () => {
         const { map, fake } = setupMap()
 
