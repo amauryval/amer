@@ -240,7 +240,9 @@ describe('HelpPanel', () => {
             await press(aboutTo('Tâches'))
             await press(t('help.toPage'))
 
-            expect(router.currentRoute.value.fullPath).toBe('/help/jobs#run')
+            await vi.waitFor(() =>
+                expect(router.currentRoute.value.fullPath).toBe('/help/jobs#run')
+            )
             expect(panel()).toBeNull()
         })
     })

@@ -128,3 +128,15 @@ Le rendu exige l’extension spatiale DuckDB. Le scénario utilise `AMER_DUCKDB_
 Dans `/api/status`, le p99 de l’attente de l’écrivain passe de **1,08–1,12 ms** à **5,51–7,40 ms**. Le p99 du commit passe de **0,23–0,25 ms** à **0,26–0,39 ms**. Les deux séries utilisent des populations distinctes. L’attente couvre les dernières demandes réussies, dont celles du démarrage. Le commit couvre les derniers groupes validés. L’attente et le commit ne s’additionnent pas au p99. La durée totale du scénario va de 42 à 44 ms en écriture seule et de 288 à 319 ms en charge mixte.
 
 Cette mesure porte sur des rafales courtes et un petit jeu de données. Le réseau distant, OIDC en production, les tuiles à froid et les gros exports restent à mesurer sur le matériel cible.
+
+## Chargement du JavaScript de l’administration
+
+Comparaison des builds de production avant et après le chargement à la demande des pages secondaires. Chromium ARM64, API fictive, contexte neuf par build. Pour chaque phase, les fichiers JavaScript demandés jusqu’à stabilisation du réseau sont comptés une fois. Le poids gzip est calculé fichier par fichier sur les artefacts. Les chiffres excluent le CSS et les réponses de l’API.
+
+| Phase | Avant, brut / gzip | Après, brut / gzip |
+| --- | ---: | ---: |
+| État, premier écran | 632 / 203 ko | 302 / 108 ko |
+| Accès direct à une liste d’enregistrements | 632 / 203 ko | 464 / 171 ko |
+| Ouverture de la carte depuis cette liste, surcoût | 1 605 / 444 ko | 1 606 / 444 ko |
+
+L’écran État charge environ 47 % de JavaScript compressé en moins. La liste en charge environ 15 % de moins, répartis sur 34 fichiers contre un auparavant. Cette comparaison mesure le poids des ressources et le nombre de requêtes. Elle ne mesure pas un gain de temps sur réseau lent. La surcharge de la carte reste dominée par MapLibre et son worker. Le navigateur a exercé l’ouverture de la carte jusqu’aux demandes de tuiles avec une réponse de démonstration, sans mesurer le rendu de tuiles réelles.

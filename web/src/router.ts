@@ -22,21 +22,8 @@ import { HUE } from './components/iconHues'
 import type { ChapterId } from './help/topic'
 import { t } from './i18n/text'
 import type { MessageKey } from './i18n/keys'
-import ApisView from './views/apis/ApisView.vue'
 import { apiLabel, versionLabel } from './views/apis/apiTexts'
-import ArchivesView from './views/archives/ArchivesView.vue'
-import ChangelogView from './views/changelog/ChangelogView.vue'
-import ExposureView from './views/channels/ExposureView.vue'
-import FunctionsView from './views/channels/FunctionsView.vue'
-import DiagramView from './views/diagram/DiagramView.vue'
-import HelpView from './views/help/HelpView.vue'
-import JobsView from './views/jobs/JobsView.vue'
-import MigrationsView from './views/migrations/MigrationsView.vue'
-import NotFoundView from './views/not-found/NotFoundView.vue'
-import RecordsView from './views/records/RecordsView.vue'
-import SettingsView from './views/settings/SettingsView.vue'
 import StateView from './views/state/StateView.vue'
-import TablesView from './views/tables/TablesView.vue'
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -151,7 +138,7 @@ const routes: RouteRecordRaw[] = [
     },
     {
         path: '/tables',
-        component: TablesView,
+        component: () => import('./views/tables/TablesView.vue'),
         meta: { titleKey: 'tables.title', section: 'tables', help: 'tables' },
         children: [
             { path: '', name: 'tables', component: Nothing },
@@ -162,12 +149,12 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/diagram',
         name: 'diagram',
-        component: DiagramView,
+        component: () => import('./views/diagram/DiagramView.vue'),
         meta: { titleKey: 'diagram.title', section: 'diagram', help: 'diagram' }
     },
     {
         path: '/records',
-        component: RecordsView,
+        component: () => import('./views/records/RecordsView.vue'),
         meta: { titleKey: 'tables.title', section: 'tables', help: 'records' },
         children: [
             { path: '', name: 'records', component: Nothing },
@@ -193,7 +180,7 @@ const routes: RouteRecordRaw[] = [
     // The third tab of the tables.
     {
         path: '/channels/tables',
-        component: ExposureView,
+        component: () => import('./views/channels/ExposureView.vue'),
         meta: { titleKey: 'tables.title', section: 'tables', help: 'rules' },
         children: [
             { path: '', name: 'channel-tables', component: Nothing },
@@ -202,7 +189,7 @@ const routes: RouteRecordRaw[] = [
     },
     {
         path: '/channels',
-        component: FunctionsView,
+        component: () => import('./views/channels/FunctionsView.vue'),
         meta: { titleKey: 'channels.title', section: 'functions', help: 'functions' },
         children: [
             { path: '', name: 'channels', component: Nothing },
@@ -211,7 +198,7 @@ const routes: RouteRecordRaw[] = [
     },
     {
         path: '/apis',
-        component: ApisView,
+        component: () => import('./views/apis/ApisView.vue'),
         meta: { titleKey: 'apis.title', section: 'apis', help: 'apis' },
         children: [
             { path: '', name: 'apis', component: Nothing },
@@ -222,44 +209,44 @@ const routes: RouteRecordRaw[] = [
     {
         path: '/jobs',
         name: 'jobs',
-        component: JobsView,
+        component: () => import('./views/jobs/JobsView.vue'),
         meta: { titleKey: 'jobs.title', help: 'jobs' }
     },
     {
         path: '/archives',
         name: 'archives',
-        component: ArchivesView,
+        component: () => import('./views/archives/ArchivesView.vue'),
         meta: { titleKey: 'archives.title', help: 'archives' }
     },
     {
         path: '/migrations',
         name: 'migrations',
-        component: MigrationsView,
+        component: () => import('./views/migrations/MigrationsView.vue'),
         meta: { titleKey: 'migrations.title', help: 'migrations' }
     },
     {
         path: '/settings',
         name: 'settings',
-        component: SettingsView,
+        component: () => import('./views/settings/SettingsView.vue'),
         meta: { titleKey: 'settings.title', help: 'settings' }
     },
     {
         path: '/help/:chapter?',
         name: 'help',
-        component: HelpView,
+        component: () => import('./views/help/HelpView.vue'),
         meta: { titleKey: 'help.title', section: 'help', help: 'start' }
     },
     // Reached from the version at the foot of the panel, in no entry of the navigation.
     {
         path: '/changelog',
         name: 'changelog',
-        component: ChangelogView,
+        component: () => import('./views/changelog/ChangelogView.vue'),
         meta: { titleKey: 'changelog.title', help: 'start' }
     },
     {
         path: '/:path(.*)*',
         name: 'not-found',
-        component: NotFoundView,
+        component: () => import('./views/not-found/NotFoundView.vue'),
         meta: { titleKey: 'notFound.title', help: 'start' }
     }
 ]
