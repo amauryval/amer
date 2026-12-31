@@ -16,9 +16,9 @@ import tables from './tables'
 
 // The chapters, in the order of the table of contents.
 export default [
+    architecture,
     start,
     tables,
-    architecture,
     records,
     maps,
     data,
