@@ -44,14 +44,21 @@ export function useExportFields(table: () => TableDefinition, kept: () => string
     const shown = computed(() =>
         columns.value.map(({ id }) => id).filter((id) => !left.value.includes(id))
     )
+    const allShown = computed(() => shown.value.length === columns.value.length)
 
     const toggle = (id: string) => {
         left.value = left.value.includes(id)
             ? left.value.filter((one) => one !== id)
             : [...left.value, id]
     }
-    const reset = () => {
-        left.value = []
+    const toggleAll = () => {
+        if (!allShown.value) {
+            left.value = []
+            return
+        }
+        const selectable = columns.value.map(({ id }) => id)
+        const hidden = left.value.filter((id) => !selectable.includes(id))
+        left.value = [...hidden, ...selectable]
     }
 
     // Undefined while all are taken.
@@ -61,5 +68,5 @@ export function useExportFields(table: () => TableDefinition, kept: () => string
         return taken.length === ids.length ? undefined : taken
     })
 
-    return { columns, shown, toggle, reset, fields }
+    return { columns, shown, allShown, toggle, toggleAll, fields }
 }

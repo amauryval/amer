@@ -26,6 +26,7 @@ export const dataExport = {
     searchFields: 'Chercher un champ',
     noField: 'Aucun champ ne correspond à cette recherche.',
     selectAllFields: 'Tout sélectionner',
+    deselectAllFields: 'Tout désélectionner',
     records: 'Enregistrements',
     asList: 'Comme la liste, avec ses filtres et son tri',
     all: 'Tous, sans filtre ni tri',

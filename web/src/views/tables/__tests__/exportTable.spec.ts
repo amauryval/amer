@@ -232,12 +232,12 @@ describe('the export of a table', () => {
             expect(fieldInput('title')).toHaveProperty('checked', true)
             expect(exportDialog().textContent).toContain('Champs à exporter')
             expect(exportDialog().textContent).toContain('5 sur 5')
-            expect(byLabel('Tout sélectionner', exportDialog()).textContent).toContain(
-                'Tout sélectionner'
+            expect(byLabel('Tout désélectionner', exportDialog()).textContent).toContain(
+                'Tout désélectionner'
             )
         })
 
-        it('searches fields without changing the selection and restores all fields', async () => {
+        it('searches fields without changing the selection', async () => {
             const { asked } = await openTable(plain)
             await type('Chercher un champ', 'title', exportDialog())
 
@@ -251,20 +251,26 @@ describe('the export of a table', () => {
             )
             expect(exportDialog().textContent).toContain('5 sur 5')
 
-            byLabel('Tout sélectionner', exportDialog()).click()
-            await flushPromises()
             await run()
             expect(paramsOf(asked)).toEqual({ as: 'admin', format: 'csv' })
         })
 
-        it('selects and resets fields from the inline list', async () => {
+        it('toggles all fields and selects all again after a partial selection', async () => {
             const { asked } = await openTable(plain)
-            await untick('title')
-            expect(exportDialog().textContent).toContain('4 sur 5')
-
+            byLabel('Tout désélectionner', exportDialog()).click()
+            await flushPromises()
+            expect(exportDialog().textContent).toContain('0 sur 5')
+            expect(exporting()).toHaveProperty('disabled', true)
+            expect(byLabel('Tout sélectionner', exportDialog())).toBeTruthy()
             byLabel('Tout sélectionner', exportDialog()).click()
             await flushPromises()
-            expect(fieldInput('title')).toHaveProperty('checked', true)
+            expect(exportDialog().textContent).toContain('5 sur 5')
+            expect(byLabel('Tout désélectionner', exportDialog())).toBeTruthy()
+
+            await untick('title')
+            expect(exportDialog().textContent).toContain('4 sur 5')
+            byLabel('Tout sélectionner', exportDialog()).click()
+            await flushPromises()
             expect(exportDialog().textContent).toContain('5 sur 5')
 
             await run()

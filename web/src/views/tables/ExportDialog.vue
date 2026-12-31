@@ -43,9 +43,12 @@ const geometry = computed({
 
 // The geometry of a GeoJSON is what it draws: it is not a field to leave out.
 const kept = computed(() => (format.value === 'geojson' ? geometry.value : ''))
-const { columns, shown, toggle, reset, fields } = useExportFields(
+const { columns, shown, allShown, toggle, toggleAll, fields } = useExportFields(
     () => props.definition,
     () => kept.value
+)
+const fieldAction = computed(() =>
+    allShown.value ? t('dataExport.deselectAllFields') : t('dataExport.selectAllFields')
 )
 const fieldQuery = ref('')
 const matchingColumns = computed(() => {
@@ -178,8 +181,8 @@ const run = () => {
                         tone="plain"
                         named
                         :icon="Check"
-                        :label="t('dataExport.selectAllFields')"
-                        @click="reset"
+                        :label="fieldAction"
+                        @click="toggleAll"
                     />
                 </div>
                 <p role="status">
