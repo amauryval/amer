@@ -26,9 +26,9 @@ nothing is built from it.
 ## §1 Purpose
 
 Amer is a ready-to-use generic backend in the spirit of PocketBase, sharing none of its code: one Go
-binary, one SQLite database, one administration interface. Tables and rules are created in the
-admin, where one also chooses what is served; the API follows at once. Each project brings its own
-front and runs its own instance (ADR-0012).
+binary, one database and one administration interface (SQLite by default; PostgreSQL/PostGIS on
+demand, `engine-backends.md` §15). Tables and rules are created in the admin, where one also chooses
+what is served; the API follows at once. Each project brings its own front and runs its own instance (ADR-0012).
 
 Out of the first scope: several servers, high availability, heavy analytics (§11).
 
@@ -694,7 +694,7 @@ Handled by a module or a service beside Amer, only when an application asks for 
 | Case                                     | Answer                                                                                                                                  |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Continuous writes (sensors, GPS)         | batches to a separate SQLite database, outside the sync journal, purged and archived; beyond, a dedicated service                       |
-| Heavy analysis, large geographic volumes | DuckDB then PostGIS (`modules.md` §M2), computed in background tasks                                                                    |
-| Several servers, high availability       | first replication and automated restore, then applications spread over instances, then PostgreSQL as a second engine                     |
+| Heavy analysis, large geographic volumes | DuckDB, computed in background tasks; PostgreSQL/PostGIS when a project needs its database and spatial functions (`engine-backends.md` §15) |
+| Several servers, high availability       | first replication and automated restore, then applications spread over instances; PostgreSQL/PostGIS alone is not high availability       |
 | Fine-grained sharing                     | the project's own code (§5.3)                                                                                                           |
 | Payments, notifications, live video      | an external service, its webhooks handled by the task queue                                                                             |

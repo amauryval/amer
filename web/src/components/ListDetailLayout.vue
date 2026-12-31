@@ -36,6 +36,7 @@ const query = defineModel<string>('query', { required: true })
             <div class="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
                 <slot name="list" />
             </div>
+            <slot name="foot" />
         </div>
         <div
             class="panel min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-box"

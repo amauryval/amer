@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
-import CreateTableLink from '@/components/CreateTableLink.vue'
-import SchemaFrame from '@/components/SchemaFrame.vue'
-import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import TableActions from '@/views/tables/TableActions.vue'
+import TablesFrame from '@/views/tables/TablesFrame.vue'
 import TableChannel from './TableChannel.vue'
 import { useTableChannelChange } from './useChannelChanges'
 import { useTableChannel } from './useChannelDrafts'
@@ -17,7 +15,6 @@ const router = useRouter()
 const { schema, errorCode, read } = useSchema()
 const state = useTableChannel(() => schema.value)
 
-const query = ref('')
 const selected = computed(() => {
     const { table } = route.params
     return typeof table === 'string' ? table : ''
@@ -41,13 +38,20 @@ const show = async (name: string) => state.open(name)
 
 const change = useTableChannelChange({ state, read, reopen, show })
 
-// The menu of the head renamed or dropped the table opened: its draft is left.
-const renamed = async (_from: string, to: string) => {
+// Another table renamed or dropped changes the schema: only a draft with nothing typed is read again.
+const reopenClean = () => {
+    if (!state.dirty.value) reopen()
+}
+
+// A menu renamed or dropped a table. The one opened is followed, its draft left.
+const renamed = async (from: string, to: string) => {
+    if (from !== selected.value) return reopenClean()
     state.open(to)
     await router.replace({ name: 'channel-table', params: { table: to } })
 }
 
-const dropped = async () => {
+const dropped = async (name: string) => {
+    if (name !== selected.value) return reopenClean()
     state.open('')
     await router.replace({ name: 'channel-tables' })
 }
@@ -58,28 +62,17 @@ const select = (name: string) => router.push({ name: 'channel-table', params: { 
 </script>
 
 <template>
-    <SchemaFrame
-        v-model:query="query"
-        :data="schema"
+    <TablesFrame
+        :schema="schema"
         :error-code="errorCode"
+        :selected="selected"
         :has-selection="selected !== ''"
-        :search-placeholder="t('tables.search')"
+        :empty-message="t('tables.emptyMessage')"
         :empty-detail-message="t('tables.selectOne')"
+        @select="select"
         @close="close"
         @retry="readAgain"
     >
-        <template #create>
-            <CreateTableLink />
-        </template>
-        <template #list="{ data }">
-            <TableList
-                :schema="data"
-                :query="query"
-                :selected="selected"
-                :empty-message="t('tables.emptyMessage')"
-                @select="select"
-            />
-        </template>
         <template #detail="{ data }">
             <TableChannel
                 :schema="data"
@@ -89,7 +82,7 @@ const select = (name: string) => router.push({ name: 'channel-table', params: { 
                 @read-again="readAgain"
             />
         </template>
-    </SchemaFrame>
+    </TablesFrame>
     <TableActions
         :schema="schema"
         :read="read"

@@ -14,19 +14,23 @@ Not a module: a geometry is a type of field of the core (`engine-geometry.md` §
 
 ## §M2 Analysis and other sources — step 7
 
-SQLite keeps everything, geometries included, takes every write, and stays the only database of the core and of the synchronisation. DuckDB is no module: it is part of the core from step 6,
+SQLite with DuckDB remains the default. An instance may instead select PostgreSQL with PostGIS as
+its primary database (`engine-backends.md` §15). The selected database stores the core records and
+takes every write. This backend choice does not add offline synchronisation support; that remains a
+separate on-demand feature (`sync.md`). DuckDB is no module: it is part of the core from step 6,
 where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 
-**A data file is read where it is**, by DuckDB, without being copied into SQLite: Parquet, GeoParquet and CSV (`engine-files.md` §8.7).
+**A data file is read where it is**, by DuckDB, without being copied into the selected database:
+Parquet, GeoParquet and CSV (`engine-files.md` §8.7).
 
 - Its rows are given page by page, with filters and a sort, to who may open the file, and to nobody else. They are read only: the file is changed by sending another.
 - The administration shows its columns with their types, its rows in a table, and on a map when it holds geometries.
 - A file DuckDB cannot read stays an ordinary file, and the administration says why. A file never makes DuckDB open another file nor an address.
 - **"Convertir en table"**, right after the reading: `engine-files.md` §8.8.
 
-**DuckDB is open to what a project writes in Go**, its functions and its jobs: the code gives it named sources, the records it chose by a question to SQLite, a data file by its identifier, or several of both, and a question in SQL over these names, with its values apart. It gets rows.
+**DuckDB is open to what a project writes in Go**, its functions and its jobs: the code gives it named sources, the records it chose by a question to the selected database, a data file by its identifier, or several of both, and a question in SQL over these names, with its values apart. It gets rows.
 
-- DuckDB answers and forgets: nothing of it is kept, a write stays in SQLite. It opens the files named and nothing else, no other file nor address, whatever the question says, but for the grids of a projection (LIM-3, `findings.md`).
+- DuckDB answers and forgets: nothing of it is kept, a write stays in the selected database. It opens the files named and nothing else, no other file nor address, whatever the question says, but for the grids of a projection (LIM-3, `findings.md`).
 - The records are read as the project's own code reads them, without the rights of a caller: the function decides what it answers, and to whom.
 - An integer keeps every digit, a date and a time their text, a geometry its GeoJSON. Asked for, the functions over geometries of the spatial extension are there (`engine-geometry.md` §14.6), else a question needs no extension.
 - It is bounded: a memory of its own, apart from the tiles and the readings of files, two questions at a time, the others waiting; the context of the caller ends it. It never holds a write.
@@ -36,7 +40,7 @@ where it makes the tiles, reads what Amer gives it and keeps nothing (ADR-0039).
 | Need                                                                             | Answer                                 |
 | -------------------------------------------------------------------------------- | -------------------------------------- |
 | Aggregates, joins and statistics over many records                               | DuckDB, when an application asks for them |
-| Data changed continuously, several writing applications, an existing base, topology, routing | PostGIS, when an application needs it: an external source served by REST, without offline sync |
+| Data changed continuously, several writing applications, an existing base, topology, routing | PostgreSQL with PostGIS as the selected backend (`engine-backends.md` §15); a separate external PostgreSQL/PostGIS source remains on demand |
 
 ## §M3 Geographic services — step 7
 

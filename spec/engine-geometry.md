@@ -92,8 +92,8 @@ whatever the projection of the field, and besides `count`, the number of records
   such a tile may be given as it was, 5 seconds at most, while it is made again.
 - **A tile kept is given only to who has the same rights** and asked the same filters and fields; the browser keeps it for itself alone, and asks again whether it changed.
 - **Their description is the TileJSON**: neither the OpenAPI of an API nor its generated client holds them.
-- **Its own limit**: 1 200 tiles a minute for one address, apart from that of the API, the administrator's not counted; beyond, `too_many_requests`. Each caller has places of making of their own, so that the map of one makes nobody else wait.
-- **It never slows a write**: a few tiles at most are made at once for one caller, and four times as many in all, the others wait; the memory of DuckDB is bounded, and a tile nobody waits for any more is given up.
+- **Its own limit**: 1 200 tiles a minute for one address, apart from that of the API, the administrator's not counted; beyond, `too_many_requests`. The places of making are shared: alone, a caller has them all; with others, each one freed goes to who holds the fewest, so that the map of one never keeps another from being drawn.
+- **It never slows a write**: four tiles at most are made at once, whoever asks for them, the others wait; DuckDB has 1 GB of memory for them, and a tile nobody waits for any more is given up.
 - **The spatial extension** of DuckDB is downloaded once, at the first tile, into the work directory. A server without the Internet has it put there by hand. Without it, the tiles
   answer that they are unavailable and the rest of the instance runs.
 - A benchmark on a million points and a million polygons measures a tile of a street, a town, a region and a country.

@@ -26,3 +26,9 @@ export const realtime = {
     title: 'Temps réel',
     connections: 'Connexions ouvertes'
 }
+
+export const diagnostics = {
+    title: 'Informations',
+    schemaVersion: 'Version du schéma',
+    maxFileSize: 'Taille maximale d’un fichier'
+}

@@ -13,6 +13,7 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `engine-migrations.md` | its part on the migrations a project gives: files, start, record    |
 | `engine-versions.md` | its part on the APIs and their versions: contract, addresses, administration |
 | `engine-geometry.md` | its part on the geometries: field, changes, reading by rectangle        |
+| `engine-backends.md` | optional PostgreSQL/PostGIS primary database backend; DuckDB remains       |
 | `admin.md`     | the administration interface                                                   |
 | `modules.md`   | the optional parts: DuckDB, geographic services, MCP, CRDT          |
 | `sync.md`      | the offline protocol and its SDK                                               |
@@ -68,6 +69,8 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0037](adr/0037-the-engine-keeps-geometries-without-projecting-them.md) | the engine keeps geometries as they came and projects none |
 | [0038](adr/0038-duckdb-works-on-a-copy-of-what-sqlite-keeps.md) | superseded by 0039 |
 | [0039](adr/0039-duckdb-reads-what-amer-gives-it-and-keeps-nothing.md) | DuckDB is part of Amer, reads what Amer gives it and keeps nothing |
+| [0040](adr/0040-postgresql-postgis-is-an-alternative-backend.md) | superseded by 0041: PostgreSQL/PostGIS is an alternative backend |
+| [0041](adr/0041-a-project-declares-one-database-backend.md) | PostgreSQL/PostGIS is optional; a project declares one backend |
 
 ## Reading order
 

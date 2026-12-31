@@ -34,6 +34,7 @@ export const search = {
 }
 
 export const access = {
+    legend: 'Qui peut lire la table',
     closed: 'Fermée',
     roles: 'Réservée',
     public: 'Publique',

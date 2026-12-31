@@ -22,6 +22,7 @@ const emit = defineEmits<{ close: []; retry: [] }>()
 defineSlots<{
     create?: () => unknown
     list?: (props: { data: T }) => unknown
+    foot?: () => unknown
     detail?: (props: { data: T }) => unknown
     wide?: (props: { data: T }) => unknown
 }>()
@@ -55,6 +56,7 @@ const query = defineModel<string>('query', { required: true })
             >
                 <template #create><slot name="create" /></template>
                 <template #list><slot name="list" :data="data" /></template>
+                <template #foot><slot name="foot" /></template>
                 <template #detail><slot name="detail" :data="data" /></template>
             </ListDetailLayout>
         </template>

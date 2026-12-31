@@ -25,11 +25,11 @@ export default {
         },
         {
             id: 'draw',
-            title: 'Dessiner une géométrie',
+            title: 'Créer une géométrie',
             blocks: [
                 {
                     steps: [
-                        'Ouvrez un enregistrement, puis **Dessiner sur la carte** sur le champ géométrie.',
+                        'Ouvrez un enregistrement, puis **Éditer sur la carte** sur le champ géométrie.',
                         'Choisissez un outil\u00a0: point, ligne, polygone ou trou.',
                         'Placez les points un à un, puis **Terminer**.',
                         'Enregistrez la fiche.'
@@ -83,7 +83,7 @@ export default {
             blocks: [
                 'Le texte sous la carte est la géométrie au format GeoJSON. Vous pouvez y coller du GeoJSON ou du WKT, qui est converti. **Copier la géométrie** la donne en GeoJSON ou en WKT.',
                 'Les coordonnées s’écrivent dans la projection du champ, x avant y\u00a0: la longitude avant la latitude en WGS 84. Une altitude peut suivre. Elle est gardée, mais la carte ne la montre pas.',
-                'Dans certaines projections, la carte ne permet pas de dessiner. Le texte reste modifiable.'
+                'Dans certaines projections, la carte ne permet pas de créer une nouvelle géométrie. Le texte reste modifiable.'
             ]
         },
         {

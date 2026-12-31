@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
-import CreateTableLink from '@/components/CreateTableLink.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
-import SchemaFrame from '@/components/SchemaFrame.vue'
-import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
 import TableActions from '@/views/tables/TableActions.vue'
+import TablesFrame from '@/views/tables/TablesFrame.vue'
 import MapFailed from './map/MapFailed.vue'
 import { viewOf } from './mapAddress'
 import RecordDetail from './RecordDetail.vue'
@@ -34,7 +32,6 @@ const { schema, errorCode, read } = useSchema()
 const form = useRecordForm(() => schema.value)
 const pages = useRecordPages((name) => pointingNames(schema.value?.tables[name]))
 
-const query = ref('')
 const param = (value: unknown) => (typeof value === 'string' ? value : '')
 const table = computed(() => param(route.params.table))
 const id = computed(() => param(route.params.id))
@@ -88,14 +85,21 @@ const refresh = () => {
 
 const undo = () => form.show(form.table.value, form.record.value)
 
-// The menu of the head renamed or dropped the table opened: the form left is not asked about.
-const renamed = async (_from: string, to: string) => {
+// A menu renamed or dropped a table. The one opened is followed, its form left not asked about.
+const renamed = async (from: string, to: string) => {
+    if (from !== table.value) {
+        // The labels of the references are kept by table name. A form keeps what is typed.
+        if (isForm.value) await form.readLabels()
+        else open()
+        return
+    }
     form.close()
     const { name, params, query } = route
     await router.replace({ name: name ?? 'records-table', params: { ...params, table: to }, query })
 }
 
-const dropped = async () => {
+const dropped = async (name: string) => {
+    if (name !== table.value) return
     form.close()
     await router.replace({ name: 'records' })
 }
@@ -109,28 +113,17 @@ const select = (name: string) =>
 </script>
 
 <template>
-    <SchemaFrame
-        v-model:query="query"
-        :data="schema"
+    <TablesFrame
+        :schema="schema"
         :error-code="errorCode"
+        :selected="table"
         :has-selection="table !== ''"
-        :search-placeholder="t('tables.search')"
+        :empty-message="t('records.emptyTables')"
         :empty-detail-message="t('records.selectOne')"
+        @select="select"
         @close="close"
         @retry="readAgain"
     >
-        <template #create>
-            <CreateTableLink />
-        </template>
-        <template #list="{ data }">
-            <TableList
-                :schema="data"
-                :query="query"
-                :selected="table"
-                :empty-message="t('records.emptyTables')"
-                @select="select"
-            />
-        </template>
         <template #detail="{ data }">
             <EmptyState
                 v-if="!data.tables[table]"
@@ -149,7 +142,7 @@ const select = (name: string) =>
             <RecordMapView v-else-if="view === 'map'" :key="table" :schema="data" :table="table" />
             <RecordList v-else :schema="data" :table="table" :pages="pages" @refresh="refresh" />
         </template>
-    </SchemaFrame>
+    </TablesFrame>
     <TableActions
         :schema="schema"
         :read="read"

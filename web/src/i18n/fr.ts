@@ -18,7 +18,7 @@ import { tableCopy } from './frTableCopy'
 import { tables } from './frTables'
 import { apis } from './frApis'
 import { access, app, nav, notFound, search, shell } from './frShell'
-import { realtime, storage, version } from './frState'
+import { diagnostics, realtime, storage, version } from './frState'
 
 export const fr = {
     app,
@@ -26,6 +26,7 @@ export const fr = {
     nav,
     search,
     access,
+    diagnostics,
     common: {
         loading: 'Chargement…',
         retry: 'Réessayer',

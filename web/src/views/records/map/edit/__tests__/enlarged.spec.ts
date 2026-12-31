@@ -109,7 +109,7 @@ describe('the map of a geometry, enlarged', () => {
 
     it('keeps the steps of the drawing when enlarged and put back', async () => {
         const { fake, page, written } = mounted(fakeForm(), 'linestring', '')
-        await page.find('[aria-label="Dessiner une ligne"]').trigger('click')
+        await page.find('[aria-label="Créer une ligne"]').trigger('click')
         LINE_POINTS.forEach((pixel) => fake.fire('click', pointer(pixel)))
         await flushPromises()
         await page.find('[aria-label="Terminer"]').trigger('click')
@@ -198,7 +198,7 @@ describe('the map of a geometry, enlarged', () => {
     it('gives up a drawing on Escape first, and stays enlarged', async () => {
         const { fake } = mounted()
         await press('Agrandir la carte')
-        await press('Dessiner un trou')
+        await press('Créer un trou')
 
         fake.canvas.dispatchEvent(
             new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
@@ -260,7 +260,7 @@ describe('the map of a geometry, enlarged', () => {
         saving.value = true
         await flushPromises()
 
-        expect(byLabel('Dessiner un trou').closest('fieldset:disabled')).not.toBeNull()
+        expect(byLabel('Créer un trou').closest('fieldset:disabled')).not.toBeNull()
         expect(byLabel('Enregistrer')).toHaveProperty('disabled', true)
     })
 })

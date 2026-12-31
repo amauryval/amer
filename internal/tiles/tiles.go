@@ -101,7 +101,7 @@ type Maker struct {
 // first tile.
 func New(dir string, logger *slog.Logger) *Maker {
 	base, stop := context.WithCancel(context.Background())
-	return &Maker{engine: newEngine(dir, logger), slots: turns.New(slots()*callersAtOnce, slots()), files: turns.New(directAtOnce, 1),
+	return &Maker{engine: newEngine(dir, logger), slots: turns.New(slots, slots), files: turns.New(directAtOnce, 1),
 		projects: turns.New(projecting, projectingEach), base: base, stop: stop,
 		slow: slowTile, staleFor: staleFor, cache: newCache(cacheBytes), flights: map[flightKey]*flight{}}
 }
@@ -266,7 +266,13 @@ func (m *Maker) build(ctx context.Context, layer Layer, tile Tile) (content []by
 	if err != nil {
 		return nil, time.Now(), err
 	}
-	defer release()
+	// Freed as soon as it is given up: DuckDB stops at once, but its driver only returns half a second later.
+	kept := context.AfterFunc(ctx, release)
+	defer func() {
+		if kept() {
+			release()
+		}
+	}()
 	started = time.Now()
 	err = lend(ctx, func(ctx context.Context, conn *sql.Conn) (err error) {
 		started = time.Now()

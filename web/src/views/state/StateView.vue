@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PolledPage from '@/components/PolledPage.vue'
+import DiagnosticsBlock from './DiagnosticsBlock.vue'
 import OpenBlock from './OpenBlock.vue'
 import RealtimeBlock from './RealtimeBlock.vue'
 import StorageBlock from './StorageBlock.vue'
@@ -35,11 +36,10 @@ const retry = () => {
             <OpenBlock v-if="watched" :tables="watched.schema.tables" />
             <div class="grid gap-6 lg:grid-cols-3">
                 <StorageBlock class="lg:col-span-2" :storage="status.storage" />
-                <RealtimeBlock
-                    v-if="status.realtime"
-                    class="self-start"
-                    :realtime="status.realtime"
-                />
+                <div class="flex flex-col gap-6">
+                    <DiagnosticsBlock :files="status.files" :schema="status.schema" />
+                    <RealtimeBlock v-if="status.realtime" :realtime="status.realtime" />
+                </div>
             </div>
             <VersionBlock :version="status.version" />
         </template>

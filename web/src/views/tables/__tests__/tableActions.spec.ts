@@ -51,7 +51,7 @@ describe('the menu of a table', () => {
         await flushPromises()
     }
 
-    it('is on each line of the Tables page, and in the head of each tab', async () => {
+    it('is on each line of the Tables page, and on the lines of the list of each tab', async () => {
         serveSchema(two())
         const { router } = await open('/tables')
 
@@ -60,16 +60,7 @@ describe('the menu of a table', () => {
         for (const name of ['records-table', 'table', 'channel-table']) {
             await at(router, name)
             expect(isShown(menuLabelOf('items'))).toBe(true)
-        }
-    })
-
-    it('is not on the lines of the lists of records and channels', async () => {
-        serveSchema(two())
-        const { router } = await open('/tables/items')
-
-        for (const name of ['records-table', 'channel-table']) {
-            await at(router, name)
-            expect(isShown(menuLabelOf('tags'))).toBe(false)
+            expect(isShown(menuLabelOf('tags'))).toBe(true)
         }
     })
 

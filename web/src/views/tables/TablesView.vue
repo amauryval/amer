@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSchema } from '@/components/composables/useSchema'
 import { useUnsavedGuard } from '@/components/composables/useUnsavedGuard'
-import CreateTableLink from '@/components/CreateTableLink.vue'
-import SchemaFrame from '@/components/SchemaFrame.vue'
-import TableList from '@/components/TableList.vue'
 import { t } from '@/i18n/text'
-import ImportTable from './ImportTable.vue'
 import TableActions from './TableActions.vue'
 import TableDetail from './TableDetail.vue'
+import TablesFrame from './TablesFrame.vue'
 import { useTableChange } from './useTableChange'
 import { useTableDraft, type Target } from './useTableDraft'
 
@@ -18,7 +15,6 @@ const router = useRouter()
 const { schema, errorCode, read } = useSchema()
 const state = useTableDraft(() => schema.value)
 
-const query = ref('')
 type Creation = Extract<Target, { isNew: true }>
 const creating = shallowRef<Creation | null>(null)
 const selected = computed(() => {
@@ -98,33 +94,18 @@ const select = async (name: string) => {
 </script>
 
 <template>
-    <SchemaFrame
-        v-model:query="query"
-        :data="schema"
+    <TablesFrame
+        :schema="schema"
         :error-code="errorCode"
+        :selected="selected"
         :has-selection="creating !== null || selected !== ''"
-        :search-placeholder="t('tables.search')"
+        :drafting="creating !== null"
+        :empty-message="t('tables.emptyMessage')"
         :empty-detail-message="t('tables.selectOne')"
+        @select="select"
         @close="close"
         @retry="readAgain"
     >
-        <template #create>
-            <CreateTableLink />
-            <ImportTable />
-        </template>
-        <template #list="{ data }">
-            <TableList
-                :schema="data"
-                :query="query"
-                :selected="selected"
-                :drafting="creating !== null"
-                :empty-message="t('tables.emptyMessage')"
-                actions
-                @select="select"
-            >
-                <template #empty-actions><ImportTable named /></template>
-            </TableList>
-        </template>
         <template #detail="{ data }">
             <TableDetail
                 :schema="data"
@@ -135,7 +116,7 @@ const select = async (name: string) => {
                 @read-again="readAgain"
             />
         </template>
-    </SchemaFrame>
+    </TablesFrame>
     <TableActions
         :schema="schema"
         :read="read"

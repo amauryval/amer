@@ -19,8 +19,6 @@ const props = defineProps<{
     emptyMessage: string
     // A table is being created: its form holds the main action.
     drafting?: boolean
-    // Each line has the menu of its table.
-    actions?: boolean
 }>()
 defineEmits<{ select: [name: string] }>()
 // What else the page proposes while there is no table.
@@ -84,7 +82,7 @@ const rows = computed(() => {
         <template #badges>
             <SeaMark :access="row.access" />
         </template>
-        <template v-if="actions" #actions>
+        <template #actions>
             <TableActionsMenu :table="row.name" :component="row.table.component" />
         </template>
         <span

@@ -16,10 +16,10 @@ afterEach(() => {
 })
 
 const LABEL = {
-    point: 'Dessiner un point',
-    line: 'Dessiner une ligne',
-    polygon: 'Dessiner un polygone',
-    hole: 'Dessiner un trou',
+    point: 'Créer un point',
+    line: 'Créer une ligne',
+    polygon: 'Créer un polygone',
+    hole: 'Créer un trou',
     finish: 'Terminer',
     cancel: 'Annuler le tracé',
     removeVertex: 'Retirer le sommet choisi',

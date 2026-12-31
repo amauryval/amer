@@ -59,6 +59,20 @@ const hint = computed(() => {
     if (tool.value) return t('map.edit.drawHint')
     return t(view.value.geometry ? 'map.edit.editHint' : 'map.edit.emptyHint')
 })
+const aroundNotice = computed(() => {
+    if (status.value === 'many') return t('map.edit.many')
+    if (status.value === 'failed') return t('map.edit.aroundFailed')
+    if (!topologyOn.value) return ''
+    if (status.value === 'reading') return t('map.edit.reading')
+    return view.value.geometry ? countText('map.edit.shared', shared.value.length) : ''
+})
+const notices = computed(() =>
+    [
+        refused.value ? t('map.edit.holeOutside') : '',
+        aroundNotice.value,
+        silent.value ? t('map.silent') : ''
+    ].filter((notice) => notice !== '')
+)
 
 useHelpChapter('maps')
 </script>
@@ -112,7 +126,7 @@ useHelpChapter('maps')
                 <template v-else>
                     <AlertMessage v-if="invalid" type="warning" :message="t('map.edit.invalid')" />
                     <div
-                        class="panel flex flex-col overflow-hidden rounded-box"
+                        class="panel relative flex flex-col overflow-hidden rounded-box"
                         :class="full ? 'min-h-0 flex-1' : 'h-96 max-h-[70vh]'"
                     >
                         <BaseMap
@@ -125,20 +139,24 @@ useHelpChapter('maps')
                             @unsupported="unsupported = true"
                         />
                         <LoadingSpinner v-else :message="t('common.loading')" />
+                        <!-- Over the map: beside it they would resize it, which reads the records
+                             around again and changes them, without end. -->
+                        <div
+                            class="pointer-events-none absolute top-2 right-12 left-2 z-10 flex flex-col gap-1"
+                            role="status"
+                        >
+                            <p
+                                v-for="notice in notices"
+                                :key="notice"
+                                class="self-start rounded-field bg-base-100/90 px-2 py-1 text-xs"
+                            >
+                                {{ notice }}
+                            </p>
+                        </div>
                     </div>
-                    <div class="flex flex-col gap-1 text-xs text-base-content/65" role="status">
-                        <p v-if="!invalid">{{ hint }}</p>
-                        <p v-if="refused">{{ t('map.edit.holeOutside') }}</p>
-                        <p v-if="status === 'many'">{{ t('map.edit.many') }}</p>
-                        <p v-else-if="status === 'failed'">{{ t('map.edit.aroundFailed') }}</p>
-                        <p v-else-if="topologyOn && status === 'reading'">
-                            {{ t('map.edit.reading') }}
-                        </p>
-                        <p v-else-if="topologyOn && view.geometry">
-                            {{ countText('map.edit.shared', shared.length) }}
-                        </p>
-                        <p v-if="silent">{{ t('map.silent') }}</p>
-                    </div>
+                    <p v-if="!invalid" class="text-xs text-base-content/65" role="status">
+                        {{ hint }}
+                    </p>
                 </template>
             </fieldset>
         </div>

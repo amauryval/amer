@@ -5,6 +5,7 @@ import type { Status } from '@/api/status'
 
 export const makeStatus = (): Status => ({
     version: { version: '1.2.3', commit: 'abc1234', build_date: '2026-12-27', sqlite: '3.46.0' },
+    schema: { version: 1 },
     storage: {
         database_bytes: 1536,
         wal_bytes: 1048576,

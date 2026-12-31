@@ -20,7 +20,7 @@ export const map = {
     notLoaded: 'La carte n’a pas pu être chargée. Rechargez la page.',
     unsupportedTitle: 'Carte impossible',
     unsupported:
-        'Ce navigateur ne peut pas dessiner la carte (WebGL\u00a02 absent). La liste des enregistrements fonctionne.',
+        'Ce navigateur ne peut pas générer la carte (WebGL\u00a02 absent). La liste des enregistrements fonctionne.',
     clicked: 'Enregistrements cliqués',
     here: 'Aucun enregistrement ici | {count} enregistrement ici | {count} enregistrements ici',
     unlisted:
@@ -48,16 +48,16 @@ export const map = {
         squareKilometres: '{value}\u00a0km²'
     },
     edit: {
-        open: 'Dessiner sur la carte',
+        open: 'Éditer sur la carte',
         close: 'Fermer la carte',
         enlarge: 'Agrandir la carte',
         reduce: 'Réduire la carte',
         projection: 'La carte ne dessine pas en EPSG:{srid}\u00a0: seul le GeoJSON est proposé.',
         tools: 'Outils de dessin',
-        point: 'Dessiner un point',
-        line: 'Dessiner une ligne',
-        polygon: 'Dessiner un polygone',
-        hole: 'Dessiner un trou',
+        point: 'Créer un point',
+        line: 'Créer une ligne',
+        polygon: 'Créer un polygone',
+        hole: 'Créer un trou',
         finish: 'Terminer',
         cancel: 'Annuler le tracé',
         removeVertex: 'Retirer le sommet choisi',

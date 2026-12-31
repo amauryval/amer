@@ -37,7 +37,7 @@ export const data = {
         unavailable:
             'La carte ne peut pas être dressée pour le moment\u00a0; la liste des lignes fonctionne.',
         unsupported:
-            'Ce navigateur ne peut pas dessiner la carte (WebGL\u00a02 absent). La liste des lignes fonctionne.',
+            'Ce navigateur ne peut pas générer la carte (WebGL\u00a02 absent). La liste des lignes fonctionne.',
         clicked: 'Lignes cliquées',
         row: 'Ligne {rank} du fichier',
         here: 'Ligne au même endroit',

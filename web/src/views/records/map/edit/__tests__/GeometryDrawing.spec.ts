@@ -27,7 +27,7 @@ vi.mock('../EditMap.vue', async () => {
     }
 })
 
-const OPEN = 'Dessiner sur la carte'
+const OPEN = 'Éditer sur la carte'
 const CLOSE = 'Fermer la carte'
 const PLACE: FieldDefinition = { name: 'place', type: 'geometry', shape: 'point' }
 const AREA: FieldDefinition = { name: 'area', type: 'geometry', shape: 'polygon' }

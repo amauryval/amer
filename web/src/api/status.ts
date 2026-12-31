@@ -15,11 +15,19 @@ export interface RealtimeStatus {
     connections: number
 }
 
+export interface SchemaStatus {
+    version: number
+}
+
+export interface FilesStatus {
+    max_bytes: number
+}
+
 export interface Status {
     version: Version & { sqlite: string }
     storage: StorageStatus
-    // The largest content a file may have.
-    files?: { max_bytes: number }
+    files?: FilesStatus
+    schema: SchemaStatus
     realtime?: RealtimeStatus
 }
 

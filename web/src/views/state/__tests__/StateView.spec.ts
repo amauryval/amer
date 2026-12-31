@@ -170,6 +170,26 @@ describe('StateView', () => {
 
         expect(wrapper.text()).toContain('Temps réel')
         expect(leafTexts(wrapper)).toEqual(expect.arrayContaining(['Connexions ouvertes', '3']))
+
+        const diagnostics = wrapper.get('#diagnostics-title').element.parentElement
+        const realtime = wrapper.get('#realtime-title').element.parentElement
+        expect(diagnostics?.parentElement).toBe(realtime?.parentElement)
+        expect(diagnostics?.nextElementSibling).toBe(realtime)
+    })
+
+    it('shows the schema version and file size limit from status', async () => {
+        const { wrapper } = await openState({
+            '/api/status': { ...makeStatus(), files: { max_bytes: 1048576 } }
+        })
+
+        expect(leafTexts(wrapper)).toEqual(
+            expect.arrayContaining([
+                'Version du schéma',
+                '1',
+                'Taille maximale d’un fichier',
+                '1\u00a0Mo'
+            ])
+        )
     })
 
     it('has no realtime block without realtime figures', async () => {

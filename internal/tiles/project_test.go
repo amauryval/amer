@@ -161,7 +161,7 @@ func Test_Maker_Project_Errors(t *testing.T) {
 func Test_Maker_Project_Slots(t *testing.T) {
 	m := setupMaker(t)
 	ctx := setupTimed(t)
-	for range slots() {
+	for range slots {
 		_, err := m.slots.Take(ctx, "busy")
 		require.NoError(t, err)
 	}

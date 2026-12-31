@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import type { FieldDefinition, Shape } from '@/api/schema'
 import { controlledFetch, jsonResponse } from '@/test/fixtures'
 import { item } from '@/test/records'
+import BaseMap from '../../BaseMap.vue'
 import EditMap from '../EditMap.vue'
 import { fakeDrawing, fakeForm, fakeMap, pointer } from './editing'
 
@@ -125,6 +126,22 @@ describe('the map of a geometry', () => {
         expect(page.text()).toContain(MANY)
     })
 
+    it('the notice of the records around takes no room from the map', async () => {
+        const { page } = mounted('point', POINT)
+
+        await answerList(jsonResponse({ items: [], next: 'more' }))
+
+        const notice = page
+            .findAll('[role="status"]')
+            .find((element) => element.text().includes(MANY))
+
+        expect(notice?.classes()).toContain('absolute')
+        expect(notice?.text()).toBe(MANY)
+        expect(notice?.element.parentElement).toBe(
+            page.findComponent(BaseMap).element.parentElement
+        )
+    })
+
     it('says the records around failed to be read', async () => {
         const { page } = mounted('point', POINT)
 
@@ -187,7 +204,7 @@ describe('the map of a geometry', () => {
 
     it('says that a hole is drawn inside a polygone, when its tap falls outside', async () => {
         const { fake, page } = mounted('polygon', SQUARE)
-        await page.find('[aria-label="Dessiner un trou"]').trigger('click')
+        await page.find('[aria-label="Créer un trou"]').trigger('click')
 
         const outside: [number, number][] = [
             [20, 20],

@@ -97,7 +97,7 @@ const savedToasts = () => screenText().split('Modifications enregistrées.').len
 
 const openMap = async () => {
     if (isShown('Tracer le dessin')) return
-    await press('Dessiner sur la carte')
+    await press('Éditer sur la carte')
     await vi.waitFor(() => expect(isShown('Tracer le dessin')).toBe(true))
 }
 
@@ -374,7 +374,7 @@ describe('the records around a save', () => {
         await open('/records/items/a', undefined, geo)
 
         expect(isShown('Fermer la carte')).toBe(false)
-        expect(isShown('Dessiner sur la carte')).toBe(true)
+        expect(isShown('Éditer sur la carte')).toBe(true)
     })
 
     it('does not save the form while a drawing is not ended', async () => {
@@ -426,7 +426,7 @@ describe('the records around a save', () => {
         await press('Agrandir la carte')
         await press('Garder le cadre')
 
-        await press('Dessiner sur la carte')
+        await press('Éditer sur la carte')
 
         expect(screenText()).toContain('Carte réduite')
         expect(screenText()).toContain('Cadre libre')
@@ -439,7 +439,7 @@ describe('the records around a save', () => {
         await press('Garder le cadre')
 
         await router.push('/records/items/b')
-        await vi.waitFor(() => expect(isShown('Dessiner sur la carte')).toBe(true))
+        await vi.waitFor(() => expect(isShown('Éditer sur la carte')).toBe(true))
         await openMap()
 
         expect(screenText()).toContain('Carte réduite')

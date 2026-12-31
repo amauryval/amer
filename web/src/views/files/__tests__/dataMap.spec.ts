@@ -327,7 +327,7 @@ describe('the map of a data file', () => {
         await flushPromises()
 
         expect(screenText()).toContain(
-            `Ce navigateur ne peut pas dessiner la carte (WebGL${NBSP}2 absent). La liste des lignes fonctionne.`
+            `Ce navigateur ne peut pas générer la carte (WebGL${NBSP}2 absent). La liste des lignes fonctionne.`
         )
     })
 

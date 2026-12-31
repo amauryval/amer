@@ -74,7 +74,7 @@ When the server no longer answers, the last values stay, marked as old.
   button, over nothing else.
 - **One table, three tabs**: its records, its structure, its exposure, reached from one entry of the navigation, which opens on the records. At the left, the list of the
   tables, searched by name, with the number of records, who may read each and, by an icon, whether it has geometries, so opens on a map; at the right the table chosen, its name, its number of records, its mark and
-  its tabs, which the address names. Another table chosen in the list keeps the tab; a table is created from any of them. On a phone, one side at a time. Leaving a
+  its tabs, which the address names. Another table chosen in the list keeps the tab. The list is the same on the three: from any of them a table is created or imported from a file, and each line has its menu of actions. Under the list, a legend that stays in sight names the three shapes of who may read. On a phone, one side at a time. Leaving a
   form changed and not saved asks first. The bar holding the name and the save of a form stays in sight while it scrolls, and saving is offered once something changed.
 - **Tables**: a table's page creates, changes and deletes its fields, their type, their constraints and its
   indexes. In production too, on a table already served. A field renamed is renamed in the indexes and the public rules; one
@@ -106,7 +106,7 @@ When the server no longer answers, the last values stay, marked as old.
 - **The lists of tables** say under each name the tables it references.
 - **A table is renamed, duplicated and deleted from everywhere it is shown**: a menu of actions, on its line in the list of the tables and in its head on
   each of its tabs, names the three. Renaming opens a small dialog holding the name; the change is then reviewed and confirmed like one of the form. A table of a component offers only its copy; one a
-  copy is filling, or that a function names, says why it is refused.
+  copy is filling, or that a function names, says why it is refused. From the list, the tab stays, and so does another table opened, with what is typed in it.
 - **Renaming a table** is done in its form, as for a field, and the page then shows it under its new name. When it is
   served, the screen first gives its former address in the API and the new one, says that what reads the former stops
   working, and asks to confirm.
@@ -318,11 +318,11 @@ How the administration is used, read beside what it explains.
   - the name of the table and one line by column: taken or not, the name of its field, its type by its icon, required, unique, and for a geometry its shape, the most frequent proposed, with its projection when the file tells none. The names are proposed from those of the file, in the letters a field takes, never twice the same.
   - **what the copy would do**, asked again at each change, the screen saying that the file is being read meanwhile: how many rows would be copied and how many refused, then each reason in words, its number of rows and its examples. With rows refused, one chooses to leave them out, or goes back to the file. This and the button that creates the table stand at the top, above the columns.
   - **the copy** shows its progress, a bar with the rows done out of all of them, and is canceled there; the page may be left, the jobs showing it too. Once done, it says how many records were made and how many rows were left out, and leads to the table, saying that nobody reads it yet.
-- **« Importer un fichier »**, on the page of the tables, beside the button that creates one, and on its empty state: a CSV or a Parquet chosen or dropped there is sent with its progress, then the page « Convertir en table » opens on it, no record being needed. The way back leads to the tables. A file of another kind is refused before it is sent. The dialog says that the file serves the import alone: no record holds it, so it is removed after a day (`engine-files.md` §8).
+- **« Importer un fichier »**, above the list of the tables, beside the button that creates one, and on its empty state: a CSV or a Parquet chosen or dropped there is sent with its progress, then the page « Convertir en table » opens on it, no record being needed. The way back leads to the tables. A file of another kind is refused before it is sent. The dialog says that the file serves the import alone: no record holds it, so it is removed after a day (`engine-files.md` §8).
 - **« Importer un fichier » takes the other geographic formats** too (`engine-files.md` §8.9, part 6): GeoJSON, GeoPackage, KML, and a Shapefile in a `.zip`. With several layers, one is chosen before the columns, each with its number of rows; once the table is made, « Importer une autre couche » goes back to the choice.
   A KML says before the copy that only the name, the description and the geometry are taken.
 - **« Exporter »**, on the list of the records and in the menu of the table (`engine-files.md` §8.10, part 6): the format, for a CSV its separator, the fields, for a table with geometries the projection by its EPSG code (that of the field proposed, WGS 84 for GeoJSON), and whether the filters in force apply, with the number of records. GeoJSON is proposed only with a geometry.
-- **The documentation** has a chapter « Fichiers de données »: where the data are (the file on the disk, read by DuckDB, never copied into SQLite), what differs from a table (read only, replaced as a whole, no rules by row, nothing in real time), and which of the two to choose, step by step.
+- **The documentation** has a chapter « Fichiers de données »: where the data are (the file on the disk, read by DuckDB, never copied into the selected database), what differs from a table (read only, replaced as a whole, no rules by row, nothing in real time), and which of the two to choose, step by step.
 
 ## §A13 What is new — step 7
 

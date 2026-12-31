@@ -276,6 +276,9 @@ Its questions are answered, in the journal below; where the notes run in product
 - **The answer of a function kept until its data change**, once step 6 is done: the function names the tables it reads, and
   its answer serves again until one of them is written. To settle: are the answers that depend on the caller kept too? how
   much memory? what of a function that forgets a table?
+- **The memory and the places of the tiles made adjustable**, wanted by the user, no date set: 1 GB and four at once are fixed
+  (`engine-geometry.md` §14.6), whatever the server. To settle: in the administration, or at the start of the instance? is the
+  memory alone set, the places following from it, since more places without more memory make tiles fail?
 
 After step 7, nothing else is scheduled. A subject below enters the roadmap when an application calls for it
 or a limit has been measured.
@@ -290,9 +293,9 @@ or a limit has been measured.
 | Live presence                   | several people on one screen                            | is seeing who is there enough?                     |
 | Share links (`portfolio.md` §P3) | MyPortfolio's backend replaced, or another application that shares a record | does a link open the record alone, or what it points at too? |
 | CRDT                            | a text written by several people at once                | would a lock per record not do?                    |
-| PostGIS                         | topology, routing or an existing base                   | a read-only source, or editable data?              |
+| External PostgreSQL/PostGIS source | a project must expose data held outside Amer's primary database | read-only, or editable through Amer's write path? |
 | Separate ingestion database     | the single writer saturated, measured                   | how long is it kept?                               |
-| PostgreSQL as a second engine   | a server outage has become unacceptable                 | would restoring faster not do?                     |
+| PostgreSQL/PostGIS as an alternative backend | a representative workload exceeds SQLite's target, or a project requires PostgreSQL as its primary database | does the workload justify the operational cost; how are conflicting writes ordered; must future offline sync support PostgreSQL? |
 | Payments, notifications, video  | the application lives from it                           | which external service, and what if it falls?      |
 
 ## Journal of decisions
@@ -319,10 +322,13 @@ hard to undo have a record.
 | Tables, rules and channels set in the admin, kept in files            | start without code, without losing the history      | —                         |
 | Go, without PocketBase (kept at the review of step 1)                 | an engine of one's own; the storage holds           | review of step 4, compared |
 | SQLite for the core                                                   | one file, no server                                 | phase E                   |
+| SQLite remains the default; PostgreSQL with PostGIS is an optional primary backend (ADR-0041) | a project may need a PostgreSQL store and spatial indexing | on demand |
+| PostgreSQL/PostGIS stays on demand; the current SQLite benchmark does not establish a write-throughput need (ADR-0041) | on Linux ARM64, distinct creates with a 500-character body measured 1,031 writes/s at 1 client, 6,068 at 16 and 20,747 at 100; mean commit groups were 1, 8 and 50 | a representative workload exceeds SQLite's target |
+| Use the existing direct-store write benchmark as a synthetic SQLite baseline, not as evidence to schedule PostgreSQL | `mise run bench` runs `Benchmark_Store_Write` in `internal/store/bench_test.go`: direct `Store.Write` calls, distinct record creates, no HTTP, same-record updates or PostgreSQL comparison | a representative project workload is measured |
 | Reading without an account                                            | no forced registration                              | —                         |
 | Identity by OIDC, Pocket ID or Zitadel                                | no password nor passkey to code                     | —                         |
 | Editing on a map                                                      | manage data without SQL                             | step 6                    |
-| DuckDB before PostGIS                                                 | embedded, existing code to draw from                | —                         |
+| DuckDB remains responsible for files, analyses and tiles; PostGIS is part of the optional PostgreSQL backend (ADR-0041) | PostgreSQL/PostGIS is an alternative store, not a separate core module | — |
 | Offline use on demand; steps 9 and 10 are withdrawn                   | no field application in view; it is the hardest part | a real need              |
 | An MCP server on demand, no embedded model; step 8 is withdrawn       | no use for it today; nothing depends on it          | a real need               |
 | Every step delivers a back and a front                                | asked by the user                                   | —                         |
@@ -459,3 +465,4 @@ hard to undo have a record.
 | The notes take up every feature of Amer but OGC API Features, each by a screen or an option (`../notes/FEATURES.md`), those of little daily use kept apart | asked by the user: it proves that Amer works in a real application | — |
 | The application of step 8 is `../notes`, a Go program with its front; `../amer-notes` was a first sketch | it imports Amer as any project does | — |
 | It is written from the session of Amer, on a branch of its own repository, neither merged nor pushed without being asked; the other repositories of the owner stay read only | allowed by the user, for this step | the end of the step |
+| The tiles have 1 GB of memory and four places of making, shared between all | asked by the user; measured on 35 000 detailed outlines: with 512 MB, two callers at once made tiles fail, and 2 GB is no faster | they become adjustable (Later) |

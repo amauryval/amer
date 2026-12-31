@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -215,6 +216,54 @@ func Test_Direct_Turn(t *testing.T) {
 		awaitQueued(t, m.files, "a", 1)
 		close(release)
 		awaitErrs(t, errs, 2)
+	})
+	t.Run("a making given up frees the turn of its caller at once, while its reading has not returned", func(t *testing.T) {
+		m := setupMaker(t)
+		entered, release := make(chan struct{}), make(chan struct{})
+		stop := sync.OnceFunc(func() { close(release) })
+		t.Cleanup(stop)
+		ignoring := setupDirectLayer(3857, setupDirect(func(ctx context.Context, ask func(context.Context, *sql.Conn) error) error {
+			close(entered)
+			<-release
+			return ctx.Err()
+		}, setupPointRow(1, 1, 0, 0)), nil)
+		ignoring.Caller = "a"
+		cancellable, cancel := context.WithCancel(context.Background())
+		errs := make(chan error, 2)
+		go func() {
+			_, err := m.Make(cancellable, ignoring, Tile{})
+			errs <- err
+		}()
+		awaitClosed(t, entered)
+		cancel()
+		select {
+		case err := <-errs:
+			require.ErrorIs(t, err, context.Canceled)
+		case <-time.After(awaitFor):
+			t.Fatal("the making was not given up")
+		}
+		entered2 := make(chan struct{})
+		next := setupDirectLayer(3857, setupDirect(func(context.Context, func(context.Context, *sql.Conn) error) error {
+			close(entered2)
+			return errors.New("no connection")
+		}, setupPointRow(2, 1, 0, 0)), nil)
+		next.Caller, next.Key = "a", "other"
+		ctx := setupTimed(t)
+		go func() {
+			_, err := m.Make(ctx, next, Tile{})
+			errs <- err
+		}()
+		awaitClosed(t, entered2)
+		stop()
+		m.running.Wait()
+		held, err := m.Turn(setupTimed(t), "a")
+		require.NoError(t, err)
+		queued := setupTimed(t)
+		go func() {
+			_, _ = m.Turn(queued, "a")
+		}()
+		awaitQueued(t, m.files, "a", 1)
+		held()
 	})
 	t.Run("a layer read from the source is made while a turn is held", func(t *testing.T) {
 		m := setupMaker(t)
