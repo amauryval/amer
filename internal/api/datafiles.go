@@ -220,7 +220,7 @@ func (p *problems) corrections(body map[string]any) map[string]*schema.Type {
 
 // dataSource finds the file of the request, as who may open it, and what reads it.
 func (s *server) dataSource(r *http.Request, who rules.Who) (datafile.Source, error) {
-	found, err := s.files.FindFile(r.Context(), r.PathValue("id"), who)
+	found, err := s.findContentFile(r, who)
 	if err != nil {
 		return datafile.Source{}, err
 	}

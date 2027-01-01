@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/amauryval/amer/internal/datafile"
 	"github.com/amauryval/amer/internal/store"
@@ -201,6 +202,13 @@ func (s *server) fileTileSet(r *http.Request) (TileSet, error) {
 	}
 	path := "/files/" + url.PathEscape(r.PathValue("id")) + "/tiles/" + url.PathEscape(r.PathValue("column"))
 	set := s.describedTiles(r, asked, path, tiled.Column, tiled.Properties)
+	if _, shared := r.Context().Value(sharedFileKey{}).(string); shared {
+		address := originOf(s.origin, r) + strings.TrimSuffix(r.URL.EscapedPath(), "/") + "/{z}/{x}/{y}"
+		if query := asked.Encode(); query != "" {
+			address += "?" + query
+		}
+		set.Tiles[0] = address
+	}
 	release, err := s.fileTurns.Turn(r.Context(), s.asker(r))
 	if err != nil {
 		return TileSet{}, err

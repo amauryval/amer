@@ -58,6 +58,20 @@ A file is a record of the engine's, in the table `_files` (ADR-0028), and its co
 - **Every file answered gives its `url`**, included or not: that of its content, `/api/files/{id}?v=` followed by its digest, under the prefix of the instance, without the domain. It is computed, never stored nor
   filtered by, and does not say that whoever asks may open it.
 
+### Serving a file through a project share
+
+A project function can serve an uploaded file after checking a share credential and resolving
+the exact file ID it authorizes. It checks expiry, revocation and membership in the share on
+every request, including requests for ranges, image sizes, TileJSON and individual tiles. The
+project owns the address and can put the credential in its route parameters, leaving the query
+parameters to Amer.
+
+Amer serves that file through the usual content and tile readers. A file marked private is
+absent even through a project share. External links are not served as uploaded content. Shared
+responses, including errors and conditional responses, use `Cache-Control: private, no-store`.
+TileJSON points back to the project's route so that every tile goes through the same check.
+Normal file addresses continue to apply their own access rules.
+
 ### §8.4 Reduced images
 
 `width=` with `256`, `512` or `1024` gives an image sent as JPEG, PNG or WebP no wider than that, turned as its camera says, without the
