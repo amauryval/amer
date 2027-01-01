@@ -83,10 +83,15 @@ Les résultats automatiques constituent des pistes vérifiées dans le DOM. Une 
 
 La passe de correction précédant cet audit a validé les suites Go, 2 639 tests Vue dans 175 fichiers, le lint, les types, la génération Swagger et la compilation. Le détecteur de courses Go n’a rien signalé dans les scénarios exécutés sur le stockage, les archives, le temps réel et les tâches.
 
-1. **Avant toute opération irréversible**, répéter une restauration sur une instance vide avec vérification des lignes, des fichiers, de la nouvelle époque et du redémarrage. Mesurer le temps de reprise et l’âge du dernier point récupérable.
-2. **Avant généralisation de l’admin**, ajouter à la CI au moins un parcours navigateur qui ouvre l’export, change le format, ferme, vérifie le focus et consulte les nouveautés.
-3. **Avant de promettre une capacité**, mesurer une charge HTTP représentative sur le matériel cible, avec des objectifs explicites par parcours. Suivre les requêtes longues et la pression disque en plus du délai d’attente de l’écrivain. Comparer les recherches fréquentes et celles qui ne trouvent rien.
-4. **Avant publication**, vérifier les contrôles de livraison sur le commit retenu, les paramètres d’exploitation, la fraîcheur de la copie distante et la procédure de retour à la version précédente. Distinguer une mise à jour du binaire d’un retour arrière impliquant une migration de données.
+Un exercice automatisé a restauré sur une instance vierge une archive chiffrée disponible uniquement sur un serveur S3 simulé en local. Il vérifie l’enregistrement sauvegardé, son fichier octet pour octet, l’absence d’une écriture ultérieure, la nouvelle époque et sa persistance au redémarrage. Sur trois passages, la restauration a pris 1,67 à 2,03 ms et l’instance a été démarrée et vérifiée en 7,67 à 8,34 ms. Le point restauré datait de moins d’une seconde selon l’horodatage de l’archive, précis à la seconde. Ces mesures concernent un petit jeu de test sur la boucle locale. Elles ne fixent pas les objectifs de reprise en production. [Test reproductible](../../tests/restore_remote_test.go)
+
+```sh
+go test -tags authdemo ./tests -run '^Test_App_RestoreFromRemoteOnBlankInstance$' -count=3 -v
+```
+
+1. **Avant généralisation de l’admin**, ajouter à la CI au moins un parcours navigateur qui ouvre l’export, change le format, ferme, vérifie le focus et consulte les nouveautés.
+2. **Avant de promettre une capacité**, mesurer une charge HTTP représentative sur le matériel cible, avec des objectifs explicites par parcours. Suivre les requêtes longues et la pression disque en plus du délai d’attente de l’écrivain. Comparer les recherches fréquentes et celles qui ne trouvent rien.
+3. **Avant publication**, vérifier les contrôles de livraison sur le commit retenu, les paramètres d’exploitation, la fraîcheur de la copie distante et la procédure de retour à la version précédente. Distinguer une mise à jour du binaire d’un retour arrière impliquant une migration de données.
 
 Cette revue porte sur Amer et son administration. Elle ne vaut pas validation d’une application cliente particulière, d’un déploiement, d’un niveau de service ou d’une conformité réglementaire.
 
