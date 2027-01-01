@@ -1,0 +1,1 @@
+import{lt as e}from"./index-DJvpYQ4U.js";var t=null,n=async()=>{try{let{files:t}=await e();return t?.max_bytes??null}catch{return t=null,null}},r=()=>t??=n(),i=()=>t=null;export{r as n,i as t};
