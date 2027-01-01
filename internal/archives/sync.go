@@ -17,6 +17,11 @@ const stepSend = "send"
 // Nightly makes an archive, removes from the disk what is no longer to be kept, then sends to the
 // storage what it lacks and prunes it.
 func (a *Archives) Nightly(ctx context.Context, reason Reason, source Source, tell Tell) error {
+	return a.Rotate(ctx, reason, source, tell, Retention{Days: keptDays, Weeks: keptWeeks, Others: keptOthers})
+}
+
+// Rotate creates an archive and applies one policy to both destinations.
+func (a *Archives) Rotate(ctx context.Context, reason Reason, source Source, tell Tell, retention Retention) error {
 	release, err := a.take(ctx)
 	if err != nil {
 		return err
@@ -26,28 +31,28 @@ func (a *Archives) Nightly(ctx context.Context, reason Reason, source Source, te
 	if _, err := a.make(ctx, reason, source, tell); err != nil {
 		return err
 	}
-	if err := a.prune(); err != nil {
+	if err := a.prune(retention); err != nil {
 		return err
 	}
 	if a.bucket == nil {
 		return nil
 	}
-	if err := a.send(ctx, tell); err != nil {
+	if err := a.send(ctx, tell, retention); err != nil {
 		return fmt.Errorf("copy to the storage: %w", err)
 	}
-	if err := a.pruneStorage(ctx); err != nil {
+	if err := a.pruneStorage(ctx, retention); err != nil {
 		return fmt.Errorf("prune the storage: %w", err)
 	}
 	return nil
 }
 
 // prune removes from the disk what the retention no longer keeps.
-func (a *Archives) prune() error {
+func (a *Archives) prune(retention Retention) error {
 	disk, err := a.local()
 	if err != nil {
 		return err
 	}
-	for _, name := range Surplus(slices.Collect(maps.Keys(disk.sizes)), disk.pinned()) {
+	for _, name := range retention.Surplus(slices.Collect(maps.Keys(disk.sizes)), disk.pinned()) {
 		if err := removeIfThere(a.path(name)); err != nil {
 			return err
 		}
@@ -57,7 +62,7 @@ func (a *Archives) prune() error {
 
 // send copies the archives of the disk the storage lacks, but those it would prune at once, and the
 // pins of the disk.
-func (a *Archives) send(ctx context.Context, tell Tell) error {
+func (a *Archives) send(ctx context.Context, tell Tell, retention Retention) error {
 	disk, err := a.local()
 	if err != nil {
 		return err
@@ -66,7 +71,7 @@ func (a *Archives) send(ctx context.Context, tell Tell) error {
 	if err != nil {
 		return err
 	}
-	missing := missingThere(disk, storage)
+	missing := missingThere(disk, storage, retention)
 	meter := &meter{ctx: ctx, step: stepSend, tell: tell}
 	for _, name := range missing {
 		meter.total += disk.sizes[name]
@@ -80,12 +85,12 @@ func (a *Archives) send(ctx context.Context, tell Tell) error {
 	return a.sendPins(ctx, disk, storage)
 }
 
-func missingThere(disk, storage copies) []string {
+func missingThere(disk, storage copies, retention Retention) []string {
 	all := maps.Clone(storage.sizes)
 	maps.Copy(all, disk.sizes)
 	pinned := storage.pinned()
 	maps.Copy(pinned, disk.pinned())
-	surplus := Surplus(slices.Collect(maps.Keys(all)), pinned)
+	surplus := retention.Surplus(slices.Collect(maps.Keys(all)), pinned)
 	var missing []string
 	for _, name := range slices.Sorted(maps.Keys(disk.sizes)) {
 		if _, there := storage.sizes[name]; !there && !slices.Contains(surplus, name) {
@@ -122,12 +127,12 @@ func (a *Archives) sendPins(ctx context.Context, disk, storage copies) error {
 }
 
 // pruneStorage removes from the storage what its own list and pins no longer keep.
-func (a *Archives) pruneStorage(ctx context.Context) error {
+func (a *Archives) pruneStorage(ctx context.Context, retention Retention) error {
 	storage, err := a.listCopies(ctx)
 	if err != nil {
 		return err
 	}
-	for _, name := range Surplus(slices.Collect(maps.Keys(storage.sizes)), storage.pinned()) {
+	for _, name := range retention.Surplus(slices.Collect(maps.Keys(storage.sizes)), storage.pinned()) {
 		if err := a.bucket.Remove(ctx, name+sealedSuffix); err != nil {
 			return err
 		}

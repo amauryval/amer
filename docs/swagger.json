@@ -4623,6 +4623,138 @@
                 "x-access": "admin"
             }
         },
+        "/settings/info": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Server clock and disk space",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.SettingsInfo"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
+        "/settings/retention": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "amer"
+                ],
+                "summary": "Preview archive rotation",
+                "parameters": [
+                    {
+                        "description": "The proposed settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/api.SettingsChange"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/api.RetentionPreview"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/api.Problem"
+                        }
+                    }
+                },
+                "x-access": "admin"
+            }
+        },
         "/status": {
             "get": {
                 "produces": [
@@ -5220,6 +5352,20 @@
                 }
             }
         },
+        "api.ArchiveRetention": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "others": {
+                    "type": "integer"
+                },
+                "weeks": {
+                    "type": "integer"
+                }
+            }
+        },
         "api.ArchivesInfo": {
             "type": "object",
             "properties": {
@@ -5231,6 +5377,9 @@
                 },
                 "next_at": {
                     "type": "string"
+                },
+                "retention": {
+                    "$ref": "#/definitions/api.ArchiveRetention"
                 },
                 "storage": {
                     "type": "boolean"
@@ -5518,6 +5667,26 @@
                 }
             }
         },
+        "api.RetentionPreview": {
+            "type": "object",
+            "properties": {
+                "disk": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "storage": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "storage_error": {
+                    "type": "boolean"
+                }
+            }
+        },
         "api.SchemaDescription": {
             "type": "object",
             "properties": {
@@ -5558,7 +5727,28 @@
                 "archive_every": {
                     "type": "integer"
                 },
+                "archive_keep_days": {
+                    "type": "integer"
+                },
+                "archive_keep_others": {
+                    "type": "integer"
+                },
+                "archive_keep_weeks": {
+                    "type": "integer"
+                },
+                "export_concurrent": {
+                    "type": "integer"
+                },
+                "export_rate": {
+                    "type": "integer"
+                },
+                "job_history": {
+                    "type": "integer"
+                },
                 "map_style": {
+                    "type": "string"
+                },
+                "map_view": {
                     "type": "string"
                 },
                 "max_file_mb": {
@@ -5566,6 +5756,29 @@
                 },
                 "rate_limit": {
                     "type": "integer"
+                },
+                "socket_concurrent": {
+                    "type": "integer"
+                },
+                "tile_rate": {
+                    "type": "integer"
+                },
+                "unheld_days": {
+                    "type": "integer"
+                }
+            }
+        },
+        "api.SettingsInfo": {
+            "type": "object",
+            "properties": {
+                "disk_free": {
+                    "type": "integer"
+                },
+                "disk_reserve": {
+                    "type": "integer"
+                },
+                "time_zone": {
+                    "type": "string"
                 }
             }
         },
@@ -6175,8 +6388,29 @@
                     "description": "the days from one archive to the next",
                     "type": "integer"
                 },
+                "archive_keep_days": {
+                    "type": "integer"
+                },
+                "archive_keep_others": {
+                    "type": "integer"
+                },
+                "archive_keep_weeks": {
+                    "type": "integer"
+                },
+                "export_concurrent": {
+                    "type": "integer"
+                },
+                "export_rate": {
+                    "type": "integer"
+                },
+                "job_history": {
+                    "type": "integer"
+                },
                 "map_style": {
                     "description": "the https address of the background of the maps, \"\" for none",
+                    "type": "string"
+                },
+                "map_view": {
                     "type": "string"
                 },
                 "max_file_mb": {
@@ -6185,6 +6419,15 @@
                 },
                 "rate_limit": {
                     "description": "the requests a minute of one address, 0 for no limit",
+                    "type": "integer"
+                },
+                "socket_concurrent": {
+                    "type": "integer"
+                },
+                "tile_rate": {
+                    "type": "integer"
+                },
+                "unheld_days": {
                     "type": "integer"
                 }
             }

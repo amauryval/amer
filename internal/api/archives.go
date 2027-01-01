@@ -34,10 +34,18 @@ type Archives interface {
 
 // ArchivesInfo is the archives, latest first.
 type ArchivesInfo struct {
-	Archives     []ArchiveInfo `json:"archives"`
-	Storage      bool          `json:"storage"`
-	StorageError bool          `json:"storage_error"`
-	NextAt       *string       `json:"next_at"`
+	Retention    *ArchiveRetention `json:"retention,omitempty"`
+	Archives     []ArchiveInfo     `json:"archives"`
+	Storage      bool              `json:"storage"`
+	StorageError bool              `json:"storage_error"`
+	NextAt       *string           `json:"next_at"`
+}
+
+// ArchiveRetention is the policy used at the next rotation.
+type ArchiveRetention struct {
+	Days   int `json:"days"`
+	Weeks  int `json:"weeks"`
+	Others int `json:"others"`
 }
 
 // ArchiveInfo is one archive.
@@ -93,6 +101,10 @@ func (s *server) listArchives(w http.ResponseWriter, r *http.Request) {
 	}
 	info := ArchivesInfo{Archives: make([]ArchiveInfo, 0, len(listing.Archives)),
 		Storage: listing.Storage, StorageError: listing.StorageError, NextAt: instant(next)}
+	if s.settings != nil {
+		values := s.settings.Current()
+		info.Retention = &ArchiveRetention{Days: values.ArchiveKeepDays, Weeks: values.ArchiveKeepWeeks, Others: values.ArchiveKeepOthers}
+	}
 	for _, a := range listing.Archives {
 		info.Archives = append(info.Archives, ArchiveInfo{
 			Name: a.Name, MadeAt: a.MadeAt.UTC().Format(store.InstantLayout), Reason: a.Reason, Bytes: a.Bytes,

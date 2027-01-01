@@ -19,6 +19,7 @@ import (
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/demo"
+	"github.com/amauryval/amer/internal/disk"
 	"github.com/amauryval/amer/internal/export"
 	"github.com/amauryval/amer/internal/geofile"
 	"github.com/amauryval/amer/internal/jobs"
@@ -154,13 +155,15 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	if err := a.checkKept(storage); err != nil {
 		return err
 	}
-	defer keepFiles(ctx, storage, contents, a.options.Logger)() // stopped before the storage closes
 	own := &archiving{Archives: keeper, app: a, storage: storage, contents: contents, restart: restart}
 	kept, err := settings.Open(ctx, storage, a.options.Logger)
 	if err != nil {
 		return err
 	}
 	values := kept.Current()
+	own.retention = func() archives.Retention { return retentionOf(kept.Current()) }
+	storage.SetJobHistory(func() int { return kept.Current().JobHistory })
+	defer keepFiles(ctx, storage, contents, a.options.Logger, func() int { return kept.Current().UnheldDays })()
 	if err := a.loadDemo(ctx, demo.Target{Store: storage, Contents: contents}); err != nil {
 		return err
 	}
@@ -209,9 +212,16 @@ func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 		State: storage, Records: storage, Writes: storage, Files: storage, Schema: storage,
 		Diagram: storage, Migrations: storage, Versions: storage, TileSources: storage,
 		Settings:     kept,
+		DiskInfo:     a.diskInfo,
 		MaxFileBytes: func() int64 { return kept.Current().MaxFileBytes() },
 		Room:         a.diskRoom().Take,
-		Limits:       limits.NewGuard(limits.Config{Proxies: a.proxies, Rate: rate, Logger: a.options.Logger}),
+		Limits: limits.NewGuard(limits.Config{
+			Proxies: a.proxies, Rate: rate, Logger: a.options.Logger,
+			TileRate:         func() int { return kept.Current().TileRate },
+			ExportRate:       func() int { return kept.Current().ExportRate },
+			ExportConcurrent: func() int { return kept.Current().ExportConcurrent },
+			SocketConcurrent: func() int { return kept.Current().SocketConcurrent },
+		}),
 		Functions:    a.functions,
 		Front:        front,
 		Pages:        pages,
@@ -318,4 +328,12 @@ func (a *App) stop(ctx context.Context, server *http.Server, hub *realtime.Hub) 
 		return errors.Join(fmt.Errorf("stop the server: %w", err), server.Close())
 	}
 	return nil
+}
+
+func (a *App) diskInfo() (uint64, *uint64) {
+	free, known, err := disk.Free(a.options.WorkDir)
+	if !known || err != nil {
+		return disk.Reserve, nil
+	}
+	return disk.Reserve, &free
 }

@@ -60,6 +60,12 @@ const confirmRestore = async (name: string) => {
                     @click="actions.make"
                 />
             </ArchivesSummary>
+            <p v-if="value.list.retention" class="text-sm text-base-content/65">
+                {{ t('archives.retention', value.list.retention) }}
+                <RouterLink class="link" :to="{ name: 'settings' }">{{
+                    t('settings.title')
+                }}</RouterLink>
+            </p>
             <AlertMessage v-if="outcome" :type="outcome.type" :message="outcome.message" />
             <ArchiveWork
                 v-if="work"

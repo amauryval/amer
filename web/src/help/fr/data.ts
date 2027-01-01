@@ -57,7 +57,7 @@ export default {
                     ]
                 },
                 'Une fois la table créée, **Importer une autre couche** revient au choix des couches.',
-                'Un fichier envoyé par **Importer un fichier** ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est donc supprimé au bout d’un jour.',
+                'Un fichier envoyé par **Importer un fichier** ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est supprimé après le délai défini dans **Réglages**. Le délai par défaut est d’un jour après la première détection du fichier sans référence.',
                 'Une ligne est refusée pour ce qui ferait refuser un enregistrement\u00a0: une valeur obligatoire vide, une géométrie d’une autre forme, une valeur déjà prise dans un champ unique. Vous la laissez de côté, ou vous corrigez le fichier.',
                 'La table reçoit la clé primaire `id` de toute table. Les clés étrangères, les bornes et les valeurs par défaut se règlent ensuite, sur la page de la table.',
                 'La copie montre son avancement et s’arrête à la demande. Vous pouvez quitter la page\u00a0: la page **Tâches** la suit aussi. Une copie arrêtée ou échouée retire sa table.',

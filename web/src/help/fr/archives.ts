@@ -28,7 +28,7 @@ export default {
             title: 'Faire et garder une archive',
             blocks: [
                 '**Faire une archive maintenant** est utile avant un changement important.',
-                'Les anciennes archives sont retirées automatiquement. Pour les archives automatiques, il en reste une par jour sur sept jours et une par semaine sur quatre semaines. Pour les autres, les cinq dernières.',
+                'Les anciennes archives sont retirées automatiquement. Pour les archives automatiques, la conservation par défaut garde la dernière de chacun des sept jours et des quatre semaines ayant une archive. Pour les autres, elle garde les cinq dernières. Modifiez la politique dans **Réglages**. En cas de baisse, un aperçu indique les copies qui pourraient être supprimées lors de la prochaine rotation.',
                 'Épinglez une archive pour la garder sans limite de temps.'
             ]
         },

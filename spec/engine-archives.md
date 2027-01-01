@@ -18,8 +18,7 @@ A part of `engine.md` (§10), whose rules hold here (ADR-0029, ADR-0030).
   last archive that succeeded, asked for or not, so that no more than that many days pass without one; the first of an instance is made when the hour first comes, and one that failed is tried
   again the next day at that hour. A change of these settings makes nothing at once: the next one is due when the hour comes. It is a job of Amer, `_archive`, shown with
   those of the project (§9), with its progress. The administrator starts the same job to ask for one.
-- **What is kept**, on the disk and on the storage alike: of those made by themselves, the last of each of the seven last days that have one, and the last of each of the four last weeks that have one;
-  of the others, the last five. The rest is removed once a new one is made, never before.
+- **What is kept**, on the disk and on the storage alike, follows the three retention settings of §10. For automatic archives, keep the last of each selected local day and each selected local ISO week that has one. For the others, keep the latest selected number. Rotation follows creation of a new archive and uses one policy throughout. Saving the settings schedules no deletion on its own.
 - **One pinned** is kept until it is unpinned, and counts for nothing in the above. A pin has a label, 100 characters at most, which may be empty and may be changed.
 
 ## §10.3 The storage

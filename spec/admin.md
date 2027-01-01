@@ -251,9 +251,12 @@ The archives (`engine-archives.md`), an entry of the navigation.
 
 The settings of `engine.md` §10, an entry of the navigation, last. One form: each setting with its unit, what it does in a line and its default; a problem shows under its
 field. Saving brings the first invalid field into view and focuses it. The archives are said as a sentence, every so many days at an hour.
-The limit of requests is a switch and a number, the switch off meaning none. Switching it off and back on in the same draft
-keeps the custom number. Saving is offered once something changed, and applies at once, which the page says.
+The general request limit is a switch and a number, the switch off meaning none. Independent quotas are shown under « Limites par adresse ». Switching it off and back on in the same draft
+keeps the custom number. Saving is offered once something changed, and applies without a restart, which the page says.
 It also says that what is secret or needed to start stays in the configuration of the server.
+The form shows the server time zone by the schedule and the disk reserve and known free space under files.
+Before reducing archive retention, it previews the affected copies by destination and asks for confirmation. The preview reflects the current inventory, including whether the remote list was available.
+An administrator can save the current camera from a data map and reset it to the world view in settings. An explicit camera and the bounds of the data take precedence over this default.
 
 ## §A9 Migrations — step 4 bis
 

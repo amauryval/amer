@@ -28,7 +28,7 @@ const { editor, status, mapReady, styleReady, fit } = useEditMap({
 })
 const { read, view, tool, refused, topologyOn, shared } = editor
 
-const background = useBackground()
+const { background, defaultPlace } = useBackground()
 const silent = ref(false)
 const unsupported = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
@@ -130,6 +130,7 @@ useHelpChapter('maps')
                         :class="full ? 'min-h-0 flex-1' : 'h-96 max-h-[70vh]'"
                     >
                         <BaseMap
+                            :default-place="defaultPlace"
                             v-if="background"
                             :background="background"
                             :place="place"

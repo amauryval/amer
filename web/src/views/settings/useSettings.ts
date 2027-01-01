@@ -1,7 +1,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { readFailure, type Failure } from '@/api/http'
 import type { Problem } from '@/api/problems'
-import { getSettings, updateSettings, type Settings } from '@/api/settings'
+import {
+    getSettings,
+    getSettingsInfo,
+    previewRetention,
+    retentionSettings,
+    updateSettings,
+    type RetentionPreview,
+    type Settings,
+    type SettingsInfo
+} from '@/api/settings'
 import { useAttempt } from '@/components/composables/useAttempt'
 import { tellFailure } from '@/components/composables/useSchemaChange'
 import { useToast } from '@/components/composables/useToast'
@@ -13,6 +22,12 @@ import { changesOf, draftOf, fingerprintOf, type SettingsDraft } from './setting
 export function useSettings() {
     const saved = shallowRef<Settings | null>(null)
     const draft = shallowRef<SettingsDraft | null>(null)
+    const info = shallowRef<SettingsInfo | null>(null)
+    const preview = shallowRef<{ fingerprint: string; copies: RetentionPreview } | null>(null)
+    const visiblePreview = computed(() => {
+        if (!draft.value || preview.value?.fingerprint !== fingerprintOf(draft.value)) return null
+        return preview.value.copies
+    })
     const readAt = shallowRef<Date | null>(null)
     const errorCode = ref<string | null>(null)
     const failure = shallowRef<Failure | null>(null)
@@ -28,6 +43,7 @@ export function useSettings() {
     )
 
     const open = (settings: Settings) => {
+        preview.value = null
         saved.value = settings
         draft.value = draftOf(settings)
     }
@@ -39,6 +55,13 @@ export function useSettings() {
         try {
             open(await getSettings(controller.signal))
             readAt.value = new Date()
+            void getSettingsInfo(controller.signal)
+                .then((value) => {
+                    info.value = value
+                })
+                .catch(() => {
+                    info.value = null
+                })
         } catch (error) {
             errorCode.value = readFailure(error)
         }
@@ -55,14 +78,23 @@ export function useSettings() {
         fail: (error) => tellFailure(error, { state: { opening, failure, dirty }, refuse })
     })
 
-    const save = () =>
+    const save = (confirmed = false) =>
         attempt(async () => {
-            if (!saved.value || !draft.value) return
-            const { values, problems: unsendable } = changesOf(saved.value, draft.value)
+            const current = saved.value
+            if (!current || !draft.value) return
+            const { values, problems: unsendable } = changesOf(current, draft.value)
             if (unsendable.length > 0) return void refuse(unsendable)
             if (Object.keys(values).length === 0) {
-                open(saved.value)
+                open(current)
                 return pushToast(t('schema.unchanged'))
+            }
+            const reducing = retentionSettings.some(
+                (key) => (values[key] ?? current[key]) < current[key]
+            )
+            if (reducing && !(confirmed && visiblePreview.value)) {
+                const fingerprint = fingerprintOf(draft.value)
+                preview.value = { fingerprint, copies: await previewRetention(values) }
+                return
             }
             open(await updateSettings(values))
             forgetMaxFileBytes()
@@ -78,5 +110,21 @@ export function useSettings() {
     onMounted(read)
     onBeforeUnmount(() => controller.abort())
 
-    return { draft, readAt, errorCode, failure, problems, dirty, busy, read, save, undo }
+    return {
+        draft,
+        info,
+        preview: visiblePreview,
+        cancelPreview: () => {
+            preview.value = null
+        },
+        readAt,
+        errorCode,
+        failure,
+        problems,
+        dirty,
+        busy,
+        read,
+        save,
+        undo
+    }
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/jobs"
+	"github.com/amauryval/amer/internal/settings"
 	"github.com/amauryval/amer/internal/store"
 )
 
@@ -17,6 +18,7 @@ type archiving struct {
 	contents  archives.Contents
 	scheduler *jobs.Scheduler
 	restart   context.CancelFunc
+	retention func() archives.Retention
 }
 
 // beforeFiles archives the database before the files of the components are applied to it.
@@ -50,7 +52,11 @@ func (a *archiving) archive(ctx context.Context, run *jobs.Run) error {
 	if jobs.RecordOf(ctx).StartedBy == store.StartedBySchedule {
 		reason = archives.Night
 	}
-	return a.Nightly(ctx, reason, a.source(), run.Tell)
+	return a.Rotate(ctx, reason, a.source(), run.Tell, a.retention())
+}
+
+func retentionOf(values settings.Values) archives.Retention {
+	return archives.Retention{Days: values.ArchiveKeepDays, Weeks: values.ArchiveKeepWeeks, Others: values.ArchiveKeepOthers}
 }
 
 // AskRestore starts the restore of an archive, the instance starting again once it is committed.

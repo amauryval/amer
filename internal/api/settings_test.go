@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/amauryval/amer/internal/archives"
 	"github.com/amauryval/amer/internal/auth"
 	"github.com/amauryval/amer/internal/schema"
 	"github.com/amauryval/amer/internal/settings"
@@ -18,7 +19,7 @@ import (
 
 const notObjectBody = `{"code":"invalid","params":{"problems":[{"path":"","code":"type","params":{"type":"object"}}]}}`
 
-const settingsDocument = `{"max_file_mb":50,"archive_every":1,"archive_at":"03:00","rate_limit":300,"map_style":"https://tiles.openfreemap.org/styles/liberty"}`
+const settingsDocument = `{"tile_rate":1200,"export_rate":10,"export_concurrent":5,"socket_concurrent":100,"archive_keep_days":7,"archive_keep_weeks":4,"archive_keep_others":5,"unheld_days":1,"job_history":20,"map_view":"","max_file_mb":50,"archive_every":1,"archive_at":"03:00","rate_limit":300,"map_style":"https://tiles.openfreemap.org/styles/liberty"}`
 
 type fakeSettings struct {
 	values settings.Values
@@ -98,7 +99,7 @@ func Test_server_settings(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			fake := &fakeSettings{values: settings.Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://tiles.openfreemap.org/styles/liberty"}, err: c.err}
+			fake := &fakeSettings{values: settings.Default(), err: c.err}
 			handler := setupSettingsAPI(t, &fakeSignIn{caller: c.caller}, fake)
 
 			rec := serve(handler, setupRequest(t, c.method, "/api/settings", c.body, nil))
@@ -168,4 +169,24 @@ func Test_server_settings_keeperMapStyle(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, read.Code)
 	assert.JSONEq(t, settingsDocument, read.Body.String())
+}
+
+func Test_server_settingsPreview(t *testing.T) {
+	const older = "20261220T030000Z-asked.zip"
+	const newer = "20261221T030000Z-asked.zip"
+	kept, err := settings.Open(t.Context(), &memorySettings{}, slog.New(slog.DiscardHandler))
+	require.NoError(t, err)
+	handler, _ := setupAPI(t, Config{
+		Settings: kept,
+		SignIn:   &fakeSignIn{caller: callerAdmin},
+		Archives: &fakeArchives{listing: archives.Listing{Archives: []archives.Info{
+			{Name: older, OnDisk: true, OnStorage: true},
+			{Name: newer, OnDisk: true},
+		}}},
+	})
+
+	preview := serve(handler, setupRequest(t, http.MethodPost, "/api/settings/retention", `{"archive_keep_others":1}`, nil))
+	require.Equal(t, http.StatusOK, preview.Code)
+	assert.JSONEq(t, `{"disk":["20261220T030000Z-asked.zip"],"storage":[],"storage_error":false}`, preview.Body.String())
+	assert.Equal(t, 5, kept.Current().ArchiveKeepOthers)
 }

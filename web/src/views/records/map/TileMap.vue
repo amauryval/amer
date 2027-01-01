@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl'
 import type { Extent } from '@/api/tiles'
-import type { Place } from '../mapAddress'
+import { placeText, type Place } from '../mapAddress'
+import { updateSettings } from '@/api/settings'
+import { readFailure } from '@/api/http'
+import { useToast } from '@/components/composables/useToast'
+import { errorText, t } from '@/i18n/text'
 import type { Background } from './background'
 import BaseMap from './BaseMap.vue'
 import {
@@ -20,6 +24,8 @@ const props = defineProps<{
     content: MapContent
     background: Background
     place: Place | null
+    defaultPlace?: Place | null
+    allowDefaultView?: boolean
     bounds: Extent['bounds']
     // Changed to ask the tiles again.
     revision: number
@@ -38,6 +44,25 @@ const FIT = { padding: 40, maxZoom: 15, animate: false }
 
 let map: MapLibreMap | undefined
 let styled = false
+const ready = ref(false)
+const savingView = ref(false)
+const { pushToast } = useToast()
+
+const saveDefaultView = async () => {
+    if (!map || savingView.value) return
+    const { lat, lng } = map.getCenter().wrap()
+    savingView.value = true
+    try {
+        await updateSettings({
+            map_view: placeText({ latitude: lat, longitude: lng, zoom: map.getZoom() })
+        })
+        pushToast(t('settings.savedMapView'))
+    } catch (error) {
+        pushToast(errorText(readFailure(error)), 'failed')
+    } finally {
+        savingView.value = false
+    }
+}
 // A place of the address, or of what is shown once framed: only then is it kept.
 let placed = props.place !== null
 
@@ -78,6 +103,7 @@ const click = (instance: MapLibreMap, { point, lngLat }: MapMouseEvent) => {
 
 const mapReady = (instance: MapLibreMap) => {
     map = instance
+    ready.value = true
     instance.on('click', (event) => click(instance, event))
     instance.on('moveend', (event) => {
         if (!placed && !('originalEvent' in event && event.originalEvent)) return
@@ -103,9 +129,19 @@ onBeforeUnmount(onThemeChange(draw))
     <BaseMap
         :background="background"
         :place="place"
+        :default-place="defaultPlace"
         @map-ready="mapReady"
         @style-ready="styleReady"
         @silent="emit('silent', $event)"
         @unsupported="emit('unsupported')"
     />
+    <button
+        v-if="allowDefaultView && ready"
+        type="button"
+        class="btn btn-sm self-start m-2"
+        :disabled="savingView"
+        @click="saveDefaultView"
+    >
+        {{ t('settings.useMapView') }}
+    </button>
 </template>

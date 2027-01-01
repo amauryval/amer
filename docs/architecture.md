@@ -198,8 +198,10 @@ ne donne aucune migration.
 
 Les réglages de l'administration (`internal/settings`) ont chacun une valeur par défaut. `_settings` ne garde que ce
 qui en diffère (`internal/store/settings.go`) ; ils sont lus à l'ouverture puis tenus en mémoire, et un changement
-s'applique aussitôt : la taille des envois, la limite des requêtes et l'heure de l'archive. Le fond des cartes
-`map_style` (`internal/settings/mapstyle.go`) s'applique à la page suivante de l'administration.
+est lu lors de la prochaine opération concernée. Les limites s’appliquent aux nouvelles demandes
+(`internal/limits`), la conservation des archives à la prochaine rotation (`internal/archives/sync.go`), celle des
+fichiers au prochain nettoyage (`sweep.go`), et celle des tâches à la fin de leur exécution (`internal/store/jobs.go`).
+L’administration lit le fond et la vue de départ à l’ouverture des cartes.
 
 `_diagram` garde la place des cartes du schéma qu'on a déplacées (`internal/store/diagram.go`,
 `internal/api/diagram.go`). Elle suit le renommage de sa table, sans changer la version du schéma ; celle d'une table

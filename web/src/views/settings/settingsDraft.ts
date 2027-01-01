@@ -1,5 +1,5 @@
 import type { Problem } from '@/api/problems'
-import type { Settings } from '@/api/settings'
+import { numericSettings, type NumericSetting, type Settings } from '@/api/settings'
 import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 
 export const DEFAULT_RATE_LIMIT = 300
@@ -15,7 +15,8 @@ export type Background = (typeof BACKGROUNDS)[number]
 const backgroundOf = (address: string): Background =>
     BACKGROUNDS.find((one) => one !== 'other' && NAMED[one] === address) ?? 'other'
 
-export interface SettingsDraft {
+export interface SettingsDraft extends Record<NumericSetting, string> {
+    map_view: string
     max_file_mb: string
     archive_every: string
     archive_at: string
@@ -31,8 +32,15 @@ export const draftOf = ({
     archive_every,
     archive_at,
     rate_limit,
-    map_style
+    map_style,
+    map_view,
+    ...numbers
 }: Settings): SettingsDraft => ({
+    ...(Object.fromEntries(numericSettings.map((key) => [key, String(numbers[key])])) as Record<
+        NumericSetting,
+        string
+    >),
+    map_view,
     max_file_mb: String(max_file_mb),
     archive_every: String(archive_every),
     archive_at,
@@ -49,9 +57,13 @@ export const fingerprintOf = ({
     limited,
     rate_limit,
     background,
-    address
+    address,
+    map_view,
+    ...numbers
 }: SettingsDraft) =>
     JSON.stringify([
+        ...numericSettings.map((key) => numbers[key]),
+        map_view,
         max_file_mb,
         archive_every,
         archive_at,
@@ -93,6 +105,13 @@ const mapStyle = ({ background, address }: SettingsDraft): string | Problem => {
 export const changesOf = (saved: Settings, draft: SettingsDraft) => {
     const values: Partial<Settings> = {}
     const problems: Problem[] = []
+
+    for (const key of numericSettings) {
+        const value = wholeNumber(key, draft[key])
+        if (typeof value !== 'number') problems.push(value)
+        else if (value !== saved[key]) values[key] = value
+    }
+    if (draft.map_view !== saved.map_view) values.map_view = draft.map_view
 
     const size = wholeNumber('max_file_mb', draft.max_file_mb)
     if (typeof size !== 'number') problems.push(size)

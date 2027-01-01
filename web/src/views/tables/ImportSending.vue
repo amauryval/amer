@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import { RotateCw, Upload } from '@lucide/vue'
+import { getSettings } from '@/api/settings'
 import { DATA_EXTENSIONS } from '@/api/dataFiles'
 import type { AmerFile } from '@/api/files'
 import { LAYER_EXTENSIONS } from '@/api/layers'
@@ -47,6 +48,17 @@ const problems = computed(() => (refused.value ? [refused.value] : failures.valu
 // A file of another kind would be refused again.
 const retried = computed(() => (refused.value || sending.value ? null : chosen.value))
 
+const controller = new AbortController()
+const unheldDays = ref<number | null>(null)
+onMounted(() => {
+    void getSettings(controller.signal)
+        .then((settings) => {
+            unheldDays.value = settings.unheld_days ?? null
+        })
+        .catch(() => undefined)
+})
+onBeforeUnmount(() => controller.abort())
+
 const maxBytes = ref<number | null>(null)
 void maxFileBytes().then((max) => (maxBytes.value = max))
 const takes = computed(() => {
@@ -65,7 +77,13 @@ const onFiles = () => {
 
 <template>
     <div class="-m-4 flex flex-col gap-3 p-4" @dragover="dragged" @dragleave="left" @drop="dropped">
-        <p class="text-sm">{{ t('tableCopy.import.alone') }}</p>
+        <p class="text-sm">
+            {{
+                unheldDays === null
+                    ? t('tableCopy.import.alone')
+                    : t('tableCopy.import.retention', { count: unheldDays }, unheldDays)
+            }}
+        </p>
         <div class="flex flex-col gap-1">
             <div v-if="sending" class="rounded-field border border-(--edge)">
                 <FileUploads :uploads="uploads" @stop="stop" />

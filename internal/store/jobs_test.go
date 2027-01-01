@@ -196,3 +196,40 @@ func Test_Store_JobSummary_upgrade(t *testing.T) {
 	assert.Equal(t, "old", kept[1].ID)
 	assert.Empty(t, kept[1].Summary)
 }
+
+func Test_Store_JobHistoryUsesCurrentLimit(t *testing.T) {
+	cases := []struct {
+		name   string
+		finish func(*testing.T, *Store, JobRecord)
+		state  JobState
+	}{
+		{name: "end of a job", finish: func(t *testing.T, s *Store, run JobRecord) {
+			finishJobRun(t, s, run, JobDone)
+		}, state: JobDone},
+		{name: "interrupted at restart", finish: func(t *testing.T, s *Store, _ JobRecord) {
+			require.NoError(t, s.InterruptJobRuns(t.Context()))
+		}, state: JobInterrupted},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := setupStore(t, setupOptions(t.TempDir()))
+			limit := 25
+			s.SetJobHistory(func() int { return limit })
+			for i := range 26 {
+				run := setupJobRun(t, s, fmt.Sprint(i), "a", jobsEpoch.Add(time.Duration(i)*time.Minute))
+				finishJobRun(t, s, run, JobDone)
+			}
+			require.Len(t, jobRunsOf(t, s, "a"), 25)
+
+			last := setupJobRun(t, s, "last", "a", jobsEpoch.Add(time.Hour))
+			limit = 20
+			c.finish(t, s, last)
+
+			kept := jobRunsOf(t, s, "a")
+			require.Len(t, kept, 20)
+			assert.Equal(t, last.ID, kept[0].ID)
+			assert.Equal(t, c.state, kept[0].State)
+			assert.Equal(t, "7", kept[len(kept)-1].ID)
+		})
+	}
+}

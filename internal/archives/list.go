@@ -19,11 +19,12 @@ type Info struct {
 	// Reason is night, asked, restore or change.
 	Reason string
 	// Bytes is the size on the disk, else that of the encrypted copy.
-	Bytes     int64
-	Pinned    bool
-	Label     string
-	OnDisk    bool
-	OnStorage bool
+	Bytes                         int64
+	Pinned                        bool
+	Label                         string
+	OnDisk                        bool
+	OnStorage                     bool
+	pinnedOnDisk, pinnedOnStorage bool
 }
 
 // Listing is the archives, latest first.
@@ -103,12 +104,30 @@ func describe(text string, disk, storage copies) Info {
 	name, _ := ParseName(text)
 	info := Info{Name: text, MadeAt: name.MadeAt, Reason: string(name.Reason)}
 	info.Bytes, info.OnStorage = storage.sizes[text]
-	info.Label, info.Pinned = storage.labels[text]
+	info.Label, info.pinnedOnStorage = storage.labels[text]
+	info.Pinned = info.pinnedOnStorage
 	if size, ok := disk.sizes[text]; ok {
 		info.Bytes, info.OnDisk = size, true
 	}
 	if label, ok := disk.labels[text]; ok {
-		info.Label, info.Pinned = label, true
+		info.Label, info.Pinned, info.pinnedOnDisk = label, true, true
 	}
 	return info
+}
+
+// Surplus applies rotation to each destination's inventory and pins.
+func (l Listing) Surplus(policy Retention) (disk, storage []string) {
+	var local, remote []string
+	localPins, remotePins := map[string]bool{}, map[string]bool{}
+	for _, archive := range l.Archives {
+		if archive.OnDisk {
+			local = append(local, archive.Name)
+			localPins[archive.Name] = archive.pinnedOnDisk
+		}
+		if archive.OnStorage {
+			remote = append(remote, archive.Name)
+			remotePins[archive.Name] = archive.pinnedOnStorage
+		}
+	}
+	return policy.Surplus(local, localPins), policy.Surplus(remote, remotePins)
 }

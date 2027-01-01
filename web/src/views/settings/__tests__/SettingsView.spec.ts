@@ -1,7 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Problem } from '@/api/problems'
-import type { Settings } from '@/api/settings'
+import { numericDefaults, type Settings } from '@/api/settings'
 import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 import { t } from '@/i18n/text'
 import type { MessageKey } from '@/i18n/keys'
@@ -24,6 +24,8 @@ import {
 import { forgetMaxFileBytes, maxFileBytes } from '@/views/records/fileLimit'
 
 const SAVED: Settings = {
+    ...numericDefaults,
+    map_view: '',
     max_file_mb: 50,
     archive_every: 1,
     archive_at: '03:00',
@@ -33,8 +35,9 @@ const SAVED: Settings = {
 const MAX = 'Taille maximale d’un fichier'
 const DAYS = 'Nombre de jours entre deux archives'
 const ARCHIVE = 'Heure de l’archive'
-const LIMITED = 'Limiter les demandes'
+const LIMITED = 'Limiter les demandes générales'
 const RATE = 'Demandes par minute et par adresse'
+const KEEP_DAYS = 'Jours avec une archive automatique à conserver'
 const BACKGROUND = 'Fond de carte'
 const ADDRESS = 'Adresse du fond de carte'
 const HOSTED = 'https://example.org/style.json'
@@ -168,6 +171,63 @@ describe('SettingsView', () => {
             await press(SAVE)
 
             expect(changes()).toEqual([sent({ max_file_mb: 80 })])
+        })
+
+        it('previews a decrease in archive retention before saving', async () => {
+            const outdated = '20260101T030000Z-night.zip'
+            const { asked } = await open((request) =>
+                request.url === '/api/settings/retention'
+                    ? jsonResponse({ disk: [outdated], storage: [], storage_error: false })
+                    : accepting(request)
+            )
+            await type(KEEP_DAYS, '2')
+            await press(SAVE)
+
+            expect(screenText()).toContain(outdated)
+            expect(asked.filter(({ method }) => method === 'PATCH')).toEqual([])
+            const confirm = [...document.querySelectorAll('button')].find(
+                (button) => button.textContent?.trim() === 'Enregistrer la conservation'
+            )
+            expect(confirm).toBeDefined()
+            confirm?.click()
+            await flushPromises()
+            expect(asked.filter(({ method }) => method === 'PATCH')).toEqual([
+                sent({ archive_keep_days: 2 })
+            ])
+        })
+
+        it('refreshes the archive preview after the proposal changes', async () => {
+            const { asked } = await open((request) =>
+                request.url === '/api/settings/retention'
+                    ? jsonResponse({ disk: [], storage: [], storage_error: true })
+                    : accepting(request)
+            )
+            await type(KEEP_DAYS, '2')
+            await press(SAVE)
+            expect(screenText()).toContain('Le stockage distant est inaccessible.')
+
+            await type(KEEP_DAYS, '3')
+            expect(screenText()).not.toContain('Enregistrer la conservation')
+            await press(SAVE)
+            expect(asked.filter(({ url }) => url === '/api/settings/retention')).toEqual([
+                { method: 'POST', url: '/api/settings/retention', body: { archive_keep_days: 2 } },
+                { method: 'POST', url: '/api/settings/retention', body: { archive_keep_days: 3 } }
+            ])
+            expect(asked.filter(({ method }) => method === 'PATCH')).toEqual([])
+        })
+
+        it('saves a tile quota while the general request limit is off', async () => {
+            const { changes } = await open(accepting, { ...SAVED, rate_limit: 0 })
+            const details = [...document.querySelectorAll('details')].find(
+                (element) =>
+                    element.querySelector('summary')?.textContent?.trim() === 'Limites par adresse'
+            )
+            expect(details).toBeDefined()
+            if (details) details.open = true
+
+            await type('Tuiles et descriptions par minute', '2400')
+            await press(SAVE)
+            expect(changes()).toEqual([sent({ tile_rate: 2400 })])
         })
 
         it('sends a limit of 0 when the switch goes off', async () => {

@@ -77,6 +77,8 @@ type Store struct {
 	adminRole string
 	listener  Listener
 	jobs      chan func()
+
+	jobHistory func() int
 	// beforeFiles is Options.BeforeFiles.
 	beforeFiles func(context.Context, func(context.Context, string) error) (func() error, error)
 	guard       guard

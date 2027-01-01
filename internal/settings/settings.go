@@ -35,6 +35,17 @@ var hourForm = regexp.MustCompile(hourPattern)
 
 // Values are the settings of an instance.
 type Values struct {
+	TileRate          int    `json:"tile_rate"`
+	ExportRate        int    `json:"export_rate"`
+	ExportConcurrent  int    `json:"export_concurrent"`
+	SocketConcurrent  int    `json:"socket_concurrent"`
+	ArchiveKeepDays   int    `json:"archive_keep_days"`
+	ArchiveKeepWeeks  int    `json:"archive_keep_weeks"`
+	ArchiveKeepOthers int    `json:"archive_keep_others"`
+	UnheldDays        int    `json:"unheld_days"`
+	JobHistory        int    `json:"job_history"`
+	MapView           string `json:"map_view"`
+
 	MaxFileMB    int    `json:"max_file_mb"`   // the largest file sent, in MiB
 	ArchiveEvery int    `json:"archive_every"` // the days from one archive to the next
 	ArchiveAt    string `json:"archive_at"`    // the hour of the archive, "15:04"
@@ -44,7 +55,9 @@ type Values struct {
 
 // Default is what an instance has while nothing was changed.
 func Default() Values {
-	return Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}
+	return Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle,
+		TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20,
+	}
 }
 
 // MaxFileBytes is the largest file sent.
@@ -58,7 +71,29 @@ type setting struct {
 	set func(v *Values, given any, problems *schema.Problems)
 }
 
+func boundedInt(name string, lowest, highest int64, field func(*Values) *int) setting {
+	return setting{
+		get: func(v Values) any { return *field(&v) },
+		set: func(v *Values, given any, p *schema.Problems) {
+			if n, ok := integer(name, given, p); ok && within(name, n, lowest, highest, p) {
+				*field(v) = int(n)
+			}
+		},
+	}
+}
+
 var byName = map[string]setting{
+	"tile_rate":           boundedInt("tile_rate", 1200, 6000, func(v *Values) *int { return &v.TileRate }),
+	"export_rate":         boundedInt("export_rate", 1, 60, func(v *Values) *int { return &v.ExportRate }),
+	"export_concurrent":   boundedInt("export_concurrent", 1, 10, func(v *Values) *int { return &v.ExportConcurrent }),
+	"socket_concurrent":   boundedInt("socket_concurrent", 100, 500, func(v *Values) *int { return &v.SocketConcurrent }),
+	"archive_keep_days":   boundedInt("archive_keep_days", 1, 30, func(v *Values) *int { return &v.ArchiveKeepDays }),
+	"archive_keep_weeks":  boundedInt("archive_keep_weeks", 1, 52, func(v *Values) *int { return &v.ArchiveKeepWeeks }),
+	"archive_keep_others": boundedInt("archive_keep_others", 1, 30, func(v *Values) *int { return &v.ArchiveKeepOthers }),
+	"unheld_days":         boundedInt("unheld_days", 1, 30, func(v *Values) *int { return &v.UnheldDays }),
+	"job_history":         boundedInt("job_history", 20, 100, func(v *Values) *int { return &v.JobHistory }),
+	"map_view":            {get: func(v Values) any { return v.MapView }, set: setMapView},
+
 	MapStyleName: {
 		get: func(v Values) any { return v.MapStyle },
 		set: setMapStyle,

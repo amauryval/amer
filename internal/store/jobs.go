@@ -12,6 +12,18 @@ const (
 	maxJobText  = 2000 // in characters
 )
 
+// SetJobHistory supplies the retention limit before the job scheduler starts.
+func (s *Store) SetJobHistory(limit func() int) {
+	s.jobHistory = limit
+}
+
+func (s *Store) jobHistoryLimit() int {
+	if s.jobHistory == nil {
+		return keptJobRuns
+	}
+	return s.jobHistory()
+}
+
 // JobState is how a run of a job stands.
 type JobState string
 
@@ -68,7 +80,7 @@ func (s *Store) EndJobRun(ctx context.Context, run JobRecord) error {
 			return err
 		}
 		_, err = tx.exec(`DELETE FROM _jobs WHERE job = ? AND _rowid NOT IN
-			(SELECT _rowid FROM _jobs WHERE job = ? ORDER BY _rowid DESC LIMIT ?)`, run.Job, run.Job, keptJobRuns)
+			(SELECT _rowid FROM _jobs WHERE job = ? ORDER BY _rowid DESC LIMIT ?)`, run.Job, run.Job, s.jobHistoryLimit())
 		return err
 	})
 }
@@ -81,7 +93,7 @@ func (s *Store) InterruptJobRuns(ctx context.Context) error {
 				SELECT _rowid AS row_id, row_number() OVER (PARTITION BY job ORDER BY _rowid DESC) AS position
 				FROM _jobs WHERE job IN (SELECT job FROM _jobs WHERE state = ?)
 			) WHERE position > ?
-		)`, string(JobRunning), keptJobRuns)
+		)`, string(JobRunning), s.jobHistoryLimit())
 		if err != nil {
 			return err
 		}

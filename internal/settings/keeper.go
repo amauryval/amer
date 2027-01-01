@@ -78,17 +78,9 @@ func (k *Keeper) Watch(applied func(Values)) {
 func (k *Keeper) Change(ctx context.Context, patch map[string]any) (Values, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	values := k.Current()
-	var problems schema.Problems
-	for _, name := range slices.Sorted(maps.Keys(patch)) {
-		if known, ok := byName[name]; ok {
-			known.set(&values, patch[name], &problems)
-		} else {
-			problems.Unknown(name)
-		}
-	}
-	if len(problems) > 0 {
-		return Values{}, &store.InvalidError{Problems: problems}
+	values, err := k.Current().With(patch)
+	if err != nil {
+		return Values{}, err
 	}
 	if values == k.Current() {
 		return values, nil
@@ -99,6 +91,23 @@ func (k *Keeper) Change(ctx context.Context, patch map[string]any) (Values, erro
 	k.current.Store(&values)
 	if k.applied != nil {
 		k.applied(values)
+	}
+	return values, nil
+}
+
+// With validates and applies a patch to a copy of the settings.
+func (v Values) With(patch map[string]any) (Values, error) {
+	values := v
+	var problems schema.Problems
+	for _, name := range slices.Sorted(maps.Keys(patch)) {
+		if known, ok := byName[name]; ok {
+			known.set(&values, patch[name], &problems)
+		} else {
+			problems.Unknown(name)
+		}
+	}
+	if len(problems) > 0 {
+		return Values{}, &store.InvalidError{Problems: problems}
 	}
 	return values, nil
 }

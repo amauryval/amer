@@ -25,7 +25,9 @@ export const tableCopy = {
     import: {
         title: 'Importer un fichier',
         kinds: 'CSV, Parquet, GeoJSON, GeoPackage, KML ou Shapefile (.zip)',
-        alone: 'Le fichier ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est donc supprimé au bout d’un jour.',
+        retention:
+            'Le fichier sert uniquement à l’import. Une fois détecté sans référence, il est supprimé au bout de {count} jour. | Le fichier sert uniquement à l’import. Une fois détecté sans référence, il est supprimé au bout de {count} jours.',
+        alone: 'Le fichier ne sert qu’à l’import\u00a0: aucun enregistrement ne le retient, il est supprimé après le délai défini dans Réglages.',
         wrongKind:
             'Seul un fichier CSV, Parquet, GeoJSON, GeoPackage, KML ou un Shapefile en .zip peut être importé.',
         bareShapefile:

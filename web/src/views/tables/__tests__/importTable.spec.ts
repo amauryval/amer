@@ -93,10 +93,10 @@ describe('importing a table from the page of the tables', () => {
         expect(dialog()?.textContent).toContain(KINDS)
     })
 
-    it('says the file serves the import alone, is removed after a day, and lists the kinds taken', async () => {
+    it('says the file serves the import alone, is removed after the configured delay, and lists the kinds taken', async () => {
         await importing()
 
-        expect(dialog()?.textContent).toContain('supprimé au bout d’un jour')
+        expect(dialog()?.textContent).toContain('supprimé après le délai défini dans Réglages')
         expect(dialog()?.textContent).toContain(KINDS)
     })
 

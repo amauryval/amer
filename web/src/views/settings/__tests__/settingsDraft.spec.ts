@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Problem } from '@/api/problems'
-import type { Settings } from '@/api/settings'
+import { numericDefaults, type Settings } from '@/api/settings'
 import { IGN_PHOTOS, IGN_PLAN, OPENFREEMAP } from '@/components/mapStyles'
 import {
     type Background,
@@ -12,6 +12,8 @@ import {
 
 const HOSTED = 'https://example.org/style.json'
 const saved: Settings = {
+    ...numericDefaults,
+    map_view: '',
     max_file_mb: 50,
     archive_every: 1,
     archive_at: '03:00',
@@ -25,7 +27,7 @@ const typed = (given: Partial<SettingsDraft> = {}): SettingsDraft => ({
 
 describe('draftOf', () => {
     it('reads a limit of 0 as off, with no number', () => {
-        expect(draftOf({ ...saved, rate_limit: 0 })).toEqual({
+        expect(draftOf({ ...saved, rate_limit: 0 })).toMatchObject({
             max_file_mb: '50',
             archive_every: '1',
             archive_at: '03:00',
@@ -37,7 +39,7 @@ describe('draftOf', () => {
     })
 
     it('reads a positive limit as on, with its number', () => {
-        expect(draftOf(saved)).toEqual({
+        expect(draftOf(saved)).toMatchObject({
             max_file_mb: '50',
             archive_every: '1',
             archive_at: '03:00',

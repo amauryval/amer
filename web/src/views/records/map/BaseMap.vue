@@ -10,7 +10,11 @@ import { MAX_ZOOM } from './geometryLayers'
 import { mapColors } from './mapColors'
 
 // A MapLibre map over its background; a plain one when that one does not answer.
-const props = defineProps<{ background: Background; place: Place | null }>()
+const props = defineProps<{
+    background: Background
+    place: Place | null
+    defaultPlace?: Place | null
+}>()
 const emit = defineEmits<{
     'map-ready': [map: maplibregl.Map]
     'style-ready': [map: maplibregl.Map]
@@ -26,7 +30,7 @@ let map: maplibregl.Map | undefined
 let waiting: ReturnType<typeof setTimeout> | undefined
 
 const create = (element: HTMLElement) => {
-    const { zoom, latitude, longitude } = props.place ?? WORLD
+    const { zoom, latitude, longitude } = props.place ?? props.defaultPlace ?? WORLD
     maplibregl.setWorkerUrl(workerUrl)
     return new maplibregl.Map({
         container: element,

@@ -9,6 +9,7 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `ROADMAP.md`   | the order of the work, the questions of each step, the journal of decisions    |
 | `engine.md`    | the core: storage, schema, rules, API, identity, files, jobs                   |
 | `engine-files.md` | its part on the files: rights, routes, reduced images, disk                  |
+| `engine-settings.md` | instance settings, defaults and archive retention preview |
 | `engine-archives.md` | its part on the archives: content, retention, storage, restore          |
 | `engine-migrations.md` | its part on the migrations a project gives: files, start, record    |
 | `engine-versions.md` | its part on the APIs and their versions: contract, addresses, administration |

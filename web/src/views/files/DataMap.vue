@@ -56,7 +56,7 @@ const { revision: asking, tilesFailed, silent, unsupported, refresh } = report
 watch(() => props.revision, refresh)
 
 const picked = usePickedRows(asked)
-const background = useBackground()
+const { background, defaultPlace } = useBackground()
 const place = computed(() => placeOf(route.query))
 const others = computed(() => props.columns.filter(({ id }) => id !== props.field.name))
 
@@ -125,6 +125,8 @@ const savePlace = (moved: Place) => {
                     :content="content"
                     :background="shown"
                     :place="place"
+                    :default-place="defaultPlace"
+                    allow-default-view
                     :bounds="extent?.bounds ?? null"
                     :revision="asking"
                     @place="savePlace"

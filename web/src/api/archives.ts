@@ -16,6 +16,7 @@ export interface Archive {
 }
 
 export interface ArchiveList {
+    retention?: { days: number; weeks: number; others: number }
     // Latest first.
     archives: Archive[]
     storage: boolean

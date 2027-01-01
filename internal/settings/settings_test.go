@@ -7,7 +7,7 @@ import (
 )
 
 func Test_Default(t *testing.T) {
-	assert.Equal(t, Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://tiles.openfreemap.org/styles/liberty"}, Default())
+	assert.Equal(t, Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://tiles.openfreemap.org/styles/liberty"}, Default())
 }
 
 func Test_Values_MapOrigin(t *testing.T) {

@@ -112,3 +112,24 @@ func Test_sweepFiles_held(t *testing.T) {
 		assert.NoError(t, reader.Close())
 	}
 }
+
+func Test_sweepFilesAfter_configuredDelay(t *testing.T) {
+	fixture := setupSweep(t)
+	admin := rules.Who{Administrator: true}
+	noted := time.Now()
+	ctx := t.Context()
+	const threeDays = 72 * time.Hour
+
+	require.NoError(t, sweepFilesAfter(ctx, fixture.storage, fixture.contents, noted, threeDays))
+	require.NoError(t, sweepFilesAfter(ctx, fixture.storage, fixture.contents, noted.Add(48*time.Hour), threeDays))
+	_, err := fixture.storage.FindFile(ctx, fixture.id, admin)
+	require.NoError(t, err)
+	_, err = fixture.contents.Open(fixture.data.Content)
+	require.NoError(t, err)
+
+	require.NoError(t, sweepFilesAfter(ctx, fixture.storage, fixture.contents, noted.Add(49*time.Hour), unheldDelay))
+	_, err = fixture.storage.FindFile(ctx, fixture.id, admin)
+	assert.ErrorIs(t, err, store.ErrNotFound)
+	_, err = fixture.contents.Open(fixture.data.Content)
+	assert.ErrorIs(t, err, fs.ErrNotExist)
+}

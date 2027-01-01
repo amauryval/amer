@@ -1,5 +1,7 @@
 // What the catalog says of the archives of the instance.
 export const archives = {
+    retention:
+        'Conservation · une archive par jour sur {days} jours avec une copie automatique, une par semaine sur {weeks} semaines avec une copie automatique, et les {others} autres archives les plus récentes.',
     title: 'Archives',
     last: 'Dernière archive\u00a0: {time}',
     next: 'Prochaine\u00a0: {time}',

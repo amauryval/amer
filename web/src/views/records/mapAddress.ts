@@ -32,12 +32,15 @@ export const placeOf = (query: LocationQuery): Place | null => {
     return read ? { zoom, latitude, longitude } : null
 }
 
+export const placeText = ({ zoom, latitude, longitude }: Place) =>
+    `${zoom.toFixed(2)}/${latitude.toFixed(6)}/${longitude.toFixed(6)}`
+
 export const withPlace = (
     query: LocationQuery,
     { zoom, latitude, longitude }: Place
 ): LocationQueryRaw => ({
     ...query,
-    at: `${zoom.toFixed(2)}/${latitude.toFixed(6)}/${longitude.toFixed(6)}`
+    at: placeText({ zoom, latitude, longitude })
 })
 
 export const withView = (query: LocationQuery, view: View): LocationQueryRaw => {

@@ -16,6 +16,7 @@ const props = defineProps<{
     filters: Filter[]
     background: Background
     place: Place | null
+    defaultPlace: Place | null
     bounds: Extent['bounds']
     // Changed to ask the tiles again.
     revision: number
@@ -55,6 +56,8 @@ const content = computed((): MapContent => {
         :content="content"
         :background="background"
         :place="place"
+        :default-place="defaultPlace"
+        allow-default-view
         :bounds="bounds"
         :revision="revision + waited"
         @place="$emit('place', $event)"

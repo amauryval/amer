@@ -32,6 +32,7 @@ type Config struct {
 	// disk too little; nil refuses none.
 	Room     func(size int64) (release func(), err error)
 	Settings Settings
+	DiskInfo func() (uint64, *uint64)
 	Diagram  Diagram
 	// Migrations tells and gathers the migrations of the project.
 	Migrations Migrations
@@ -95,6 +96,7 @@ type server struct {
 
 	maxFileBytes func() int64
 	room         func(size int64) (release func(), err error)
+	diskInfo     func() (uint64, *uint64)
 	settings     Settings
 	diagram      Diagram
 	migrations   Migrations
@@ -138,6 +140,7 @@ func New(config Config) http.Handler {
 		exportingAdmin: make(chan struct{}, 1),
 		room:           config.Room,
 		settings:       config.Settings,
+		diskInfo:       config.DiskInfo,
 		diagram:        config.Diagram,
 		migrations:     config.Migrations,
 		versions:       config.Versions,

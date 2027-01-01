@@ -132,10 +132,10 @@ func Test_App_Settings_restore(t *testing.T) {
 	base, stop := startApp(t, app, logs)
 	admin := setupDemoAs(t, base, "demo-admin")
 
-	status, _ := call(t, admin, http.MethodPatch, base+"/api/settings", "", `{"rate_limit":500}`)
+	status, _ := call(t, admin, http.MethodPatch, base+"/api/settings", "", `{"rate_limit":500,"tile_rate":2400,"archive_keep_others":8,"unheld_days":3,"job_history":30,"map_view":"8/48.85/2.35"}`)
 	require.Equal(t, http.StatusOK, status)
 	name := askArchive(t, base, admin)
-	status, _ = call(t, admin, http.MethodPatch, base+"/api/settings", "", `{"rate_limit":600}`)
+	status, _ = call(t, admin, http.MethodPatch, base+"/api/settings", "", `{"rate_limit":600,"tile_rate":3600,"archive_keep_others":10,"unheld_days":5,"job_history":40,"map_view":""}`)
 	require.Equal(t, http.StatusOK, status)
 
 	status, _ = call(t, admin, http.MethodPost, base+"/api/archives/"+name+"/restore", "", "")
@@ -145,7 +145,13 @@ func Test_App_Settings_restore(t *testing.T) {
 	waitFor(t, func() bool { return answers(base) })
 	admin = setupDemoAs(t, base, "demo-admin")
 
-	assert.Equal(t, 500, settingsOf(t, base, admin).RateLimit)
+	restored := settingsOf(t, base, admin)
+	assert.Equal(t, 500, restored.RateLimit)
+	assert.Equal(t, 2400, restored.TileRate)
+	assert.Equal(t, 8, restored.ArchiveKeepOthers)
+	assert.Equal(t, 3, restored.UnheldDays)
+	assert.Equal(t, 30, restored.JobHistory)
+	assert.Equal(t, "8/48.85/2.35", restored.MapView)
 	require.NoError(t, stop())
 }
 

@@ -15,6 +15,17 @@ type Settings interface {
 
 // SettingsChange is the settings to change, any of them.
 type SettingsChange struct {
+	TileRate          *int    `json:"tile_rate,omitempty"`
+	ExportRate        *int    `json:"export_rate,omitempty"`
+	ExportConcurrent  *int    `json:"export_concurrent,omitempty"`
+	SocketConcurrent  *int    `json:"socket_concurrent,omitempty"`
+	ArchiveKeepDays   *int    `json:"archive_keep_days,omitempty"`
+	ArchiveKeepWeeks  *int    `json:"archive_keep_weeks,omitempty"`
+	ArchiveKeepOthers *int    `json:"archive_keep_others,omitempty"`
+	UnheldDays        *int    `json:"unheld_days,omitempty"`
+	JobHistory        *int    `json:"job_history,omitempty"`
+	MapView           *string `json:"map_view,omitempty"`
+
 	MaxFileMB    *int    `json:"max_file_mb,omitempty"`
 	ArchiveEvery *int    `json:"archive_every,omitempty"`
 	ArchiveAt    *string `json:"archive_at,omitempty"`
@@ -25,6 +36,8 @@ type SettingsChange struct {
 func (s *server) settingsRoutes() []Route {
 	path := "/api/settings"
 	return []Route{
+		{Method: http.MethodGet, Pattern: path + "/info", Access: AccessAdmin, handle: s.settingsInfo},
+		{Method: http.MethodPost, Pattern: path + "/retention", Access: AccessAdmin, handle: s.previewRetention},
 		{Method: http.MethodGet, Pattern: path, Access: AccessAdmin, handle: s.readSettings},
 		{Method: http.MethodPatch, Pattern: path, Access: AccessAdmin, handle: s.changeSettings},
 	}

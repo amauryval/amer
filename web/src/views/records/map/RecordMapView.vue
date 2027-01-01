@@ -54,7 +54,7 @@ const { extent, failure, problems, loading, read } = useExtent(() => ({
     filters: filters.value
 }))
 const picked = usePicked(() => ({ ...asked(), schema: props.schema }))
-const background = useBackground()
+const { background, defaultPlace } = useBackground()
 
 const { revision, tilesFailed, silent, unsupported, refresh } = useMapReport(asked, read)
 
@@ -142,6 +142,7 @@ useHelpChapter('maps')
                         :filters="filters"
                         :background="shown"
                         :place="place"
+                        :default-place="defaultPlace"
                         :bounds="extent?.bounds ?? null"
                         :revision="revision"
                         :selected="picked.selected.value"

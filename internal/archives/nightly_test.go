@@ -206,3 +206,23 @@ func Test_Archives_Nightly_sentNext(t *testing.T) {
 	assertSent(t, dir, b, newest)
 	assert.ElementsMatch(t, []string{older + sealedSuffix, newest + sealedSuffix}, keysOf(b))
 }
+
+func Test_Archives_Rotate_customRetention(t *testing.T) {
+	dir := t.TempDir()
+	storage := setupStore(t, dir)
+	contents := setupFiles(t, dir)
+	bucket := setupBucket()
+	keeper := setupArchives(t, dir, bucket)
+
+	pinned := agoName(8, Asked)
+	surplus := agoName(7, Asked)
+	placeArchive(t, dir, bucket, pinned, where{disk: true, storage: true})
+	placeArchive(t, dir, bucket, surplus, where{disk: true, storage: true})
+	require.NoError(t, keeper.Pin(t.Context(), pinned, "keep"))
+
+	policy := Retention{Days: 7, Weeks: 4, Others: 1}
+	require.NoError(t, keeper.Rotate(t.Context(), Asked, setupSource(storage, contents), nil, policy))
+	newest := newestOf(t, dir)
+	assert.ElementsMatch(t, []string{pinned, pinned + pinSuffix, newest}, archivesOf(t, dir))
+	assert.ElementsMatch(t, []string{pinned + sealedSuffix, pinned + pinSuffix, newest + sealedSuffix}, keysOf(bucket))
+}

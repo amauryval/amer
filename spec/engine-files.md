@@ -73,14 +73,14 @@ one that cannot be read here, as an animated WebP, are given as they are. Its ri
   served as such. The reduced images are in `cache/`, which may be deleted at any time and is in no archive.
 - **A content is written whole, and on the disk, before the database names it**; a content replaced is another one. An
   interruption leaves at worst a content nothing names.
-- **Every hour**, what nothing holds is removed: a file no record holds since a day, and a content no file names. The delay leaves the time to
+- **Every hour**, what nothing holds is removed: a file no record holds since the delay of §10 (one day by default), and a content no file names. The delay leaves the time to
   save the record a file was sent for. Nothing is removed while an archive is made.
 - A content that has disappeared from the disk answers `not_found`, and the log says which.
 
 ### §8.6 Links
 
 A record of `_files` is a content, or a **link**: the address of a page or of a video elsewhere. The fields, the order of a list, the rights,
-the reuse and the removal after a day are the same for both (§8.1, §8.2).
+the reuse and the removal after the configured delay are the same for both (§8.1, §8.2).
 
 - The `url` of a link is its address; its `size`, `digest`, `width` and `height` are null, and the null `digest` tells it from a content. The address is `http` or
   `https`, 2048 characters at most, without a user nor a password.
@@ -154,7 +154,7 @@ columns nor rows to read in place (§8.7), and serve the import alone.
 | ------------------------------ | ------------------------------------------------------------------------------------------ |
 | `GET /api/files/{id}/layers`   | `{"format", "layers": [{"name", "rows", "columns": [{"name", "type"}, …], "srid"}, …]}`, for the administrator alone |
 
-- **A layer is chosen** when there are several: `layer` joins the body of the two requests, required then, refused when unknown. One import makes one table; the same file, kept a day, serves the next one.
+- **A layer is chosen** when there are several: `layer` joins the body of the two requests, required then, refused when unknown. One import makes one table; the same file, kept for the configured delay, serves the next one.
 - **The projection** is that of the file. GeoJSON and KML are in WGS 84, longitude first, unless the `crs` of a GeoJSON names another EPSG code. Without an EPSG code, `srid` is asked, as for a GeoParquet.
 - **A KML gives the name, the description and the geometry** of its objects and nothing else, which the answer says by its columns and the screen in words.
 - **A Shapefile** is one layer by `.shp` of the archive, with its `.dbf`, `.shx`, `.prj` and `.cpg` beside it, whatever the folder and the case. Without `.cpg`, its texts are read as UTF-8 when they are, else as Windows-1252.
@@ -174,5 +174,5 @@ columns nor rows to read in place (§8.7), and serve the import alone.
 - **GeoJSON** needs a geometry field, `geometry=area` naming it when there are several, and is in WGS 84 unless `srid` says otherwise, the file then naming its projection in `crs`, as GDAL and QGIS read it. A record without a geometry has `null`.
 - **Parquet** keeps the types, a geometry in GeoParquet with its projection. It is made in a temporary file, removed at the end, against the room of the disk.
 - **One state of the database**: a write made meanwhile is not in it, and is never held up. The two first are sent as they are read, nothing being kept in memory; a failure on the way cuts the answer, so that no half file passes for whole.
-- **It is bounded**: 10 a minute by address, the administrator's not counted, and five received at once by one address, twenty in all, the others answered `too_many_requests`, so that a slow connection holds back nobody else; the administrator has one place apart. Two Parquet are made at once, the next one waiting the few seconds it takes; 15 minutes at most, the journal of the database growing meanwhile, and one nobody receives any more is given up. `HEAD` checks the same request, a free place included, and makes nothing. On an administrator’s `HEAD`, `Prefer: count=exact` requests the matching row count in `X-Total-Count` at the time of the check.
+- **It is bounded**: the two export settings of §10 bound the rate and simultaneous exports by address, with twenty received at once in all, the others answered `too_many_requests`, so that a slow connection holds back nobody else; the administrator has one place apart. Two Parquet are made at once, the next one waiting the few seconds it takes; 15 minutes at most, the journal of the database growing meanwhile, and one nobody receives any more is given up. `HEAD` checks the same request, a free place included, and makes nothing. On an administrator’s `HEAD`, `Prefer: count=exact` requests the matching row count in `X-Total-Count` at the time of the check.
 - The file is named after the table and the day. It is described in OpenAPI and in the client. What Amer exports in Parquet is imported again with its types, a relation coming back as a text and a list of them as a `json`; a CSV with `raw` too, but its geometries and its `json` come back as texts.

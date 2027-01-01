@@ -604,7 +604,7 @@ In `engine-files.md`.
 - It tells its step and its progress, kept in memory while it runs. It is asked to stop by its context, and is `canceled`
   when it ends after that, whatever it returns. One that fails, or panics, is `failed` with its error, and leaves the
   instance running.
-- **Its last twenty runs are kept**, in `_jobs`: when, by whom it was started (its time, the administrator, the project),
+- **Its last runs are kept** (20 by default, with the retention of §10), in `_jobs`: when, by whom it was started (its time, the administrator, the project),
   how it ended, its last step and progress, its error, and the optional summary supplied by the job through `JobRun.Summarize`. The error and summary are for the administrator alone. Each is stored up to 2,000 characters.
 - **A stop of the instance** asks every job to stop and waits for them, no longer than for the requests. A run it cuts is
   `interrupted`, one cut by a crash too, said at the next start, without the time it ended; it is not started again by itself: its time counts as passed.
@@ -622,19 +622,7 @@ In `engine-files.md`.
 - Structured logs, and metrics: group size, commit latency, WAL size, connections.
 - **An archive each day**, or every so many days, and the restore, from the administration or on a blank machine: in `engine-archives.md` (step 4).
 
-**The settings of the administration** (ADR-0031), step 4, are kept in the database, each with a default, and apply at once, without a restart. Each exists there alone: no variable,
-flag nor option of the package says it too. An archive holds them.
-
-| Setting       | Default | Takes                                                                     |
-| ------------- | ------- | ------------------------------------------------------------------------- |
-| `max_file_mb` | 50      | the largest file sent, in MiB, 1 to 10 240                                |
-| `archive_every` | 1     | the days from one archive to the next, 1 to 30 (`engine-archives.md` §10.2) |
-| `archive_at`  | 03:00   | the hour of the archive, `HH:MM`, in the server's time                    |
-| `map_style`   | OpenFreeMap | the background of the maps, an `https` address of 2 000 characters at most, its host a plain name (no user, no IPv6), or empty for none (`admin.md` §A5) |
-| `rate_limit`  | 300     | the requests a minute for one address: 0 for no limit, or 60 to 100 000, less locking the administrator out |
-
-`GET /api/settings` gives them all, and `PATCH /api/settings` changes those it names and gives them all back, for the administrator alone; a value refused is `invalid`, by the
-name of the setting, and changes none.
+**The settings of the administration** are described in `engine-settings.md` (§10.4).
 
 **The visitor's address** is that of the connection. When it comes from a proxy the settings declare (addresses or ranges),
 it is the last address of `X-Forwarded-For` that is not one of them; what any other sender says of it is ignored. A request
@@ -645,7 +633,7 @@ that passed by a proxy not declared, from this machine or a private network, is 
 - **300 requests a minute for one address** by default (the setting), given back as time passes; an IPv6 address counts by its /64. Beyond, `too_many_requests`, with
   `Retry-After`. What counts is what may cost: the API, the functions of the project, the pages whose head it gives, the opening of `/ws`. The files of the front and of the admin, and
   the contents of the files and the tiles, do not.
-- 100 connections of `/ws` for one address, refused beyond in the same way.
+- The concurrent connections of `/ws` for one address have their own limit. Lowering it leaves open connections in place.
 - A file is refused (`disk_full`) when it would leave less than 1 GiB free on the disk of the work directory: a sender cannot stop the
   instance by filling it. An archive is refused in the same way, its run failing.
 

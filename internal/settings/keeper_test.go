@@ -79,18 +79,18 @@ func Test_Open(t *testing.T) {
 		warned     []string
 	}{
 		{name: "nothing kept", want: Default()},
-		{name: "a map style kept is read", kept: map[string]string{MapStyleName: `"https://a.test"`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test"}},
-		{name: "a map style kept as none is read as none", kept: map[string]string{MapStyleName: `""`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
+		{name: "a map style kept is read", kept: map[string]string{MapStyleName: `"https://a.test"`}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test"}},
+		{name: "a map style kept as none is read as none", kept: map[string]string{MapStyleName: `""`}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
 		{name: "a map style of the wrong type", kept: map[string]string{MapStyleName: "1"}, want: Default(), warned: []string{MapStyleName}},
-		{name: "kept values are read", kept: map[string]string{MaxFileMBName: "20", ArchiveAtName: `"04:30"`, RateLimitName: "0"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 0, MapStyle: defaultMapStyle}},
+		{name: "kept values are read", kept: map[string]string{MaxFileMBName: "20", ArchiveAtName: `"04:30"`, RateLimitName: "0"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 0, MapStyle: defaultMapStyle}},
 		{name: "a value of bad JSON", kept: map[string]string{MaxFileMBName: "{"}, want: Default(), warned: []string{MaxFileMBName}},
 		{name: "a value of the wrong type", kept: map[string]string{RateLimitName: `"300"`}, want: Default(), warned: []string{RateLimitName}},
 		{name: "a value out of bounds", kept: map[string]string{MaxFileMBName: "0"}, want: Default(), warned: []string{MaxFileMBName}},
 		{name: "an hour out of the form", kept: map[string]string{ArchiveAtName: `"24:00"`}, want: Default(), warned: []string{ArchiveAtName}},
 		{name: "an unknown setting", kept: map[string]string{"gone": "1"}, want: Default(), warned: []string{"gone"}},
-		{name: "the others still read", kept: map[string]string{MaxFileMBName: "{", ArchiveAtName: `"04:30"`}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 300, MapStyle: defaultMapStyle}, warned: []string{MaxFileMBName}},
-		{name: "no archive every kept reads 1", kept: map[string]string{MaxFileMBName: "20"}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "an archive every kept is read", kept: map[string]string{ArchiveEveryName: "7"}, want: Values{MaxFileMB: 50, ArchiveEvery: 7, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "the others still read", kept: map[string]string{MaxFileMBName: "{", ArchiveAtName: `"04:30"`}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 300, MapStyle: defaultMapStyle}, warned: []string{MaxFileMBName}},
+		{name: "no archive every kept reads 1", kept: map[string]string{MaxFileMBName: "20"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every kept is read", kept: map[string]string{ArchiveEveryName: "7"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 7, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
 		{name: "an archive every out of bounds", kept: map[string]string{ArchiveEveryName: "31"}, want: Default(), warned: []string{ArchiveEveryName}},
 		{name: "an archive every of the wrong type", kept: map[string]string{ArchiveEveryName: `"7"`}, want: Default(), warned: []string{ArchiveEveryName}},
 		{name: "a failing storage", storageErr: errStorage},
@@ -122,18 +122,18 @@ func Test_Keeper_Change(t *testing.T) {
 		patch map[string]any
 		want  Values
 	}{
-		{name: "a map style of an address with a port and a path", patch: map[string]any{MapStyleName: "https://a.test:8443/t/{z}/{x}/{y}.png"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test:8443/t/{z}/{x}/{y}.png"}},
-		{name: "a map style of none", patch: map[string]any{MapStyleName: ""}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
-		{name: "a max file of 1", patch: map[string]any{MaxFileMBName: json.Number("1")}, want: Values{MaxFileMB: 1, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "a max file of 10240", patch: map[string]any{MaxFileMBName: json.Number("10240")}, want: Values{MaxFileMB: 10240, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "a rate limit of 0 for no limit", patch: map[string]any{RateLimitName: json.Number("0")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle}},
-		{name: "a rate limit of 60", patch: map[string]any{RateLimitName: json.Number("60")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 60, MapStyle: defaultMapStyle}},
-		{name: "a rate limit of 100000", patch: map[string]any{RateLimitName: json.Number("100000")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 100000, MapStyle: defaultMapStyle}},
-		{name: "an archive hour at midnight", patch: map[string]any{ArchiveAtName: "00:00"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "00:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "an archive hour at 23:59", patch: map[string]any{ArchiveAtName: "23:59"}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "23:59", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "an archive every of 1", patch: map[string]any{ArchiveEveryName: json.Number("1")}, want: Values{MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "an archive every of 30", patch: map[string]any{ArchiveEveryName: json.Number("30")}, want: Values{MaxFileMB: 50, ArchiveEvery: 30, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
-		{name: "several settings at once", patch: map[string]any{MaxFileMBName: json.Number("20"), ArchiveAtName: "04:30", RateLimitName: json.Number("120")}, want: Values{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 120, MapStyle: defaultMapStyle}},
+		{name: "a map style of an address with a port and a path", patch: map[string]any{MapStyleName: "https://a.test:8443/t/{z}/{x}/{y}.png"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: "https://a.test:8443/t/{z}/{x}/{y}.png"}},
+		{name: "a map style of none", patch: map[string]any{MapStyleName: ""}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300}},
+		{name: "a max file of 1", patch: map[string]any{MaxFileMBName: json.Number("1")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 1, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "a max file of 10240", patch: map[string]any{MaxFileMBName: json.Number("10240")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 10240, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 0 for no limit", patch: map[string]any{RateLimitName: json.Number("0")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 60", patch: map[string]any{RateLimitName: json.Number("60")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 60, MapStyle: defaultMapStyle}},
+		{name: "a rate limit of 100000", patch: map[string]any{RateLimitName: json.Number("100000")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 100000, MapStyle: defaultMapStyle}},
+		{name: "an archive hour at midnight", patch: map[string]any{ArchiveAtName: "00:00"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "00:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive hour at 23:59", patch: map[string]any{ArchiveAtName: "23:59"}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "23:59", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every of 1", patch: map[string]any{ArchiveEveryName: json.Number("1")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "an archive every of 30", patch: map[string]any{ArchiveEveryName: json.Number("30")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 50, ArchiveEvery: 30, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle}},
+		{name: "several settings at once", patch: map[string]any{MaxFileMBName: json.Number("20"), ArchiveAtName: "04:30", RateLimitName: json.Number("120")}, want: Values{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "04:30", RateLimit: 120, MapStyle: defaultMapStyle}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -360,8 +360,8 @@ func Test_Keeper_Watch(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, []Values{
-		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle},
-		{MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle},
+		{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 300, MapStyle: defaultMapStyle},
+		{TileRate: 1200, ExportRate: 10, ExportConcurrent: 5, SocketConcurrent: 100, ArchiveKeepDays: 7, ArchiveKeepWeeks: 4, ArchiveKeepOthers: 5, UnheldDays: 1, JobHistory: 20, MaxFileMB: 20, ArchiveEvery: 1, ArchiveAt: "03:00", RateLimit: 0, MapStyle: defaultMapStyle},
 	}, applied)
 }
 

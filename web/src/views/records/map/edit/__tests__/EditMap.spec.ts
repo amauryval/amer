@@ -24,7 +24,12 @@ vi.mock('../../BaseMap.vue', async () => {
 
 vi.mock('../../useBackground', async () => {
     const vue = await import('vue')
-    return { useBackground: () => vue.shallowRef({}) }
+    return {
+        useBackground: () => ({
+            background: vue.shallowRef({}),
+            defaultPlace: vue.shallowRef(null)
+        })
+    }
 })
 
 const INVALID =
