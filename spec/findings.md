@@ -34,6 +34,4 @@ _None identified to date._
 
 Uncommitted leads, to be decided before being planned.
 
-| Id    | Scope  | Finding | Effect | Reference |
-| ----- | ------ | ------- | ------ | --------- |
-| IMP-1 | engine | Add a same-fixture benchmark comparing Amer's SQLite-to-Go-to-DuckDB batches with GoGeoServer's direct DuckDB query in `internal/darow/engine/geo.go`; measure the same million-point and million-polygon tiles, separating cold and warm runs and recording latency, bytes and peak memory. Amer's existing benchmark has no direct-query comparator, and GoGeoServer has no tile benchmark. | There is no measured basis to say whether avoiding the intermediate transfer outweighs Amer's aggregation and smaller low-zoom output. | `engine-geometry.md` §14.6 |
+_None identified to date._

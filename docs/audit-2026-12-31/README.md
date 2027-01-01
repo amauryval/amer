@@ -1,18 +1,10 @@
 # Amer · Audit produit et technique du 31 décembre 2026
 
-**Décision proposée.** Continuer les essais sur une instance isolée. Avant de confier à Amer des données irremplaçables, traiter les deux défauts de migration et de restauration, puis répéter une reprise complète sur un répertoire vierge. Le moteur dépasse localement son objectif de débit à 16 clients. La capacité de bout en bout reste à mesurer.
+**Décision proposée.** Continuer les essais sur une instance isolée et répéter une reprise complète sur un répertoire vierge. Le moteur dépasse localement son objectif de débit à 16 clients. La capacité en production reste à mesurer.
 
 La revue porte sur le répertoire de travail basé sur `bb90091`, corrections du premier audit incluses. Les observations sont datées. Le [registre de suivi](../../spec/findings.md) centralise les actions. Aucun scénario de cette revue n’a utilisé les données métier de l’instance.
 
 ## 1. Intégrité et reprise
-
-| Priorité | Preuve obtenue en environnement temporaire | Test à faire passer avant livraison |
-| --- | --- | --- |
-| Bloquant · BLK-2 | Une modification locale apportée à un fichier SQL déjà appliqué disparaît lors du regroupement de trois migrations. Le fichier produit reprend les textes enregistrés en base. [Regroupement](../../internal/store/gather.go) et [remplacement](../../internal/disk/dir.go). | Modifier un des trois fichiers après démarrage. Refuser avant toute suppression, conserver les trois fichiers octet pour octet et le journal en base. Vérifier aussi un regroupement sans modification. |
-| Bloquant · BLK-3 | Annuler le contexte dans le rappel de progression de l’étape `replace` laisse le répertoire `restored` validé et retourne un succès. Le démarrage suivant applique le remplacement. La fenêtre est courte. Le test a exercé directement [Restore](../../internal/archives/restore.go), sans passer par le bouton. | Avant le point d’engagement, une annulation acceptée doit laisser la base et les fichiers en place. Après ce point, le planificateur doit refuser l’annulation. Vérifier aussi le chemin en ligne de commande. |
-| Dette · TODO-3 | Vingt exécutions terminées plus une interrompue en laissent 21 dans le [stockage](../../internal/store/jobs.go). | Après plusieurs interruptions, conserver au plus vingt entrées par tâche et ne pas modifier les autres tâches. |
-
-**En attendant**, conserver les migrations sous gestion de versions, vérifier le répertoire avant tout regroupement et effectuer les restaurations sur une copie isolée. Une fois le remplacement lancé, ne pas compter sur le bouton d’annulation. Vérifier le résultat avant de rouvrir les écritures.
 
 Les archives contiennent la base et les fichiers référencés. La rotation maintient les dernières archives de sept jours et de quatre semaines disposant d’une sauvegarde nocturne, plus cinq autres archives. Les épingles sont exclues de ce décompte. Sans stockage distant, une perte du disque emporte aussi les archives. Le réglage initial est quotidien à 03 h, heure locale. Il ne garantit pas la fraîcheur de la dernière copie distante.
 
@@ -83,26 +75,17 @@ Le [tableau d’état](../../internal/store/status.go) conserve les durées des 
 
 **Points à conserver.** Aucune des 72 configurations ne présente de débordement horizontal du conteneur principal. Le passage entre Données, Structure et Diffusion conserve la table choisie. Le statut de diffusion combine texte, forme et couleur. L’export conserve ses actions en bas quand le formulaire défile. En cas d’indisponibilité, la page propose de réessayer.
 
-| Priorité | Observation | Correction et critère de validation |
-| --- | --- | --- |
-| Haute · TODO-A2 | Depuis Exporter, Entrée ouvre bien le dialogue et la flèche bas choisit Parquet. Après Échap, le focus revient à `BODY` aux trois largeurs. [Gestion du focus](../../web/src/components/composables/useDialogFocus.ts). | Restituer le focus au déclencheur encore présent lors du démontage. Vérifier Échap, Annuler et fermeture par la croix, puis Tab. |
-| Haute · TODO-A3 | Nouveautés est signalé aux trois largeurs. À 360 px, Page suivante a laissé le défilement à zéro pour un contenu de 2 087 px dans 744 px visibles. | Rendre la région de lecture accessible par Tab, puis vérifier Page suivante, Fin et retour à la navigation. |
-| Moyenne · TODO-A4 | Diffusion, API désactivée. Le texte sur les rôles atteint 2,83 pour 1 en clair et 4,05 pour 1 en sombre. Le groupe est atténué alors que les contrôles restent modifiables. | Garder les explications lisibles et distinguer un réglage préparé d’un contrôle indisponible. Retester à 4,5 pour 1 au moins pour le texte courant. |
-| Moyenne · TODO-A5 | Sur Structure et Diffusion, l’aide contextuelle référence le panneau absent quand il est fermé, dans 12 configurations. | Émettre la référence uniquement si la cible existe. Vérifier ouverture, fermeture et aide latérale. |
-| Moyenne · TODO-A6 | Le bouton de recherche affiche « Chercher… » et déclare « Rechercher ». Signalement sur les 48 configurations tablette et bureau. | Employer un libellé de base commun pour la commande visible et son nom accessible. Vérifier aussi la version mobile sans texte. |
-| Confort · IMP-A2 | À 360 px, le champ de recherche de l’export ne montre que le début de son indication. La sélection globale occupe le reste de la ligne. | Placer l’action globale sur une ligne distincte ou rendre le libellé de recherche permanent. Tester aussi les libellés longs. |
-
 Captures de la version examinée avec données fictives · [Diffusion sur ordinateur](diffusion-bureau.png) · [Diffusion sur mobile en sombre](diffusion-mobile.png) · [Export à 360 px](export-mobile.png).
 
 Les résultats automatiques constituent des pistes vérifiées dans le DOM. Une évaluation avec lecteur d’écran, clavier mobile, zoom et d’autres navigateurs reste nécessaire. Les jeux de données étaient courts. La carte interactive, les données volumineuses et les échanges réels avec le fournisseur d’identité n’ont pas été exercés dans le navigateur.
 
 ## 7. Fiabilité des livraisons et ordre des travaux
 
-La passe de correction précédant cet audit a validé les suites Go, 2 639 tests Vue dans 175 fichiers, le lint, les types, la génération Swagger et la compilation. Le détecteur de courses Go n’a rien signalé dans les scénarios exécutés sur le stockage, les archives, le temps réel et les tâches. Les sondes de migration, restauration et rétention ont été réalisées à part. Il faut les transformer en tests permanents avec les corrections.
+La passe de correction précédant cet audit a validé les suites Go, 2 639 tests Vue dans 175 fichiers, le lint, les types, la génération Swagger et la compilation. Le détecteur de courses Go n’a rien signalé dans les scénarios exécutés sur le stockage, les archives, le temps réel et les tâches.
 
-1. **Avant toute opération irréversible**, traiter BLK-2 et BLK-3. Répéter une restauration sur une instance vide avec vérification des lignes, des fichiers, de la nouvelle époque et du redémarrage. Mesurer le temps de reprise et l’âge du dernier point récupérable.
-2. **Avant généralisation de l’admin**, traiter les cinq défauts clavier et accessibilité. Ajouter à la CI au moins un parcours navigateur qui ouvre l’export, change le format, ferme, vérifie le focus et consulte les nouveautés. Le build a signalé deux fichiers JavaScript de plus de 500 ko après minification. Mesurer le premier écran et la première carte séparément avant d’optimiser.
-3. **Avant de promettre une capacité**, mesurer une charge HTTP représentative sur le matériel cible, avec des objectifs explicites par parcours. Intégrer le délai de file, les requêtes longues et la pression disque à la supervision. Comparer les recherches fréquentes et celles qui ne trouvent rien.
+1. **Avant toute opération irréversible**, répéter une restauration sur une instance vide avec vérification des lignes, des fichiers, de la nouvelle époque et du redémarrage. Mesurer le temps de reprise et l’âge du dernier point récupérable.
+2. **Avant généralisation de l’admin**, ajouter à la CI au moins un parcours navigateur qui ouvre l’export, change le format, ferme, vérifie le focus et consulte les nouveautés.
+3. **Avant de promettre une capacité**, mesurer une charge HTTP représentative sur le matériel cible, avec des objectifs explicites par parcours. Suivre les requêtes longues et la pression disque en plus du délai d’attente de l’écrivain. Comparer les recherches fréquentes et celles qui ne trouvent rien.
 4. **Avant publication**, vérifier les contrôles de livraison sur le commit retenu, les paramètres d’exploitation, la fraîcheur de la copie distante et la procédure de retour à la version précédente. Distinguer une mise à jour du binaire d’un retour arrière impliquant une migration de données.
 
 Cette revue porte sur Amer et son administration. Elle ne vaut pas validation d’une application cliente particulière, d’un déploiement, d’un niveau de service ou d’une conformité réglementaire.
@@ -140,3 +123,45 @@ Comparaison des builds de production avant et après le chargement à la demande
 | Ouverture de la carte depuis cette liste, surcoût | 1 605 / 444 ko | 1 606 / 444 ko |
 
 L’écran État charge environ 47 % de JavaScript compressé en moins. La liste en charge environ 15 % de moins, répartis sur 34 fichiers contre un auparavant. Cette comparaison mesure le poids des ressources et le nombre de requêtes. Elle ne mesure pas un gain de temps sur réseau lent. La surcharge de la carte reste dominée par MapLibre et son worker. Le navigateur a exercé l’ouverture de la carte jusqu’aux demandes de tuiles avec une réponse de démonstration, sans mesurer le rendu de tuiles réelles.
+
+## Comparatif des tuiles sur un million de géométries
+
+La sonde [Test_Store_CompareTiles](../../internal/store/tile_compare_test.go) reproduit la requête SQL de rendu direct de GoGeoServer au commit `d61d38c` dans le même exécutable de test qu’Amer. Chaque méthode reçoit les mêmes géométries déterministes et utilise la même version de DuckDB, deux threads sur la machine de mesure et un budget DuckDB de 1 GB. Amer lit depuis SQLite et reprojette pendant le rendu. Le comparateur reprojette en Web Mercator et construit l’index R-tree avant les mesures, comme le chemin direct étudié. Il conserve des identifiants numériques. Amer inclut ses identifiants de records et applique ses propres règles de fusion et de simplification. Les sorties représentent donc les données à des niveaux de détail différents.
+
+Exécuter séparément chaque combinaison pour relever le pic de mémoire résidente par processus. Le pic inclut la préparation de la source, du moteur et de ses index. Le temps par tuile couvre seulement l’appel de rendu. Le premier appel pour chaque zoom et la médiane des trois répétitions sont séparés. Le cache applicatif des tuiles est contourné et le cache disque du système reste actif. La première tuile Amer inclut l’ouverture de DuckDB. Dans le chemin direct, DuckDB est déjà ouvert pour charger les données.
+
+```sh
+go test -c -o /tmp/amer-tile-compare ./internal/store
+for shape in point polygon; do
+    for renderer in amer direct; do
+        AMER_TILE_SHAPE="$shape" AMER_TILE_RENDERER="$renderer" AMER_BENCH_DIR="$PWD" \
+            /usr/bin/time -f 'peak_rss_kib=%M' /tmp/amer-tile-compare \
+            -test.run '^Test_Store_CompareTiles$' -test.v
+    done
+done
+```
+
+### Résultats sur Linux ARM64, quatre processeurs visibles
+
+| Géométrie | Chemin | Zoom | Premier appel (ms) | Médiane des répétitions (ms) | Premier rendu (octets) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| point | amer | 16 | 81.68 | 7.18 | 79 |
+| point | amer | 11 | 8.22 | 6.97 | 11 985 |
+| point | amer | 8 | 69.97 | 65.74 | 487 697 |
+| point | amer | 6 | 369.63 | 394.34 | 974 059 |
+| point | direct | 16 | 16.73 | 16.39 | 28 |
+| point | direct | 11 | 16.63 | 16.61 | 3 065 |
+| point | direct | 8 | 23.71 | 23.62 | 178 459 |
+| point | direct | 6 | 125.95 | 126.10 | 2 811 686 |
+| polygon | amer | 16 | 105.51 | 8.24 | 174 |
+| polygon | amer | 11 | 17.03 | 12.51 | 15 802 |
+| polygon | amer | 8 | 167.15 | 144.82 | 579 976 |
+| polygon | amer | 6 | 438.99 | 440.93 | 1 095 958 |
+| polygon | direct | 16 | 19.00 | 18.97 | 87 |
+| polygon | direct | 11 | 20.18 | 20.24 | 7 079 |
+| polygon | direct | 8 | 88.33 | 88.77 | 313 580 |
+| polygon | direct | 6 | 630.43 | 707.71 | 2 544 036 |
+
+Les pics de mémoire résidente par processus sont de 163 Mio pour Amer et 369 Mio pour le chemin direct avec les points, puis de 194 Mio et 469 Mio avec les polygones. Les préparations de certains jeux se sont chevauchées avec les essais. Les écarts de temps restent des mesures locales indicatives.
+
+Au zoom 6, Amer produit des tuiles plus petites dans les deux cas. À ce zoom, le rendu direct est environ trois fois plus rapide pour les points, tandis qu’Amer est environ une fois et demie plus rapide pour les polygones. Au zoom 16, les répétitions favorisent Amer. Le résultat varie donc selon la géométrie et l’échelle. Une comparaison du débit de diffusion ou de la qualité visuelle demanderait une charge de cartes représentative et une mesure séparée.
