@@ -21,11 +21,12 @@ type State interface {
 
 // Config is what the handler is built from.
 type Config struct {
-	State    State
-	Records  Records
-	Writes   Writes
-	Files    Files
-	Contents Contents
+	SharedFiles func(http.Handler)
+	State       State
+	Records     Records
+	Writes      Writes
+	Files       Files
+	Contents    Contents
 	// MaxFileBytes is the largest content sent, asked at each; the other requests keep 10 MiB.
 	MaxFileBytes func() int64
 	// Room holds the room of a content until release is called, and refuses one that would leave the
@@ -181,7 +182,11 @@ func New(config Config) http.Handler {
 		s.front = newFront(config.Front, config.PublicOrigin)
 		s.routePages(config.Pages)
 	}
-	return secureHeaders(s.routed(functions, config.GuardHost))
+	handler := secureHeaders(s.routed(functions, config.GuardHost))
+	if config.SharedFiles != nil {
+		config.SharedFiles(secureHeaders(http.HandlerFunc(s.sharedFile)))
+	}
+	return handler
 }
 
 // routed serves Amer's routes and the project's behind the guards, apart under a prefix.

@@ -42,6 +42,11 @@ A guarantee of the engine, never left to a project:
   visibility by reach of §P3, whatever form that takes;
 - a private file, its reduced sizes and its thumbnail are never kept by a shared cache.
 
+The project's profile share function can serve an otherwise closed upload that the share
+reaches. Amer checks the upload's private flag and serves the bytes, reduced images and
+tiles. The project validates the token and checks reachability before each request
+(`engine-files.md` §8.3).
+
 ## §P2 What stays the project's own code
 
 Too particular to enter the engine, written in Go over Amer imported as a package (ADR-0014): checking and

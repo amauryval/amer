@@ -53,9 +53,10 @@ func AuthFromEnv() (Auth, error) {
 
 // App is one instance: what a project registers on it, then its storage once running.
 type App struct {
-	options Options
-	storage atomic.Pointer[store.Store]
-	hub     atomic.Pointer[realtime.Hub] // nil while the instance does not run
+	options     Options
+	storage     atomic.Pointer[store.Store]
+	sharedFiles atomic.Pointer[http.Handler]
+	hub         atomic.Pointer[realtime.Hub] // nil while the instance does not run
 	// scheduler is nil before the instance runs.
 	scheduler atomic.Pointer[jobs.Scheduler]
 	analyzer  atomic.Pointer[analysis.Analyzer] // nil before the instance runs

@@ -325,6 +325,11 @@ redressée selon son EXIF et sans ses données, puis gardée dans `cache/` (`int
 `internal/files/cache.go`).
 Au démarrage puis toutes les heures, ce que rien ne tient depuis un jour est retiré (`sweep.go`).
 
+Une fonction du projet peut confier le rendu d’un fichier autorisé pour un partage à
+`App.ServeSharedFile`. Amer utilise les lecteurs de contenu et de tuiles de ses routes,
+refuse les fichiers privés et désactive la mise en cache HTTP de ces réponses.
+Le projet contrôle la validité du partage et son lien avec le fichier à chaque requête.
+
 # Couches
 
 Le paquet racine `amer` est la seule porte d'entrée : la commande `cmd/amer`, un projet et un composant

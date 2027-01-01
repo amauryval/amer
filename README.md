@@ -255,6 +255,13 @@ as JSON; nothing is kept.
 
 [example/](example/) is such a project, serving each user their own records: `cd example && AUTH_DEMO=true go run -tags authdemo .`
 
+A project can serve an upload through its own share route with
+`app.ServeSharedFile(w, r, id)`. Resolve the file ID permitted by the share before
+calling it on each request. The method serves ranges and image sizes and can serve
+TileJSON and tiles from routes with the `column`, `z`, `x` and `y` path parameters.
+Files flagged private remain inaccessible through this method. The response is never
+stored in an HTTP cache.
+
 A project serves its front with `Options.Front`, any `fs.FS`, and may give the head of its pages, for search engines and
 link previews. `amer.ErrNotFound` answers 404 with the front:
 

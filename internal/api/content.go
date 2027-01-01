@@ -80,7 +80,7 @@ func (s *server) fileContent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
-	found, err := s.files.FindFile(r.Context(), id, who)
+	found, err := s.findContentFile(r, who)
 	if err != nil {
 		s.failKept(w, r, err, keptAskAgain)
 		return

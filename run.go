@@ -192,6 +192,8 @@ func (a *App) runInstance(ctx context.Context, restart context.CancelFunc, port 
 	}
 	defer func() { err = errors.Join(err, parquets.Close()) }()
 	config.Exports, config.Parquet, config.Lifetime = storage, parquets, ctx
+	config.SharedFiles = func(handler http.Handler) { a.sharedFiles.Store(&handler) }
+	defer a.sharedFiles.Store(nil)
 	return a.serve(ctx, api.New(config), hub, port)
 }
 
