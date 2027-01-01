@@ -61,7 +61,7 @@ const toggleHelp = (event: MouseEvent) => {
                 </h1>
                 <template v-if="opened">
                     <span class="text-base-content/40 max-sm:hidden" aria-hidden="true">/</span>
-                    <span class="ident min-w-0 truncate">{{ opened }}</span>
+                    <span class="ident min-w-0 truncate" :title="opened">{{ opened }}</span>
                 </template>
             </div>
             <SearchPalette />

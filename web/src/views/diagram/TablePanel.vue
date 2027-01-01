@@ -49,7 +49,7 @@ onMounted(() => aside.value?.focus({ preventScroll: true }))
                     @undo="reopen"
                 >
                     <template #badges>
-                        <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                        <span v-if="dirty" class="badge badge-sm badge-warning">{{
                             t('schema.dirty')
                         }}</span>
                     </template>

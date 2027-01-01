@@ -6,6 +6,7 @@ export const changelog = {
     failed: 'Le changelog n’a pas pu être chargé.',
     release: 'Version {version}',
     upcoming: 'Unreleased',
+    jumpInstalled: 'Jump to installed version',
     installed: 'Installed',
     added: 'Added',
     changed: 'Changed',

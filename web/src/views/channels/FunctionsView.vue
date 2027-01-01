@@ -57,7 +57,11 @@ const select = (name: string) => router.push({ name: 'channel-function', params:
 
 <template>
     <div v-if="none" class="flex h-full items-center justify-center overflow-y-auto px-3 py-4">
-        <EmptyState :title="t('channels.emptyTitle')" :message="t('channels.emptyMessage')" />
+        <EmptyState
+            heading="h2"
+            :title="t('channels.emptyTitle')"
+            :message="t('channels.emptyMessage')"
+        />
     </div>
     <SchemaFrame
         v-else

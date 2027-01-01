@@ -143,11 +143,11 @@ describe('SettingsView', () => {
         })
 
         it('has no change when the switch goes off and on again on the saved number', async () => {
-            await open()
+            await open(undefined, { ...SAVED, rate_limit: 120 })
             await press(LIMITED)
             await press(LIMITED)
 
-            expect(valueOf(RATE)).toBe('300')
+            expect(valueOf(RATE)).toBe('120')
             expect(saveDisabled()).toBe(true)
         })
 
@@ -247,6 +247,7 @@ describe('SettingsView', () => {
             await press(SAVE)
 
             expect(fieldOf(RATE)).toContain('Au minimum 60.')
+            expect(document.activeElement).toBe(byLabel(RATE))
             expect(changes()).toEqual([])
         })
     })

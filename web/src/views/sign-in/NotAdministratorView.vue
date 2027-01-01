@@ -10,5 +10,5 @@ defineProps<{ userName: string }>()
         {{ t('auth.signedInAs', { name: userName }) }}
     </p>
     <p class="text-sm">{{ t('auth.notAdministrator') }}</p>
-    <SignOutForm />
+    <SignOutForm named />
 </template>

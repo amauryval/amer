@@ -51,7 +51,7 @@ const paste = async (wrapper: Field, text: string) => {
 const lastModel = (wrapper: Field) => wrapper.emitted('update:modelValue')?.at(-1)
 
 const isDisabled = (wrapper: Field): boolean =>
-    (wrapper.find('button').element as HTMLButtonElement).disabled
+    wrapper.get('button[aria-label="Copier la géométrie"]').attributes('disabled') !== undefined
 
 describe('GeometryField', () => {
     it('becomes GeoJSON in the model when a WKT is typed then left', async () => {

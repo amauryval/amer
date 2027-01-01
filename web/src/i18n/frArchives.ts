@@ -5,6 +5,7 @@ export const archives = {
     next: 'Prochaine\u00a0: {time}',
     sent: 'Copie envoyée sur le stockage',
     notSent: 'La dernière archive n’est pas encore sur le stockage.',
+    storageHelp: 'Stockage distant',
     noStorage:
         'Aucun stockage n’est réglé\u00a0: si ce serveur est perdu, les archives le sont aussi.',
     storageError:

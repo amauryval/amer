@@ -43,25 +43,26 @@ describe('the include address of a table', () => {
     const openApis = setupApisPage()
 
     it('lists the files and the relations of a table read, right after its list, in the schema order', async () => {
-        const writeText = stubClipboard()
         await openApis(
             '/apis/shop',
             [withShop({ tables: [ITEMS, TAGS] })],
             undefined,
             photosSchema()
         )
-        await press('Copier les adresses de items')
 
         expect(screenText()).toContain('Lire avec les fichiers et les fiches liées')
-        expect(writeText.mock.calls).toEqual([
-            [
-                [
-                    `GET ${ORIGIN}/shop/api/v2/table/items`,
-                    `GET ${ORIGIN}/shop/api/v2/table/items?include=photos,tag`,
-                    `GET ${ORIGIN}/shop/api/v2/table/items/{id}`,
-                    `POST ${ORIGIN}/shop/api/v2/table/items`
-                ].join('\n')
-            ]
+        const prefix = '/shop/api/v2/table/items'
+        const labels = [...document.querySelectorAll('button[aria-label]')]
+            .map((button) => button.getAttribute('aria-label'))
+            .filter(
+                (label) =>
+                    label?.startsWith(`Copier GET ${prefix}`) || label === `Copier POST ${prefix}`
+            )
+        expect(labels).toEqual([
+            `Copier GET ${prefix}`,
+            INCLUDE,
+            `Copier GET ${prefix}/{id}`,
+            `Copier POST ${prefix}`
         ])
     })
 

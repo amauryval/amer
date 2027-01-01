@@ -25,9 +25,13 @@ export const apis = {
     renameWarning:
         'Les anciennes adresses, celles de ses anciennes versions aussi, cesseront de répondre aussitôt. {uses}.',
     renamed: 'L’API s’appelle maintenant {name}.',
-    mainAllows: 'Ce qu’elle permet',
-    frontsOnly:
-        'Ces cases concernent les sites et applications qui utilisent l’API. Ici, dans l’administration, vous gardez tous les droits.',
+    pendingEnable: 'Activation après enregistrement',
+    pendingDisable: 'Retrait après enregistrement',
+    inactiveOperation: 'Désactivée',
+    operationChoices:
+        'Choisissez ce que les applications peuvent faire avec chaque table. Cochez une action pour l’autoriser, ou décochez-la pour la bloquer, puis enregistrez.',
+    operationScope:
+        '« Lire » couvre toutes les adresses GET de la table, dont la liste et la lecture d’une fiche. Gardez au moins une action cochée par table. Les droits de chaque utilisateur restent définis dans l’onglet « Diffusion » de la table.',
     removeApiQuestion:
         'Supprimer l’API «\u00a0{name}\u00a0» et toutes ses versions\u00a0? {uses}. Les applications qui la lisent cesseront de marcher.',
     useLine: '{name}\u00a0: {use}',
@@ -38,21 +42,19 @@ export const apis = {
     formerCount: '1 ancienne version | {count} anciennes versions',
     addresses: 'Adresses',
     followsCurrent: 'Sans numéro, {address} répond toujours comme la version actuelle.',
-    doList: 'Lister',
     doListAll: 'Lire avec les fichiers et les fiches liées',
     doListFiles: 'Lire avec les fichiers',
     doListLinked: 'Lire avec les fiches liées',
-    doRead: 'Lire un enregistrement',
     doTiles: 'Tuiles (TileJSON)',
     operation: { read: 'Lire', create: 'Créer', update: 'Modifier', delete: 'Supprimer' },
     allowed: 'Ce que permet la table {name}',
-    opensNothing: 'Ces cases n’ouvrent rien\u00a0: les droits de la table décident toujours.',
+    operationRights:
+        'Pour créer une fiche, cochez « Créer » ici. L’utilisateur doit aussi avoir le droit de créer des fiches dans l’onglet « Diffusion » de la table.',
     lostOperation: 'La table «\u00a0{table}\u00a0» ne permet plus «\u00a0{operation}\u00a0».',
     batch: 'Plusieurs écritures d’un coup',
     realtime: 'Temps réel',
     description: 'Description (openapi.json)',
     copyLine: 'Copier {what}',
-    copyTable: 'Copier les adresses de {name}',
     current: 'Actuelle',
     follows: 'Suit les tables',
     frozen: 'Versions figées',

@@ -133,5 +133,6 @@ const told = computed(() => line.value.column.srid)
             </div>
         </template>
         <FieldErrors :errors="otherErrors" />
+        <slot />
     </li>
 </template>

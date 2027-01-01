@@ -42,14 +42,14 @@ const editable = computed(() => !component.value)
             @undo="emit('undo')"
         >
             <template #badges>
-                <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
             </template>
         </DetailHeader>
         <TableHead v-else-if="selected" :name="selected" :schema="schema" :busy="busy">
             <template #badges>
-                <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
             </template>

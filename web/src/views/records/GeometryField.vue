@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
+import { CodeXml } from '@lucide/vue'
 import type { FieldDefinition } from '@/api/schema'
+import IconButton from '@/components/IconButton.vue'
+import FieldErrors from '@/components/form/FieldErrors.vue'
 import FormTextarea from '@/components/form/FormTextarea.vue'
-import { problemTexts, t } from '@/i18n/text'
+import { countText, problemTexts, t } from '@/i18n/text'
+import { countsOf } from './geometryCounts'
 import GeometryCopy from './GeometryCopy.vue'
 import { geometryHint } from './geometryText'
 import GeometryMeasures from './GeometryMeasures.vue'
 import GeometryDrawing from './map/edit/GeometryDrawing.vue'
+import { readGeometry } from './map/edit/shapes'
 import { isWkt, readWkt, wktProblem } from './wkt'
 
 const props = defineProps<{ field: FieldDefinition; label: string; errors: string[] }>()
@@ -25,6 +30,26 @@ const wktErrors = computed(() => {
 // A save may already tell the same.
 const shown = computed(() => [...new Set([...props.errors, ...wktErrors.value])])
 
+const rawId = useId()
+const showText = ref(false)
+watch(
+    shown,
+    (errors) => {
+        if (errors.length > 0) showText.value = true
+    },
+    { immediate: true }
+)
+
+const summary = computed(() => {
+    const read = readGeometry(value.value, props.field.shape ?? 'point')
+    if (read.kind === 'empty') return { title: t('geometry.empty'), detail: '' }
+    if (read.kind === 'invalid') return { title: t('geometry.unreadable'), detail: '' }
+    return {
+        title: t(`geometry.types.${read.geometry.type}`),
+        detail: countText('geometry.vertexCount', countsOf(read.geometry).vertices)
+    }
+})
+
 const take = (event: Event) => {
     if (!(event.target instanceof HTMLTextAreaElement)) return
     const text = event.target.value
@@ -39,24 +64,53 @@ const takePasted = (event: Event) => {
 </script>
 
 <template>
-    <div class="min-w-0">
-        <GeometryDrawing v-model="value" :field="field" />
-        <div class="flex items-start gap-1">
+    <div
+        class="flex min-w-0 flex-col gap-3 rounded-box border border-(--rule) bg-base-100 p-3 sm:p-4"
+    >
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="text-sm font-semibold">{{ summary.title }}</span>
+            <span v-if="summary.detail" class="text-xs text-base-content/65">{{
+                summary.detail
+            }}</span>
+            <span class="ident text-xs text-base-content/65">{{
+                t('geometry.projection.bare', { code: srid })
+            }}</span>
+        </div>
+
+        <GeometryDrawing v-model="value" :field="field">
+            <template #actions>
+                <div class="flex min-w-[min(100%,13rem)] flex-1 flex-wrap items-center gap-1">
+                    <IconButton
+                        tone="plain"
+                        named
+                        :icon="CodeXml"
+                        :label="t('geometry.rawText')"
+                        :aria-expanded="showText"
+                        :aria-controls="rawId"
+                        @click="showText = !showText"
+                    />
+                    <GeometryCopy class="relative ml-auto" :text="value" :srid="srid" />
+                    <GeometryMeasures
+                        class="relative"
+                        :text="value"
+                        :field="field"
+                        :hint="geometryHint(field)"
+                    />
+                </div>
+            </template>
+        </GeometryDrawing>
+
+        <FieldErrors v-if="!showText" :errors="shown" />
+        <div v-show="showText" :id="rawId" class="border-t border-(--rule) pt-3">
             <FormTextarea
                 v-model="value"
-                class="min-w-0 flex-1 py-0 [&>legend]:sr-only [&_textarea]:max-h-60"
+                class="min-w-0 py-0 [&_textarea]:ident [&_textarea]:min-h-24 [&_textarea]:max-h-44 [&_textarea]:field-sizing-fixed"
                 :label="label"
+                :caption="t('geometry.placeholder')"
                 :placeholder="t('geometry.placeholder')"
                 :errors="shown"
                 @change="take"
                 @input="takePasted"
-            />
-            <GeometryCopy class="relative" :text="value" :srid="srid" />
-            <GeometryMeasures
-                class="relative"
-                :text="value"
-                :field="field"
-                :hint="geometryHint(field)"
             />
         </div>
     </div>

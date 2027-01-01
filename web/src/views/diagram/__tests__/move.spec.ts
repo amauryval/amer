@@ -20,7 +20,7 @@ const at = (selector: string) => {
 
 const header = () => at('[data-table="items"] > header')
 
-const name = () => at('[data-table="items"] header h3 a')
+const name = () => at('[data-table="items"] header h2 a')
 
 const styleOf = (property: 'left' | 'top') => {
     const card = at('[data-table="items"]')

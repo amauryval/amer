@@ -33,21 +33,31 @@ const show = (name: string) => {
 </script>
 
 <template>
-    <div v-if="drawing" ref="root" class="mb-2 flex flex-col gap-2 outline-none" tabindex="-1">
-        <p v-if="!canDraw(srid)" class="text-sm text-base-content/65">
+    <div ref="root" class="flex min-w-0 flex-col gap-2 outline-none" tabindex="-1">
+        <p v-if="drawing && !canDraw(srid)" class="text-sm text-base-content/65">
             {{ t('map.edit.projection', { srid }) }}
         </p>
-        <template v-else>
+        <div
+            v-if="(drawing && canDraw(srid) && !open) || $slots.actions"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
             <IconButton
-                v-if="!open"
+                v-if="drawing && canDraw(srid) && !open"
                 tone="plain"
                 named
-                class="self-start"
+                class="border-(--rule) bg-base-200"
                 :icon="MapIcon"
                 :label="t('map.edit.open')"
                 @click="show(field.name)"
             />
-            <EditMap v-else v-model="value" :field="field" :drawing="drawing" @close="show('')" />
-        </template>
+            <slot name="actions" />
+        </div>
+        <EditMap
+            v-if="drawing && canDraw(srid) && open"
+            v-model="value"
+            :field="field"
+            :drawing="drawing"
+            @close="show('')"
+        />
     </div>
 </template>

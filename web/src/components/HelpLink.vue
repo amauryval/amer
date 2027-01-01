@@ -6,7 +6,7 @@ import { t } from '@/i18n/text'
 import IconButton from './IconButton.vue'
 
 // Beside a title: the documentation at the paragraph about it. `label` is that title.
-const props = defineProps<{ topic: HelpTopic; label: string }>()
+const props = defineProps<{ topic: HelpTopic; label: string; named?: boolean }>()
 
 const { isOpen, open } = useHelpPanel()
 
@@ -19,6 +19,7 @@ const show = (event: MouseEvent) => {
 <template>
     <IconButton
         tone="plain"
+        :named="named"
         class="shrink-0"
         :icon="CircleQuestionMark"
         :label="t('help.about', { title: label })"

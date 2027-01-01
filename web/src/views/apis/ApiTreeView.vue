@@ -53,44 +53,35 @@ const reveal = async ({ first, open }: Attention) => {
             </ul>
             <p v-else class="text-sm text-base-content/65">{{ t('apis.tree.nothing') }}</p>
         </div>
-        <ul class="pt-3" :aria-label="t('apis.tree.label')">
-            <TreeNode id="instance" :name="t('apis.tree.instance')">
-                <TreeLink :to="{ name: 'state' }">{{ t('apis.tree.instance') }}</TreeLink>
+        <ul class="space-y-3 pt-3" :aria-label="t('apis.tree.label')">
+            <TreeApiBranch v-for="api in tree.apis" :key="api.id" :api="api" :folds="folds" />
+            <TreeNode
+                v-if="tree.unserved.length > 0"
+                :id="UNSERVED"
+                :name="t('apis.tree.unserved')"
+                card
+                foldable
+                :open="folds.isOpen(UNSERVED, false)"
+                @toggle="folds.toggle(UNSERVED, false)"
+            >
+                <h2 class="text-sm font-semibold">{{ t('apis.tree.unserved') }}</h2>
+                <span class="text-xs text-base-content/65">
+                    {{ countText('apis.tableCount', tree.unserved.length) }}
+                </span>
                 <template #children>
-                    <TreeApiBranch
-                        v-for="api in tree.apis"
-                        :key="api.id"
-                        :api="api"
-                        :folds="folds"
-                    />
                     <TreeNode
-                        v-if="tree.unserved.length > 0"
-                        :id="UNSERVED"
-                        :name="t('apis.tree.unserved')"
-                        foldable
-                        :open="folds.isOpen(UNSERVED, true)"
-                        @toggle="folds.toggle(UNSERVED, true)"
+                        v-for="one in tree.unserved"
+                        :id="one.id"
+                        :key="one.id"
+                        :name="one.table"
                     >
-                        <span class="text-sm font-semibold">{{ t('apis.tree.unserved') }}</span>
-                        <template #children>
-                            <TreeNode
-                                v-for="one in tree.unserved"
-                                :id="one.id"
-                                :key="one.id"
-                                :name="one.table"
-                            >
-                                <TreeLink
-                                    ident
-                                    :to="{ name: 'table', params: { table: one.table } }"
-                                >
-                                    {{ one.table }}
-                                </TreeLink>
-                                <SeaMark :access="one.access" named />
-                                <span v-if="one.apiOff" class="badge badge-sm badge-ghost">
-                                    {{ t('apis.tree.apiOff') }}
-                                </span>
-                            </TreeNode>
-                        </template>
+                        <TreeLink ident :to="{ name: 'table', params: { table: one.table } }">
+                            {{ one.table }}
+                        </TreeLink>
+                        <SeaMark :access="one.access" named />
+                        <span v-if="one.apiOff" class="text-xs text-base-content/65">
+                            {{ t('apis.tree.apiOff') }}
+                        </span>
                     </TreeNode>
                 </template>
             </TreeNode>

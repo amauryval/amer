@@ -25,6 +25,19 @@ export const geometry = {
         bare: 'EPSG:{code}'
     },
     code: 'Code EPSG',
+    empty: 'Aucune géométrie',
+    unreadable: 'Géométrie à vérifier',
+    rawText: 'Coordonnées',
+    vertexCount: 'Aucun sommet | {count} sommet | {count} sommets',
+    types: {
+        Point: 'Point',
+        MultiPoint: 'Multipoint',
+        LineString: 'Ligne',
+        MultiLineString: 'Multiligne',
+        Polygon: 'Polygone',
+        MultiPolygon: 'Multipolygone',
+        GeometryCollection: 'Collection'
+    },
     placeholder: 'GeoJSON ou WKT',
     copy: 'Copier la géométrie',
     copyGeoJson: 'Copier en GeoJSON',

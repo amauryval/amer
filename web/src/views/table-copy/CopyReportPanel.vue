@@ -21,8 +21,12 @@ defineProps<{
     back: RouteLocationRaw
     backLabel: string
     layered?: boolean
+    columnTargets?: Map<string, string>
 }>()
-defineEmits<{ retry: [] }>()
+const emit = defineEmits<{ retry: []; column: [id: string] }>()
+const goToReason = (target: string | undefined) => {
+    if (target) emit('column', target)
+}
 const leaveOut = defineModel<boolean>({ required: true })
 
 const reasonText = ({ path, code, params = {} }: CopyReason) => {
@@ -67,6 +71,14 @@ const reasonText = ({ path, code, params = {} }: CopyReason) => {
                     class="flex flex-col gap-1 py-2 text-sm"
                 >
                     <p class="wrap-anywhere">{{ reasonText(reason) }}</p>
+                    <button
+                        v-if="columnTargets?.has(reason.path)"
+                        type="button"
+                        class="btn btn-ghost btn-sm self-start"
+                        @click="goToReason(columnTargets.get(reason.path))"
+                    >
+                        {{ t('tableCopy.correctColumn', { name: reason.path }) }}
+                    </button>
                     <p class="text-base-content/65">
                         {{ countText('tableCopy.reasonRows', reason.rows) }}
                     </p>

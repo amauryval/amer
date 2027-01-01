@@ -23,6 +23,7 @@ const shown = computed(() =>
     <PolledPage :read-at="readAt" :error-code="errorCode" @retry="read">
         <template v-if="shown">
             <EmptyState
+                heading="h2"
                 v-if="shown.length === 0"
                 :title="t('jobs.empty')"
                 :message="t('jobs.emptyHint')"

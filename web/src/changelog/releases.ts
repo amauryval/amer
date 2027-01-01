@@ -15,21 +15,28 @@ export default [
             'A data file with geometries is shown whole on a map.',
             'A new table can be made from a CSV or Parquet file.',
             'A new table can also be made from a GeoJSON, GeoPackage, KML or zipped Shapefile file.',
-            'The APIs, their versions and the tables they serve can also be seen as a tree.',
+            'The API overview groups versions into cards, with tables shown on demand and a shortcut to each warning.',
             'The maps of a table can be read as vector tiles by anyone allowed to read the table.',
             'A table can be exported as CSV, GeoJSON or Parquet, choosing its fields, the projection of its geometries and whether the filters of the list apply.',
             'The generated TypeScript client reads the rows of a data file and gives the addresses of the tiles.'
         ],
         changed: [
+            'The main API permissions can be edited directly in the address list, with pending changes marked on each operation.',
+            'API address rows show the HTTP method and path, with labels for special calls such as map tiles.',
+            'API addresses are copied one operation at a time.',
             'Polygons and lines keep their kind on a map at every zoom, and neighbours keep their shared border.',
             'A table is renamed, duplicated and deleted from a menu, in the list of tables and in the header of the table.',
             'Icons are coloured by family.',
-            'The beacon of the state page turns orange when something needs your attention, and red when the server does not answer.'
+            'The beacon of the state page turns orange when something needs your attention, and red when the server does not answer.',
+            'Geometry fields show a summary, with editable GeoJSON and WKT available on demand.',
+            'Table names and primary actions stay readable on narrow screens, and search can open structure and access settings directly.',
+            'Export shows its scope beside the download button, and import takes you from a refusal to the field you can correct.'
         ],
         fixed: [
             'A table created under the name of a deleted one no longer takes over its place in the diagram or its column settings.',
             'A renamed table keeps its hidden columns and column widths.',
-            'A job started by the application shows on the jobs page within two seconds, without reloading it.'
+            'A job started by the application shows on the jobs page within two seconds, without reloading it.',
+            'Saving invalid settings focuses the field to correct, and toggling a request limit keeps its previous value in the draft.'
         ]
     },
     {

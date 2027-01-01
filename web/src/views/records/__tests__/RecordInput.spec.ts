@@ -17,11 +17,20 @@ const openMeasures = (wrapper: ReturnType<typeof setupInput>) =>
     wrapper.find('[aria-label="Informations sur la géométrie"]').trigger('click')
 
 describe('RecordInput of a geometry', () => {
-    it('shows the geometry as JSON in a textarea', () => {
+    it('shows a summary and reveals the coordinates on demand', async () => {
         const json = '{"type":"Point","coordinates":[2.35,48.85]}'
         const wrapper = setupInput(geometry('point'), json)
 
-        expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe(json)
+        expect(wrapper.text()).toContain('1 sommet')
+        const coordinates = wrapper.get('button[aria-label="Coordonnées"]')
+        const panel = wrapper.get(`[id="${coordinates.attributes('aria-controls')}"]`)
+        expect(panel.attributes('style')).toContain('display: none')
+        await coordinates.trigger('click')
+        expect(coordinates.attributes('aria-expanded')).toBe('true')
+        expect(panel.attributes('style')).not.toContain('display: none')
+        expect((panel.find('textarea').element as HTMLTextAreaElement).value).toBe(json)
+        await coordinates.trigger('click')
+        expect(panel.attributes('style')).toContain('display: none')
     })
 
     it.each<[Shape, string]>([
@@ -49,6 +58,7 @@ describe('RecordInput of a geometry', () => {
 
     it('ties its errors to the textarea too', () => {
         const wrapper = setupInput(geometry('point'), '', ['Forme invalide.'])
+        expect(wrapper.find('textarea').isVisible()).toBe(true)
         const [errors] = describedIds(wrapper)
 
         expect(wrapper.find(`[id="${errors}"]`).text()).toContain('Forme invalide.')

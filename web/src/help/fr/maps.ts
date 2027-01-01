@@ -81,7 +81,7 @@ export default {
             id: 'text',
             title: 'GeoJSON et WKT',
             blocks: [
-                'Le texte sous la carte est la géométrie au format GeoJSON. Vous pouvez y coller du GeoJSON ou du WKT, qui est converti. **Copier la géométrie** la donne en GeoJSON ou en WKT.',
+                '**Coordonnées** ouvre le texte de la géométrie. Vous pouvez y coller du GeoJSON ou du WKT, qui est converti. **Copier la géométrie** la donne en GeoJSON ou en WKT.',
                 'Les coordonnées s’écrivent dans la projection du champ, x avant y\u00a0: la longitude avant la latitude en WGS 84. Une altitude peut suivre. Elle est gardée, mais la carte ne la montre pas.',
                 'Dans certaines projections, la carte ne permet pas de créer une nouvelle géométrie. Le texte reste modifiable.'
             ]

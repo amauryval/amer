@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { byLabel, makeSchema, makeTable, press, screenText } from '@/test/server'
 import { aMainApi, aNamedApi, anApiList, aVersion, servedTable, setupApisPage } from '@/test/apis'
@@ -29,10 +29,10 @@ describe('the APIs as a tree', () => {
     describe('the switch', () => {
         it('shows the tree at the address view=tree, and the list when it is switched back', async () => {
             const { router } = await openApis('/apis', [anApiList()])
-            await press('Arbre')
+            await press('Vue d’ensemble')
 
             expect(router.currentRoute.value.query).toEqual({ view: 'tree' })
-            expect(byLabel('Arbre').getAttribute('aria-pressed')).toBe('true')
+            expect(byLabel('Vue d’ensemble').getAttribute('aria-pressed')).toBe('true')
 
             await press('Liste')
 
@@ -41,24 +41,24 @@ describe('the APIs as a tree', () => {
 
         it('sends no request but GET when the view changes', async () => {
             const { changes } = await openApis('/apis', [anApiList()])
-            await press('Arbre')
+            await press('Vue d’ensemble')
 
             expect(changes()).toEqual([])
         })
     })
 
     describe('the tree', () => {
-        it('shows the main API first, then the named ones, unfolded', async () => {
+        it('shows the main API first and leaves named API cards folded', async () => {
             await openApis('/apis?view=tree', [anApiList([aMainApi(), aNamedApi()])])
 
             expect(screenText().indexOf('API principale')).toBeLessThan(
                 screenText().indexOf('shop')
             )
             expect(byLabel('Replier API principale').getAttribute('aria-expanded')).toBe('true')
-            expect(byLabel('Replier shop').getAttribute('aria-expanded')).toBe('true')
+            expect(byLabel('Déplier shop').getAttribute('aria-expanded')).toBe('false')
         })
 
-        it('opens the current version and folds the former ones, unfolding them by their button', async () => {
+        it('shows version summaries and opens their tables on demand', async () => {
             await openApis('/apis?view=tree', [
                 anApiList([
                     aMainApi({
@@ -68,7 +68,10 @@ describe('the APIs as a tree', () => {
                 ])
             ])
 
-            expect(byLabel('Replier v2').getAttribute('aria-expanded')).toBe('true')
+            expect(byLabel('Déplier v2').getAttribute('aria-expanded')).toBe('false')
+            expect(screenText()).not.toContain('items')
+            await press('Déplier v2')
+            expect(screenText()).toContain('items')
             expect(byLabel('Déplier v1').getAttribute('aria-expanded')).toBe('false')
             expect(screenText()).not.toContain('comments')
 
@@ -136,10 +139,12 @@ describe('the APIs as a tree', () => {
             await press('Déplier v1')
             await follow('comments')
 
-            expect(router.currentRoute.value).toMatchObject({
-                name: 'table',
-                params: { table: 'comments' }
-            })
+            await vi.waitFor(() =>
+                expect(router.currentRoute.value).toMatchObject({
+                    name: 'table',
+                    params: { table: 'comments' }
+                })
+            )
         })
     })
 
@@ -156,6 +161,7 @@ describe('the APIs as a tree', () => {
             ])
 
             expect(screenText()).toContain('Éteinte')
+            await press('Déplier v3')
             expect(screenText()).toContain('API de la table désactivée')
         })
 

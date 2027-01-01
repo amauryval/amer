@@ -268,6 +268,33 @@ describe('the copy form', () => {
             expect(screenText()).toContain('Ligne 5')
         })
 
+        it('moves focus from a refusal to its column and back to the report', async () => {
+            await openCopy(
+                served({
+                    figures: {
+                        rows: 5,
+                        refused: 2,
+                        reasons: [{ path: 'n', code: 'required', rows: 2, examples: [] }]
+                    }
+                })
+            )
+
+            const buttonWithText = (root: ParentNode, text: string) =>
+                [...root.querySelectorAll('button')].find(
+                    (button) => button.textContent.trim() === text
+                )
+            const reason = buttonWithText(document, 'Corriger la colonne n')
+            expect(reason).toBeDefined()
+            reason?.click()
+            await elapse(0)
+            expect(document.activeElement).toBe(lineOf('n'))
+
+            const back = buttonWithText(lineOf('n'), 'Revenir au bilan')
+            expect(back).toBeDefined()
+            back?.click()
+            expect(document.activeElement?.textContent).toContain('Ce que ferait la copie')
+        })
+
         it('says the copy is to be corrected when the form is invalid', async () => {
             await openCopy(served({ check: () => invalidAnswer([]) }))
 

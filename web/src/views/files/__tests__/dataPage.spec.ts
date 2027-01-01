@@ -92,7 +92,7 @@ describe('the data file page', () => {
 
             await press('Revenir')
 
-            expect(addressOf(router)).toBe('/records/items')
+            await vi.waitFor(() => expect(addressOf(router)).toBe('/records/items'))
         })
 
         it.each([PATH, `${PATH}?from=/files/b/data`, `${PATH}?from=//example.org/x`])(
@@ -102,7 +102,7 @@ describe('the data file page', () => {
 
                 await press('Revenir')
 
-                expect(router.currentRoute.value.name).toBe('records')
+                await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('records'))
             }
         )
     })

@@ -73,6 +73,7 @@ const filtered = computed(() => (listed.value.filters?.length ?? 0) > 0)
 const hasAsked = computed(() => filtered.value || listed.value.sort !== undefined)
 const asList = ref(true)
 const total = computed(() => countText('tables.records', props.definition.records))
+const counting = ref(false)
 const matching = ref<number | null>(null)
 const countUrl = computed(() =>
     filtered.value ? exportUrl(props.table, { format: 'csv', filters: listed.value.filters }) : ''
@@ -81,17 +82,22 @@ watch(
     countUrl,
     async (url, _, onCleanup) => {
         matching.value = null
+        counting.value = Boolean(url)
         if (!url) return
         const controller = new AbortController()
         onCleanup(() => controller.abort())
         // A failed preview leaves the export available. Its own check reports any refusal.
         const count = await countAnswer(url, controller.signal).catch(() => null)
-        if (!controller.signal.aborted) matching.value = count
+        if (!controller.signal.aborted) {
+            matching.value = count
+            counting.value = false
+        }
     },
     { immediate: true }
 )
 const listTotal = computed(() => {
     if (!filtered.value) return total.value
+    if (counting.value) return t('dataExport.counting')
     return matching.value === null
         ? t('dataExport.noCount')
         : countText('tables.records', matching.value)
@@ -263,8 +269,19 @@ const run = () => {
             <p v-else class="text-base-content/65">{{ total }}</p>
         </form>
         <template #footer>
-            <p v-if="busy" class="mr-auto self-center text-sm" role="status">
-                {{ t('dataExport.preparing') }}
+            <p class="w-full text-right text-sm" role="status">
+                <template v-if="busy">{{ t('dataExport.preparing') }}</template>
+                <template v-else>
+                    {{
+                        t('dataExport.scope', {
+                            rows: hasAsked && asList ? listTotal : total,
+                            fields: countText(
+                                'dataExport.selectedFields',
+                                shown.length + Number(!!kept)
+                            )
+                        })
+                    }}
+                </template>
             </p>
             <IconButton
                 tone="plain"

@@ -73,7 +73,7 @@ const serve = (tables: ServedTableDraft[]) => {
                     "
                     :to="{ name: 'api', params: { api } }"
                 />
-                <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
             </template>

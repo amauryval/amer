@@ -65,7 +65,7 @@ const sentences = computed(() => {
     <div v-if="draft">
         <TableHead :name="draft.name" :schema="schema" :busy="busy">
             <template #badges>
-                <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
             </template>
@@ -101,10 +101,7 @@ const sentences = computed(() => {
                     :class="{ '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]': draft.publicRead }"
                 >
                     <div class="flex min-w-0 flex-col gap-6">
-                        <fieldset
-                            class="flex min-w-0 flex-col gap-6"
-                            :disabled="busy"
-                        >
+                        <fieldset class="flex min-w-0 flex-col gap-6" :disabled="busy">
                             <DetailSection :title="t('channels.public')">
                                 <template #help>
                                     <HelpLink

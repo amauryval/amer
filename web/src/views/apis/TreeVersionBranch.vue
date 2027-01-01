@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { countText, t } from '@/i18n/text'
-import { lastUseText, versionLabel } from './apiTexts'
+import { versionLabel } from './apiTexts'
 import type { TreeVersion } from './apiTree'
 import TreeLink from './TreeLink.vue'
 import TreeNode from './TreeNode.vue'
@@ -24,11 +24,11 @@ const page = computed(() =>
         :id="version.id"
         :name="versionLabel(api, version.name)"
         :foldable="version.tables.length > 0"
-        :open="folds.isOpen(version.id, version.current)"
-        @toggle="folds.toggle(version.id, version.current)"
+        :open="folds.isOpen(version.id, false)"
+        @toggle="folds.toggle(version.id, false)"
     >
         <TreeLink ident :to="page">{{ version.name }}</TreeLink>
-        <span v-if="version.current" class="badge badge-sm badge-info">
+        <span v-if="version.current" class="badge badge-sm badge-ghost">
             {{ t('apis.current') }}
         </span>
         <span v-if="!version.on" class="badge badge-sm badge-ghost">{{ t('apis.off') }}</span>
@@ -37,10 +37,6 @@ const page = computed(() =>
         </span>
         <span class="text-xs text-base-content/65">
             {{ countText('apis.tableCount', version.tables.length) }}
-        </span>
-        <!-- Its warning says that it was never used. -->
-        <span v-if="!version.warnings.includes('neverUsed')" class="text-xs text-base-content/65">
-            {{ lastUseText({ last_used_at: version.lastUsedAt }) }}
         </span>
         <TreeWarning v-for="warning in version.warnings" :key="warning" :warning="warning" />
         <template v-if="version.tables.length > 0" #children>

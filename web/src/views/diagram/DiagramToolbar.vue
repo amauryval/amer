@@ -24,7 +24,6 @@ const percent = computed(() => formatNumber(Math.round(props.zoom * 100)))
         <IconButton
             :tone="main ? 'main' : 'plain'"
             named
-            class="max-sm:btn-square max-sm:[&>span]:hidden"
             :icon="Plus"
             :label="t('tables.add')"
             @click="emit('create')"

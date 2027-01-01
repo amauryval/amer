@@ -258,21 +258,5 @@ describe('the addresses of an API version', () => {
 
             expect(writeText.mock.calls).toEqual([[`${ORIGIN}/shop/api/v2/table/articles`]])
         })
-
-        it('copies the addresses of a table, each with its method', async () => {
-            const writeText = stubClipboard()
-            await openApis('/apis/shop', [withShop({ tables: [ARTICLES] })])
-            await press('Copier les adresses de articles')
-
-            expect(writeText.mock.calls).toEqual([
-                [
-                    [
-                        `GET ${ORIGIN}/shop/api/v2/table/articles`,
-                        `GET ${ORIGIN}/shop/api/v2/table/articles/{id}`,
-                        `POST ${ORIGIN}/shop/api/v2/table/articles`
-                    ].join('\n')
-                ]
-            ])
-        })
     })
 })

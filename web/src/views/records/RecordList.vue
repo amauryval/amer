@@ -72,7 +72,6 @@ const newRecord = computed(() => newRecordRoute(props.table, route.query))
                 <IconLink
                     tone="main"
                     named
-                    class="max-sm:btn-square max-sm:[&>span]:hidden"
                     :icon="Plus"
                     :label="t('records.add')"
                     :to="newRecord"

@@ -71,6 +71,7 @@ export const map = {
         emptyHint: 'Choisissez un outil, puis placez les points sur la carte.',
         editHint:
             'Glissez un sommet pour le déplacer, ou le milieu d’une arête pour en ajouter un. Touchez un sommet pour le choisir.',
+        activeTool: 'Outil actif · {tool}',
         drawHint: 'Placez les points un à un, puis «\u00a0Terminer\u00a0».',
         sketching: 'Terminez ou annulez le tracé pour enregistrer.',
         holeOutside: 'Un trou se dessine à l’intérieur d’un polygone.',

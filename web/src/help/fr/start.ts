@@ -38,7 +38,7 @@ export default {
                 {
                     list: [
                         'Le panneau de gauche mène aux pages. Le bouton en haut à gauche le réduit à ses icônes.',
-                        '**Rechercher**, ou `Ctrl K`, ouvre une table, une fonction ou une page par une partie de son nom.',
+                        '**Rechercher**, ou `Ctrl K`, trouve une table, une fonction ou une page par une partie de son nom. Pour une table, choisissez ses données, sa structure ou sa diffusion.',
                         'Le bouton **Aide** ouvre la documentation de la page affichée.',
                         'La version, en bas du panneau, ouvre le **Changelog**, en anglais\u00a0: ce que chaque version d’Amer apporte.'
                     ]

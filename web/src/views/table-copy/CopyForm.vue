@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { Table2 } from '@lucide/vue'
 import type { Failure } from '@/api/http'
@@ -32,6 +32,30 @@ const request = () => copyRequest(draft.value, props.version, props.layer)
 const { report, failure, checking, retry } = useCopyCheck(props.id, request)
 
 const leaveOut = ref(false)
+const columnPrefix = useId()
+const reportId = useId()
+const columnId = (position: number) => `${columnPrefix}-${position}`
+const columnTargets = computed(() => {
+    const targets = new Map<string, string>()
+    const duplicates = new Set<string>()
+    draft.value.columns.forEach((line, position) => {
+        if (!line.taken) return
+        if (targets.has(line.name)) duplicates.add(line.name)
+        targets.set(line.name, columnId(position))
+    })
+    for (const name of duplicates) targets.delete(name)
+    return targets
+})
+const goTo = (id: string) => {
+    const target = document.getElementById(id)
+    target?.scrollIntoView?.({ block: 'center' })
+    target?.focus({ preventScroll: true })
+}
+const openedColumn = ref('')
+const goToColumn = (id: string) => {
+    openedColumn.value = id
+    goTo(id)
+}
 // A consent is given to what was read, not to what follows a change.
 watch(
     () => JSON.stringify(request()),
@@ -101,7 +125,11 @@ const ready = computed(() => {
         />
         <CopyReportPanel
             v-model="leaveOut"
+            :id="reportId"
+            tabindex="-1"
             :report="report"
+            :column-targets="columnTargets"
+            @column="goToColumn"
             :failure="failure"
             :checking="checking"
             :back="back"
@@ -115,12 +143,23 @@ const ready = computed(() => {
                 <ul class="divide-y divide-(--rule)">
                     <!-- A line writes in its own draft, never replacing it. -->
                     <ColumnLine
-                        v-for="line in draft.columns"
+                        v-for="(line, position) in draft.columns"
                         :key="line.column.name"
+                        :id="columnId(position)"
+                        tabindex="-1"
                         :model-value="line"
                         :problems="placed.columns.get(line.column.name)"
                         :counts="report?.shapes[line.column.name]"
-                    />
+                    >
+                        <button
+                            v-if="openedColumn === columnId(position)"
+                            type="button"
+                            class="btn btn-ghost btn-sm self-start"
+                            @click="goTo(reportId)"
+                        >
+                            {{ t('tableCopy.backToReport') }}
+                        </button>
+                    </ColumnLine>
                 </ul>
             </section>
         </fieldset>

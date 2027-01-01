@@ -52,6 +52,7 @@ after it (ADR-0032).
   again; the choice is kept on the device, wide the first time. On a phone it is a drawer over the page, closed
   by default, and always wide. The state comes first, on its own, then two groups: the data (tables, diagram) and the instance (functions, jobs, archives, settings);
 - the **search**, opened by its button or by Ctrl+K: a table, a function or a page found by a part of its name, chosen with the arrows and Enter.
+  A matching table offers its data, structure and exposure.
 
 **The state**, the admin's first page, only reads. It answers first, in one sentence, whether all is well:
 
@@ -201,7 +202,7 @@ opens.
   on any field. A save, or the changes dropped, leaves it enlarged, at the same place. A drawing not ended blocks the save of the form, enlarged or not, which says to end it or to give it up.
   Outside a collection, a shape drawn beside one already there makes a multiple form. A vertex is chosen by a click or a finger, then removed by a button, with its part when too few are left; a drawing is ended by a button too. What is typed as text
   afterwards is a new start: the undo and the changes of the records around are forgotten.
-- **WKT** is taken by the same input, recognised by itself and turned into GeoJSON, which alone is sent; a button copies the geometry, as GeoJSON or as WKT. One that names its projection,
+- **Coordinates** opens the text field under the geometry summary. Errors open it so they can be corrected. **WKT** is taken by the same input, recognised by itself and turned into GeoJSON, which alone is sent; a button copies the geometry, as GeoJSON or as WKT. One that names its projection,
   `SRID=2154;POINT (…)`, is taken when the code is that of the field, and refused otherwise, saying both. Its altitudes, `POINT Z`, are kept; measures, `M`, are refused.
 - **What a geometry measures** opens in a small panel, by a button beside the copy and by the same one on the record clicked on the map: longitude and latitude of a point, length of a line,
   area and perimeter of a polygon, then the numbers of vertices, parts and holes, and for a collection of its objects by type. It is that of the geometry as typed or drawn, saved or not, on the ground (`engine-geometry.md` §14.7), in metres or kilometres, square metres, hectares or square
@@ -249,8 +250,10 @@ The archives (`engine-archives.md`), an entry of the navigation.
 ## §A8 Settings — step 4
 
 The settings of `engine.md` §10, an entry of the navigation, last. One form: each setting with its unit, what it does in a line and its default; a problem shows under its
-field. The archives are said as a sentence, every so many days at an hour. The limit of requests is a switch and a number, the switch off meaning none. Saving is offered once something changed, and applies at once, which the page says. It also
-says that what is secret or needed to start stays in the configuration of the server.
+field. Saving brings the first invalid field into view and focuses it. The archives are said as a sentence, every so many days at an hour.
+The limit of requests is a switch and a number, the switch off meaning none. Switching it off and back on in the same draft
+keeps the custom number. Saving is offered once something changed, and applies at once, which the page says.
+It also says that what is secret or needed to start stays in the configuration of the server.
 
 ## §A9 Migrations — step 4 bis
 
@@ -269,19 +272,17 @@ The APIs of `engine-versions.md`, an entry of the navigation after the functions
 
 - **The list** gives the main API first, then the named ones, each with its address to copy, its current version, the number of tables it serves and of its former versions, and its last use. An API chosen shows its
   former versions on its page. What follows is said of one API and holds for each.
-- **The same, as a tree**: a switch beside the list, kept in the address of the page, shows everything at once and changes nothing. From the instance come the APIs, the main one first, from each its versions, the current one first, then the
-  tables each serves, under the names given, with what is allowed on them and who may read them, by their shape (§A0.1). An API or a version shows its last use, and folds. What asks for attention is said where it is, with an icon and words, and
-  counted at the top, each count leading to the first concerned: a deprecated version used in the last 30 days, a version or a named API never used, but for the current version of the main one, which is mostly called without its number, a table that can be read there and that nobody may read. The tables served nowhere are gathered in a last branch.
-  Each entry leads to its page. On a phone the tree is indented lines, never wider than the screen.
-- **Its addresses**: each API, and each of its versions, gives every address it answers to, table by table, those it allows alone: the method, what it does in a few words, the address under the names it serves. Each is
-  copied whole, with the domain, and so are all those of a table together. The batch, the real time and the description come after the tables, apart. They hold the number of the version, the current one's too, so that what copies them is not moved by the next.
+- **The overview** groups the same information into one card per API. The switch beside the list is kept in the address. The main API appears first, with its versions visible. Named APIs and the tables inside each version open on demand. A table shows its served name, the operations allowed, and who may read it (§A0.1). Last-use dates are in the detail pages.
+  Warnings name a deprecated version used in the last 30 days, a version or named API never used, or a served table that nobody may read. The current version of the main API can be called without its number, so it is excluded from unused warnings. Each warning count opens the first concerned item. Tables served nowhere are grouped separately.
+- **Its addresses**: each API, and each of its versions, gives every address it answers to, table by table, those it allows alone: the method and the address under the names it serves. Labels identify special calls such as tiles and the API description. Each is
+  copied whole, with the domain. The current main API also lists inactive operation rows so they can be enabled. The batch, the real time and the description come after the tables, apart. They hold the number of the version, the current one's too, so that what copies them is not moved by the next.
   A table that can be read and serves files, or relations to tables that can be read there, has one more: its list with `include` and all of these, by the names served, said to give the files, their address in it, and the records linked.
 - **What is copied** is always the whole address, whatever is shown.
 - **A new API** asks for a name, showing the address it will have as it is typed, then the tables and fields it serves, none chosen at first, and what is allowed on each: read, create, change, delete, read alone at first. It says that the rights stay those of the tables.
 - **A named API opened** shows and edits what its current version serves, as a frozen one is; it is deleted there, its versions with it, which is confirmed with their last uses.
 - **It is renamed** there too, in a dialog that shows the new address as it is typed, and says that the former ones stop answering at once, its versions' too, with the last use. The main API has no such action.
 
-- **The current version** of the main API follows the tables, which the page says. What it allows on each is chosen there, the four at first; the rest of it is not edited, switched off nor deleted: its tables are changed on their own page. The administration itself keeps everything, which is said.
+- **The current version** of the main API follows the tables, which the page says. Its address list lets one select the four operations per table, all enabled at first. The list checkbox controls all reads for that table. Changes are marked until saved, and only live addresses can be copied. The rest of it is not edited, switched off nor deleted: its tables are changed on their own page. The administration itself keeps everything, which is said.
 - **Going to the next one** is the main action, "Passer à v2". A confirmation says that `v1` will keep the tables and fields of today under their names, and that what is changed next goes to `v2`.
 - **The former versions**, frozen, are below, the latest first: each with its address to copy, whether it is on, the number of its tables and its last use in words. Without any, the page says in two sentences when to go
   to the next one.

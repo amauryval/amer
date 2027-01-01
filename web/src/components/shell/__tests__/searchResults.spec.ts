@@ -19,16 +19,25 @@ const labelsOf = (query: string, schema = SCHEMA) =>
 describe('searchGroups', () => {
     it('gives the tables, the functions and the pages holding the query, in that order', () => {
         expect(idsOf('ite')).toEqual(['tables', 'functions'])
-        expect(labelsOf('ite')).toEqual(['items', 'send-items'])
+        expect(labelsOf('ite')).toEqual(['items', 'items', 'items', 'send-items'])
     })
 
     it('gives a table with its access and its record page', () => {
-        expect(searchGroups(SCHEMA, 'items')[0]?.results).toEqual([
+        const results = searchGroups(SCHEMA, 'items')[0]?.results
+        expect(results?.slice(0, 1)).toEqual([
             {
                 label: 'items',
                 to: { name: 'records-table', params: { table: 'items' } },
                 access: 'public'
             }
+        ])
+    })
+
+    it('offers structure and exposure after the records result', () => {
+        const results = searchGroups(SCHEMA, 'items')[0]?.results
+        expect(results?.slice(1).map(({ to }) => to)).toEqual([
+            { name: 'table', params: { table: 'items' } },
+            { name: 'channel-table', params: { table: 'items' } }
         ])
     })
 

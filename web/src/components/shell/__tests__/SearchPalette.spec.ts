@@ -84,7 +84,7 @@ describe('SearchPalette', () => {
     })
 
     it.each<[string, string[]]>([
-        ['ite', ['items', 'send-items']],
+        ['ite', ['items', 'items', 'items', 'send-items']],
         ['send', ['send-items']],
         ['etat', ['État']]
     ])('finds the tables, functions and pages holding %s', async (query, labels) => {
@@ -104,8 +104,8 @@ describe('SearchPalette', () => {
         await keyOn(byLabel(FIELD), 'ArrowDown')
         await keyOn(byLabel(FIELD), 'Enter')
 
-        expect(router.currentRoute.value.name).toBe('channel-function')
-        expect(router.currentRoute.value.params).toEqual({ name: 'send-items' })
+        expect(router.currentRoute.value.name).toBe('table')
+        expect(router.currentRoute.value.params).toEqual({ table: 'items' })
         expect(dialog()).toBeNull()
     })
 

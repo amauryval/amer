@@ -10,6 +10,7 @@ export interface Included {
 }
 
 export interface Addressed {
+    table: string
     name: string
     allows: readonly Operation[]
     include?: Included
@@ -52,6 +53,7 @@ export const addressed = (schema: Schema, tables: VersionTable[]): Addressed[] =
         served.filter(({ allows }) => allows.includes('read')).map(({ table }) => table)
     )
     return served.map((one) => ({
+        table: one.table,
         name: one.name,
         allows: one.allows,
         include: readable.has(one.table) ? includedOf(schema, one, readable) : undefined,
@@ -62,32 +64,39 @@ export const addressed = (schema: Schema, tables: VersionTable[]): Addressed[] =
 export const METHODS = { read: 'GET', create: 'POST', update: 'PATCH', delete: 'DELETE' } as const
 
 const CALLS = [
-    { operation: 'read', action: 'apis.doList', record: false },
-    { operation: 'read', action: 'apis.doRead', record: true },
-    { operation: 'create', action: 'apis.operation.create', record: false },
-    { operation: 'update', action: 'apis.operation.update', record: true },
-    { operation: 'delete', action: 'apis.operation.delete', record: true }
+    { operation: 'read', record: false },
+    { operation: 'read', record: true },
+    { operation: 'create', record: false },
+    { operation: 'update', record: true },
+    { operation: 'delete', record: true }
 ] as const
 
 export interface Line {
+    // One control per operation. The list also controls all other GET calls.
+    control?: Operation
     method: (typeof METHODS)[Operation]
-    action: (typeof CALLS)[number]['action'] | Included['action'] | 'apis.doTiles'
+    action?: Included['action'] | 'apis.doTiles'
     address: string
 }
 
 // `root` is the address of the version, the prefix included.
 export const tableLines = (
     root: string,
-    { name, allows, include, geometries }: Addressed
+    { name, allows, include, geometries }: Addressed,
+    editable = false
 ): Line[] => {
     const table = `${root}/table/${encodeURIComponent(name)}`
-    const lines: Line[] = CALLS.filter(({ operation }) => allows.includes(operation)).map(
-        ({ operation, action, record }) => ({
-            method: METHODS[operation],
-            action,
-            address: record ? `${table}/{id}` : table
-        })
-    )
+    const lines: Line[] = CALLS.flatMap(({ operation, record }) => {
+        const control = operation === 'read' && record ? undefined : operation
+        if (!allows.includes(operation) && !(editable && control)) return []
+        return [
+            {
+                control,
+                method: METHODS[operation],
+                address: record ? `${table}/{id}` : table
+            }
+        ]
+    })
     // Right after the list, the first line of a table that is read.
     if (include && allows.includes('read')) {
         const names = include.names.map(encodeURIComponent).join(',')

@@ -22,7 +22,7 @@ const READ_ONLY = anApiList([
         ]
     })
 ])
-const FRONTS_ONLY = 'Ces cases concernent les sites et applications qui utilisent l’API.'
+const CHOICES = 'Choisissez ce que les applications peuvent faire avec chaque table.'
 const REFUSED = 'La version en place a changé entre-temps.'
 const lost = (operation: string) =>
     `La table «${NBSP}items${NBSP}» ne permet plus «${NBSP}${operation}${NBSP}».`
@@ -42,10 +42,11 @@ describe('what the main API allows', () => {
         expect(boxOf('Créer').disabled).toBe(false)
     })
 
-    it('edits no name nor field, deletes nothing, and says it fronts only', async () => {
+    it('edits no name nor field, deletes nothing, and explains what toggling changes', async () => {
         await openApis('/apis/main', [READ_ONLY])
 
-        expect(screenText()).toContain(FRONTS_ONLY)
+        expect(screenText()).toContain(CHOICES)
+        expect(boxOf('Lire').closest('label')?.textContent?.trim()).toBe('Lire')
         expect(isShown('Nom donné à la table items')).toBe(false)
         expect(isShown('Renommer')).toBe(false)
         expect(
@@ -103,10 +104,12 @@ describe('what the main API allows', () => {
         expect(listReads(asked)).toBe(2)
     })
 
-    it('lists the addresses of the saved operations alone', async () => {
+    it('shows pending changes and keeps copy available for saved operations', async () => {
         await openApis('/apis/main', [READ_ONLY])
+        expect(screenText()).toContain('Désactivée')
         await tick('Créer')
 
+        expect(screenText()).toContain('Activation après enregistrement')
         expect(isShown('Copier GET /api/v2/table/items')).toBe(true)
         expect(isShown('Copier POST /api/v2/table/items')).toBe(false)
     })

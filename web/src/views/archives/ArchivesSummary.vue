@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { ShieldAlert, ShieldCheck } from '@lucide/vue'
 import type { ArchiveList } from '@/api/archives'
 import type { Run } from '@/api/jobs'
+import HelpLink from '@/components/HelpLink.vue'
 import AlertMessage from '@/components/AlertMessage.vue'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
@@ -53,6 +54,13 @@ const safe = computed(() => risks.value.length === 0)
             :key="risk"
             type="warning"
             :message="riskText(risk, lastRun)"
-        />
+        >
+            <HelpLink
+                v-if="risk === 'noStorage'"
+                topic="archives/storage"
+                :label="t('archives.storageHelp')"
+                named
+            />
+        </AlertMessage>
     </section>
 </template>

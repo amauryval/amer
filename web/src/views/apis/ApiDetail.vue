@@ -13,7 +13,6 @@ import { apiLabel } from './apiTexts'
 import type { ServedTableDraft } from './contentDraft'
 import CurrentVersion from './CurrentVersion.vue'
 import FormerVersions from './FormerVersions.vue'
-import MainAllows from './MainAllows.vue'
 import ServedTables from './ServedTables.vue'
 import type { ContentChange } from './useContentChange'
 import type { ContentDraftState } from './useContentDraft'
@@ -41,8 +40,8 @@ const { busy, save, remove } = props.change
 const main = computed(() => props.api.name === MAIN_API)
 const others = computed(() => placed.value[''] ?? [])
 
-const serve = (tables: ServedTableDraft[]) => {
-    if (draft.value) draft.value = { ...draft.value, tables }
+const serve = (tables: ServedTableDraft[] | undefined) => {
+    if (draft.value && tables) draft.value = { ...draft.value, tables }
 }
 </script>
 
@@ -69,7 +68,7 @@ const serve = (tables: ServedTableDraft[]) => {
                     :label="t('apis.rename')"
                     @click="emit('rename')"
                 />
-                <span v-if="dirty" class="badge badge-sm badge-warning max-sm:hidden">{{
+                <span v-if="dirty" class="badge badge-sm badge-warning">{{
                     t('schema.dirty')
                 }}</span>
             </template>
@@ -103,14 +102,11 @@ const serve = (tables: ServedTableDraft[]) => {
                 current
                 :schema="schema"
                 :tables="api.tables"
-            />
-            <MainAllows
-                v-if="draft && main"
-                :model-value="draft.tables"
+                :model-value="main ? draft?.tables : undefined"
                 @update:model-value="serve"
             />
             <ServedTables
-                v-else-if="draft"
+                v-if="draft && !main"
                 :key="api.name"
                 :schema="schema"
                 :problems="placed"

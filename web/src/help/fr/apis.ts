@@ -14,9 +14,9 @@ export default {
         },
         {
             id: 'tree',
-            title: 'Tout voir d’un coup',
+            title: 'Vue d’ensemble',
             blocks: [
-                'Le bouton à côté de la liste passe à la vue en arbre\u00a0: les API, leurs versions, les tables que chacune sert, ce qu’elle permet et qui peut les lire. Rien ne s’y modifie, et chaque ligne mène à sa page.',
+                'La **Vue d’ensemble** regroupe les versions par API. Dépliez une version pour voir ses tables, leurs opérations et qui peut les lire. Chaque nom mène à sa page de détail.',
                 'En haut, chaque compte mène au premier point à regarder\u00a0: une version dépréciée encore utilisée, une version ou une API jamais utilisée, une table que personne ne peut lire.'
             ]
         },
@@ -24,9 +24,10 @@ export default {
             id: 'allowed',
             title: 'Limiter les opérations',
             blocks: [
-                'Pour chaque table, vous choisissez ce que l’API permet\u00a0: lire, créer, modifier, supprimer.',
+                'Pour l’API principale, cochez les opérations dans **Adresses**. La case de lecture s’applique aussi à la fiche, aux fichiers et relations inclus, et aux tuiles. La copie reste disponible pour les adresses déjà en service.',
+                'Pour les autres API et les anciennes versions, choisissez les opérations dans la configuration de la table.',
                 {
-                    note: 'Ces cases retirent des possibilités, elles n’en donnent pas. Les droits réglés dans l’onglet **Diffusion** s’appliquent toujours.'
+                    note: 'Pour créer une fiche, cochez **Créer** dans l’API. L’utilisateur doit aussi avoir le droit de créer des fiches dans l’onglet **Diffusion** de la table.'
                 }
             ]
         },

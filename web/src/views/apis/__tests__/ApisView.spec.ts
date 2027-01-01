@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { isShown, NBSP, press, screenText, type } from '@/test/server'
 import {
     aMainApi,
@@ -97,7 +97,7 @@ describe('the APIs page', () => {
             )
             await press('Ouvrir la page Tables')
 
-            expect(router.currentRoute.value.path).toBe('/tables')
+            await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/tables'))
         })
 
         it('says how an application reads the main API when no version is frozen', async () => {

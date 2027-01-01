@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import type { Problem } from '@/api/problems'
 import ChangeAlert from '@/components/ChangeAlert.vue'
 import { useFreshProblems } from '@/components/composables/useFreshProblems'
@@ -51,9 +51,20 @@ const choose = (background: Background) => {
     if (draft.value) draft.value = { ...draft.value, background }
 }
 
+const fields = useTemplateRef<HTMLFieldSetElement>('fields')
+
+const saveAndFocus = async () => {
+    await save()
+    await nextTick()
+    const invalid = fields.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    invalid?.scrollIntoView?.({ block: 'center' })
+    invalid?.focus({ preventScroll: true })
+}
+
 const limit = (limited: boolean) => {
     if (!draft.value) return
-    const rate_limit = limited ? String(DEFAULT_RATE_LIMIT) : draft.value.rate_limit
+    const rate_limit =
+        limited && !draft.value.rate_limit ? String(DEFAULT_RATE_LIMIT) : draft.value.rate_limit
     draft.value = { ...draft.value, limited, rate_limit }
 }
 </script>
@@ -68,12 +79,16 @@ const limit = (limited: boolean) => {
                 :removable="false"
                 :dirty="dirty"
                 :saving="busy"
-                @save="save"
+                @save="saveAndFocus"
                 @undo="undo"
             />
             <p class="text-sm">{{ t('settings.applies') }}</p>
             <ChangeAlert :failure="failure" :problems="others" />
-            <fieldset class="panel min-w-0 divide-y divide-(--rule) rounded-box" :disabled="busy">
+            <fieldset
+                ref="fields"
+                class="panel min-w-0 divide-y divide-(--rule) rounded-box"
+                :disabled="busy"
+            >
                 <SettingSection :title="t('settings.files')">
                     <SettingField
                         :model-value="draft.max_file_mb"

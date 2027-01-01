@@ -27,18 +27,18 @@ const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent)
     <div class="relative shrink-0">
         <button
             type="button"
-            class="btn btn-sm font-normal text-base-content/70 max-sm:btn-square max-sm:btn-ghost sm:w-56 sm:justify-start sm:border-(--rule) sm:bg-base-200"
+            class="btn btn-sm font-normal text-base-content/70 max-xl:btn-square max-xl:btn-ghost xl:w-56 xl:justify-start xl:border-(--rule) xl:bg-base-200"
             :title="t('search.open')"
             :aria-label="t('search.open')"
             aria-keyshortcuts="Control+K Meta+K"
             @click="open"
         >
             <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span class="hidden text-left sm:inline">{{ t('search.open') }}</span>
+            <span class="hidden text-left xl:inline">{{ t('search.open') }}</span>
         </button>
         <kbd
             aria-hidden="true"
-            class="kbd kbd-sm pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 font-mono sm:inline-flex"
+            class="kbd kbd-sm pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 font-mono xl:inline-flex"
             >{{ t(isMac ? 'search.shortcutMac' : 'search.shortcut') }}</kbd
         >
     </div>
@@ -123,6 +123,12 @@ const isMac = /Mac|iP(hone|ad)/.test(navigator.userAgent)
                                     :class="{ ident: group.id !== 'pages' }"
                                     >{{ result.label }}</span
                                 >
+                                <span
+                                    v-if="result.destination"
+                                    class="shrink-0 text-sm text-base-content/75"
+                                >
+                                    {{ result.destination }}
+                                </span>
                                 <SeaMark v-if="result.access" :access="result.access" />
                             </div>
                         </div>

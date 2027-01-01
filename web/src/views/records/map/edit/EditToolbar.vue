@@ -72,6 +72,9 @@ const tools = computed(() => TOOLS_OF[props.shape])
             :disabled="name === 'Hole' && !canHole"
             @click="editor.startTool(name)"
         />
+        <p v-if="tool" class="basis-full text-sm" role="status">
+            {{ t('map.edit.activeTool', { tool: t(DRAW_TOOLS[tool].label) }) }}
+        </p>
         <template v-if="tool">
             <IconButton
                 tone="plain"

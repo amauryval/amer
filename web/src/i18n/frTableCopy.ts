@@ -6,6 +6,8 @@ export const tableCopy = {
     take: 'Copier la colonne {name}',
     geometryOfFile: 'Projection du fichier\u00a0: {projection}',
     shapeCounted: '{shape}\u00a0: {count}',
+    correctColumn: 'Corriger la colonne {name}',
+    backToReport: 'Revenir au bilan',
     reportTitle: 'Ce que ferait la copie',
     checking: 'Lecture du fichier en cours…',
     invalid: 'Corrigez les points signalés pour voir ce que ferait la copie.',

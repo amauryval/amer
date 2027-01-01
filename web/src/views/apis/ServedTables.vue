@@ -49,7 +49,7 @@ const remove = (name: string) => (tables.value = tables.value.filter((one) => on
 
 <template>
     <DetailSection :title="t('apis.tables')">
-        <p class="text-xs text-base-content/65">{{ t('apis.opensNothing') }}</p>
+        <p class="text-xs text-base-content/65">{{ t('apis.operationRights') }}</p>
         <p class="text-xs text-base-content/65">{{ t('apis.system') }}</p>
         <p v-if="tables.length === 0" class="text-sm">{{ t('apis.noTables') }}</p>
         <ServedTable

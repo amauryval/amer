@@ -12,6 +12,7 @@ export interface SearchResult {
     to: RouteLocationRaw
     // A table says who may read it, a page has its icon.
     access?: Access
+    destination?: string
     icon?: Component
     hue?: string
 }
@@ -60,4 +61,23 @@ export const searchGroups = (schema: Schema | null, query: string): SearchGroup[
             results: group.results.filter(({ label }) => fold(label).includes(wanted))
         }))
         .filter(({ results }) => results.length > 0)
+        .map((group) => {
+            if (group.id !== 'tables' || !wanted) return group
+            return {
+                ...group,
+                results: group.results.flatMap((result) => [
+                    result,
+                    {
+                        ...result,
+                        destination: t('tables.tabStructure'),
+                        to: { name: 'table', params: { table: result.label } }
+                    },
+                    {
+                        ...result,
+                        destination: t('tables.tabChannel'),
+                        to: { name: 'channel-table', params: { table: result.label } }
+                    }
+                ])
+            }
+        })
 }

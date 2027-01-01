@@ -79,7 +79,7 @@ const rows = computed(() =>
             @pointerdown="emit('grab', $event)"
         >
             <SeaMark :access="accessOfTable(card.table)" />
-            <h3 class="min-w-0 flex-1 truncate text-sm font-semibold">
+            <h2 class="min-w-0 flex-1 truncate text-sm font-semibold">
                 <RouterLink
                     v-slot="{ href }"
                     custom
@@ -100,7 +100,7 @@ const rows = computed(() =>
                         {{ card.name }}
                     </a>
                 </RouterLink>
-            </h3>
+            </h2>
             <IconButton
                 tone="plain"
                 v-if="!card.table.component"

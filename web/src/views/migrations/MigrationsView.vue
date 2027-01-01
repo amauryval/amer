@@ -35,11 +35,13 @@ const gatherCount = (migration: Migration): number =>
     <PolledPage :read-at="readAt" :error-code="errorCode" @retry="read">
         <template v-if="list">
             <EmptyState
+                heading="h2"
                 v-if="!list.given"
                 :title="t('migrations.notGiven')"
                 :message="t('migrations.notGivenHint')"
             />
             <EmptyState
+                heading="h2"
                 v-else-if="list.applied.length === 0"
                 :title="t('migrations.empty')"
                 :message="t('migrations.emptyHint')"
