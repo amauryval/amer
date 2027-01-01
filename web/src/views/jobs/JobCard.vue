@@ -10,6 +10,7 @@ import IconLink from '@/components/IconLink.vue'
 import { formatDate } from '@/i18n/formats'
 import { errorText, t } from '@/i18n/text'
 import JobProgress from './JobProgress.vue'
+import JobRunDetails from './JobRunDetails.vue'
 import JobRuns from './JobRuns.vue'
 import JobStop from './JobStop.vue'
 import { isAmerJob, isArchiveWork, jobTitle, scheduleText } from './jobTexts'
@@ -81,6 +82,10 @@ const latest = computed(() => props.job.running ?? props.job.runs[0])
                 :message="errorText(failure.code, failure.params)"
             />
             <JobProgress v-if="job.running" :name="job.name" :run="job.running" />
+            <p v-if="job.running?.summary" class="text-sm whitespace-pre-wrap wrap-anywhere">
+                {{ job.running.summary }}
+            </p>
+            <JobRunDetails v-else-if="latest && !job.running" :name="job.name" :run="latest" />
         </div>
         <JobRuns v-if="job.runs.length > 0" :name="job.name" :runs="job.runs" />
         <p v-else-if="!job.running" class="px-4 pt-2 pb-3 text-sm text-base-content/65 sm:px-5">

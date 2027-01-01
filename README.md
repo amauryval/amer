@@ -242,6 +242,10 @@ The function answers `POST /api/rpc/add-item`. `app.FunctionAt("order", "GET /or
 its own instead, its parameters read with `r.PathValue("id")`. Import a published version, `go get github.com/amauryval/amer@vX.Y.Z`:
 it holds the built admin, which an ordinary commit does not (ADR-0018).
 
+After declaring a function, `app.DescribeFunction("add-item", "Creates an item for the signed-in user.")`
+adds a description to the administration. In a job callback, `run.Summarize("12 items exported.")`
+adds a result to the run history. The latest summary is kept when the job ends.
+
 While the repository is private, tell Go to ask GitHub itself, `GOPRIVATE=github.com/amauryval/*`, and git needs a right to read it: your
 usual credentials, or in a CI a token with read access to this repository.
 

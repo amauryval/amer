@@ -8,6 +8,7 @@ export default {
             id: 'overview',
             title: 'À quoi sert une fonction',
             blocks: [
+                'La description d’une fonction vient du projet. Vous pouvez chercher une fonction par son nom ou par sa description.',
                 'Une fonction est une adresse propre à votre projet, écrite en Go par un développeur. Elle fait ce que les tables ne font pas seules\u00a0: recevoir un formulaire de contact, calculer un total, réserver un enregistrement à son auteur.',
                 'Cette page ne crée pas de fonction. Elle décide qui peut appeler celles du projet. Elle est vide si le projet n’en déclare aucune.'
             ]

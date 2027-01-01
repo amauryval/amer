@@ -33,8 +33,12 @@ const access = computed(() =>
     draft.value ? accessOfFunction(accessOf(draft.value.caller, draft.value.roles)) : 'closed'
 )
 
+const functionInfo = computed(() =>
+    draft.value ? props.schema.functions[draft.value.name] : undefined
+)
+
 const call = computed(() => {
-    const saved = draft.value ? props.schema.functions[draft.value.name] : undefined
+    const saved = functionInfo.value
     if (!saved?.method || !saved.path || saved.missing) return null
     return functionCall(window.location.origin, saved.method, saved.path)
 })
@@ -58,6 +62,9 @@ const call = computed(() => {
                 }}</span>
             </template>
         </DetailHeader>
+        <p v-if="functionInfo?.description" class="text-sm whitespace-pre-wrap wrap-anywhere">
+            {{ functionInfo.description }}
+        </p>
         <AlertMessage v-if="draft.missing" type="warning" :message="t('channels.missingHint')" />
         <ChangeAlert :failure="failure" :problems="placed.other" @read-again="emit('readAgain')" />
         <AlertMessage v-if="lacksRole(draft)" type="warning" :message="t('channels.roleNeeded')" />

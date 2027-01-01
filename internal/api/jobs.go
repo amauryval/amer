@@ -48,6 +48,7 @@ type JobRunInfo struct {
 	Done       int64            `json:"done"`
 	Total      int64            `json:"total"`
 	Error      string           `json:"error"`
+	Summary    string           `json:"summary,omitempty"`
 	Canceling  bool             `json:"canceling"`
 }
 
@@ -172,7 +173,7 @@ func jobInfo(state jobs.State) JobInfo {
 func jobRunInfo(run store.JobRecord) JobRunInfo {
 	return JobRunInfo{
 		ID: run.ID, StartedAt: run.StartedAt.UTC().Format(store.InstantLayout), FinishedAt: instant(run.FinishedAt),
-		StartedBy: run.StartedBy, State: run.State, Step: run.Step, Done: run.Done, Total: run.Total, Error: run.Error,
+		StartedBy: run.StartedBy, State: run.State, Step: run.Step, Done: run.Done, Total: run.Total, Error: run.Error, Summary: run.Summary,
 	}
 }
 

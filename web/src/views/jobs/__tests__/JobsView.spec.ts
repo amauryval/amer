@@ -263,14 +263,30 @@ describe('the jobs page', () => {
         expect(screenText()).toContain('Terminée')
     })
 
-    it.each<[RunState, boolean]>([
-        ['done', false],
-        ['failed', true]
-    ])('says the last step of a run that did not end well, for %s', async (state, shown) => {
-        await openJobs([[aJob({ runs: [aRun({ state, step: 'Export' })] })]])
+    it.each<RunState>(['done', 'failed'])(
+        'shows the final step and result of a %s run',
+        async (state) => {
+            await openJobs([
+                [
+                    aJob({
+                        runs: [
+                            aRun({
+                                state,
+                                step: 'Export',
+                                done: 12,
+                                total: 15,
+                                summary: '12 fiches exportées.'
+                            })
+                        ]
+                    })
+                ]
+            ])
 
-        expect(screenText().includes(`Dernière étape${NBSP}: Export`)).toBe(shown)
-    })
+            expect(screenText()).toContain(`Dernière étape${NBSP}: Export`)
+            expect(screenText()).toContain('12 fiches exportées.')
+            expect(screenText()).toContain('Progression finale')
+        }
+    )
 
     it('shows the error of a past run in a block of its own', async () => {
         const { wrapper } = await openJobs([

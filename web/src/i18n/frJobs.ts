@@ -27,6 +27,7 @@ export const jobs = {
     bySchedule: 'à son heure',
     byAdministrator: 'par l’administrateur',
     byProject: 'par le projet',
+    lastProgress: 'Progression finale · {progress}',
     lastStep: 'Dernière étape\u00a0: {step}',
     archiveJob: 'Archivage',
     restoreJob: 'Restauration d’une archive',

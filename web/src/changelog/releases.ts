@@ -6,6 +6,8 @@ export default [
         version: null,
         date: null,
         added: [
+            'Project functions can include a searchable description in the administration.',
+            'Job history shows the final step, progress and an optional result reported by the project.',
             'Geometry fields hold points, lines, polygons and collections, in the projection of your choice.',
             'The API searches geometries by rectangle and returns them as GeoJSON or WKT.',
             'Records with a geometry are shown on a map, over a background chosen in the settings.',

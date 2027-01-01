@@ -94,6 +94,7 @@ export interface FunctionAccess {
 }
 
 export interface FunctionDescription extends FunctionAccess {
+    description?: string
     method?: string
     path?: string
     missing?: boolean

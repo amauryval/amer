@@ -1,7 +1,9 @@
 package store
 
 import (
+	"database/sql"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -168,4 +170,29 @@ func Test_Store_InterruptJobRuns_keepsLast(t *testing.T) {
 	assert.Equal(t, "1", kept[len(kept)-1].ID)
 	require.Len(t, jobRunsOf(t, s, "other"), 1)
 	assert.Equal(t, JobDone, jobRunsOf(t, s, "other")[0].State)
+}
+
+func Test_Store_JobSummary_upgrade(t *testing.T) {
+	opts := setupOptions(t.TempDir())
+	s := setupStore(t, opts)
+	run := setupJobRun(t, s, "old", "a", jobsEpoch)
+	finishJobRun(t, s, run, JobDone)
+	require.NoError(t, s.Close())
+
+	db, err := sql.Open("sqlite", filepath.Join(opts.Dir, DatabaseFile))
+	require.NoError(t, err)
+	_, err = db.Exec("ALTER TABLE _jobs DROP COLUMN summary")
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	reopened := setupStore(t, opts)
+	run = setupJobRun(t, reopened, "new", "a", jobsEpoch.Add(time.Minute))
+	run.Summary = strings.Repeat("é", 2001)
+	finishJobRun(t, reopened, run, JobDone)
+
+	kept := jobRunsOf(t, reopened, "a")
+	require.Len(t, kept, 2)
+	assert.Equal(t, strings.Repeat("é", 2000), kept[0].Summary)
+	assert.Equal(t, "old", kept[1].ID)
+	assert.Empty(t, kept[1].Summary)
 }

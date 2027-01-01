@@ -24,7 +24,7 @@ export default {
             id: 'failed',
             title: 'Après un échec',
             blocks: [
-                '**Dernières exécutions** donne la date, la durée et l’erreur de chaque échec. Corrigez la cause, puis relancez la tâche. La page **État** signale aussi une tâche dont la dernière exécution a échoué.'
+                '**Dernières exécutions** donne la date, la durée, la dernière étape, l’avancement final et le bilan fourni par la tâche, quand il est renseigné. Une exécution en échec affiche aussi son erreur. Corrigez la cause, puis relancez la tâche. La page **État** signale aussi une tâche dont la dernière exécution a échoué.'
             ]
         }
     ]

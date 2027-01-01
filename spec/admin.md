@@ -145,7 +145,7 @@ When the server no longer answers, the last values stay, marked as old.
 
 ## §A3 Channels — step 2, then one channel per step
 
-The exposure of a table is its third tab; the functions, which are code of the project and belong to no table, have a page of their own, listing them alone and saying what they are when there is none. Each shows what leaves Amer, by which channel and for whom, and opens on the
+The exposure of a table is its third tab; the functions, which are code of the project and belong to no table, have a page of their own, listing them alone and saying what they are when there is none. A description supplied by the project appears in the list and the detail, and is searchable in the list. Each shows what leaves Amer, by which channel and for whom, and opens on the
 answer in words, with its mark: closed, opened to roles, or public.
 Nothing is served until it is switched on there. A change is reviewed before it is saved, as one of a table is (§A2).
 
@@ -229,7 +229,7 @@ declared in the project's Go code.
   read again every two seconds, at rest too so that a run started by the project or by its time shows at once, and only
   while the page is visible.
 - It is **started** by a button, and **stopped** by another after a confirmation; a stop asked is said until the job ends.
-- **Its last runs** open under it: when, how long, by whom, how each ended, and the error of one that failed.
+- **Its last runs** open under it: when, how long, by whom, how each ended, the final step and progress, the project’s summary when supplied, and the error of one that failed. The latest result is also visible on the job card.
 - What the server refuses, a job already running for instance, is said in words and the list is read again.
 
 ## §A7 Archives — step 4

@@ -148,6 +148,7 @@ classDiagram
     done
     total
     error
+    summary
   }
   class _settings {
     key
@@ -521,7 +522,7 @@ ses jours comptés depuis la dernière réussie. L'exécution en cours, son éta
 en mémoire.
 
 `_jobs` garde les vingt dernières exécutions de chaque tâche (`internal/store/jobs.go`), écrites par l'écrivain
-unique : une ligne au départ, close à la fin. Celles qu'un arrêt brutal laisse en cours sont dites interrompues au
+unique : une ligne au départ, close à la fin avec la dernière progression et le bilan facultatif fourni par `JobRun.Summarize`. Celles qu'un arrêt brutal laisse en cours sont dites interrompues au
 démarrage suivant. `App.StartJob` n'écrit rien lui-même, un crochet peut l'appeler.
 
 L'administrateur les liste, les lance et les arrête par `/api/jobs` (`internal/api/jobs.go`).
@@ -687,7 +688,7 @@ valeur dans une table temporaire le temps du script (`internal/store/moves.go`).
 La description et l'essai à blanc ne passent pas par la goroutine d'écriture : ils lisent dans une transaction,
 avec le catalogue du schéma qu'elle voit (`internal/store/read.go`).
 
-L'administrateur décrit et change le schéma par HTTP (`internal/api/schema.go`, `internal/api/schemachange.go`).
+L'administrateur décrit et change le schéma par HTTP (`internal/api/schema.go`, `internal/api/schemachange.go`). La description d’une fonction déclarée avec `App.DescribeFunction` apparaît dans cette réponse administrative.
 L'aperçu d'un visiteur lit une table avec des règles non enregistrées, sur une copie du schéma
 (`internal/store/preview.go`).
 

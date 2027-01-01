@@ -47,6 +47,28 @@ describe('FunctionsView', () => {
         expect(screenText()).not.toContain('admin')
     })
 
+    it('finds a function by its description and shows it in the detail', async () => {
+        const description = 'Envoie une confirmation au client.'
+        const schema = makeSchema(
+            {},
+            { functions: { ...functions, contact: setupFunction({ description }) } }
+        )
+        await open('/channels', schema)
+        await type('Chercher une fonction', 'confirmation')
+
+        expect(screenText()).toContain(description)
+        expect(screenText()).not.toContain('gone')
+        const row = mounted?.findAll('button').find((button) => button.text().includes(description))
+        expect(row).toBeDefined()
+        await row?.trigger('click')
+
+        await vi.waitFor(() =>
+            expect(
+                mounted?.findAll('p').some((paragraph) => paragraph.text() === description)
+            ).toBe(true)
+        )
+    })
+
     it('says that there is no function, and gives no search', async () => {
         await open('/channels', makeSchema({ items: makeTable() }))
 

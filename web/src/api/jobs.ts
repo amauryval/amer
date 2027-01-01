@@ -12,6 +12,7 @@ export interface Run {
     done: number
     total: number
     error: string
+    summary?: string
     canceling: boolean
 }
 

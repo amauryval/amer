@@ -13,7 +13,9 @@ defineEmits<{ select: [name: string] }>()
 const rows = computed(() => {
     const wanted = props.query.trim().toLowerCase()
     return Object.entries(props.functions)
-        .filter(([name]) => name.toLowerCase().includes(wanted))
+        .filter(([name, found]) =>
+            [name, found.description ?? ''].some((text) => text.toLowerCase().includes(wanted))
+        )
         .sort(([a], [b]) => a.localeCompare(b))
 })
 </script>
@@ -31,6 +33,9 @@ const rows = computed(() => {
         <template #badges>
             <SeaMark :access="accessOfFunction(found)" />
         </template>
+        <span v-if="found.description" class="line-clamp-2 text-sm wrap-anywhere">{{
+            found.description
+        }}</span>
         <span class="flex flex-wrap items-center gap-x-3 text-xs text-base-content/65">
             {{ callerText(callerOf(found)) }}
             <span v-if="found.missing" class="badge badge-sm badge-warning">{{

@@ -37,6 +37,9 @@ func sample() amer.Component {
 		app.FunctionAt("items", "GET /items", listItems(app))
 		app.FunctionAt("item", "GET /items/{id}", getItem(app))
 		app.FunctionAt("add-item", "POST /items", addItem(app))
+		app.DescribeFunction("items", "Liste les fiches de l’utilisateur connecté.")
+		app.DescribeFunction("item", "Lit une fiche appartenant à l’utilisateur connecté.")
+		app.DescribeFunction("add-item", "Crée une fiche pour l’utilisateur connecté.")
 	}}
 }
 

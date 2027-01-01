@@ -56,7 +56,7 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		`CREATE TABLE IF NOT EXISTS _jobs (_rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
 			job TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, started_by TEXT NOT NULL,
 			state TEXT NOT NULL, step TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0,
-			total INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '')`,
+			total INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '')`,
 		`CREATE TABLE IF NOT EXISTS _changes_applied (name TEXT PRIMARY KEY, digest TEXT NOT NULL,
 			script TEXT NOT NULL, applied_at TEXT NOT NULL, origin TEXT NOT NULL, opened TEXT NOT NULL)`,
 	} {
@@ -65,6 +65,9 @@ func initMeta(ctx context.Context, conn *sql.Conn) error {
 		}
 	}
 	if err := addFileColumns(ctx, conn); err != nil {
+		return err
+	}
+	if err := addJobSummary(ctx, conn); err != nil {
 		return err
 	}
 	if err := initAPITables(ctx, conn); err != nil {
@@ -96,6 +99,17 @@ func addFileColumns(ctx context.Context, conn *sql.Conn) error {
 	}
 	if _, err := conn.ExecContext(ctx, "ALTER TABLE _files ADD COLUMN columns TEXT"); err != nil {
 		return fmt.Errorf("add the types of the columns to the files: %w", err)
+	}
+	return nil
+}
+
+func addJobSummary(ctx context.Context, conn *sql.Conn) error {
+	known, err := countOne(ctx, conn, "SELECT count(*) FROM pragma_table_info('_jobs') WHERE name = 'summary'")
+	if err != nil || known > 0 {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, "ALTER TABLE _jobs ADD COLUMN summary TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("add job summaries: %w", err)
 	}
 	return nil
 }

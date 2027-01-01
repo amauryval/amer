@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/amauryval/amer/internal/api"
 	"github.com/amauryval/amer/internal/realtime"
@@ -47,6 +48,19 @@ func (a *App) FunctionAt(name, address string, fn Function) {
 			return fmt.Errorf("function %q: address %q: %w", name, address, err)
 		}
 		a.functions[name] = api.Function{Serve: fn, Address: parsed}
+		return nil
+	})
+}
+
+// DescribeFunction adds a description shown to administrators. Call it after declaring the function.
+func (a *App) DescribeFunction(name, description string) {
+	a.register("description of function "+name, func() error {
+		function, ok := a.functions[name]
+		if !ok {
+			return fmt.Errorf("function %q: description of unknown function", name)
+		}
+		function.Description = strings.TrimSpace(description)
+		a.functions[name] = function
 		return nil
 	})
 }

@@ -15,7 +15,8 @@ import (
 // Function is a project's function, the error it returns being answered as a failure, and its own
 // address, zero when it has none.
 type Function struct {
-	Serve func(http.ResponseWriter, *http.Request) error
+	Serve       func(http.ResponseWriter, *http.Request) error
+	Description string
 	gen.Address
 }
 

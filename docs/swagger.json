@@ -5294,6 +5294,9 @@
         "api.FunctionDescription": {
             "type": "object",
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "method": {
                     "type": "string"
                 },
@@ -5416,6 +5419,9 @@
                     "$ref": "#/definitions/store.JobState"
                 },
                 "step": {
+                    "type": "string"
+                },
+                "summary": {
                     "type": "string"
                 },
                 "total": {

@@ -20,7 +20,7 @@ type Job struct {
 	Run   func(context.Context, *JobRun) error
 }
 
-// JobRun is the run under way of a job: Tell says its step and progress, a total of 0 being unknown.
+// JobRun is the run under way of a job. Tell sets its progress and Summarize records its result.
 type JobRun = jobs.Run
 
 // ErrJobRunning is a start asked of a job already running.

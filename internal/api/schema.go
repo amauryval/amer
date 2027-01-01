@@ -27,9 +27,10 @@ type SchemaDescription struct {
 // FunctionDescription is who may call a function, and where it answers or that the binary lacks it.
 type FunctionDescription struct {
 	schema.FunctionAccess
-	Method  string `json:"method,omitempty"`
-	Path    string `json:"path,omitempty"`
-	Missing bool   `json:"missing,omitempty"`
+	Method      string `json:"method,omitempty"`
+	Path        string `json:"path,omitempty"`
+	Missing     bool   `json:"missing,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 func (s *server) schemaRoutes() []Route {
@@ -91,7 +92,7 @@ func (s *server) describedFunction(name string, access schema.FunctionAccess) Fu
 		return FunctionDescription{FunctionAccess: access, Missing: true}
 	}
 	at := function.served(s.base, name)
-	return FunctionDescription{FunctionAccess: access, Method: at.Method, Path: at.Path}
+	return FunctionDescription{FunctionAccess: access, Method: at.Method, Path: at.Path, Description: function.Description}
 }
 
 // previewVisitor serves what a visitor would read under rules that are not saved.

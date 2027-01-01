@@ -2,7 +2,8 @@
 import type { Run } from '@/api/jobs'
 import { formatDate } from '@/i18n/formats'
 import { t } from '@/i18n/text'
-import { runDuration, STARTERS, stepText } from './jobTexts'
+import { runDuration, STARTERS } from './jobTexts'
+import JobRunDetails from './JobRunDetails.vue'
 import RunBadge from './RunBadge.vue'
 
 defineProps<{ name: string; runs: Run[] }>()
@@ -33,14 +34,7 @@ defineProps<{ name: string; runs: Run[] }>()
                     }}</span>
                     <RunBadge :state="run.state" />
                 </div>
-                <p v-if="run.state !== 'done' && run.step" class="wrap-anywhere">
-                    {{ t('jobs.lastStep', { step: stepText(name, run.step) }) }}
-                </p>
-                <pre
-                    v-if="run.error"
-                    class="ident rounded-md bg-base-200 p-2 text-xs whitespace-pre-wrap wrap-anywhere"
-                    >{{ run.error }}</pre
-                >
+                <JobRunDetails :name="name" :run="run" />
             </li>
         </ul>
     </details>

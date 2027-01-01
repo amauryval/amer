@@ -9,7 +9,7 @@ import (
 
 const (
 	keptJobRuns = 20
-	maxJobError = 2000 // in characters
+	maxJobText  = 2000 // in characters
 )
 
 // JobState is how a run of a job stands.
@@ -46,6 +46,7 @@ type JobRecord struct {
 	Step        string
 	Done, Total int64
 	Error       string
+	Summary     string
 }
 
 // StartJobRun records a run under way.
@@ -60,9 +61,9 @@ func (s *Store) StartJobRun(ctx context.Context, run JobRecord) error {
 // EndJobRun records how a run ended, and keeps the last ones of its job.
 func (s *Store) EndJobRun(ctx context.Context, run JobRecord) error {
 	return s.Write(ctx, func(tx *Tx) error {
-		_, err := tx.exec(`UPDATE _jobs SET finished_at = ?, state = ?, step = ?, done = ?, total = ?, error = ?
+		_, err := tx.exec(`UPDATE _jobs SET finished_at = ?, state = ?, step = ?, done = ?, total = ?, error = ?, summary = ?
 			WHERE id = ?`, formatInstant(run.FinishedAt), string(run.State), run.Step, run.Done, run.Total,
-			cutRunes(run.Error, maxJobError), run.ID)
+			cutRunes(run.Error, maxJobText), cutRunes(run.Summary, maxJobText), run.ID)
 		if err != nil {
 			return err
 		}
@@ -94,7 +95,7 @@ func (s *Store) JobRuns(ctx context.Context) ([]JobRecord, error) {
 	var runs []JobRecord
 	err := s.read(ctx, func(ctx context.Context, tx *sql.Tx, _ *catalog) error {
 		rows, err := tx.QueryContext(ctx, `SELECT id, job, started_at, finished_at, started_by, state, step,
-			done, total, error FROM _jobs ORDER BY _rowid DESC`)
+			done, total, error, summary FROM _jobs ORDER BY _rowid DESC`)
 		if err != nil {
 			return fmt.Errorf("read the runs of the jobs: %w", err)
 		}
@@ -117,7 +118,7 @@ func scanJobRun(rows *sql.Rows) (JobRecord, error) {
 	var started string
 	var finished sql.NullString
 	err := rows.Scan(&run.ID, &run.Job, &started, &finished, &run.StartedBy, &run.State, &run.Step,
-		&run.Done, &run.Total, &run.Error)
+		&run.Done, &run.Total, &run.Error, &run.Summary)
 	if err != nil {
 		return JobRecord{}, err
 	}

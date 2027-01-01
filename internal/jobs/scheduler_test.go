@@ -288,6 +288,7 @@ func Test_Scheduler_List_progress(t *testing.T) {
 		release := make(chan struct{})
 		s := setupScheduler(t, &fakeStorage{}, setupJob("a", 0, func(_ context.Context, run *Run) error {
 			run.Tell("copying", 2, 5)
+			run.Summarize("  Two records copied.  ")
 			<-release
 			return nil
 		}))
@@ -297,6 +298,7 @@ func Test_Scheduler_List_progress(t *testing.T) {
 		running := listed(t, s)[0]
 		require.NotNil(t, running.Running)
 		assert.Equal(t, "copying", running.Running.Step)
+		assert.Equal(t, "Two records copied.", running.Running.Summary)
 		assert.Equal(t, int64(2), running.Running.Done)
 		assert.Equal(t, int64(5), running.Running.Total)
 		assert.Empty(t, running.Runs)

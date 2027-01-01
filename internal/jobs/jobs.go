@@ -51,6 +51,7 @@ func (j Job) schedule() (Schedule, error) {
 type Run struct {
 	mu          sync.Mutex
 	step        string
+	summary     string
 	done, total int64
 }
 
@@ -61,8 +62,15 @@ func (r *Run) Tell(step string, done, total int64) {
 	r.step, r.done, r.total = step, done, total
 }
 
+// Summarize records a short result for administrators. Calling it again replaces the previous summary.
+func (r *Run) Summarize(summary string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.summary = strings.TrimSpace(summary)
+}
+
 func (r *Run) fill(record *store.JobRecord) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	record.Step, record.Done, record.Total = r.step, r.done, r.total
+	record.Step, record.Done, record.Total, record.Summary = r.step, r.done, r.total, r.summary
 }

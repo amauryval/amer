@@ -324,7 +324,7 @@ its name (ADR-0027):
 | `roles`          | the users holding one of the roles listed, named as in §5.3 |
 
 - The widest wins. It is checked before the function runs: a visitor is refused with `unauthenticated`, a user with
-  `forbidden`. The administrator's role is not listed there.
+  `forbidden`. The administrator's role is not listed there. The project can describe a declared function with `DescribeFunction`. The description is included in the administrative schema response.
 - **A function is told who calls.** One open to anyone asks the provider only when it wants to know, and then fails with
   `unavailable` when the provider does not answer: a public function that does not ask still runs without it.
 - **A hook is told who writes**: the caller of the API, or of the function writing during its request. A write made
@@ -605,7 +605,7 @@ In `engine-files.md`.
   when it ends after that, whatever it returns. One that fails, or panics, is `failed` with its error, and leaves the
   instance running.
 - **Its last twenty runs are kept**, in `_jobs`: when, by whom it was started (its time, the administrator, the project),
-  how it ended, its last step and its error. The error is for the administrator alone.
+  how it ended, its last step and progress, its error, and the optional summary supplied by the job through `JobRun.Summarize`. The error and summary are for the administrator alone. Each is stored up to 2,000 characters.
 - **A stop of the instance** asks every job to stop and waits for them, no longer than for the requests. A run it cuts is
   `interrupted`, one cut by a crash too, said at the next start, without the time it ended; it is not started again by itself: its time counts as passed.
 - `GET /api/jobs` lists them by name: when each runs, its next time, its run under way and the last ones.

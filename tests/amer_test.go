@@ -216,12 +216,17 @@ func Test_App_FunctionAt(t *testing.T) {
 		_, err := fmt.Fprint(w, r.PathValue("id"))
 		return err
 	})
+	app.DescribeFunction("one", "Reads one record.")
 	base, _ := startApp(t, app, logs)
 
 	status, body := call(t, setupAdmin(t, base), http.MethodGet, base+"/things/42", "", "")
 
 	assert.Equal(t, http.StatusOK, status)
 	assert.Equal(t, "42", body)
+
+	status, body = call(t, setupAdmin(t, base), http.MethodGet, base+"/api/schema", "", "")
+	assert.Equal(t, http.StatusOK, status)
+	assert.Contains(t, body, `"description":"Reads one record."`)
 }
 
 func Test_App_Closed(t *testing.T) {
