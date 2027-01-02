@@ -93,7 +93,7 @@ func setupBrowser() *http.Client {
 func setupUser(t *testing.T, base, account string) *http.Client {
 	t.Helper()
 	browser := setupBrowser()
-	status, _ := call(t, browser, http.MethodGet, base+"/api/auth/login?account="+account+"&return_to=/_/", "")
+	status, _ := call(t, browser, http.MethodGet, base+"/api/auth/login?account="+account+"&return_to=/admin/", "")
 	require.Equal(t, http.StatusFound, status)
 	return browser
 }

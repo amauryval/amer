@@ -60,7 +60,7 @@ func Test_SignIn_providerDown_caller(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 			if c.cookie {
 				req.AddCookie(cookie)
 			}
@@ -100,7 +100,7 @@ func Test_SignIn_providerBack(t *testing.T) {
 		return serveRecorded(t, signIn.Handlers().Session, "/api/auth/session").Code == http.StatusOK
 	}, 5*time.Second, 100*time.Millisecond)
 
-	login := serveRecorded(t, signIn.Handlers().Login, "/api/auth/login?return_to=/_/")
+	login := serveRecorded(t, signIn.Handlers().Login, "/api/auth/login?return_to=/admin/")
 	assert.Equal(t, http.StatusFound, login.Code)
 	assert.Contains(t, login.Header().Get("Location"), provider.URL()+"/authorize")
 }

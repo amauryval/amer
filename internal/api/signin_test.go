@@ -47,11 +47,11 @@ func Test_server_authLogin(t *testing.T) {
 		query        string
 	}{
 		{name: "provider down is a failed sign-in back to the asked path", status: http.StatusServiceUnavailable, query: "?return_to=/x%3Fa%3D1", wantStatus: http.StatusFound, wantLocation: "/x?a=1&sign_in=failed"},
-		{name: "bad request is an expired sign-in", status: http.StatusBadRequest, wantStatus: http.StatusFound, wantLocation: "/_/?sign_in=expired"},
-		{name: "forbidden is a refused sign-in", status: http.StatusForbidden, wantStatus: http.StatusFound, wantLocation: "/_/?sign_in=refused"},
-		{name: "server error is a failed sign-in", status: http.StatusInternalServerError, wantStatus: http.StatusFound, wantLocation: "/_/?sign_in=failed"},
-		{name: "bad gateway is a failed sign-in", status: http.StatusBadGateway, wantStatus: http.StatusFound, wantLocation: "/_/?sign_in=failed"},
-		{name: "redirect goes through", status: http.StatusFound, location: "/_/x", wantStatus: http.StatusFound, wantLocation: "/_/x", passed: true},
+		{name: "bad request is an expired sign-in", status: http.StatusBadRequest, wantStatus: http.StatusFound, wantLocation: "/admin/?sign_in=expired"},
+		{name: "forbidden is a refused sign-in", status: http.StatusForbidden, wantStatus: http.StatusFound, wantLocation: "/admin/?sign_in=refused"},
+		{name: "server error is a failed sign-in", status: http.StatusInternalServerError, wantStatus: http.StatusFound, wantLocation: "/admin/?sign_in=failed"},
+		{name: "bad gateway is a failed sign-in", status: http.StatusBadGateway, wantStatus: http.StatusFound, wantLocation: "/admin/?sign_in=failed"},
+		{name: "redirect goes through", status: http.StatusFound, location: "/admin/x", wantStatus: http.StatusFound, wantLocation: "/admin/x", passed: true},
 	}
 	for _, route := range []string{"/api/auth/login", "/api/auth/callback"} {
 		for _, c := range cases {

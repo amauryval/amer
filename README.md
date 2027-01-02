@@ -31,7 +31,7 @@ mise run setup
 mise run dev
 ```
 
-Open [http://localhost:5173/_/](http://localhost:5173/_/) and sign in as `demo-admin`. On an empty
+Open [http://localhost:5173/admin/](http://localhost:5173/admin/) and sign in as `demo-admin`. On an empty
 `./data` directory, Amer loads sample tables and records for you to explore. You can also create a
 table named `items`, add a text field named `title`, and save a record.
 
@@ -50,7 +50,7 @@ a simulated sign-in for local development; it is not included in the release bui
 | ---------------------- | ----------------------------------------------------------------- |
 | `mise run dev`         | The instance on `./data` and the admin's dev server, together     |
 | `mise run dev-server`  | The instance alone, port 3000, its admin rebuilt when it changed |
-| `mise run dev-front`   | The admin's dev server alone, on `http://localhost:5173/_/`       |
+| `mise run dev-front`   | The admin's dev server alone, on `http://localhost:5173/admin/`   |
 | `mise run test-all`    | Every test                                                        |
 | `mise run lint`        | The linters of Go and the front, and the specs' limits            |
 | `mise run format`      | Format Go and the front                                           |
@@ -63,7 +63,7 @@ a simulated sign-in for local development; it is not included in the release bui
 ## Running
 
 ```sh
-./bin/amer serve                                        # data in bin/data/, http://127.0.0.1:3000/_/
+./bin/amer serve                                        # data in bin/data/, http://127.0.0.1:3000/admin/
 ./bin/amer serve -workdir /srv/app
 ./bin/amer gen -workdir /srv/app -out client.ts          # the TypeScript client of the tables
 ./bin/amer gen -workdir /srv/app -api v1 -out client.ts  # that of a version of the API
@@ -124,7 +124,7 @@ loopback host. The task `dev` turns it on. The release build does not have the t
 ## A front at the root
 
 With `-front` or `FRONT_DIR`, the files of a built front are served at `/`, and `index.html` answers any path without an
-extension, for the front's router. The directory must hold an `index.html`. `/api/`, `/_/` and `/ws` stay Amer's ([or its prefix](#under-a-prefix)), names
+extension, for the front's router. The directory must hold an `index.html`. `/api/`, `/admin/` and `/ws` stay Amer's ([or its prefix](#under-a-prefix)), names
 beginning with a dot are never served, and what is under `assets/` is kept a year by the browsers.
 
 ## Under a prefix
@@ -145,9 +145,9 @@ app.FunctionAt("orders", "GET /api/orders", listOrders) // your own API
 | `/`                         | your front                                              |
 | `/amer/api/table/{table}`   | the records                                             |
 | `/amer/api/rpc/{name}`      | the functions called by name                            |
-| `/amer/_/`                  | the admin                                               |
+| `/amer/admin/`              | the admin                                               |
 
-Without a prefix, `/api/`, `/ws` and `/_/` are Amer's.
+Without a prefix, `/api/`, `/ws` and `/admin/` are Amer's.
 
 ## The tables
 

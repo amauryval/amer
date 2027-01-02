@@ -48,7 +48,7 @@ func setupSignIn(t *testing.T, settings Settings) *SignIn {
 func setupSession(t *testing.T, signIn *SignIn) *http.Cookie {
 	t.Helper()
 	pending := httptest.NewRecorder()
-	signIn.Handlers().Login(pending, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?return_to=/_/", nil))
+	signIn.Handlers().Login(pending, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?return_to=/admin/", nil))
 	require.Equal(t, http.StatusFound, pending.Code)
 
 	browser := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

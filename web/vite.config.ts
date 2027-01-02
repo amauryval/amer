@@ -7,8 +7,8 @@ import path from 'node:path'
 // https://vite.dev/config/
 export default defineConfig(({ command }) => ({
     // Built once for every prefix: the server writes its own before each relative address of
-    // index.html. The dev server has none.
-    base: command === 'build' ? './' : '/_/',
+    // index.html.
+    base: command === 'build' ? './' : '/admin/',
     build: {
         // Vite empties outDir before bundling: a failed build would leave dist/ without the
         // committed .gitkeep the Go embed needs.

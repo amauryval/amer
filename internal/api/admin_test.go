@@ -29,14 +29,15 @@ func Test_server_serveAdmin(t *testing.T) {
 		wantPolicy   string
 		wantLocation string
 	}{
-		{name: "root is the index", admin: setupAdmin(), target: "/_/", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
-		{name: "a page is the index", admin: setupAdmin(), target: "/_/some/page", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
-		{name: "an asset is served immutable", admin: setupAdmin(), target: "/_/assets/a.js", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: "console.log('a')", wantCache: "public, max-age=31536000, immutable", wantType: "javascript"},
-		{name: "a missing file is not found", admin: setupAdmin(), target: "/_/missing.js", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
-		{name: "a directory has no listing", admin: setupAdmin(), target: "/_/assets", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
-		{name: "no trailing slash redirects", admin: setupAdmin(), target: "/_", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/_/"},
-		{name: "a path leaving the admin is not served", admin: setupAdmin(), target: "/_/../secret.txt", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/secret.txt"},
-		{name: "without index, root is not found", admin: fstest.MapFS{"assets/a.js": {Data: []byte("x")}}, target: "/_/", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
+		{name: "root is the index", admin: setupAdmin(), target: "/admin/", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "a page is the index", admin: setupAdmin(), target: "/admin/some/page", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "an asset is served immutable", admin: setupAdmin(), target: "/admin/assets/a.js", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: "console.log('a')", wantCache: "public, max-age=31536000, immutable", wantType: "javascript"},
+		{name: "a missing file is not found", admin: setupAdmin(), target: "/admin/missing.js", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
+		{name: "a directory has no listing", admin: setupAdmin(), target: "/admin/assets", wantStatus: http.StatusOK, wantPolicy: exactPolicy, wantBody: adminIndexContent, wantCache: "no-cache", wantType: "text/html"},
+		{name: "the old address is not an alias without a project front", admin: setupAdmin(), target: "/_/", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
+		{name: "no trailing slash redirects", admin: setupAdmin(), target: "/admin", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/admin/"},
+		{name: "a path leaving the admin is not served", admin: setupAdmin(), target: "/admin/../secret.txt", wantStatus: http.StatusTemporaryRedirect, wantLocation: "/secret.txt"},
+		{name: "without index, root is not found", admin: fstest.MapFS{"assets/a.js": {Data: []byte("x")}}, target: "/admin/", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`, wantCache: "no-store", wantType: "application/json"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,7 +74,7 @@ func Test_server_serveAdmin_formAction(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{Admin: setupAdmin(), SignIn: &fakeSignIn{caller: callerVisitor, origin: c.origin}})
 
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
+			rec := serve(handler, setupRequest(t, http.MethodGet, "/admin/", "", nil))
 
 			assert.Equal(t, http.StatusOK, rec.Code)
 			assert.Contains(t, rec.Header().Get("Content-Security-Policy"), c.wantAction)
@@ -84,7 +85,7 @@ func Test_server_serveAdmin_formAction(t *testing.T) {
 func Test_server_serveAdmin_methodRefused(t *testing.T) {
 	handler, _ := setupAPI(t, Config{Admin: setupAdmin()})
 
-	rec := serve(handler, setupRequest(t, http.MethodPost, "/_/", "", nil))
+	rec := serve(handler, setupRequest(t, http.MethodPost, "/admin/", "", nil))
 
 	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
 	assert.Equal(t, "GET, HEAD", rec.Header().Get("Allow"))
@@ -106,7 +107,7 @@ func Test_server_serveAdmin_mapPolicy(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{Admin: setupAdmin(), Settings: c.settingsOf, SignIn: &fakeSignIn{caller: callerVisitor, origin: c.origin}})
 
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
+			rec := serve(handler, setupRequest(t, http.MethodGet, "/admin/", "", nil))
 
 			assert.Equal(t, http.StatusOK, rec.Code)
 			assert.Equal(t, c.wantPolicy, rec.Header().Get("Content-Security-Policy"))
@@ -118,9 +119,9 @@ func Test_server_serveAdmin_changed(t *testing.T) {
 	settingsOf := &fakeSettings{values: settings.Default()}
 	handler, _ := setupAPI(t, Config{Admin: setupAdmin(), Settings: settingsOf})
 
-	first := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
+	first := serve(handler, setupRequest(t, http.MethodGet, "/admin/", "", nil))
 	settingsOf.values = settings.Values{MapStyle: ""}
-	second := serve(handler, setupRequest(t, http.MethodGet, "/_/", "", nil))
+	second := serve(handler, setupRequest(t, http.MethodGet, "/admin/", "", nil))
 
 	assert.Equal(t, mapPolicy, first.Header().Get("Content-Security-Policy"))
 	assert.Equal(t, exactPolicy, second.Header().Get("Content-Security-Policy"))
@@ -139,7 +140,7 @@ func Test_server_serveAdmin_worker(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			handler, _ := setupAPI(t, Config{Admin: setupAdmin()})
 
-			rec := serve(handler, setupRequest(t, http.MethodGet, "/_/assets/a.js", "", c.headers))
+			rec := serve(handler, setupRequest(t, http.MethodGet, "/admin/assets/a.js", "", c.headers))
 
 			assert.Equal(t, http.StatusOK, rec.Code)
 			assert.Equal(t, c.wantCache, rec.Header().Get("Cache-Control"))

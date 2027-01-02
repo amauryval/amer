@@ -58,7 +58,7 @@ func Test_newDemo(t *testing.T) {
 	logout := httptest.NewRecorder()
 	handlers.Logout(logout, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/auth/logout", nil))
 	require.Equal(t, http.StatusFound, logout.Code)
-	assert.Equal(t, "/_/", logout.Header().Get("Location"))
+	assert.Equal(t, "/admin/", logout.Header().Get("Location"))
 	cleared := demoCookieOf(t, logout)
 	assert.Less(t, cleared.MaxAge, 0)
 
@@ -83,7 +83,7 @@ func demoListed(body string) []string {
 
 func Test_newDemo_chooser(t *testing.T) {
 	login := setupDemo("editor", "viewer").Handlers().Login
-	target := "/api/auth/login?" + url.Values{"return_to": {"/_/x?y=1"}}.Encode()
+	target := "/api/auth/login?" + url.Values{"return_to": {"/admin/x?y=1"}}.Encode()
 	rec := httptest.NewRecorder()
 
 	login(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
@@ -98,7 +98,7 @@ func Test_newDemo_chooser(t *testing.T) {
 	sum := sha256.Sum256([]byte(style[1]))
 	assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'")
 	assert.Equal(t, []string{"demo-admin", "demo-editor", "demo-viewer", "demo-none"}, demoListed(body))
-	assert.Contains(t, body, "return_to=%2F_%2Fx%3Fy%3D1")
+	assert.Contains(t, body, "return_to=%2Fadmin%2Fx%3Fy%3D1")
 }
 
 func Test_newDemo_accounts(t *testing.T) {
@@ -118,7 +118,7 @@ func Test_newDemo_accounts(t *testing.T) {
 			login := httptest.NewRecorder()
 			signIn.Handlers().Login(login, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/login?account="+c.account, nil))
 			require.Equal(t, http.StatusFound, login.Code)
-			assert.Equal(t, "/_/", login.Header().Get("Location"))
+			assert.Equal(t, "/admin/", login.Header().Get("Location"))
 
 			cookie := demoCookieOf(t, login)
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/auth/session", nil)
@@ -146,11 +146,11 @@ func Test_newDemo_returnTo(t *testing.T) {
 		returnTo   string
 		wantTarget string
 	}{
-		{name: "empty goes to the admin", returnTo: "", wantTarget: "/_/"},
-		{name: "protocol-relative goes to the admin", returnTo: "//x", wantTarget: "/_/"},
-		{name: "another origin goes to the admin", returnTo: "https://x", wantTarget: "/_/"},
-		{name: "backslash goes to the admin", returnTo: `/\x`, wantTarget: "/_/"},
-		{name: "a path of this instance is kept", returnTo: "/_/x?y=1", wantTarget: "/_/x?y=1"},
+		{name: "empty goes to the admin", returnTo: "", wantTarget: "/admin/"},
+		{name: "protocol-relative goes to the admin", returnTo: "//x", wantTarget: "/admin/"},
+		{name: "another origin goes to the admin", returnTo: "https://x", wantTarget: "/admin/"},
+		{name: "backslash goes to the admin", returnTo: `/\x`, wantTarget: "/admin/"},
+		{name: "a path of this instance is kept", returnTo: "/admin/x?y=1", wantTarget: "/admin/x?y=1"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

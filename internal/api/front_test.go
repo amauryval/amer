@@ -74,7 +74,7 @@ func Test_server_front(t *testing.T) {
 		{name: "an encoded dot file", target: "/%2eenv", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 		{name: "an unknown api path is not the index", target: "/api/nope", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 		{name: "an unknown websocket path is not the index", target: "/ws/x", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
-		{name: "the admin", target: "/_/", wantStatus: http.StatusOK, wantBody: "<html>admin</html>"},
+		{name: "the admin", target: "/admin/", wantStatus: http.StatusOK, wantBody: "<html>admin</html>"},
 		{name: "a POST of a file is refused", method: http.MethodPost, target: "/robots.txt", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 		{name: "a HEAD has no body", method: http.MethodHead, target: "/robots.txt", wantStatus: http.StatusOK, wantBody: ""},
 	}

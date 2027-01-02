@@ -27,7 +27,7 @@ func Test_server_hostGuard(t *testing.T) {
 		{name: "another name without the guard", host: "example.test", guard: false},
 	}
 	for _, c := range cases {
-		for _, target := range []string{"/api/version", "/_/"} {
+		for _, target := range []string{"/api/version", "/admin/"} {
 			t.Run(c.name+" "+target, func(t *testing.T) {
 				handler, _ := setupAPI(t, Config{Admin: setupAdmin(), GuardHost: c.guard})
 				req := setupRequest(t, http.MethodGet, target, "", nil)

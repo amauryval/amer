@@ -251,7 +251,9 @@ const routes: RouteRecordRaw[] = [
     }
 ]
 
-export const createAppRouter = (history: RouterHistory = createWebHistory(addressOf('/_/'))) => {
+export const createAppRouter = (
+    history: RouterHistory = createWebHistory(addressOf('/admin/'))
+) => {
     const router = createRouter({ history, routes })
     router.afterEach((to) => {
         const { titleKey } = to.meta

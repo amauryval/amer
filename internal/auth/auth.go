@@ -14,7 +14,7 @@ import (
 
 const (
 	apiRoot          = "/api"
-	adminPath        = "/_/"
+	adminPath        = "/admin/"
 	introspectionTTL = 15 * time.Second
 )
 

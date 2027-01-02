@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const adminPrefix = "/_/"
+const adminPrefix = "/admin/"
 
 // adminPolicy lets the admin load its own files alone, its images also being data and blobs, reach
 // the origin of the background of the maps, and send a form to itself and, for the logout, on to the

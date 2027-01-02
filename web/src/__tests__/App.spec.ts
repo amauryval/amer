@@ -59,7 +59,7 @@ describe('App', () => {
     })
 
     const mountApp = async (path = '/', previous?: string) => {
-        router = createAppRouter(createMemoryHistory('/_/'))
+        router = createAppRouter(createMemoryHistory('/admin/'))
         if (previous) await router.push(previous)
         await router.push(path)
         const wrapper = mount(App, { attachTo: document.body, global: { plugins: [router] } })
@@ -333,7 +333,7 @@ describe('App', () => {
             const wrapper = await mountApp('/nope?a=1')
 
             expect(signInLink(wrapper).attributes('href')).toBe(
-                '/api/auth/login?return_to=%2F_%2Fnope%3Fa%3D1'
+                '/api/auth/login?return_to=%2Fadmin%2Fnope%3Fa%3D1'
             )
             expect(router.currentRoute.value.fullPath).toBe('/nope?a=1')
         })
@@ -363,7 +363,7 @@ describe('App', () => {
                 expect(alert(wrapper).text()).toBe(message)
                 expect(router.currentRoute.value.query).toEqual({})
                 expect(signInLink(wrapper).attributes('href')).toBe(
-                    '/api/auth/login?return_to=%2F_%2F'
+                    '/api/auth/login?return_to=%2Fadmin%2F'
                 )
             }
         )

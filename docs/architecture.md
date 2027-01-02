@@ -14,7 +14,7 @@ le fournisseur quand elle est publique. Une fonction du projet répond à l'admi
 l'ouvre : à tous, à qui est connecté ou aux rôles listés (`internal/api/function.go`). Ouverte à tous, elle
 n'interroge pas le fournisseur.
 Une fonction répond à `POST /api/rpc/{name}`, ou à la place à sa propre adresse, une méthode et un chemin
-(`internal/api/address.go`), hors de `/api/`, `/_/` et `/ws` : les routes d'Amer passent toujours avant.
+(`internal/api/address.go`), hors de `/api/`, `/admin/` et `/ws` : les routes d'Amer passent toujours avant.
 
 Un préfixe, donné au démarrage (ADR-0035), porte toutes les adresses d'Amer. Il est retiré à l'entrée
 (`internal/api/prefix.go`) : les routes sont écrites sans lui, et les gardes s'appliquent des deux côtés. Sous le préfixe,
@@ -40,7 +40,7 @@ flowchart TB
     G{"Hôte et origine admis ?<br/>internal/api/guard.go"}:::module
     AC{"Accès à la route ?<br/>internal/api/access.go"}:::module
     SI["Connexion /api/auth<br/>internal/api/signin.go · internal/auth"]:::module
-    AD["Administration /_/<br/>internal/api/admin.go · web"]:::module
+    AD["Administration /admin/<br/>internal/api/admin.go · web"]:::module
     LI{"Sous la limite ?<br/>internal/api/limit.go"}:::module
     FR["Front du projet<br/>internal/api/front.go · pages.go"]:::module
     ST["Réglages /api/settings<br/>internal/api/settings.go · internal/settings"]:::module
@@ -781,7 +781,7 @@ Un projet en Go dit la tête d'une page (`App.Page`, `page.go`) : titre, descrip
 
 # Front
 
-L'administration est une application Vue, dans `web/src`, servie sous `/_/`. `components/shell` porte le cadre :
+L'administration est une application Vue, dans `web/src`, servie sous `/admin/`. `components/shell` porte le cadre :
 navigation (déclarée dans `router.ts`), recherche (`SearchPalette.vue`), compte, thème et version ; chaque page a son
 répertoire dans `web/src/views`. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n`.
 Les deux thèmes et leurs couleurs sont dans `theme.css`, le reste de l'identité dans `style.css` (ADR-0032).

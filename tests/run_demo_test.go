@@ -171,7 +171,7 @@ func Test_App_Run_demoRealtime(t *testing.T) {
 func setupDemoAs(t *testing.T, base, account string) *http.Client {
 	t.Helper()
 	browser := setupBrowser(t)
-	resp, _ := send(t, browser, http.MethodGet, base+"/api/auth/login?account="+account+"&return_to=/_/")
+	resp, _ := send(t, browser, http.MethodGet, base+"/api/auth/login?account="+account+"&return_to=/admin/")
 	require.Equal(t, http.StatusFound, resp.StatusCode)
 	return browser
 }

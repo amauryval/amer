@@ -45,7 +45,7 @@ func checkAddress(address gen.Address, base string) error {
 		return checkOutside(address.Path, base)
 	}
 	first := firstElement(address.Path)
-	if slices.Contains([]string{"api", "_", "ws"}, first) {
+	if slices.Contains([]string{"admin", "api", "ws"}, first) {
 		return fmt.Errorf("/%s belongs to Amer", first)
 	}
 	return nil

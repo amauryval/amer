@@ -38,7 +38,7 @@ func Test_SignIn_Session(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				time.Sleep(time.Until(started))
 				signIn := setupSignIn(t, setupSettings(provider.URL()))
-				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 				req.AddCookie(setupSession(t, signIn))
 				first, again := signIn.Session(httptest.NewRecorder(), req)
 				require.NotNil(t, again)
@@ -61,7 +61,7 @@ func Test_SignIn_Session(t *testing.T) {
 func Test_SignIn_Session_unavailable(t *testing.T) {
 	provider := authtest.New(t, "admin")
 	signIn := setupDownSignIn(t, provider)
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: "x"})
 	rec := httptest.NewRecorder()
 
@@ -76,7 +76,7 @@ func Test_newDemo_sessionRecheck(t *testing.T) {
 	signIn := setupDemo()
 	cookie := setupDemoCookie(t, signIn, "demo-admin")
 
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 	req.AddCookie(cookie)
 	first, again := signIn.Session(httptest.NewRecorder(), req)
 	require.NotNil(t, again)
@@ -84,7 +84,7 @@ func Test_newDemo_sessionRecheck(t *testing.T) {
 	assert.True(t, first.Administrator)
 	assert.Equal(t, first, again(t.Context()))
 
-	visitor := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+	visitor := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 	caller, recheck := signIn.Session(httptest.NewRecorder(), visitor)
 	assert.Equal(t, Caller{Kind: Visitor}, caller)
 	assert.Nil(t, recheck)

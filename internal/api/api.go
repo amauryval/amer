@@ -209,7 +209,7 @@ func (s *server) routed(functions *http.ServeMux, guardHost bool) http.Handler {
 	}
 	own.HandleFunc("/", s.notFound)
 	own.HandleFunc("/api", s.notFound)
-	own.HandleFunc("/_", func(w http.ResponseWriter, r *http.Request) { s.redirectUnder(w, r, adminPrefix) })
+	own.HandleFunc("/admin", func(w http.ResponseWriter, r *http.Request) { s.redirectUnder(w, r, adminPrefix) })
 	outer := http.NewServeMux()
 	outer.HandleFunc("/", project)
 	return s.under(s.ofAPI(s.announceDeprecation(s.guarded(s.byAPI(s.keptUnder(own)), ownCounted, guardHost))),

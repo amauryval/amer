@@ -45,7 +45,7 @@ func login(t *testing.T, client *http.Client, base, returnTo string) *http.Respo
 func setupAdmin(t *testing.T, base string) *http.Client {
 	t.Helper()
 	browser := setupBrowser(t)
-	require.Equal(t, http.StatusFound, login(t, browser, base, "/_/").StatusCode)
+	require.Equal(t, http.StatusFound, login(t, browser, base, "/admin/").StatusCode)
 
 	return browser
 }
@@ -74,10 +74,10 @@ func Test_App_Login(t *testing.T) {
 	base, _ := startApp(t, app, logs)
 	browser := setupBrowser(t)
 
-	callback := login(t, browser, base, "/_/x")
+	callback := login(t, browser, base, "/admin/x")
 
 	assert.Equal(t, http.StatusFound, callback.StatusCode)
-	assert.Equal(t, "/_/x", callback.Header.Get("Location"))
+	assert.Equal(t, "/admin/x", callback.Header.Get("Location"))
 	assertCookies(t, callback, false)
 
 	session, sessionBody := send(t, browser, http.MethodGet, base+"/api/auth/session")
@@ -108,12 +108,12 @@ func Test_App_Login_wrongState(t *testing.T) {
 	app, logs := setupApp(t, options)
 	base, _ := startApp(t, app, logs)
 	browser := setupBrowser(t)
-	send(t, browser, http.MethodGet, base+"/api/auth/login?return_to=/_/x")
+	send(t, browser, http.MethodGet, base+"/api/auth/login?return_to=/admin/x")
 
 	callback, _ := send(t, browser, http.MethodGet, base+"/api/auth/callback?code=code&state=wrong")
 
 	assert.Equal(t, http.StatusFound, callback.StatusCode)
-	assert.Equal(t, "/_/x?sign_in=expired", callback.Header.Get("Location"))
+	assert.Equal(t, "/admin/x?sign_in=expired", callback.Header.Get("Location"))
 }
 
 func Test_App_Login_secureCookie(t *testing.T) {
@@ -122,7 +122,7 @@ func Test_App_Login_secureCookie(t *testing.T) {
 	app, logs := setupApp(t, options)
 	base, _ := startApp(t, app, logs)
 
-	start := login(t, setupBrowser(t), base, "/_/x")
+	start := login(t, setupBrowser(t), base, "/admin/x")
 
 	assert.Equal(t, http.StatusFound, start.StatusCode)
 	assertCookies(t, start, true)

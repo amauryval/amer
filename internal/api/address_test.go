@@ -54,7 +54,8 @@ func Test_ParseAddress(t *testing.T) {
 		{name: "no method", address: "/x", wantErr: true},
 		{name: "path without a slash", address: "GET example.com/x", wantErr: true},
 		{name: "API route", address: "GET /api/x", wantErr: true},
-		{name: "admin route", address: "GET /_/x", wantErr: true},
+		{name: "admin route", address: "GET /admin/x", wantErr: true},
+		{name: "underscore route", address: "GET /_/items"},
 		{name: "websocket route", address: "GET /ws", wantErr: true},
 		{name: "websocket route below", address: "GET /ws/a", wantErr: true},
 		{name: "escaped API route", address: "GET /%61pi/x", wantErr: true},
@@ -95,8 +96,9 @@ func Test_ParseAddress_base(t *testing.T) {
 		{name: "escaped prefix", base: "/amer", address: "GET /%61mer/x", wantErr: true},
 		{name: "sibling of the prefix", base: "/amer", address: "GET /amerx"},
 		{name: "API route without a prefix", address: "GET /api/x", wantErr: true},
-		{name: "admin route without a prefix", address: "GET /_/x", wantErr: true},
+		{name: "admin route without a prefix", address: "GET /admin/x", wantErr: true},
 		{name: "websocket route without a prefix", address: "GET /ws", wantErr: true},
+		{name: "underscore route outside the prefix", base: "/amer", address: "GET /_/items"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

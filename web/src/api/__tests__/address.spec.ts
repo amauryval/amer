@@ -18,15 +18,15 @@ const at = async (path: string) => {
 }
 
 const PREFIXES = [
-    ['/_/', ''],
+    ['/admin/', ''],
     ['/', ''],
     ['/tables', ''],
-    ['/amer/_/tables/items', '/amer'],
-    ['/tools/amer/_/', '/tools/amer']
+    ['/amer/admin/tables/items', '/amer'],
+    ['/tools/amer/admin/', '/tools/amer']
 ]
 
 const ADDRESSES = [
-    ['/amer/_/tables', '/amer'],
+    ['/amer/admin/tables', '/amer'],
     ['/', '']
 ]
 
@@ -46,7 +46,7 @@ describe('PREFIX', () => {
 describe.each(ADDRESSES)('with the address %s', (path, prefix) => {
     it('gives the links of the session', async () => {
         const { session } = await at(path)
-        const returnTo = `${prefix}/_/tables`
+        const returnTo = `${prefix}/admin/tables`
 
         expect(session.LOGOUT_URL).toBe(`${prefix}/api/auth/logout`)
         expect(session.loginUrl(returnTo)).toBe(
@@ -114,7 +114,7 @@ describe.each(ADDRESSES)('with the address %s', (path, prefix) => {
 
 describe('socketUrl over https', () => {
     it('reaches the socket of an API with wss', async () => {
-        const { apis } = await at('/_/tables')
+        const { apis } = await at('/admin/tables')
         vi.stubGlobal('location', { origin: 'https://amer.test', host: 'amer.test' })
 
         expect(apis.socketUrl('shop', 'v1')).toBe('wss://amer.test/shop/ws?version=v1')
@@ -123,8 +123,8 @@ describe('socketUrl over https', () => {
 
 describe('createAppRouter', () => {
     it.each([
-        ['/amer/_/tables', '/amer/_/tables/items'],
-        ['/', '/_/tables/items']
+        ['/amer/admin/tables', '/amer/admin/tables/items'],
+        ['/', '/admin/tables/items']
     ])('resolves the table page of the address %s to %s', async (path, href) => {
         await at(path)
         const { createAppRouter } = await import('@/router')

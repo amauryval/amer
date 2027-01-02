@@ -100,7 +100,7 @@ func setupDiskApp(t *testing.T, free *atomic.Uint64) (string, *http.Client) {
 		Jar:           jar,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	start, _ := request(t, admin, http.MethodGet, base+"/api/auth/login?return_to=%2F_%2F", "")
+	start, _ := request(t, admin, http.MethodGet, base+"/api/auth/login?return_to=%2Fadmin%2F", "")
 	require.Equal(t, http.StatusFound, start.StatusCode)
 	authorize, _ := request(t, admin, http.MethodGet, start.Header.Get("Location"), "")
 	require.Equal(t, http.StatusFound, authorize.StatusCode)

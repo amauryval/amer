@@ -29,7 +29,7 @@ func Test_App_Page(t *testing.T) {
 	}{
 		{name: "nil function", front: setupFront(), register: func(app *amer.App) { app.Page("/notes/{id}", nil) }, wantErr: `page "/notes/{id}": nil`},
 		{name: "path under the API", front: setupFront(), register: func(app *amer.App) { app.Page("/api/x", head) }, wantErr: `page "/api/x"`},
-		{name: "path under the internal space", front: setupFront(), register: func(app *amer.App) { app.Page("/_/x", head) }, wantErr: `page "/_/x"`},
+		{name: "path under the internal space", front: setupFront(), register: func(app *amer.App) { app.Page("/admin/x", head) }, wantErr: `page "/admin/x"`},
 		{name: "path of the socket", front: setupFront(), register: func(app *amer.App) { app.Page("/ws", head) }, wantErr: `page "/ws"`},
 		{name: "path without a slash", front: setupFront(), register: func(app *amer.App) { app.Page("no-slash", head) }, wantErr: `page "no-slash"`},
 		{name: "same path twice", front: setupFront(), register: func(app *amer.App) {

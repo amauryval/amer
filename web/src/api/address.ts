@@ -1,6 +1,6 @@
-// The prefix the instance answers under, '' without one: what precedes `/_/` in the address of the
+// The prefix the instance answers under, '' without one: what precedes `/admin/` in the address of the
 // admin, built once for all of them.
-const readPrefix = (path: string) => path.slice(0, Math.max(path.indexOf('/_/'), 0))
+const readPrefix = (path: string) => path.slice(0, Math.max(path.indexOf('/admin/'), 0))
 
 export const PREFIX = readPrefix(window.location.pathname)
 

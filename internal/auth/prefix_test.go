@@ -12,7 +12,7 @@ import (
 	"github.com/amauryval/amer/internal/auth/authtest"
 )
 
-const prefixAdmin = "/amer/_/"
+const prefixAdmin = "/amer/admin/"
 
 func Test_returnPath_prefixed(t *testing.T) {
 	cases := []struct {
@@ -22,7 +22,7 @@ func Test_returnPath_prefixed(t *testing.T) {
 	}{
 		{name: "empty goes to the admin of the prefix", path: "", want: prefixAdmin},
 		{name: "a path of the instance is kept as given", path: "/books", want: "/books"},
-		{name: "a path under the prefix is not prefixed again", path: "/amer/_/tables", want: "/amer/_/tables"},
+		{name: "a path under the prefix is not prefixed again", path: "/amer/admin/tables", want: "/amer/admin/tables"},
 		{name: "protocol-relative goes to the admin of the prefix", path: "//x", want: prefixAdmin},
 	}
 	for _, c := range cases {
@@ -39,9 +39,9 @@ func Test_FailedSignIn_prefixed(t *testing.T) {
 		reason string
 		want   string
 	}{
-		{name: "no return goes to the admin of the prefix", target: "/api/auth/callback", reason: "failed", want: "/amer/_/?sign_in=failed"},
+		{name: "no return goes to the admin of the prefix", target: "/api/auth/callback", reason: "failed", want: "/amer/admin/?sign_in=failed"},
 		{name: "return kept as given", target: "/api/auth/callback?return_to=/books", reason: "refused", want: "/books?sign_in=refused"},
-		{name: "return under the prefix not prefixed again", target: "/api/auth/callback?return_to=/amer/_/tables", reason: "expired", want: "/amer/_/tables?sign_in=expired"},
+		{name: "return under the prefix not prefixed again", target: "/api/auth/callback?return_to=/amer/admin/tables", reason: "expired", want: "/amer/admin/tables?sign_in=expired"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -82,7 +82,7 @@ func Test_newProvider_prefixed(t *testing.T) {
 	signIn, err := New(t.Context(), setupSettings(provider.URL()), true, "/amer", noRoles, setupLogger())
 	require.NoError(t, err)
 
-	login := serveRecorded(t, signIn.Handlers().Login, "/api/auth/login?return_to=/amer/_/")
+	login := serveRecorded(t, signIn.Handlers().Login, "/api/auth/login?return_to=/amer/admin/")
 	require.Equal(t, http.StatusFound, login.Code)
 	authorize, err := url.Parse(login.Header().Get("Location"))
 	require.NoError(t, err)

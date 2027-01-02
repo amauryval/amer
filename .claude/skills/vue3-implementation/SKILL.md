@@ -51,7 +51,7 @@ never before.
 - `ref` for a value, `computed` for what derives from it, `shallowRef` for a list replaced as a whole.
   No `reactive()`. A timer or a listener is released with the component.
 - `PascalCase` for components, `camelCase` for the rest, `UPPER_SNAKE_CASE` for constants.
-- The admin is served under `/_/`: every address goes through the router or the bundler's base, none
+- The admin is served under `/admin/`: every address goes through the router or the bundler's base, none
   is written by hand. The API is called from the root, `/api/…`.
 - The admin works under a strict Content-Security-Policy: no inline script, no remote font, script
   or image.

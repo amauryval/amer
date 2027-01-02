@@ -41,7 +41,7 @@ func Test_App_BasePath(t *testing.T) {
 
 	match := adminAddress.FindStringSubmatch(logs.String())
 	require.Len(t, match, 2)
-	assert.True(t, strings.HasSuffix(match[1], "/amer/_/"), match[1])
+	assert.True(t, strings.HasSuffix(match[1], "/amer/admin/"), match[1])
 }
 
 func Test_App_BasePath_refused(t *testing.T) {

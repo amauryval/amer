@@ -19,7 +19,7 @@ func Test_New(t *testing.T) {
 		{name: "answer", method: http.MethodGet, target: "/api/version", wantStatus: http.StatusOK},
 		{name: "not found", method: http.MethodGet, target: "/api/nope", wantStatus: http.StatusNotFound},
 		{name: "method refused", method: http.MethodPost, target: "/api/status", wantStatus: http.StatusMethodNotAllowed},
-		{name: "admin", method: http.MethodGet, target: "/_/", wantStatus: http.StatusOK},
+		{name: "admin", method: http.MethodGet, target: "/admin/", wantStatus: http.StatusOK},
 		{name: "host refused", method: http.MethodGet, target: "/api/version", host: "example.test", wantStatus: http.StatusForbidden},
 		{name: "origin refused", method: http.MethodPost, target: "/api/rpc/f", headers: map[string]string{"Sec-Fetch-Site": "cross-site"}, wantStatus: http.StatusForbidden},
 	}

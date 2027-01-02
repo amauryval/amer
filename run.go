@@ -279,7 +279,7 @@ func (a *App) adminFiles() (fs.FS, error) {
 		return nil, fmt.Errorf("load the admin: %w", err)
 	}
 	if !api.HasIndex(files) {
-		a.options.Logger.Warn("This build holds no admin: /_/ answers 404")
+		a.options.Logger.Warn("This build holds no admin: /admin/ answers 404")
 	}
 	return files, nil
 }
@@ -315,7 +315,7 @@ func (a *App) serve(ctx context.Context, handler http.Handler, hub *realtime.Hub
 }
 
 func (a *App) logListening(address net.Addr, port int) {
-	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + a.options.BasePath + "/_/"
+	admin := "http://" + net.JoinHostPort(a.options.Host, strconv.Itoa(port)) + a.options.BasePath + "/admin/"
 	a.options.Logger.Info("Listening", "address", address.String(), "admin", admin)
 }
 

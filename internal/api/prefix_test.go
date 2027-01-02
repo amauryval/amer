@@ -55,7 +55,7 @@ func Test_CheckBasePath(t *testing.T) {
 		{name: "digits and hyphen", base: "/a-1"},
 		{name: "trailing slash", base: "/amer/", wantErr: true},
 		{name: "upper case", base: "/Amer", wantErr: true},
-		{name: "reserved admin", base: "/_/", wantErr: true},
+		{name: "reserved admin", base: "/admin/", wantErr: true},
 		{name: "empty element", base: "//a", wantErr: true},
 		{name: "no leading slash", base: "amer", wantErr: true},
 		{name: "root", base: "/", wantErr: true},
@@ -88,7 +88,8 @@ func Test_server_prefixedRoutes(t *testing.T) {
 		{name: "unknown path", target: testBase + "/nothing", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 		{name: "api alone", target: testBase + "/api", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 		{name: "table of the api without its element", target: testBase + "/api/t/items", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
-		{name: "admin without a slash", target: testBase + "/_", wantStatus: http.StatusTemporaryRedirect, wantLocation: testBase + "/_/"},
+		{name: "admin without a slash", target: testBase + "/admin", wantStatus: http.StatusTemporaryRedirect, wantLocation: testBase + "/admin/"},
+		{name: "a path under the prefix is not a project route", target: testBase + "/_/", wantStatus: http.StatusNotFound, wantBody: `{"code":"not_found"}`},
 		{name: "doubled slash", target: testBase + "//api/version?q=1", wantStatus: http.StatusTemporaryRedirect, wantLocation: testBase + "/api/version?q=1"},
 		{name: "escaped prefix", target: "/%74ools/amer/api/version", wantStatus: http.StatusNotFound, wantBody: frontNotFound},
 	}
@@ -117,7 +118,8 @@ func Test_server_prefixedOutside(t *testing.T) {
 		{name: "version goes to the front", target: "/api/version", wantStatus: http.StatusOK, wantBody: frontIndex},
 		{name: "table goes to the front", target: "/api/table/items", wantStatus: http.StatusOK, wantBody: frontIndex},
 		{name: "websocket goes to the front", target: "/ws", wantStatus: http.StatusOK, wantBody: frontIndex},
-		{name: "admin goes to the front", target: "/_/", wantStatus: http.StatusOK, wantBody: frontIndex},
+		{name: "admin outside the prefix goes to the front", target: "/admin/", wantStatus: http.StatusOK, wantBody: frontIndex},
+		{name: "an unreserved address goes to the front", target: "/_/", wantStatus: http.StatusOK, wantBody: frontIndex},
 		{name: "a sibling of the prefix goes to the front", target: "/tools/amerx/api/version", wantStatus: http.StatusOK, wantBody: frontIndex},
 		{name: "a function with an address outside", target: "/api/orders", wantStatus: http.StatusOK, wantBody: "orders"},
 	}
@@ -248,13 +250,13 @@ func Test_server_prefixedAdmin(t *testing.T) {
 		target   string
 		wantBody string
 	}{
-		{name: "index under the prefix", base: testBase, target: testBase + "/_/",
-			wantBody: `<script src="/tools/amer/_/assets/a.js"></script>`},
-		{name: "page of the router under the prefix", base: testBase, target: testBase + "/_/tables/items",
-			wantBody: `<script src="/tools/amer/_/assets/a.js"></script>`},
-		{name: "another file is untouched", base: testBase, target: testBase + "/_/assets/a.js",
+		{name: "index under the prefix", base: testBase, target: testBase + "/admin/",
+			wantBody: `<script src="/tools/amer/admin/assets/a.js"></script>`},
+		{name: "page of the router under the prefix", base: testBase, target: testBase + "/admin/tables/items",
+			wantBody: `<script src="/tools/amer/admin/assets/a.js"></script>`},
+		{name: "another file is untouched", base: testBase, target: testBase + "/admin/assets/a.js",
 			wantBody: `console.log("./x")`},
-		{name: "index without a prefix", target: "/_/", wantBody: `<script src="/_/assets/a.js"></script>`},
+		{name: "index without a prefix", target: "/admin/", wantBody: `<script src="/admin/assets/a.js"></script>`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

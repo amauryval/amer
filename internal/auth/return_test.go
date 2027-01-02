@@ -31,17 +31,17 @@ func Test_returnPath(t *testing.T) {
 		path string
 		want string
 	}{
-		{name: "empty goes to the admin", path: "", want: "/_/"},
-		{name: "relative goes to the admin", path: "x", want: "/_/"},
-		{name: "protocol-relative goes to the admin", path: "//x", want: "/_/"},
-		{name: "another origin goes to the admin", path: "https://x", want: "/_/"},
-		{name: "backslash goes to the admin", path: `/\x`, want: "/_/"},
-		{name: "tab goes to the admin", path: "/x\ty", want: "/_/"},
+		{name: "empty goes to the admin", path: "", want: "/admin/"},
+		{name: "relative goes to the admin", path: "x", want: "/admin/"},
+		{name: "protocol-relative goes to the admin", path: "//x", want: "/admin/"},
+		{name: "another origin goes to the admin", path: "https://x", want: "/admin/"},
+		{name: "backslash goes to the admin", path: `/\x`, want: "/admin/"},
+		{name: "tab goes to the admin", path: "/x\ty", want: "/admin/"},
 		{name: "a path of this instance is kept", path: "/x?a=1", want: "/x?a=1"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, c.want, returnPath(c.path, "/_/"))
+			assert.Equal(t, c.want, returnPath(c.path, "/admin/"))
 		})
 	}
 }
@@ -57,7 +57,7 @@ func Test_FailedSignIn(t *testing.T) {
 		{name: "expired goes back to the kept path", kept: "/x", reason: "expired", want: "/x?sign_in=expired"},
 		{name: "refused goes back to the kept path", kept: "/x", reason: "refused", want: "/x?sign_in=refused"},
 		{name: "failed goes back to the asked path", target: "/api/auth/callback?return_to=/x%3Fa%3D1", kept: "/y", reason: "failed", want: "/x?a=1&sign_in=failed"},
-		{name: "no kept path goes to the admin", reason: "failed", want: "/_/?sign_in=failed"},
+		{name: "no kept path goes to the admin", reason: "failed", want: "/admin/?sign_in=failed"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -71,7 +71,7 @@ func Test_FailedSignIn(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 
-			FailedSignIn(rec, req, "/_/", c.reason)
+			FailedSignIn(rec, req, "/admin/", c.reason)
 
 			assert.Equal(t, http.StatusFound, rec.Code)
 			assert.Equal(t, c.want, rec.Header().Get("Location"))
@@ -90,7 +90,7 @@ func Test_SignedOut(t *testing.T) {
 		want string
 	}{
 		{name: "comes back to the kept path", kept: "/x", want: "/x"},
-		{name: "without kept path goes to the admin", want: "/_/"},
+		{name: "without kept path goes to the admin", want: "/admin/"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -100,7 +100,7 @@ func Test_SignedOut(t *testing.T) {
 			}
 			rec := httptest.NewRecorder()
 
-			SignedOut(rec, req, "/_/")
+			SignedOut(rec, req, "/admin/")
 
 			assert.Equal(t, http.StatusFound, rec.Code)
 			assert.Equal(t, c.want, rec.Header().Get("Location"))
@@ -123,8 +123,8 @@ func Test_SignIn_logoutReturn(t *testing.T) {
 	}{
 		{name: "return_to from the query", query: "/x?a=1", want: "/x?a=1"},
 		{name: "return_to from the form", form: url.Values{"return_to": {"/y"}}, want: "/y"},
-		{name: "protocol-relative goes to the admin", query: "//x", want: "/_/"},
-		{name: "no return_to goes to the admin", want: "/_/"},
+		{name: "protocol-relative goes to the admin", query: "//x", want: "/admin/"},
+		{name: "no return_to goes to the admin", want: "/admin/"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

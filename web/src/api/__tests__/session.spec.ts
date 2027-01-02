@@ -6,7 +6,9 @@ const EMAIL = 'ada@example.test'
 
 describe('loginUrl', () => {
     it('encodes the address to return to, base and query included', () => {
-        expect(loginUrl('/_/nope?a=1')).toBe('/api/auth/login?return_to=%2F_%2Fnope%3Fa%3D1')
+        expect(loginUrl('/admin/nope?a=1')).toBe(
+            '/api/auth/login?return_to=%2Fadmin%2Fnope%3Fa%3D1'
+        )
     })
 })
 

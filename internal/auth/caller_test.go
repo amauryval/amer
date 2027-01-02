@@ -49,7 +49,7 @@ func Test_SignIn_Caller(t *testing.T) {
 				settings.AdminRole = c.adminRole
 			}
 			signIn := setupSignIn(t, settings)
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 			if c.session {
 				req.AddCookie(setupSession(t, signIn))
 			}
@@ -92,7 +92,7 @@ func Test_SignIn_Caller_roles(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			provider := authtest.New(t, c.groups...)
 			signIn := setupSignIn(t, setupSettings(provider.URL()))
-			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 			req.AddCookie(setupSession(t, signIn))
 
 			got := signIn.Caller(httptest.NewRecorder(), req)
@@ -198,7 +198,7 @@ func Test_SignIn_Caller_withdrawn(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				time.Sleep(time.Until(started))
 				signIn := setupSignIn(t, setupSettings(provider.URL()))
-				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/_/", nil)
+				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/", nil)
 				req.AddCookie(setupSession(t, signIn))
 				check := func(want Caller) {
 					got := signIn.Caller(httptest.NewRecorder(), req)
