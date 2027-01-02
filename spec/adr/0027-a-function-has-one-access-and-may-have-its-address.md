@@ -1,6 +1,6 @@
 # ADR-0027 — A function has one access, set in the admin, and may have its own address
 
-Status: Accepted
+Status: Superseded by ADR-0042
 
 ## Context
 

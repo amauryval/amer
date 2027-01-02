@@ -1,6 +1,6 @@
 # Administration — Specification
 
-The interface served at `/_/`, under the prefix of the instance when it has one (`engine.md` §6), the only one Amer has. `engine.md` is the main file and its rules hold
+The interface served at `/admin/`, under the prefix of the instance when it has one (`engine.md` §6), the only one Amer has. `engine.md` is the main file and its rules hold
 here. It configures what an instance stores and serves, then shows and edits its data.
 
 ## §A0 Rules

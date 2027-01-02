@@ -364,11 +364,12 @@ One process serves the API and the admin on one port (ADR-0015).
 | `/api/apis`         | the APIs and their versions (`engine-versions.md` §13.4), administrator           | 4 ter |
 | `/{name}/api`, `/{name}/ws` | the tables chosen for a named API (`engine-versions.md` §13.6)           | 4 quater |
 | `/api/diagram`      | the place of the tables in the diagram (§6.3), administrator                      | 4    |
+| `/admin/`           | the administration                                                                | 1    |
 | `/`, the rest       | the front of the project, when it has one (§10)                                    | 4    |
 
 **Under a prefix** (ADR-0035). An instance may be given one at the start, `/amer` or `/tools/amer`: elements of lower case letters, digits and hyphens, each after a `/`; any other stops the start. None by default.
 
-- `/api`, `/ws` and `/_/` then answer under it alone, `/amer/api/table/{table}`, and everything Amer writes follows: the admin, the sign-in and its two addresses at the provider, OpenAPI, the client of `amer gen`.
+- `/api`, `/ws` and `/admin/` then answer under it alone, `/amer/api/table/{table}`, and everything Amer writes follows: the admin, the sign-in and its two addresses at the provider, OpenAPI, the client of `amer gen`.
 - What is not under it is the project's: the functions with an address, `/api/orders` included, then the front. Its functions called by name stay under it, `/amer/api/rpc/{name}`.
 - All that is under it is Amer's: another address there is `not_found`, and a function asking for one stops the start.
 
