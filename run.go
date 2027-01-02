@@ -70,6 +70,9 @@ func (a *App) checkStart() error {
 	if err := api.CheckBasePath(a.options.BasePath); err != nil {
 		return err
 	}
+	if err := api.CheckAppHomePath(a.options.AppHomePath); err != nil {
+		return err
+	}
 	if err := a.start(); err != nil {
 		return err
 	}
@@ -230,6 +233,7 @@ func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 		PrivatePages: a.privatePages,
 		PublicOrigin: auth.PublicOrigin(a.options.Auth),
 		BasePath:     a.options.BasePath,
+		AppHomePath:  a.options.AppHomePath,
 		GuardHost:    a.options.Auth.Demo,
 		Logger:       a.options.Logger,
 	}

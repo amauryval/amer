@@ -4,6 +4,7 @@ import AccountMenu from '@/components/shell/AccountMenu.vue'
 
 describe('AccountMenu', () => {
     let mounted: VueWrapper | undefined
+    let homeMeta: HTMLMetaElement | undefined
     let added: ReturnType<typeof vi.spyOn<Document, 'addEventListener'>>
     let removed: ReturnType<typeof vi.spyOn<Document, 'removeEventListener'>>
 
@@ -48,6 +49,8 @@ describe('AccountMenu', () => {
     afterEach(() => {
         mounted?.unmount()
         mounted = undefined
+        homeMeta?.remove()
+        homeMeta = undefined
         vi.restoreAllMocks()
     })
 
@@ -72,13 +75,25 @@ describe('AccountMenu', () => {
         expect(panel(wrapper).exists()).toBe(false)
     })
 
-    it('offers a visible link to the application home when open', async () => {
+    it.each(['/', '/application/'])('links to the configured application home %s', async (path) => {
+        homeMeta = document.createElement('meta')
+        homeMeta.name = 'amer-app-home'
+        homeMeta.content = path
+        document.head.append(homeMeta)
+
         const wrapper = mountMenu()
         await press(button(wrapper))
 
         const home = openPanel(wrapper).get('a')
         expect(home.text()).toBe('Ouvrir l’application')
-        expect(home.attributes('href')).toBe('/')
+        expect(home.attributes('href')).toBe(path)
+    })
+
+    it('omits the application link when the project has no home configured', async () => {
+        const wrapper = mountMenu()
+        await press(button(wrapper))
+
+        expect(openPanel(wrapper).find('a').exists()).toBe(false)
     })
 
     it('closes on Escape and gives the focus back to the button', async () => {

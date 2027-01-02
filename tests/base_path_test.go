@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -72,6 +73,18 @@ func Test_App_BasePath_refused(t *testing.T) {
 			assert.ErrorContains(t, app.GenerateTypeScript(t.Context(), &written), c.wantErr)
 			assert.Empty(t, written.String())
 			assert.NoDirExists(t, options.WorkDir)
+		})
+	}
+}
+
+func Test_App_AppHomePath_refused(t *testing.T) {
+	for _, path := range []string{"app/", "https://example.test/", "//example.test/", `/\example.test/`, "/%zz", "/app?x=1", "/app#top"} {
+		t.Run(path, func(t *testing.T) {
+			workDir := filepath.Join(t.TempDir(), "data")
+			app := amer.New(amer.Options{WorkDir: workDir, AppHomePath: path})
+
+			assert.ErrorContains(t, app.Run(t.Context()), "app home path")
+			assert.NoDirExists(t, workDir)
 		})
 	}
 }

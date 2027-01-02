@@ -270,6 +270,28 @@ func Test_server_prefixedAdmin(t *testing.T) {
 	}
 }
 
+func Test_server_adminAppHome(t *testing.T) {
+	cases := []struct {
+		path string
+		meta string
+	}{
+		{path: "", meta: `<meta name="amer-app-home" content="">`},
+		{path: "/", meta: `<meta name="amer-app-home" content="/">`},
+		{path: `/app/"x"&/`, meta: `<meta name="amer-app-home" content="/app/&#34;x&#34;&amp;/">`},
+	}
+	for _, c := range cases {
+		t.Run(c.path, func(t *testing.T) {
+			admin := fstest.MapFS{"index.html": {Data: []byte(`<meta name="amer-app-home" content="">`)}}
+			handler, _ := setupAPI(t, Config{BasePath: testBase, AppHomePath: c.path, Admin: admin})
+
+			rec := serve(handler, setupRequest(t, http.MethodGet, testBase+"/admin/tables/items", "", nil))
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+			assert.Equal(t, c.meta, rec.Body.String())
+		})
+	}
+}
+
 func Test_server_prefixedOpenAPI(t *testing.T) {
 	functions := map[string]Function{
 		"open": {Serve: answerNothing},

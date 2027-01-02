@@ -40,6 +40,8 @@ type Options struct {
 	// BasePath is the prefix the addresses of Amer are under, "/amer" or "/tools/amer": its API,
 	// /ws and the admin. What is outside is the project's. "" is none.
 	BasePath string
+	// AppHomePath is the same-origin path to the project's home. An empty path hides the link.
+	AppHomePath string
 }
 
 // Auth is how the administrator signs in: an OIDC provider, or the simulated sign-in of a binary

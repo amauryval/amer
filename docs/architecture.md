@@ -786,6 +786,9 @@ navigation (déclarée dans `router.ts`), recherche (`SearchPalette.vue`), compt
 répertoire dans `web/src/views`. Seul `web/src/api` appelle le serveur, et tous les textes sont dans `web/src/i18n`.
 Les deux thèmes et leurs couleurs sont dans `theme.css`, le reste de l'identité dans `style.css` (ADR-0032).
 
+Amer transmet le chemin d’accueil du projet dans le document HTML de l’administration (`internal/api/admin.go`).
+Le menu du compte le lit via `web/src/api/address.ts` pour afficher le lien « Ouvrir l’application ».
+
 Chaque page de l'administration est servie avec une Content-Security-Policy (`internal/api/admin.go`) : elle ne charge
 que ses propres fichiers, plus, pour les données et les images, l'origine du fond des cartes du réglage `map_style`.
 

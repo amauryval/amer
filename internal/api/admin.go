@@ -2,13 +2,28 @@ package api
 
 import (
 	"bytes"
+	"fmt"
+	"html"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
 
 const adminPrefix = "/admin/"
+
+// CheckAppHomePath accepts an optional path rooted at the origin.
+func CheckAppHomePath(path string) error {
+	if path == "" {
+		return nil
+	}
+	if _, err := url.ParseRequestURI(path); err != nil || !strings.HasPrefix(path, "/") ||
+		strings.HasPrefix(path, "//") || strings.ContainsAny(path, "\\?# ") {
+		return fmt.Errorf("app home path %q: expected a same-origin path such as / or /app/", path)
+	}
+	return nil
+}
 
 // adminPolicy lets the admin load its own files alone, its images also being data and blobs, reach
 // the origin of the background of the maps, and send a form to itself and, for the logout, on to the
@@ -70,5 +85,7 @@ func (s *server) serveAdmin(w http.ResponseWriter, r *http.Request) {
 // addressedIndex writes the relative addresses of the admin's index under its own, the pages of its
 // router being nested.
 func (s *server) addressedIndex(index []byte) []byte {
-	return bytes.ReplaceAll(index, []byte(`"./`), []byte(`"`+s.base+adminPrefix))
+	index = bytes.ReplaceAll(index, []byte(`"./`), []byte(`"`+s.base+adminPrefix))
+	const homeMeta = `<meta name="amer-app-home" content="`
+	return bytes.Replace(index, []byte(homeMeta+`"`), []byte(homeMeta+html.EscapeString(s.appHomePath)+`"`), 1)
 }

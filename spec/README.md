@@ -74,6 +74,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0041](adr/0041-a-project-declares-one-database-backend.md) | PostgreSQL/PostGIS is optional; a project declares one backend |
 | [0042](adr/0042-the-administration-has-a-readable-address.md) | superseded by 0043: the administration uses `/admin/`, under the instance prefix |
 | [0043](adr/0043-the-former-admin-address-is-a-project-route.md) | the administration has no alias, and `/_/` belongs to project routing |
+| [0044](adr/0044-the-project-gives-the-administration-its-home-path.md) | the project gives the administration its home path |
 
 ## Reading order
 

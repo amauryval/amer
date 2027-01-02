@@ -149,6 +149,14 @@ app.FunctionAt("orders", "GET /api/orders", listOrders) // your own API
 
 Without a prefix, `/api/`, `/ws` and `/admin/` are Amer's.
 
+## Navigation between the application and Amer
+
+The application links to `/admin/` with Amer's prefix when configured. With `BASE_PATH=/amer`, its link points to
+`/amer/admin/`.
+
+When embedding Amer, set `amer.Options.AppHomePath` to show a return link in the administration's account menu.
+Use `/` for an application at the root or `/app/` for one served at that path. An empty value hides the link.
+
 ## The tables
 
 They are created and changed in the admin, in development as in production. Without migrations they live in the database

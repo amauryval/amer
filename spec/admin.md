@@ -45,7 +45,8 @@ after it (ADR-0032).
 **The shell**, around every page:
 
 - a **header**, at every width: the button of the panel, the title of the page and what is open in it, also in the title of the browser's tab, then at
-  the right the **search** and the **account menu**, a round button opening a panel: who is signed in, the sign-out, and the choice of the theme (light, dark,
+  the right the **search** and the **account menu**, a round button opening a panel with who is signed in, the sign-out,
+  « Ouvrir l’application » when the project declares a home path (ADR-0044), and the choice of the theme (light, dark,
   the system's), kept on the device. It closes on Escape, on a click outside, and when the focus leaves it;
 - a **panel** at the left: the navigation, which gains an entry with each step, and at its foot the version,
   shown at all times. The header's button reduces it to its icons, each naming itself on hover, or widens it

@@ -68,6 +68,8 @@ type Config struct {
 	PrivatePages map[string]bool
 	// BasePath is the prefix the addresses of Amer are under, "" for none, checked by CheckBasePath.
 	BasePath string
+	// AppHomePath is the project's optional home path, checked by CheckAppHomePath.
+	AppHomePath string
 	// PublicOrigin is the scheme and host the instance is reached at, "" when unknown.
 	PublicOrigin string
 	Schema       Schema
@@ -122,9 +124,10 @@ type server struct {
 	packing      chan struct{} // those of the Parquet files, held while made
 	// exportingAdmin is that of the administrator.
 	exportingAdmin chan struct{}
-	tilePaths      *http.ServeMux    // tells the addresses of the tiles, counted apart
-	exportPaths    *http.ServeMux    // those of the exports
-	base           string            // the prefix of the addresses of Amer
+	tilePaths      *http.ServeMux // tells the addresses of the tiles, counted apart
+	exportPaths    *http.ServeMux // those of the exports
+	base           string         // the prefix of the addresses of Amer
+	appHomePath    string
 	origin         string            // the public scheme and host, "" when unknown
 	taken          map[string]string // what of the project's holds a first element of an address
 }
@@ -173,6 +176,7 @@ func New(config Config) http.Handler {
 		admin:          config.Admin,
 		logger:         config.Logger,
 		base:           config.BasePath,
+		appHomePath:    config.AppHomePath,
 		origin:         config.PublicOrigin,
 		taken:          TakenNames(config.Functions, config.Pages),
 	}
