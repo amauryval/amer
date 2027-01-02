@@ -1,0 +1,1 @@
+import{gi as e,on as t,qt as n}from"./index-Bzn7-HU2.js";function r(){let{pushToast:r}=n();return n=>{let{code:i,params:a}=e(n);r(t(i,a),`failed`)}}export{r as t};
