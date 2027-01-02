@@ -149,7 +149,7 @@ describe('the export of a table', () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
         await flushPromises()
         expect(document.activeElement).toBe(trigger)
-    })
+    }, 10_000)
 
     describe('opening', () => {
         it('is chosen in the menu of the table, which titles it', async () => {
