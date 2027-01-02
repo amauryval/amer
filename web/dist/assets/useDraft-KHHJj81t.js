@@ -1,0 +1,1 @@
+import{da as e,fa as t,ji as n}from"./index-Dah6kwPM.js";function r({draft:r,version:i,fingerprint:a,nothingPlaced:o}){let s=e(0),c=e(``),l=t(o()),u=t(null),d=e(0);return{draft:r,version:s,placed:l,failure:u,opening:d,dirty:n(()=>!!r.value&&a(r.value)!==c.value),open:e=>{r.value=e,s.value=i(),c.value=r.value?a(r.value):``,l.value=o(),u.value=null,d.value+=1}}}export{r as t};

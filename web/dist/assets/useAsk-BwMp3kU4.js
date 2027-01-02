@@ -1,0 +1,1 @@
+import{da as e}from"./index-Dah6kwPM.js";import{t}from"./useAttempt-Ctw_DffD.js";function n({asked:n,fail:r,clear:i=()=>{}}){let{busy:a,attempt:o}=t({opening:e(0),clear:i,fail:r});return{busy:a,ask:async e=>{let t=!1;return await o(async()=>{try{await e(),t=!0}finally{n()}}),t}}}export{n as t};
