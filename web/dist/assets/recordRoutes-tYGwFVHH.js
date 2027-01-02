@@ -1,0 +1,1 @@
+var e=(e,t)=>({name:`records-table`,params:{table:e},query:t}),t=(e,t,n)=>({name:`record`,params:{table:e,id:t},query:n}),n=(e,t)=>({name:`record-new`,params:{table:e},query:t});export{n,t as r,e as t};

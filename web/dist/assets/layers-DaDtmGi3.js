@@ -1,0 +1,1 @@
+import{Ln as e,pi as t}from"./index-Bzn7-HU2.js";var n=`tables`,r=e=>({name:`file-table`,params:{id:e},query:{back:n}}),i=e=>e.back===n,a=[`.geojson`,`.json`,`.gpkg`,`.kml`,`.zip`],o=[`.geojson`,`.json`],s=0xc800000,c=(n,r)=>t(`${e(n)}/layers`,r);export{r as a,c as i,s as n,i as o,a as r,o as t};

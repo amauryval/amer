@@ -1,0 +1,1 @@
+import{fa as e,ra as t}from"./index-Bzn7-HU2.js";function n(n,r){let i=e({}),a=e=>JSON.stringify([r(e)]);return t(n,e=>{let t=Object.keys(e).map(e=>[e,a(e)]);i.value=Object.fromEntries(t)},{immediate:!0}),e=>i.value[e]===a(e)?n()[e]??[]:[]}export{n as t};
