@@ -4,7 +4,7 @@ export const fieldType = {
     choices: 'Liste de choix',
     integer: 'Nombre entier',
     decimal: 'Nombre à virgule',
-    boolean: 'Oui ou non',
+    boolean: 'boolean',
     date: 'Date',
     instant: 'Date et heure',
     json: 'Donnée structurée (JSON)',

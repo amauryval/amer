@@ -42,7 +42,7 @@ export default {
                         '**Texte**\u00a0: du texte libre, avec un format et une longueur si besoin.',
                         '**Liste de choix**\u00a0: un texte à prendre parmi des valeurs fixées.',
                         '**Nombre entier** et **Nombre à virgule**.',
-                        '**Oui ou non**.',
+                        '**boolean**.',
                         '**Date**, ou **Date et heure**.',
                         '**Fichier** ou **Fichiers**\u00a0: des fichiers envoyés, ou des liens.',
                         '**Géométrie**\u00a0: un point, une ligne, un polygone ou une collection.',
