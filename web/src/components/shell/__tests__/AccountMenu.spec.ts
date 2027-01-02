@@ -72,6 +72,15 @@ describe('AccountMenu', () => {
         expect(panel(wrapper).exists()).toBe(false)
     })
 
+    it('offers a visible link to the application home when open', async () => {
+        const wrapper = mountMenu()
+        await press(button(wrapper))
+
+        const home = openPanel(wrapper).get('a')
+        expect(home.text()).toBe('Ouvrir l’application')
+        expect(home.attributes('href')).toBe('/')
+    })
+
     it('closes on Escape and gives the focus back to the button', async () => {
         const wrapper = mountMenu()
         await press(button(wrapper))
