@@ -15,6 +15,7 @@ specification and roadmap; from here on, this directory is the one kept up to da
 | `engine-versions.md` | its part on the APIs and their versions: contract, addresses, administration |
 | `engine-geometry.md` | its part on the geometries: field, changes, reading by rectangle        |
 | `engine-backends.md` | optional PostgreSQL/PostGIS primary database backend; DuckDB remains       |
+| `engine-views.md` | proposed native SQL views, their lifecycle and administration                  |
 | `admin.md`     | the administration interface                                                   |
 | `modules.md`   | the optional parts: DuckDB, geographic services, MCP, CRDT          |
 | `sync.md`      | the offline protocol and its SDK                                               |

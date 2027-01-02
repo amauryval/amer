@@ -263,6 +263,15 @@ Its questions are answered, in the journal below; where the notes run in product
   asked at the review of step 4, never before; until then MyPortfolio is not touched.
 - **What a change of the rules opens, shown before it is saved**, once step 3 is merged: how many records and which
   fields a visitor or a role gains or loses. To settle: is it only shown, or confirmed when something opens?
+- **SQL views in the primary database** (`engine-views.md` §16), on demand. MyPortfolio's former SQLite backend used
+  a view to gather references. Its Amer integration composes a similar set of references in application SQL.
+  1. Try a native view in a project migration to factor the reusable part of that read. Compare results with the
+     existing query, including the caller-specific checks for published and shared data. Keep this at the project
+     level if migrations and project SQL already meet the need.
+  2. If administrators need to inspect those projections, add a view catalog and bounded preview, with tests
+     for migration replay, restore and a source change that would break a view.
+  3. Consider an editor and explicit API publication separately, when there is a concrete need for each.
+     Settle the workflow for recording edits and the access contract for publication before building either.
 - **Queries saved and served by the API**, wanted by the user, once step 7 is done: in the administration, the administrator writes a
   `SELECT` over tables and data files, answered by DuckDB, sees its rows in a table or on a map, then publishes it at an address, read only.
   To settle: who may read it, and how is what it opens shown, private fields included? does it take parameters? what bounds
