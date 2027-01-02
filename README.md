@@ -21,6 +21,38 @@ provides the backend foundation.
 - **Keep the stack focused:** SQLite stores application data; DuckDB handles analysis, data files
   and map tiles. OIDC sign-in and encrypted S3-compatible archives are built in.
 
+### Features
+
+**Model data and publish an API.** Create tables and fields in the administration, set access rules,
+and choose which tables and operations the API exposes. The REST API, OpenAPI description and
+TypeScript client are generated from that model.
+
+**Control access with your identity provider.** Connect an OIDC provider such as Pocket ID or
+Zitadel. Provider roles determine what signed-in users can do; visitors can use only what the
+configured rules make public. The administration always requires a sign-in.
+
+**Evolve APIs and schemas deliberately.** Publish named APIs for different frontends and keep
+numbered versions available as contracts change. In development, Amer can write schema changes to
+migration files; deployments validate and apply pending migrations at startup, with an archive
+made before changes that may affect data.
+
+**Build responsive frontends with generated clients.** Generate a dependency-free TypeScript client
+for the current, named or versioned API. It supports visitor and signed-in-user access, writes,
+sign-in and real-time subscriptions. WebSocket messages signal that a table changed; clients read
+the updated records through the API.
+
+**Extend the backend in Go.** Use Amer as a standalone binary or import it into your Go application.
+Add RPC functions, custom HTTP routes, write hooks and real-time channels; serve your own frontend
+alongside Amer when useful.
+
+**Work with files and geographic data.** Keep uploaded files with the instance, analyze supported
+data files and selected records with DuckDB, and serve map tiles from geometry fields. SQLite is the
+default durable store; DuckDB handles analysis and geographic processing rather than replacing it.
+
+**Back up and restore the instance.** Amer creates scheduled or on-demand archives of the database
+and files, and can restore them. Configure an S3-compatible destination to keep encrypted copies
+off the server.
+
 [Try Amer locally](#quick-start) · [Embed it in Go](#as-a-go-package) ·
 [Deploy it](#going-online) · [Explore the architecture](docs/architecture.md)
 
