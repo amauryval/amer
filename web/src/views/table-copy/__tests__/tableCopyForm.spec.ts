@@ -435,7 +435,7 @@ describe('the copy form', () => {
             expect(isShown('Revenir aux tables')).toBe(true)
             await press('Revenir aux tables')
 
-            expect(server.router.currentRoute.value.path).toBe('/tables')
+            await vi.waitFor(() => expect(server.router.currentRoute.value.path).toBe('/tables'))
         })
 
         it('reads the same way back in the report of the refused rows', async () => {

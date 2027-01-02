@@ -244,7 +244,7 @@ describe('a file read by layers', () => {
 
             await press('Revenir aux tables')
 
-            expect(server.router.currentRoute.value.path).toBe('/tables')
+            await vi.waitFor(() => expect(server.router.currentRoute.value.path).toBe('/tables'))
         })
     })
 
