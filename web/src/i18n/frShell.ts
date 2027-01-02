@@ -7,6 +7,7 @@ export const app = {
 
 export const shell = {
     navigation: 'Navigation principale',
+    appHome: 'Ouvrir l’application',
     openMenu: 'Ouvrir le menu',
     reducePanel: 'Réduire le panneau',
     widenPanel: 'Agrandir le panneau',
