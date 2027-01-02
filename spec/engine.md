@@ -370,7 +370,7 @@ One process serves the API and the admin on one port (ADR-0015).
 **Under a prefix** (ADR-0035). An instance may be given one at the start, `/amer` or `/tools/amer`: elements of lower case letters, digits and hyphens, each after a `/`; any other stops the start. None by default.
 
 - `/api`, `/ws` and `/admin/` then answer under it alone, `/amer/api/table/{table}`, and everything Amer writes follows: the admin, the sign-in and its two addresses at the provider, OpenAPI, the client of `amer gen`.
-- What is not under it is the project's: the functions with an address, `/api/orders` included, then the front. Its functions called by name stay under it, `/amer/api/rpc/{name}`.
+- What is not under it is the project's: the functions with an address, `/api/orders` included, then the front; `/_/` is available to them like any other path. Its functions called by name stay under it, `/amer/api/rpc/{name}`.
 - All that is under it is Amer's: another address there is `not_found`, and a function asking for one stops the start.
 
 No answer allows another site to read it: a front is served from the same origin, or through its development

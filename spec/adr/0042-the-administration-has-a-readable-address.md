@@ -1,6 +1,6 @@
 # ADR-0042 — The administration has a readable address
 
-Status: Accepted
+Status: Superseded by ADR-0043
 
 ## Context
 

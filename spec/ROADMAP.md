@@ -55,7 +55,7 @@ steps to come is a starting point, like their questions.
 
 - **Back:** open SQLite, write, read; the command `serve`; the Go package's first
   shape (`engine.md` §2 to §4.3). The code built on the platform's library is replaced.
-- **Front:** the toolchain of `web/`, the admin's shell at `/_/` and one page, the state of the instance
+- **Front:** the toolchain of `web/`, the admin's shell at `/admin/` and one page, the state of the instance
   (`admin.md` §A1).
 
 Its questions are answered in the journal below.
@@ -413,7 +413,7 @@ hard to undo have a record.
 | The type of a field, or the table it points at, cannot change while a version of the API serves it, as it cannot be deleted; a new field enters no version by itself; the versions travel with the migrations (ADR-0034) | answered by the user | — |
 | There is always a current version, `v1` from the first day, following the tables; going to `v2` freezes `v1` at the same address. `/api` is the current one | asked by the user: a front already installed keeps its address | — |
 | The former versions of the API are retired several at once, deprecated then deleted, never by themselves | asked by the user | a date after which a version stops |
-| All the addresses of Amer, `/api`, `/ws` and `/_/`, may be put under one prefix, `/amer` for instance, chosen at the start; the rest stays with the application, a function under the prefix being refused at the start. Built right after step 4 ter | asked by the user: an application that imports Amer has an `/api` of its own | none by default |
+| All the addresses of Amer, `/api`, `/ws` and `/admin/`, may be put under one prefix, `/amer` for instance, chosen at the start; the rest stays with the application, a function under the prefix being refused at the start. Built right after step 4 ter | asked by the user: an application that imports Amer has an `/api` of its own | none by default |
 | Several APIs in one instance, each with its tables and its own versions, `/amer/shop/api/v1` beside `/amer/api/v1`, right after the prefix (step 4 quater). The rights stay on the table, the same in each; a new table enters the main one alone | asked by the user, the last two proposed and kept | — |
 | A named API can be renamed: its former addresses stop at once, which the confirmation says with the last use | asked by the user | — |
 | The main API says too what it allows on each table, everything at first; the administration is not bound by it | asked by the user | — |

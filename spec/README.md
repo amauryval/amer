@@ -57,7 +57,7 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0024](adr/0024-rights-go-by-the-roles-of-the-provider.md) | rights go by the roles of the provider, and Amer keeps no account         |
 | [0025](adr/0025-real-time-by-websocket.md)                 | real time goes through one WebSocket, with `coder/websocket`                |
 | [0026](adr/0026-no-way-in-without-the-provider.md)         | without its provider an instance runs, and nobody signs in                  |
-| [0027](adr/0027-a-function-has-one-access-and-may-have-its-address.md) | superseded by 0042: a function has one access, set in the admin, and may have its own address |
+| [0027](adr/0027-a-function-has-one-access-and-may-have-its-address.md) | superseded by 0043: a function has one access, set in the admin, and may have its own address |
 | [0028](adr/0028-a-file-is-a-record-the-fields-point-at.md) | a file is a record the fields point at, and is opened by who reads one of them |
 | [0029](adr/0029-an-archive-a-night-with-its-files.md)      | an archive a night, files included, a copy encrypted elsewhere, no replication |
 | [0030](adr/0030-archives-encrypted-and-sent-by-amer-itself.md) | the archives are encrypted and sent by Amer itself, without a library |
@@ -72,7 +72,8 @@ Why the specs say what they say. How a spec, a part of a split spec and a record
 | [0039](adr/0039-duckdb-reads-what-amer-gives-it-and-keeps-nothing.md) | DuckDB is part of Amer, reads what Amer gives it and keeps nothing |
 | [0040](adr/0040-postgresql-postgis-is-an-alternative-backend.md) | superseded by 0041: PostgreSQL/PostGIS is an alternative backend |
 | [0041](adr/0041-a-project-declares-one-database-backend.md) | PostgreSQL/PostGIS is optional; a project declares one backend |
-| [0042](adr/0042-the-administration-has-a-readable-address.md) | the administration uses `/admin/`, under the instance prefix, with no `/_/` alias |
+| [0042](adr/0042-the-administration-has-a-readable-address.md) | superseded by 0043: the administration uses `/admin/`, under the instance prefix |
+| [0043](adr/0043-the-former-admin-address-is-a-project-route.md) | the administration has no alias, and `/_/` belongs to project routing |
 
 ## Reading order
 

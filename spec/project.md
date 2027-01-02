@@ -52,7 +52,7 @@ holding a block of code (ADR-0010).
   its patch release.
 - The front (ADR-0013) has its part of `lint`, `test-all`, `format` and `audit-deps`; `build-app` builds it
   before the binary. What is built is not committed (ADR-0018): a binary built without it logs a warning,
-  serves the API and answers 404 at `/_/`.
+  serves the API and answers 404 at `/admin/`.
 
 ## §4 Access
 
