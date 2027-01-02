@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { FlaskConical } from '@lucide/vue'
 import { useTemplateRef } from 'vue'
-import { addressOf } from '@/api/address'
 import SignOutForm from '@/components/SignOutForm.vue'
 import { t } from '@/i18n/text'
 import ThemeSelector from './ThemeSelector.vue'
@@ -61,7 +60,7 @@ const { isOpen, toggle, closeOnFocusOut } = useDismiss(root, trigger)
                 <SignOutForm />
             </div>
             <div class="flex min-h-11 items-center px-4 text-sm">
-                <a :href="addressOf('/')" class="link link-hover font-medium">
+                <a href="/" class="link link-hover font-medium">
                     {{ t('shell.appHome') }}
                 </a>
             </div>
