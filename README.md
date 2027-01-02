@@ -53,6 +53,12 @@ default durable store; DuckDB handles analysis and geographic processing rather 
 and files, and can restore them. Configure an S3-compatible destination to keep encrypted copies
 off the server.
 
+### The administration in action
+
+![Table access and API settings in Amer's administration](docs/audit-2026-12-31/diffusion-bureau.png)
+
+*Configure API exposure, public access, role permissions and real-time notifications for each table.*
+
 [Try Amer locally](#quick-start) · [Embed it in Go](#as-a-go-package) ·
 [Deploy it](#going-online) · [Explore the architecture](docs/architecture.md)
 
