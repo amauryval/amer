@@ -42,16 +42,20 @@ func (f *front) isPage(r *http.Request) bool {
 }
 
 // routePages routes the pages of the front, their paths being already checked against one another.
-func (s *server) routePages(pages map[string]PageFunc) {
+func (s *server) routePages(pages map[string]PageFunc, privatePages map[string]bool) {
 	s.front.pages = http.NewServeMux()
 	for pattern, head := range pages {
 		s.front.pages.HandleFunc(http.MethodGet+" "+pattern, func(w http.ResponseWriter, r *http.Request) {
-			s.servePage(w, r, head)
+			s.servePage(w, r, head, privatePages[pattern])
 		})
 	}
 }
 
-func (s *server) servePage(w http.ResponseWriter, r *http.Request, head PageFunc) {
+func (s *server) servePage(w http.ResponseWriter, r *http.Request, head PageFunc, private bool) {
+	if private {
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow, noarchive")
+	}
 	index, err := fs.ReadFile(s.front.files, indexFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		err = store.ErrNotFound
@@ -63,14 +67,14 @@ func (s *server) servePage(w http.ResponseWriter, r *http.Request, head PageFunc
 	page, err := callPage(r, head)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		s.answerPage(w, r, http.StatusNotFound, index)
+		s.answerPage(w, r, http.StatusNotFound, index, private)
 		return
 	case err != nil:
 		s.logFailure(r, slog.LevelError, "the head of a page failed", err)
 	default:
 		index = s.withHead(r, index, page)
 	}
-	s.answerPage(w, r, http.StatusOK, index)
+	s.answerPage(w, r, http.StatusOK, index, private)
 }
 
 func callPage(r *http.Request, head PageFunc) (page Page, err error) {
@@ -106,12 +110,14 @@ func originOf(public string, r *http.Request) string {
 	return "http://" + r.Host
 }
 
-func (s *server) answerPage(w http.ResponseWriter, r *http.Request, status int, content []byte) {
-	sum := sha256.Sum256(content)
+func (s *server) answerPage(w http.ResponseWriter, r *http.Request, status int, content []byte, private bool) {
 	header := w.Header()
 	header.Set("Content-Type", "text/html; charset=utf-8")
-	header.Set("Cache-Control", keptChecked)
-	if status == http.StatusOK {
+	if !private {
+		header.Set("Cache-Control", keptChecked)
+	}
+	if status == http.StatusOK && !private {
+		sum := sha256.Sum256(content)
 		header.Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
 		http.ServeContent(refusalWriter{w}, r, indexFile, time.Time{}, bytes.NewReader(content))
 		return

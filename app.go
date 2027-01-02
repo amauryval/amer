@@ -61,16 +61,17 @@ type App struct {
 	scheduler atomic.Pointer[jobs.Scheduler]
 	analyzer  atomic.Pointer[analysis.Analyzer] // nil before the instance runs
 
-	mu        sync.Mutex
-	started   bool
-	faults    []error
-	functions map[string]api.Function
-	channels  map[string]realtime.Channel
-	addresses *http.ServeMux // those taken, to refuse the ones that conflict
-	jobs      map[string]jobs.Job
-	hooks     []Hook
-	series    []store.Series
-	pages     map[string]api.PageFunc
+	mu           sync.Mutex
+	started      bool
+	faults       []error
+	functions    map[string]api.Function
+	channels     map[string]realtime.Channel
+	addresses    *http.ServeMux // those taken, to refuse the ones that conflict
+	jobs         map[string]jobs.Job
+	hooks        []Hook
+	series       []store.Series
+	pages        map[string]api.PageFunc
+	privatePages map[string]bool
 	// proxies are Options.TrustedProxies, read once by Run.
 	proxies limits.Proxies
 	// freeSpace reads the room left on the disk, nil for that of the system.

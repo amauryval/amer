@@ -230,3 +230,47 @@ func Test_server_page_noHead(t *testing.T) {
 	}
 	assert.Equal(t, 1, strings.Count(logs.String(), "has no </head>"))
 }
+
+func Test_server_private_page(t *testing.T) {
+	handler, _ := setupAPI(t, Config{
+		Front: pagesFront(pagesIndex),
+		Pages: map[string]PageFunc{
+			"/public": fixedPage(Page{Title: "Public"}),
+			"/shared/{token}": func(r *http.Request) (Page, error) {
+				if r.PathValue("token") != "valid" {
+					return Page{}, store.ErrNotFound
+				}
+				return Page{Title: "A & B"}, nil
+			},
+		},
+		PrivatePages: map[string]bool{"/shared/{token}": true},
+	})
+	for _, c := range []struct {
+		method, path string
+		status       int
+		body         string
+	}{
+		{http.MethodGet, "/shared/valid", http.StatusOK, "<title>A &amp; B</title>"},
+		{http.MethodGet, "/shared/expired", http.StatusNotFound, pagesIndex},
+		{http.MethodHead, "/shared/valid", http.StatusOK, ""},
+	} {
+		t.Run(c.method+" "+c.path, func(t *testing.T) {
+			req := setupRequest(t, c.method, c.path, "", nil)
+			req.Header.Set("If-None-Match", "*")
+			rec := serve(handler, req)
+			assert.Equal(t, c.status, rec.Code)
+			assert.Equal(t, "private, no-store", rec.Header().Get("Cache-Control"))
+			assert.Equal(t, "noindex, nofollow, noarchive", rec.Header().Get("X-Robots-Tag"))
+			assert.Empty(t, rec.Header().Get("ETag"))
+			if c.body == "" {
+				assert.Empty(t, rec.Body.String())
+			} else {
+				assert.Contains(t, rec.Body.String(), c.body)
+			}
+		})
+	}
+	public := serve(handler, setupRequest(t, http.MethodGet, "/public", "", nil))
+	assert.Equal(t, keptChecked, public.Header().Get("Cache-Control"))
+	assert.Empty(t, public.Header().Get("X-Robots-Tag"))
+	assert.NotEmpty(t, public.Header().Get("ETag"))
+}

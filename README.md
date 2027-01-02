@@ -271,6 +271,12 @@ app.Page("/notes/{id}", func(r *http.Request) (amer.Page, error) {
 })
 ```
 
+Use `app.PrivatePage(path, head)` for a front page reached through an application
+share link. It renders the same HTML as `app.Page` and sends
+`Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow, noarchive`.
+Validate the link in the callback and return `amer.ErrNotFound` if it is missing,
+expired or revoked.
+
 `app.Analyze` asks DuckDB a question over records chosen by a question to SQLite (`amer.Records`), data files kept by
 the instance (`amer.DataFile`) or several of both, and gives its rows. The question reaches nothing else, writes
 nothing and reads the records without the rights of a caller: the function decides what it answers.

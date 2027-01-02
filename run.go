@@ -227,6 +227,7 @@ func (a *App) served(kept *settings.Keeper, storage *store.Store) api.Config {
 		Functions:    a.functions,
 		Front:        front,
 		Pages:        pages,
+		PrivatePages: a.privatePages,
 		PublicOrigin: auth.PublicOrigin(a.options.Auth),
 		BasePath:     a.options.BasePath,
 		GuardHost:    a.options.Auth.Demo,

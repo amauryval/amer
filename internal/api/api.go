@@ -64,6 +64,8 @@ type Config struct {
 	Front fs.FS
 	// Pages give the head of the front's pages, by path.
 	Pages map[string]PageFunc
+	// PrivatePages marks the paths that forbid storage and indexing.
+	PrivatePages map[string]bool
 	// BasePath is the prefix the addresses of Amer are under, "" for none, checked by CheckBasePath.
 	BasePath string
 	// PublicOrigin is the scheme and host the instance is reached at, "" when unknown.
@@ -180,7 +182,7 @@ func New(config Config) http.Handler {
 	functions := s.functionMux()
 	if config.Front != nil {
 		s.front = newFront(config.Front, config.PublicOrigin)
-		s.routePages(config.Pages)
+		s.routePages(config.Pages, config.PrivatePages)
 	}
 	handler := secureHeaders(s.routed(functions, config.GuardHost))
 	if config.SharedFiles != nil {

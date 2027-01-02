@@ -16,6 +16,16 @@ type Page = api.Page
 // Page gives the head of the pages of the front at a path, as net/http writes it, "/notes/{id}", "/{$}"
 // being the root alone. ErrNotFound answers 404 with the front. A fault is returned by Run.
 func (a *App) Page(path string, head func(*http.Request) (Page, error)) {
+	a.page(path, head, false)
+}
+
+// PrivatePage renders a page using the front's index and prevents storage in caches
+// and indexing by crawlers. The callback decides whether the requested page exists.
+func (a *App) PrivatePage(path string, head func(*http.Request) (Page, error)) {
+	a.page(path, head, true)
+}
+
+func (a *App) page(path string, head func(*http.Request) (Page, error), private bool) {
 	a.register("page "+path, func() error {
 		if head == nil {
 			return fmt.Errorf("page %q: nil", path)
@@ -25,6 +35,12 @@ func (a *App) Page(path string, head func(*http.Request) (Page, error)) {
 			return fmt.Errorf("page %q: %w", path, err)
 		}
 		a.pages[parsed.Path] = head
+		if private {
+			if a.privatePages == nil {
+				a.privatePages = make(map[string]bool)
+			}
+			a.privatePages[parsed.Path] = true
+		}
 		return nil
 	})
 }

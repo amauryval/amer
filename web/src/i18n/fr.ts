@@ -141,6 +141,9 @@ export const fr = {
         title: 'Fonctions',
         search: 'Chercher une fonction',
         selectOne: 'Choisissez une fonction dans la liste.',
+        httpRoutes: 'Routes HTTP personnalisées',
+        rpcCalls: 'Appels RPC',
+        otherFunctions: 'Fonctions sans adresse',
         noMatch: 'Aucune fonction ne porte ce nom.',
         emptyTitle: 'Aucune fonction',
         emptyMessage:

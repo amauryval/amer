@@ -69,6 +69,32 @@ describe('FunctionsView', () => {
         )
     })
 
+    it('groups addresses and finds a route by its path', async () => {
+        await open(
+            '/channels',
+            makeSchema(
+                {},
+                {
+                    functions: {
+                        files: setupFunction({
+                            method: 'GET',
+                            path: '/profile/files/{id}',
+                            public: true
+                        }),
+                        count: setupFunction({ method: 'POST', path: '/amer/api/rpc/count' })
+                    }
+                }
+            )
+        )
+
+        expect(screenText()).toContain('Routes HTTP personnalisées')
+        expect(screenText()).toContain('Appels RPC')
+        expect(screenText()).toContain('POST /amer/api/rpc/count')
+        await type('Chercher une fonction', '/profile/files')
+        expect(screenText()).toContain('GET /profile/files/{id}')
+        expect(screenText()).not.toContain('Appels RPC')
+    })
+
     it('says that there is no function, and gives no search', async () => {
         await open('/channels', makeSchema({ items: makeTable() }))
 
