@@ -1,16 +1,28 @@
 # Amer
 
-**Your data in. Your API out.**
+**Shape your backend. Ship your application.**
 
-Amer is a generic backend you shape around your project: create tables and access rules in the admin,
-then use the REST API, generated OpenAPI description and TypeScript client. SQLite keeps the
-instance's durable data; DuckDB handles analysis and data files. They have separate jobs.
+Amer gives your project a backend you can configure instead of building from scratch. Create tables
+and access rules in the admin; Amer serves them through a REST API, with generated OpenAPI
+documentation and a dependency-free TypeScript client.
 
-Run Amer as a ready-to-use binary, or import it into your Go project to add functions and hooks. Amer
-doesn't bring an application or a front end: your project owns those.
+Use the ready-to-run Go binary, or embed Amer in your Go application and add your own routes,
+functions and hooks. Your project keeps its own frontend and application-specific behavior; Amer
+provides the backend foundation.
 
-[Try it locally](#quick-start) · [Use it from Go](#as-a-go-package) ·
-[Configure a deployment](#going-online) · [Architecture map](docs/architecture.md)
+### Why teams choose Amer
+
+- **Configure, then build:** tables and access rules are managed in the admin, and the API follows
+  the model you create.
+- **One backend, two ways to use it:** start with the standalone binary or import the same engine
+  into a Go project when you need custom behavior.
+- **Evolve without losing track:** versioned APIs and file-based migrations keep changes explicit
+  as your application grows.
+- **Keep the stack focused:** SQLite stores application data; DuckDB handles analysis, data files
+  and map tiles. OIDC sign-in and encrypted S3-compatible archives are built in.
+
+[Try Amer locally](#quick-start) · [Embed it in Go](#as-a-go-package) ·
+[Deploy it](#going-online) · [Explore the architecture](docs/architecture.md)
 
 ## Requirements
 
