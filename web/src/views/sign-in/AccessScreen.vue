@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { addressOf } from '@/api/address'
 import BeaconMark from '@/components/BeaconMark.vue'
 import { t } from '@/i18n/text'
 import DepthContours from './DepthContours.vue'
@@ -23,15 +22,8 @@ defineProps<{ down?: boolean }>()
                     />
                     <BeaconMark lit class="relative h-24 w-24" />
                 </div>
-                <h1>
-                    <a
-                        :href="addressOf('/')"
-                        :title="t('shell.appHome')"
-                        :aria-label="t('shell.appHome')"
-                        class="text-[2.5rem] leading-tight font-semibold tracking-wide"
-                    >
-                        {{ t('app.wordmark') }}
-                    </a>
+                <h1 class="text-[2.5rem] leading-tight font-semibold tracking-wide">
+                    {{ t('app.wordmark') }}
                 </h1>
                 <p class="text-night-muted">{{ t('auth.tagline') }}</p>
                 <div

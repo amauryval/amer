@@ -9,13 +9,11 @@ const lightIsRed = (wrapper: VueWrapper) =>
     wrapper.getComponent(BeaconMark).element.parentElement?.classList.contains(RED) ?? false
 
 describe('AccessScreen', () => {
-    it('links the Amer wordmark to the application home', () => {
+    it('keeps the Amer wordmark as a heading on the signed-out screen', () => {
         const wrapper = mount(AccessScreen)
-        const home = wrapper.get('[aria-label="Ouvrir l’application"]')
 
-        expect(home.attributes('href')).toBe('/')
-        expect(home.attributes('title')).toBe('Ouvrir l’application')
-        expect(home.text()).toBe('amer')
+        expect(wrapper.get('h1').text()).toBe('amer')
+        expect(wrapper.find('h1 a').exists()).toBe(false)
     })
 
     it('lights its light red when the server does not answer', () => {
