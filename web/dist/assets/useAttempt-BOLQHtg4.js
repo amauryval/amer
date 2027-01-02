@@ -1,0 +1,1 @@
+import{da as e}from"./index-DvVo-03V.js";function t({opening:t,clear:n,fail:r}){let i=e(!1);return{busy:i,attempt:async e=>{if(i.value)return;i.value=!0,n();let a=t.value,o=()=>t.value===a;try{await e(o)}catch(e){o()&&r(e)}i.value=!1}}}export{t};

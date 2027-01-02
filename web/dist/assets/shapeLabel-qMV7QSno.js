@@ -1,0 +1,1 @@
+import{M as e,un as t}from"./index-DvVo-03V.js";var n=n=>t(`geometry.shapeTaking`,{shape:t(`geometry.shape.${n}`),types:e[n].join(`, `)});export{n as t};

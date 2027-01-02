@@ -1,0 +1,1 @@
+import{X as e,ct as t}from"./index-DvVo-03V.js";var n=2e3;function r(r=n){let{value:i,errorCode:a,readAt:o,read:s,readAfresh:c}=t(e,e=>e?.some(e=>e.running)?r:n);return{jobs:i,errorCode:a,readAt:o,read:s,readAfresh:c}}export{r as t};

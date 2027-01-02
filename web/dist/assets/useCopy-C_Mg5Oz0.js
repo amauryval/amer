@@ -1,0 +1,1 @@
+import{qt as e,un as t}from"./index-DvVo-03V.js";function n(){let{pushToast:n}=e();return async e=>{try{await navigator.clipboard.writeText(e),n(t(`common.copied`))}catch{n(t(`common.copyFailed`),`failed`)}}}export{n as t};
